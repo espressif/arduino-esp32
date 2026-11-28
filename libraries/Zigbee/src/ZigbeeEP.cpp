@@ -442,12 +442,10 @@ void ZigbeeEP::setVersion(uint8_t version) {
   _app_version = version;
   _ep_config.app_device_version = version;
   ezb_af_ep_desc_set_app_version(_ep_desc, version);
-  ezb_zcl_cluster_desc_t basic_cluster = ezb_af_endpoint_get_cluster_desc(_ep_desc, EZB_ZCL_CLUSTER_ID_BASIC, EZB_ZCL_CLUSTER_SERVER);
-  if (basic_cluster == nullptr) {
-    log_e("Basic cluster not found");
-    return;
-  }
-  if (ezb_zcl_basic_cluster_desc_add_attr(basic_cluster, EZB_ZCL_ATTR_BASIC_APPLICATION_VERSION_ID, (void *)&_app_version) != EZB_ERR_NONE) {
+  // Optional attribute: add it the first time, update it on a later call.
+  if (!addOrSetEpClusterAttr(
+        EZB_ZCL_CLUSTER_ID_BASIC, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_BASIC_APPLICATION_VERSION_ID, &_app_version, ezb_zcl_basic_cluster_desc_add_attr
+      )) {
     log_e("Failed to set application version");
   }
 }
@@ -457,12 +455,9 @@ void ZigbeeEP::setHardwareVersion(uint8_t version) {
     return;
   }
   _hw_version = version;
-  ezb_zcl_cluster_desc_t basic_cluster = ezb_af_endpoint_get_cluster_desc(_ep_desc, EZB_ZCL_CLUSTER_ID_BASIC, EZB_ZCL_CLUSTER_SERVER);
-  if (basic_cluster == nullptr) {
-    log_e("Basic cluster not found");
-    return;
-  }
-  if (ezb_zcl_basic_cluster_desc_add_attr(basic_cluster, EZB_ZCL_ATTR_BASIC_HW_VERSION_ID, (void *)&_hw_version) != EZB_ERR_NONE) {
+  if (!addOrSetEpClusterAttr(
+        EZB_ZCL_CLUSTER_ID_BASIC, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_BASIC_HW_VERSION_ID, &_hw_version, ezb_zcl_basic_cluster_desc_add_attr
+      )) {
     log_e("Failed to set hardware version");
   }
 }
@@ -506,19 +501,16 @@ bool ZigbeeEP::setManufacturerAndModel(const char *name, const char *model) {
   _zb_manufacturer[name_length + 1] = '\0';
   _zb_model[model_length + 1] = '\0';
 
-  ezb_zcl_cluster_desc_t basic_cluster = ezb_af_endpoint_get_cluster_desc(_ep_desc, EZB_ZCL_CLUSTER_ID_BASIC, EZB_ZCL_CLUSTER_SERVER);
-  if (basic_cluster == nullptr) {
-    log_e("Basic cluster not found");
+  if (!addOrSetEpClusterAttr(
+        EZB_ZCL_CLUSTER_ID_BASIC, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_BASIC_MANUFACTURER_NAME_ID, _zb_manufacturer, ezb_zcl_basic_cluster_desc_add_attr
+      )) {
+    log_e("Failed to set manufacturer name");
     return false;
   }
-  ezb_err_t ret = ezb_zcl_basic_cluster_desc_add_attr(basic_cluster, EZB_ZCL_ATTR_BASIC_MANUFACTURER_NAME_ID, (void *)_zb_manufacturer);
-  if (ret != EZB_ERR_NONE) {
-    log_e("Failed to set manufacturer name: 0x%x", ret);
-    return false;
-  }
-  ret = ezb_zcl_basic_cluster_desc_add_attr(basic_cluster, EZB_ZCL_ATTR_BASIC_MODEL_IDENTIFIER_ID, (void *)_zb_model);
-  if (ret != EZB_ERR_NONE) {
-    log_e("Failed to set model identifier: 0x%x", ret);
+  if (!addOrSetEpClusterAttr(
+        EZB_ZCL_CLUSTER_ID_BASIC, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_BASIC_MODEL_IDENTIFIER_ID, _zb_model, ezb_zcl_basic_cluster_desc_add_attr
+      )) {
+    log_e("Failed to set model identifier");
     return false;
   }
   return true;
@@ -529,12 +521,10 @@ bool ZigbeeEP::setPowerSource(zb_power_source_t power_source, uint8_t battery_pe
     return false;
   }
   _power_source = power_source;
-  ezb_zcl_cluster_desc_t basic_cluster = ezb_af_endpoint_get_cluster_desc(_ep_desc, EZB_ZCL_CLUSTER_ID_BASIC, EZB_ZCL_CLUSTER_SERVER);
-  if (basic_cluster == nullptr) {
-    log_e("Basic cluster not found");
-    return false;
-  }
-  if (ezb_zcl_basic_cluster_desc_add_attr(basic_cluster, EZB_ZCL_ATTR_BASIC_POWER_SOURCE_ID, (void *)&_power_source) != EZB_ERR_NONE) {
+  // Already on Basic (default Unknown); update the existing value.
+  if (!addOrSetEpClusterAttr(
+        EZB_ZCL_CLUSTER_ID_BASIC, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_BASIC_POWER_SOURCE_ID, &_power_source, ezb_zcl_basic_cluster_desc_add_attr
+      )) {
     log_e("Failed to set power source");
     return false;
   }
@@ -545,6 +535,21 @@ bool ZigbeeEP::setPowerSource(zb_power_source_t power_source, uint8_t battery_pe
     }
     _battery_percentage = battery_percentage * 2;
     _battery_voltage = battery_voltage;
+    // Cluster already present: update battery percentage and voltage.
+    if (ezb_af_endpoint_get_cluster_desc(_ep_desc, EZB_ZCL_CLUSTER_ID_POWER_CONFIG, EZB_ZCL_CLUSTER_SERVER) != nullptr) {
+      if (!addOrSetEpClusterAttr(
+            EZB_ZCL_CLUSTER_ID_POWER_CONFIG, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_POWER_CONFIG_BATTERY_PERCENTAGE_REMAINING_ID, &_battery_percentage,
+            ezb_zcl_power_config_cluster_desc_add_attr
+          )
+          || !addOrSetEpClusterAttr(
+            EZB_ZCL_CLUSTER_ID_POWER_CONFIG, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_POWER_CONFIG_BATTERY_VOLTAGE_ID, &_battery_voltage,
+            ezb_zcl_power_config_cluster_desc_add_attr
+          )) {
+        log_e("Failed to update power config cluster");
+        return false;
+      }
+      return true;
+    }
     ezb_zcl_cluster_desc_t power_config_cluster = ezb_zcl_power_config_create_cluster_desc(&_power_config_cfg, EZB_ZCL_CLUSTER_SERVER);
     ezb_err_t ret =
       ezb_zcl_power_config_cluster_desc_add_attr(power_config_cluster, EZB_ZCL_ATTR_POWER_CONFIG_BATTERY_PERCENTAGE_REMAINING_ID, (void *)&_battery_percentage);
