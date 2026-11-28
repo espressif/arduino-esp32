@@ -193,7 +193,7 @@ static void processQueuedWrite(BLEL2CAPChannel::Impl *impl) {
     size_t chunk = 0;
     {
       BLELockGuard lock(sL2CAPMtx);
-      if (impl->operation != BLEL2CAPChannel::Impl::Operation::Write) {
+      if (impl->operation != BLEL2CAPChannel::Impl::Operation::Write || impl->txStalled) {
         return;
       }
       if (impl->writePendingMbuf) {
@@ -221,12 +221,16 @@ static void processQueuedWrite(BLEL2CAPChannel::Impl *impl) {
       if (rc == BLE_HS_EBUSY || rc == BLE_HS_EBADDATA) {
         os_mbuf_free_chain(om);
       }
+      if (rc == BLE_HS_ESTALLED) {
+        impl->txStalled = true;
+      }
       return;
     }
     if (rc == 0 || rc == BLE_HS_ESTALLED) {
       impl->writeOffset += chunk;
       impl->writeChunkLen = 0;
-      if (rc == BLE_HS_ESTALLED && impl->writeOffset < impl->writeLen) {
+      if (rc == BLE_HS_ESTALLED) {
+        impl->txStalled = true;
         return;
       }
       continue;
@@ -410,12 +414,24 @@ static BTStatus writeDirectFromHost(BLEL2CAPChannel::Impl *impl, const uint8_t *
     return BTStatus::Busy;
   }
 
+  {
+    BLELockGuard lock(sL2CAPMtx);
+    if (impl->txStalled) {
+      return BTStatus::Busy;
+    }
+  }
+
   struct os_mbuf *om = ble_hs_mbuf_from_flat(data, len);
   if (!om) {
     return BTStatus::NoMemory;
   }
   int rc = ble_l2cap_send(chan, om);
-  if (rc == 0 || rc == BLE_HS_ESTALLED) {
+  if (rc == BLE_HS_ESTALLED) {
+    BLELockGuard lock(sL2CAPMtx);
+    impl->txStalled = true;
+    return BTStatus::OK;
+  }
+  if (rc == 0) {
     return BTStatus::OK;
   }
   // The stack takes ownership of the mbuf on every path except EBADDATA (data
@@ -430,11 +446,16 @@ static BTStatus writeDirectFromHost(BLEL2CAPChannel::Impl *impl, const uint8_t *
 
 static void finishOperationForDisconnect(BLEL2CAPChannel::Impl *impl) {
   BLELockGuard lock(sL2CAPMtx);
+  impl->txStalled = false;
   BTStatus status = impl->operation == BLEL2CAPChannel::Impl::Operation::Disconnect ? BTStatus::OK : BTStatus::NotConnected;
   completeOperationLocked(impl, status);
 }
 
 static void resumeWriteOperation(BLEL2CAPChannel::Impl *impl, int status) {
+  {
+    BLELockGuard lock(sL2CAPMtx);
+    impl->txStalled = false;
+  }
   if (status != 0) {
     completeOperation(impl, BTStatus::Fail);
     return;
@@ -917,6 +938,7 @@ void nimbleResetL2CAPDeferredEvent() {
   operationChannels().clear();
   for (auto &channel : trackedChannels) {
     channel->operationHostRunning = false;
+    channel->txStalled = false;
     completeOperationLocked(channel.get(), BTStatus::InvalidState);
     deinitOperationEventLocked(channel.get());
   }

@@ -52,7 +52,8 @@ PHASE_LABELS = {
     35: "pending_send_edges",
     36: "directed_adv_and_oob",
     37: "l2cap_full_mtu",
-    38: "memory_release",
+    38: "bonded_cccd_persistence",
+    39: "memory_release",
 }
 
 
@@ -316,7 +317,7 @@ def _phase_notifications(server, client):
     dual_notif = m.group(1).decode()
     assert dual_ind == "di_1,di_2,di_3,di_4", f"dual characteristic delivered indications '{dual_ind}'"
     assert dual_notif == "dn_1,dn_2,dn_3,dn_4", f"dual characteristic delivered notifications '{dual_notif}'"
-    client.expect_exact("[CLIENT] Unsubscribed", timeout=15)
+    client.expect_exact("[CLIENT] Unsubscribed ok=1", timeout=15)
 
     # "Subscriber count: 1" may appear before phase expectations due to callback timing.
     # Keep the phase robust by validating sent events and final unsubscribe state.
@@ -2023,6 +2024,164 @@ def _phase_l2cap_full_mtu(server, client):
     return True
 
 
+def _phase_bonded_cccd_persistence(server, client):
+    """Phase 38 — Bonded CCCD persistence and restoration (Core Spec Vol 3, Part G, §3.3.3.3)."""
+    server.expect_exact("[SERVER] Phase38 step1 ready", timeout=25)
+    client.write("PHASE38_STEP_1\n")
+    m_unb = client.expect(
+        r"\[CLIENT\] Phase38 unbonded found=([01]) enc1=([01]) bond1=([01]) "
+        r"preOk=([01]) preVal=(\d+) postOk=([01]) postVal=(\d+)\r?\n",
+        timeout=45,
+    )
+    assert int(m_unb.group(1)) == 1, "client did not find Phase38 server"
+    assert int(m_unb.group(2)) == 1 and int(m_unb.group(3)) == 0, "unbonded pairing must encrypt without bonding"
+    assert int(m_unb.group(4)) == 1 and int(m_unb.group(5)) == 0, "unbonded CCCD must read 0 before encryption"
+    assert int(m_unb.group(6)) == 1 and int(m_unb.group(7)) == 0, "unbonded CCCD must not persist across reconnect"
+
+    server.write("PHASE38_STEP_2\n")
+    server.expect_exact("[SERVER] Phase38 step2 ready", timeout=15)
+    client.write("PHASE38_STEP_3\n")
+    m_pair = client.expect(
+        r"\[CLIENT\] Phase38 paired bond=([01]) subN=([01]) subB=([01])\r?\n",
+        timeout=30,
+    )
+    assert (
+        int(m_pair.group(1)) == 1 and int(m_pair.group(2)) == 1 and int(m_pair.group(3)) == 1
+    ), "bonded session did not complete pre-bond + post-bond subscriptions"
+
+    server.write("PHASE38_STEP_4\n")
+    server.expect_exact("[SERVER] Phase38 reconn armed", timeout=15)
+    client.write("PHASE38_STEP_5\n")
+    m_pre_c = client.expect(
+        r"\[CLIENT\] Phase38 preEnc okN=([01]) valN=(\d+) okB=([01]) valB=(\d+)\r?\n",
+        timeout=25,
+    )
+    assert (
+        int(m_pre_c.group(1)) == 1
+        and int(m_pre_c.group(2)) == 0
+        and int(m_pre_c.group(3)) == 1
+        and int(m_pre_c.group(4)) == 0
+    ), "persisted CCCDs must not be active on an unencrypted reconnect"
+
+    server.write("PHASE38_STEP_6\n")
+    m_pre_s = server.expect(r"\[SERVER\] Phase38 preEnc subCountN=(\d+) subCountB=(\d+)\r?\n", timeout=10)
+    assert (
+        int(m_pre_s.group(1)) == 0 and int(m_pre_s.group(2)) == 0
+    ), "server reported active subscribers on an unencrypted reconnect before bond restoration"
+
+    client.write("PHASE38_STEP_7\n")
+    m_post_c = client.expect(
+        r"\[CLIENT\] Phase38 postEnc enc=([01]) bond=([01]) okN=([01]) valN=(\d+) okB=([01]) valB=(\d+)\r?\n",
+        timeout=25,
+    )
+    assert int(m_post_c.group(1)) == 1 and int(m_post_c.group(2)) == 1, "bonded reconnect did not re-encrypt with bond"
+    assert int(m_post_c.group(3)) == 1 and int(m_post_c.group(4)) == 1, (
+        f"pre-bond Notify CCCD (0x0001) was not restored on bonded re-encryption (got {int(m_post_c.group(4))})"
+    )
+    assert int(m_post_c.group(5)) == 1 and int(m_post_c.group(6)) == 3, (
+        f"post-bond Notify|Indicate CCCD (0x0003) was not restored on bonded re-encryption (got {int(m_post_c.group(6))})"
+    )
+
+    server.write("PHASE38_STEP_8\n")
+    m_rest = server.expect(
+        r"\[SERVER\] Phase38 restored subN=(\d+) valN=(\d+) subB=(\d+) valB=(\d+) "
+        r"cbEnc=([01]) cbBond=([01]) isSubN=([01]) isSubB=([01]) "
+        r"notifyOk=(\d+) indOk=(\d+) ORDER=(\S+)\r?\n",
+        timeout=20,
+    )
+    assert int(m_rest.group(1)) == 1 and int(m_rest.group(2)) == 1, "server did not fire onSubscribe(0x0001) for notifyChr"
+    assert int(m_rest.group(3)) == 1 and int(m_rest.group(4)) == 3, "server did not fire onSubscribe(0x0003) for bothChr"
+    assert int(m_rest.group(5)) == 1 and int(m_rest.group(6)) == 1, "onSubscribe ConnInfo did not reflect encrypted+bonded link"
+    assert int(m_rest.group(7)) == 1 and int(m_rest.group(8)) == 1, "isSubscribed(conn) false after CCCD restoration"
+    assert int(m_rest.group(9)) == 1 and int(m_rest.group(10)) == 1, "restored notify/indicate did not succeed over the air"
+    order_str = m_rest.group(11).decode()
+    assert order_str in ("IDENT,AUTH,SUB_N,SUB_B", "IDENT,AUTH,SUB_B,SUB_N"), (
+        f"unexpected bonded CCCD restore callback order: {order_str}"
+    )
+
+    client.write("PHASE38_STEP_9\n")
+    m_upd = client.expect(r"\[CLIENT\] Phase38 updated unsubN=([01]) indOnlyB=([01])\r?\n", timeout=20)
+    assert int(m_upd.group(1)) == 1 and int(m_upd.group(2)) == 1, "client failed to update CCCDs while bonded"
+
+    server.write("PHASE38_STEP_10\n")
+    m_rst = server.expect(r"\[SERVER\] Phase38 restarted ready=([01])\r?\n", timeout=25)
+    assert int(m_rst.group(1)) == 1, "server failed to restart stack for NVS persistence check"
+
+    client.write("PHASE38_STEP_11\n")
+    m_ar_c = client.expect(
+        r"\[CLIENT\] Phase38 afterRestart enc=([01]) bond=([01]) okN=([01]) valN=(\d+) okB=([01]) valB=(\d+)\r?\n",
+        timeout=40,
+    )
+    assert int(m_ar_c.group(1)) == 1 and int(m_ar_c.group(2)) == 1, "reconnect after server restart did not encrypt+bond"
+    assert int(m_ar_c.group(3)) == 1 and int(m_ar_c.group(4)) == 0, "unsubscribed CCCD was still non-zero after server restart"
+    assert int(m_ar_c.group(5)) == 1 and int(m_ar_c.group(6)) == 2, (
+        f"Indicate-only CCCD (0x0002) did not survive server BLE.end()/begin() in NVS (got {int(m_ar_c.group(6))})"
+    )
+
+    server.write("PHASE38_STEP_12\n")
+    m_ar_s = server.expect(
+        r"\[SERVER\] Phase38 afterRestart subCountN=(\d+) subCountB=(\d+) "
+        r"subN=(\d+) subB=(\d+) valB=(\d+) notifyRej=([01]) indOk=(\d+)\r?\n",
+        timeout=20,
+    )
+    assert int(m_ar_s.group(1)) == 0 and int(m_ar_s.group(2)) == 1, "subscriber counts wrong after NVS restart restore"
+    assert int(m_ar_s.group(3)) == 0 and int(m_ar_s.group(4)) == 1 and int(m_ar_s.group(5)) == 2, (
+        "onSubscribe events after server restart did not match persisted 0x0002"
+    )
+    assert int(m_ar_s.group(6)) == 1 and int(m_ar_s.group(7)) == 1, (
+        "restored Indicate-only CCCD did not reject notify(conn) or confirm indicate()"
+    )
+
+    client.write("PHASE38_STEP_13\n")
+    m_d5 = client.expect(
+        r"\[CLIENT\] Phase38 disc5 enc2=([01]) bond2=([01]) okB2=([01]) valB2=(\d+)\r?\n",
+        timeout=25,
+    )
+    assert int(m_d5.group(1)) == 1 and int(m_d5.group(2)) == 1, (
+        "second consecutive bonded reconnect without stack restart failed to re-encrypt with bond"
+    )
+    assert int(m_d5.group(3)) == 1 and int(m_d5.group(4)) == 2, (
+        f"second consecutive bonded reconnect lost Indicate-only CCCD (got {int(m_d5.group(4))})"
+    )
+
+    server.write("PHASE38_STEP_14\n")
+    m_db = server.expect(r"\[SERVER\] Phase38 delBond ok=([01]) bondsAfter=(\d+)\r?\n", timeout=15)
+    assert int(m_db.group(1)) == 1 and int(m_db.group(2)) == 0, "server deleteBond() failed"
+
+    client.write("PHASE38_STEP_15\n")
+    m_adb = client.expect(
+        r"\[CLIENT\] Phase38 afterDelBond bond=([01]) okB=([01]) valB=(\d+) resubN=([01])\r?\n",
+        timeout=30,
+    )
+    assert int(m_adb.group(1)) == 1 and int(m_adb.group(4)) == 1, "re-pair after deleteBond() failed"
+    assert int(m_adb.group(2)) == 1 and int(m_adb.group(3)) == 0, (
+        f"deleteBond() left stale CCCD in NVS (valB={int(m_adb.group(3))})"
+    )
+
+    server.write("PHASE38_STEP_16\n")
+    m_da = server.expect(r"\[SERVER\] Phase38 delAll subBOnRepair=(\d+) bondsAfter=(\d+)\r?\n", timeout=15)
+    assert int(m_da.group(1)) == 0, "server fired stale onSubscribe during fresh re-pair after deleteBond()"
+    assert int(m_da.group(2)) == 0, "server deleteAllBonds() left bonds behind"
+
+    client.write("PHASE38_STEP_17\n")
+    m_ada_c = client.expect(
+        r"\[CLIENT\] Phase38 afterDelAll bond=([01]) okN=([01]) valN=(\d+) heap=([01])\r?\n",
+        timeout=30,
+    )
+    assert int(m_ada_c.group(1)) == 1, "re-pair after deleteAllBonds() failed"
+    assert int(m_ada_c.group(2)) == 1 and int(m_ada_c.group(3)) == 0, (
+        f"deleteAllBonds() left stale CCCD in NVS (valN={int(m_ada_c.group(3))})"
+    )
+    assert int(m_ada_c.group(4)) == 1, "client heap corrupted in Phase38"
+    client.expect_exact("[CLIENT] Phase38 done", timeout=10)
+
+    server.write("PHASE38_STEP_18\n")
+    m_ada_s = server.expect(r"\[SERVER\] Phase38 afterDelAll subNOnRepair=(\d+) heap=([01])\r?\n", timeout=15)
+    assert int(m_ada_s.group(1)) == 0, "server fired stale onSubscribe during fresh re-pair after deleteAllBonds()"
+    assert int(m_ada_s.group(2)) == 1, "server heap corrupted in Phase38"
+    server.expect_exact("[SERVER] Phase38 done", timeout=10)
+
+
 def _phase_memory_release(server, client):
     MIN_FREED = 10240
 
@@ -2097,7 +2256,8 @@ def test_ble(dut, ci_job_id, record_property):
         35: (_phase_pending_send_edges, server, client),
         36: (_phase_directed_adv_and_oob, server, client),
         37: (_phase_l2cap_full_mtu, server, client),  # skip if falsy
-        38: (_phase_memory_release, server, client),
+        38: (_phase_bonded_cccd_persistence, server, client),
+        39: (_phase_memory_release, server, client),
     }
 
     SKIP_REASONS = {
@@ -2146,3 +2306,19 @@ def test_ble(dut, ci_job_id, record_property):
     if failed:
         lines = [f"  {lbl}: {err}" for lbl, err in failed]
         pytest.fail(f"{len(failed)} phase(s) failed:\n" + "\n".join(lines))
+
+    false_error_patterns = (
+        "ble_l2cap_coc_send rc=15",
+        "BTA_GATTC_DeregisterForNotifications registration not found",
+    )
+    unexpected_errors = []
+    for tag, d in (("SERVER", server), ("CLIENT", client)):
+        logfile = getattr(d, "logfile", None)
+        if not logfile:
+            continue
+        with open(logfile, encoding="utf-8", errors="replace") as f:
+            for lineno, line in enumerate(f, 1):
+                if any(pat in line for pat in false_error_patterns):
+                    unexpected_errors.append(f"  [{tag}:{lineno}] {line.rstrip()}")
+    if unexpected_errors:
+        pytest.fail("Library-triggered BLE stack ERROR logs emitted:\n" + "\n".join(unexpected_errors[:20]))

@@ -91,6 +91,23 @@ struct BLEServer::Impl : BLEServerImplCommon {
   // Lazy-created timer for retrying an indication refused with ESP_GATT_BUSY.
   esp_timer_handle_t indicationRetryTimer = nullptr;
 
+#if BLE_SMP_SUPPORTED
+  struct PeerBda {
+    esp_bd_addr_t bda = {};
+  };
+  struct PendingRestoredSubscribe {
+    uint16_t connId = 0;
+    std::shared_ptr<BLECharacteristic::Impl> chr;
+    uint16_t subVal = 0;
+  };
+  // Peers that exchanged SMP keys during an active pairing (distinguishes fresh
+  // pairing / re-pairing from bonded LTK re-encryption). Guarded by mtx.
+  std::vector<PeerBda> smpKeyPeers;
+  // Subscriptions restored in handleGAP awaiting post-security onSubscribe
+  // dispatch so callbacks fire in IDENT -> AUTH -> SUB_* order. Guarded by mtx.
+  std::vector<PendingRestoredSubscribe> pendingRestoredSubscribes;
+#endif
+
   ~Impl() {
     if (advRestartTimer) {
       esp_timer_stop(advRestartTimer);
@@ -108,6 +125,9 @@ struct BLEServer::Impl : BLEServerImplCommon {
   static BLEServer::Impl *s_instance;
   static void handleGATTS(esp_gatts_cb_event_t event, esp_gatt_if_t gatts_if, esp_ble_gatts_cb_param_t *param);
   static void handleGAP(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *param);
+#if BLE_SMP_SUPPORTED
+  static void handlePostSecurityGAP(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_param_t *param);
+#endif
 };
 
 /**
@@ -118,5 +138,14 @@ bool bluedroidRegisterGattsApp(const std::shared_ptr<BLEServer::Impl> &server);
 void bluedroidCancelPendingReAdvertise();
 void bluedroidInvalidatePendingReAdvertise();
 SemaphoreHandle_t bluedroidReAdvertiseMutex();
+
+#if BLE_GATT_SERVER_SUPPORTED && BLE_SMP_SUPPORTED
+namespace BLEServerInternal {
+void resolveBondedCccdPeer(const esp_bd_addr_t bda, esp_bd_addr_t outCanonical);
+void eraseBondedCccdsForPeer(const esp_bd_addr_t bda, const esp_bd_addr_t canonicalBda);
+void clearAllBondedCccds();
+void pruneOrphanedBondedCccds();
+}  // namespace BLEServerInternal
+#endif
 
 #endif /* BLE_BLUEDROID */

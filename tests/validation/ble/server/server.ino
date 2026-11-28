@@ -79,6 +79,10 @@ static const BLEUUID QUEUE_SVC_UUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a42");
 static const BLEUUID QUEUE_CHAR_UUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a43");
 static const BLEUUID TIMEOUT_CHAR_UUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a44");
 static const BLEUUID WRITABLE_DESC_UUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a45");
+// Phase 38: bonded CCCD persistence across disconnect, stack restart, and bond removal.
+static const BLEUUID BOND_CCCD_SVC_UUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a50");
+static const BLEUUID BOND_CCCD_NOTIFY_UUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a51");
+static const BLEUUID BOND_CCCD_BOTH_UUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a52");
 // Phase 3: written through a handle obtained from a const lookup, read back by
 // the client in Phase 4.
 static const BLEUUID CONST_LOOKUP_CHAR_UUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a39");
@@ -157,7 +161,9 @@ bool phase34Done = false;  // periodic_adv_lifecycle (HITL)
 bool phase35Done = false;  // pending_send_edges
 bool phase36Done = false;  // directed high-duty + OOB reject
 bool phase37Done = false;  // l2cap_full_mtu
-bool phase38Done = false;  // memory_release (tail of suite)
+bool phase38Done = false;  // bonded_cccd_persistence
+bool phase39Done = false;  // memory_release (tail of suite)
+std::atomic<int> phase38Step{0};
 volatile bool phase36PeerReady = false;
 BTAddress phase36Peer;
 volatile bool serverAuthCompleteFired = false;
@@ -385,6 +391,8 @@ void checkSerial() {
       } else if (buf.startsWith("PHASE36_PEER ")) {
         phase36Peer = BTAddress(buf.substring(13).c_str());
         phase36PeerReady = true;
+      } else if (buf.startsWith("PHASE38_STEP_")) {
+        phase38Step.store(buf.substring(13).toInt(), std::memory_order_release);
       }
       buf = "";
     } else if (c != '\r') {
@@ -4222,10 +4230,258 @@ void loop() {
     Serial.println("[SERVER] Phase37 done");
   }
 
-  // Phase 38: Memory release (tail of the suite; runs after every other phase
-  // so phases 16-37 can exercise the BLE stack while it's still alive).
+  // Phase 38: Bonded CCCD persistence and restoration (Core Spec Vol 3, Part G, §3.3.3.3).
+  // Verifies unbonded non-persistence, pre-bond and post-bond CCCD writes, unencrypted
+  // reconnect non-activation, LTK re-encryption restoration + callback ordering,
+  // over-the-air notify/indicate delivery without client re-subscribe, unsubscribe +
+  // mode update surviving a full BLE.end(false)/BLE.begin() stack restart from NVS,
+  // and cleanup on deleteBond() / deleteAllBonds().
   if (currentPhase >= 38 && !phase38Done) {
     phase38Done = true;
+
+    const char *orderTags[16] = {};
+    std::atomic<int> orderCount{0};
+    std::atomic<uint32_t> subEventsN{0};
+    std::atomic<uint32_t> subEventsB{0};
+    std::atomic<uint16_t> lastSubValN{0};
+    std::atomic<uint16_t> lastSubValB{0};
+    std::atomic<bool> lastSubEnc{false};
+    std::atomic<bool> lastSubBond{false};
+    std::atomic<uint32_t> notifyOkCount{0};
+    std::atomic<uint32_t> bothIndOkCount{0};
+    std::atomic<uint32_t> bothNotifyDisabledCount{0};
+
+    BLEServer srv;
+    BLECharacteristic p38NotifyChr;
+    BLECharacteristic p38BothChr;
+
+    auto recordOrder = [&](const char *tag) {
+      int idx = orderCount.fetch_add(1, std::memory_order_acq_rel);
+      if (idx < 16) {
+        orderTags[idx] = tag;
+      }
+    };
+    auto resetCounters = [&]() {
+      orderCount.store(0, std::memory_order_release);
+      subEventsN.store(0, std::memory_order_release);
+      subEventsB.store(0, std::memory_order_release);
+      lastSubValN.store(0, std::memory_order_release);
+      lastSubValB.store(0, std::memory_order_release);
+      lastSubEnc.store(false, std::memory_order_release);
+      lastSubBond.store(false, std::memory_order_release);
+      notifyOkCount.store(0, std::memory_order_release);
+      bothIndOkCount.store(0, std::memory_order_release);
+      bothNotifyDisabledCount.store(0, std::memory_order_release);
+    };
+    auto waitStep = [&](int target, uint32_t timeoutMs = 30000) -> bool {
+      unsigned long deadline = millis() + timeoutMs;
+      while (phase38Step.load(std::memory_order_acquire) < target && (int32_t)(deadline - millis()) > 0) {
+        checkSerial();
+        delay(10);
+      }
+      return phase38Step.load(std::memory_order_acquire) >= target;
+    };
+    auto waitDisconnected = [&](uint32_t timeoutMs = 10000) {
+      unsigned long deadline = millis() + timeoutMs;
+      while (srv && srv.getConnectedCount() > 0 && (int32_t)(deadline - millis()) > 0) {
+        checkSerial();
+        delay(10);
+      }
+    };
+    auto ensureAdv = [&]() {
+      BLEAdvertising adv = BLE.getAdvertising();
+      if (!adv.isAdvertising()) {
+        adv.start();
+      }
+    };
+    auto setupPhase38Server = [&](bool bonding) -> bool {
+      BLE.end(false);
+      delay(300);
+      if (!BLE.begin(serverName)) {
+        return false;
+      }
+      BLESecurity sec = BLE.getSecurity();
+      sec.resetCallbacks();
+      sec.setIOCapability(BLEIOCapability::NoInputNoOutput);
+      sec.setAuthenticationMode(bonding, false, true);
+      sec.onAuthenticationComplete([&](const BLEConnInfo &, bool success) {
+        syncPhaseFromHost();
+        if (success) {
+          recordOrder("AUTH");
+        }
+      });
+
+      srv = BLE.createServer();
+      srv.advertiseOnDisconnect(true);
+      srv.onIdentity([&](BLEServer &, const BLEConnInfo &) {
+        syncPhaseFromHost();
+        recordOrder("IDENT");
+      });
+
+      BLEService svc = srv.createService(BOND_CCCD_SVC_UUID);
+      p38NotifyChr = svc.createCharacteristic(BOND_CCCD_NOTIFY_UUID, BLEProperty::Read | BLEProperty::Notify, BLEPermission::ReadOpen);
+      p38NotifyChr.setValue("n0");
+      p38NotifyChr.onSubscribe([&](BLECharacteristic &, const BLEConnInfo &ci, uint16_t subVal) {
+        syncPhaseFromHost();
+        recordOrder("SUB_N");
+        lastSubValN.store(subVal, std::memory_order_relaxed);
+        lastSubEnc.store(ci.isEncrypted(), std::memory_order_relaxed);
+        lastSubBond.store(ci.isBonded(), std::memory_order_relaxed);
+        subEventsN.fetch_add(1, std::memory_order_acq_rel);
+      });
+      p38NotifyChr.onStatus([&](BLECharacteristic &, BLECharacteristic::NotifyStatus st, uint32_t) {
+        if (st == BLECharacteristic::SUCCESS_NOTIFY) {
+          notifyOkCount.fetch_add(1, std::memory_order_relaxed);
+        }
+      });
+
+      p38BothChr = svc.createCharacteristic(BOND_CCCD_BOTH_UUID, BLEProperty::Read | BLEProperty::Notify | BLEProperty::Indicate, BLEPermission::ReadOpen);
+      p38BothChr.setValue("b0");
+      p38BothChr.onSubscribe([&](BLECharacteristic &, const BLEConnInfo &ci, uint16_t subVal) {
+        syncPhaseFromHost();
+        recordOrder("SUB_B");
+        lastSubValB.store(subVal, std::memory_order_relaxed);
+        lastSubEnc.store(ci.isEncrypted(), std::memory_order_relaxed);
+        lastSubBond.store(ci.isBonded(), std::memory_order_relaxed);
+        subEventsB.fetch_add(1, std::memory_order_acq_rel);
+      });
+      p38BothChr.onStatus([&](BLECharacteristic &, BLECharacteristic::NotifyStatus st, uint32_t) {
+        if (st == BLECharacteristic::SUCCESS_INDICATE) {
+          bothIndOkCount.fetch_add(1, std::memory_order_relaxed);
+        } else if (st == BLECharacteristic::ERROR_NOTIFY_DISABLED || st == BLECharacteristic::ERROR_NO_SUBSCRIBER) {
+          bothNotifyDisabledCount.fetch_add(1, std::memory_order_relaxed);
+        }
+      });
+
+      srv.start();
+      BLEAdvertising adv = BLE.getAdvertising();
+      adv.reset();
+      adv.setType(BLEAdvType::ConnectableScannable);
+      adv.addServiceUUID(BOND_CCCD_SVC_UUID);
+      adv.setName(serverName);
+      return (bool)adv.start();
+    };
+
+    if (!setupPhase38Server(false)) {
+      Serial.println("[SERVER] Phase38 setup FAILED");
+    } else {
+      (void)BLE.getSecurity().deleteAllBonds();
+      resetCounters();
+      Serial.println("[SERVER] Phase38 step1 ready");
+
+      if (waitStep(2)) {
+        waitDisconnected();
+        BLE.getSecurity().setAuthenticationMode(true, false, true);
+        resetCounters();
+        ensureAdv();
+        Serial.println("[SERVER] Phase38 step2 ready");
+      }
+
+      if (waitStep(4)) {
+        waitDisconnected();
+        resetCounters();
+        ensureAdv();
+        Serial.println("[SERVER] Phase38 reconn armed");
+      }
+
+      if (waitStep(6)) {
+        Serial.printf(
+          "[SERVER] Phase38 preEnc subCountN=%u subCountB=%u\n", (unsigned)p38NotifyChr.getSubscribedCount(), (unsigned)p38BothChr.getSubscribedCount()
+        );
+      }
+
+      if (waitStep(8)) {
+        auto conns = srv.getConnections();
+        uint16_t ch = conns.empty() ? 0xFFFF : conns[0].getHandle();
+        bool isSubN = (ch != 0xFFFF) && p38NotifyChr.isSubscribed(ch);
+        bool isSubB = (ch != 0xFFFF) && p38BothChr.isSubscribed(ch);
+        (void)p38NotifyChr.notify(reinterpret_cast<const uint8_t *>("n1"), 2);
+        (void)p38BothChr.indicate(reinterpret_cast<const uint8_t *>("i1"), 2);
+        unsigned long dl = millis() + 5000;
+        while ((notifyOkCount.load(std::memory_order_relaxed) < 1 || bothIndOkCount.load(std::memory_order_relaxed) < 1) && (int32_t)(dl - millis()) > 0) {
+          delay(10);
+        }
+        String ord;
+        int n = std::min(orderCount.load(std::memory_order_acquire), 16);
+        for (int i = 0; i < n; i++) {
+          if (i) {
+            ord += ",";
+          }
+          ord += orderTags[i] ? orderTags[i] : "?";
+        }
+        Serial.printf(
+          "[SERVER] Phase38 restored subN=%lu valN=%u subB=%lu valB=%u cbEnc=%d cbBond=%d isSubN=%d isSubB=%d notifyOk=%lu indOk=%lu ORDER=%s\n",
+          (unsigned long)subEventsN.load(), (unsigned)lastSubValN.load(), (unsigned long)subEventsB.load(), (unsigned)lastSubValB.load(),
+          (int)lastSubEnc.load(), (int)lastSubBond.load(), (int)isSubN, (int)isSubB, (unsigned long)notifyOkCount.load(),
+          (unsigned long)bothIndOkCount.load(), ord.c_str()
+        );
+      }
+
+      if (waitStep(10)) {
+        waitDisconnected();
+        bool rebuilt = setupPhase38Server(true);
+        resetCounters();
+        Serial.printf("[SERVER] Phase38 restarted ready=%d\n", (int)rebuilt);
+      }
+
+      if (waitStep(12)) {
+        auto conns = srv.getConnections();
+        uint16_t ch = conns.empty() ? 0xFFFF : conns[0].getHandle();
+        BTStatus notifySt = (ch != 0xFFFF) ? p38BothChr.notify(ch, reinterpret_cast<const uint8_t *>("n2"), 2) : BTStatus::Fail;
+        bool notifyRej = (notifySt == BTStatus::InvalidState) && (bothNotifyDisabledCount.load(std::memory_order_relaxed) >= 1);
+        (void)p38BothChr.indicate(reinterpret_cast<const uint8_t *>("i2"), 2);
+        unsigned long dl = millis() + 5000;
+        while (bothIndOkCount.load(std::memory_order_relaxed) < 1 && (int32_t)(dl - millis()) > 0) {
+          delay(10);
+        }
+        Serial.printf(
+          "[SERVER] Phase38 afterRestart subCountN=%u subCountB=%u subN=%lu subB=%lu valB=%u notifyRej=%d indOk=%lu\n",
+          (unsigned)p38NotifyChr.getSubscribedCount(), (unsigned)p38BothChr.getSubscribedCount(), (unsigned long)subEventsN.load(),
+          (unsigned long)subEventsB.load(), (unsigned)lastSubValB.load(), (int)notifyRej, (unsigned long)bothIndOkCount.load()
+        );
+      }
+
+      if (waitStep(14)) {
+        waitDisconnected();
+        BLESecurity sec = BLE.getSecurity();
+        auto bonds = sec.getBondedDevices();
+        BTStatus delSt = bonds.empty() ? BTStatus::NotFound : sec.deleteBond(bonds[0]);
+        auto after = sec.getBondedDevices();
+        resetCounters();
+        ensureAdv();
+        Serial.printf("[SERVER] Phase38 delBond ok=%d bondsAfter=%u\n", (int)(bool)delSt, (unsigned)after.size());
+      }
+
+      if (waitStep(16)) {
+        waitDisconnected();
+        uint32_t subBOnRepair = subEventsB.load(std::memory_order_acquire);
+        BLESecurity sec = BLE.getSecurity();
+        (void)sec.deleteAllBonds();
+        auto after = sec.getBondedDevices();
+        resetCounters();
+        ensureAdv();
+        Serial.printf("[SERVER] Phase38 delAll subBOnRepair=%lu bondsAfter=%u\n", (unsigned long)subBOnRepair, (unsigned)after.size());
+      }
+
+      if (waitStep(18)) {
+        waitDisconnected();
+        uint32_t subNOnRepair = subEventsN.load(std::memory_order_acquire);
+        Serial.printf("[SERVER] Phase38 afterDelAll subNOnRepair=%lu heap=%d\n", (unsigned long)subNOnRepair, (int)heap_caps_check_integrity_all(true));
+      }
+
+      // Detach stack callbacks that capture stack locals in this block before leaving scope.
+      BLE.getSecurity().resetCallbacks();
+      srv.resetCallbacks();
+      p38NotifyChr.resetCallbacks();
+      p38BothChr.resetCallbacks();
+    }
+    Serial.println("[SERVER] Phase38 done");
+  }
+
+  // Phase 39: Memory release (tail of the suite; runs after every other phase
+  // so phases 16-38 can exercise the BLE stack while it's still alive).
+  if (currentPhase >= 39 && !phase39Done) {
+    phase39Done = true;
     delay(500);
 
     size_t heapBeforeRelease = heap_caps_get_free_size(MALLOC_CAP_8BIT);
