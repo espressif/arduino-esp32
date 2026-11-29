@@ -6,8 +6,8 @@ Adafruit NeoPixel|1 :white_check_mark: |1 :white_check_mark: |1 :white_check_mar
 ArduinoBLE|1 :white_check_mark: |1 :white_check_mark: |1 :white_check_mark: |1 :white_check_mark: |1 :white_check_mark: |N/A|N/A|1 :white_check_mark: 
 ESP32IMDB|1 :white_check_mark: |1 :white_check_mark: |1 :white_check_mark: |1 :white_check_mark: |1 :white_check_mark: |1 :white_check_mark: |1 :white_check_mark: |1 :white_check_mark: 
 ESP32Servo|1 :white_check_mark: |1 :white_check_mark: |1 :white_check_mark: |1 :white_check_mark: |1 :white_check_mark: |1 :white_check_mark: |1 :white_check_mark: |1 :x: 
-ESPAsyncWebServer|6 :white_check_mark: |6 :white_check_mark: |6 :white_check_mark: |6 :white_check_mark: |6 :x: |6 :white_check_mark: |6 :white_check_mark: |6 :white_check_mark: 
-EthernetESP32|2 :x: |2 :x: |2 :x: |2 :x: |2 :x: |2 :x: |2 :x: |2 :x: 
+ESPAsyncWebServer|6 :white_check_mark: |6 :white_check_mark: |6 :white_check_mark: |6 :white_check_mark: |6 :white_check_mark: |6 :white_check_mark: |6 :white_check_mark: |6 :white_check_mark: 
+EthernetESP32|2 :white_check_mark: |2 :white_check_mark: |2 :white_check_mark: |2 :white_check_mark: |2 :white_check_mark: |2 :white_check_mark: |2 :white_check_mark: |2 :white_check_mark: 
 FastLED|1 :warning: |1 :warning: |1 :warning: |1 :warning: |1 :warning: |1 :warning: |1 :warning: |1 :warning: 
 IRremote|1 :warning: |1 :white_check_mark: |1 :white_check_mark: |1 :white_check_mark: |1 :white_check_mark: |1 :warning: |1 :white_check_mark: |1 :white_check_mark: 
 MFRC522|1 :white_check_mark: |1 :white_check_mark: |1 :white_check_mark: |1 :white_check_mark: |1 :white_check_mark: |1 :white_check_mark: |1 :white_check_mark: |1 :white_check_mark: 
@@ -15,5 +15,5 @@ WS2812FX|1 :white_check_mark: |1 :white_check_mark: |1 :white_check_mark: |1 :wh
 ZACwire for TSic|2 :warning: |2 :warning: |2 :warning: |2 :warning: |2 :warning: |2 :warning: |2 :warning: |2 :warning: 
 
 
-Generated on: Nov-22-2026 04:12:18
-/ [GitHub Action Link](https://github.com/espressif/arduino-esp32/actions/runs/44983109617)
+Generated on: Nov-29-2026 04:11:52
+/ [GitHub Action Link](https://github.com/espressif/arduino-esp32/actions/runs/46222869020)
