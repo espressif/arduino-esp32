@@ -501,20 +501,40 @@ void pruneOrphanedBondedCccds() {
 
   std::vector<NvsKeyBuf> validKeys;
   int num = esp_ble_get_bond_device_num();
+#if BLE_VALIDATION_HOOKS
+  if (BLEValidationHooks::consumeFailure(BLEHooks.security.bondNumQueryFailures)) {
+    num = -1;
+  }
+#endif
+  if (num < 0) {
+    nvs_close(roHandle);
+    return;
+  }
   if (num > 0) {
     std::vector<esp_ble_bond_dev_t> devList(num);
-    if (esp_ble_get_bond_device_list(&num, devList.data()) == ESP_OK) {
-      validKeys.reserve(static_cast<size_t>(num) * 2);
-      for (int i = 0; i < num; ++i) {
-        const auto &dev = devList[i];
-        NvsKeyBuf kb = {};
-        formatBdAddrKey(dev.bd_addr, kb.key);
-        validKeys.push_back(kb);
-        if ((dev.bond_key.key_mask & ESP_BLE_ID_KEY_MASK) && !isZeroBdAddr(dev.bond_key.pid_key.static_addr)) {
-          NvsKeyBuf pidKb = {};
-          formatBdAddrKey(dev.bond_key.pid_key.static_addr, pidKb.key);
-          validKeys.push_back(pidKb);
-        }
+    esp_err_t listErr = ESP_OK;
+#if BLE_VALIDATION_HOOKS
+    if (BLEValidationHooks::consumeFailure(BLEHooks.security.bondListQueryFailures)) {
+      listErr = ESP_FAIL;
+    } else
+#endif
+    {
+      listErr = esp_ble_get_bond_device_list(&num, devList.data());
+    }
+    if (listErr != ESP_OK) {
+      nvs_close(roHandle);
+      return;
+    }
+    validKeys.reserve(static_cast<size_t>(num) * 2);
+    for (int i = 0; i < num; ++i) {
+      const auto &dev = devList[i];
+      NvsKeyBuf kb = {};
+      formatBdAddrKey(dev.bd_addr, kb.key);
+      validKeys.push_back(kb);
+      if ((dev.bond_key.key_mask & ESP_BLE_ID_KEY_MASK) && !isZeroBdAddr(dev.bond_key.pid_key.static_addr)) {
+        NvsKeyBuf pidKb = {};
+        formatBdAddrKey(dev.bond_key.pid_key.static_addr, pidKb.key);
+        validKeys.push_back(pidKb);
       }
     }
   }

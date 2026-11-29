@@ -99,6 +99,9 @@ bool rpaMatchesIrk(const esp_bd_addr_t rpa, const esp_bt_octet16_t irk) {
   if (!nonZeroIrk) {
     return false;
   }
+  // Bluedroid's esp_bd_addr_t is MSB-first (rpa[0..2] = prand, rpa[3..5] = hash),
+  // while SMP_Encrypt takes/returns LSB-first bytes (see btm_ble_addr_resolvable
+  // in esp-idf btm_ble_addr.c).
   uint8_t prand[3] = {rpa[2], rpa[1], rpa[0]};
   uint8_t localHash[3] = {rpa[5], rpa[4], rpa[3]};
   uint8_t irkCopy[16];
@@ -454,8 +457,8 @@ void BLESecurity::setRandomPassKey() {
 }
 
 BTStatus BLESecurity::deleteBond(const BTAddress &address) {
-  if (!_impl) {
-    log_w("Security: deleteBond called with no security impl");
+  if (!_impl || !BLE.isInitialized()) {
+    log_w("Security: deleteBond called while BLE is not initialized");
     return BTStatus::InvalidState;
   }
   esp_bd_addr_t bda;
@@ -487,13 +490,22 @@ BTStatus BLESecurity::deleteBond(const BTAddress &address) {
 }
 
 BTStatus BLESecurity::deleteAllBonds() {
-  if (!_impl) {
-    log_w("Security: deleteAllBonds called with no security impl");
+  if (!_impl || !BLE.isInitialized()) {
+    log_w("Security: deleteAllBonds called while BLE is not initialized");
     return BTStatus::InvalidState;
   }
 
   int num = esp_ble_get_bond_device_num();
-  if (num <= 0) {
+#if BLE_VALIDATION_HOOKS
+  if (BLEValidationHooks::consumeFailure(BLEHooks.security.bondNumQueryFailures)) {
+    num = -1;
+  }
+#endif
+  if (num < 0) {
+    log_e("Security: esp_ble_get_bond_device_num failed (%d)", num);
+    return BTStatus::Fail;
+  }
+  if (num == 0) {
 #if BLE_GATT_SERVER_SUPPORTED
     BLEServerInternal::clearAllBondedCccds();
 #endif
@@ -537,7 +549,7 @@ BTStatus BLESecurity::deleteAllBonds() {
 
 std::vector<BTAddress> BLESecurity::getBondedDevices() const {
   std::vector<BTAddress> result;
-  if (!_impl) {
+  if (!_impl || !BLE.isInitialized()) {
     return result;
   }
 
@@ -561,6 +573,9 @@ std::vector<BTAddress> BLESecurity::getBondedDevices() const {
 // connHandle is unused on the Bluedroid path; security parameters are applied globally to the stack rather than per connection.
 BTStatus BLESecurity::startSecurity(uint16_t connHandle) {
   BLE_CHECK_IMPL(BTStatus::InvalidState);
+  if (!BLE.isInitialized()) {
+    return BTStatus::InvalidState;
+  }
   impl.applySecurityParams();
 
   BTAddress peerAddress;

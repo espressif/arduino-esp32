@@ -5131,6 +5131,105 @@ void setup() {
       );
     }
 
+    // Step 20: Bond-list query failure during pruneOrphanedBondedCccds() must
+    // NOT wipe the CCCD persisted during pairing.
+    if (waitStep(20)) {
+      (void)sec.deleteAllBonds();
+      BLEClient c8 = BLE.createClient();
+      bool sub = false, bond = false, enc2 = false, okN = false;
+      uint16_t valN = 0xFFFF;
+      if (connectRetry(c8)) {
+        BLERemoteService svc = c8.getService(bondCccdSvcUUID);
+        BLERemoteCharacteristic nChr = svc ? svc.getCharacteristic(bondCccdNotifyUUID) : BLERemoteCharacteristic();
+        sub = nChr && (bool)nChr.subscribe(BLESubscription::Notify);
+        (void)secureLink(c8);
+        bond = c8.getConnInfo().isBonded();
+        c8.disconnect();
+        delay(250);
+
+        BLEClient c8b = BLE.createClient();
+        if (connectRetry(c8b)) {
+          enc2 = secureLink(c8b);
+          BLERemoteService svc2 = c8b.getService(bondCccdSvcUUID);
+          BLERemoteCharacteristic nChr2 = svc2 ? svc2.getCharacteristic(bondCccdNotifyUUID) : BLERemoteCharacteristic();
+          okN = readCccd(nChr2, valN);
+          c8b.disconnect();
+          delay(250);
+        }
+      }
+      Serial.printf("[CLIENT] Phase38 pruneListFail sub=%d bond=%d enc2=%d okN=%d valN=%u\n", (int)sub, (int)bond, (int)enc2, (int)okN, (unsigned)valN);
+    }
+
+    // Step 22: Bond-count query failure (< 0) during pruneOrphanedBondedCccds()
+    // must NOT wipe the CCCD persisted during pairing.
+    if (waitStep(22)) {
+      (void)sec.deleteAllBonds();
+      BLEClient c9 = BLE.createClient();
+      bool sub = false, bond = false, enc2 = false, okN = false;
+      uint16_t valN = 0xFFFF;
+      if (connectRetry(c9)) {
+        BLERemoteService svc = c9.getService(bondCccdSvcUUID);
+        BLERemoteCharacteristic nChr = svc ? svc.getCharacteristic(bondCccdNotifyUUID) : BLERemoteCharacteristic();
+        sub = nChr && (bool)nChr.subscribe(BLESubscription::Notify);
+        (void)secureLink(c9);
+        bond = c9.getConnInfo().isBonded();
+        c9.disconnect();
+        delay(250);
+
+        BLEClient c9b = BLE.createClient();
+        if (connectRetry(c9b)) {
+          enc2 = secureLink(c9b);
+          BLERemoteService svc2 = c9b.getService(bondCccdSvcUUID);
+          BLERemoteCharacteristic nChr2 = svc2 ? svc2.getCharacteristic(bondCccdNotifyUUID) : BLERemoteCharacteristic();
+          okN = readCccd(nChr2, valN);
+          // Ensure nChr=1 is persisted for the subsequent Step 23 deleteAllBonds failure check.
+          if (nChr2) {
+            (void)nChr2.subscribe(BLESubscription::Notify);
+          }
+          c9b.disconnect();
+          delay(250);
+        }
+      }
+      Serial.printf("[CLIENT] Phase38 pruneNumFail sub=%d bond=%d enc2=%d okN=%d valN=%u\n", (int)sub, (int)bond, (int)enc2, (int)okN, (unsigned)valN);
+    }
+
+    // Step 24: Verify persisted CCCD survived failed deleteAllBonds() (num < 0).
+    if (waitStep(24)) {
+      BLEClient c9c = BLE.createClient();
+      bool enc = false, okN = false;
+      uint16_t valN = 0xFFFF;
+      if (connectRetry(c9c)) {
+        enc = secureLink(c9c);
+        BLERemoteService svc = c9c.getService(bondCccdSvcUUID);
+        BLERemoteCharacteristic nChr = svc ? svc.getCharacteristic(bondCccdNotifyUUID) : BLERemoteCharacteristic();
+        okN = readCccd(nChr, valN);
+        if (nChr) {
+          (void)nChr.subscribe(BLESubscription::Notify);
+        }
+        c9c.disconnect();
+        delay(250);
+      }
+      Serial.printf("[CLIENT] Phase38 afterDelNumFail enc=%d okN=%d valN=%u\n", (int)enc, (int)okN, (unsigned)valN);
+    }
+
+    // Step 26: Verify persisted CCCD survived retained deleteAllBonds() after BLE.end(false).
+    if (waitStep(26)) {
+      BLEClient c9d = BLE.createClient();
+      bool enc = false, okN = false;
+      uint16_t valN = 0xFFFF;
+      if (connectRetry(c9d)) {
+        enc = secureLink(c9d);
+        BLERemoteService svc = c9d.getService(bondCccdSvcUUID);
+        BLERemoteCharacteristic nChr = svc ? svc.getCharacteristic(bondCccdNotifyUUID) : BLERemoteCharacteristic();
+        okN = readCccd(nChr, valN);
+        c9d.disconnect();
+        delay(250);
+      }
+      Serial.printf(
+        "[CLIENT] Phase38 afterEndDel enc=%d okN=%d valN=%u heap=%d\n", (int)enc, (int)okN, (unsigned)valN, (int)heap_caps_check_integrity_all(true)
+      );
+    }
+
     sec.resetCallbacks();
     Serial.println("[CLIENT] Phase38 done");
   }

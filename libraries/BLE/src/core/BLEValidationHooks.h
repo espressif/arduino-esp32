@@ -115,6 +115,11 @@ public:
     // peer can select legacy OOB / OOB-SC. Production builds never set this;
     // the library still rejects those methods (no public OOB TK API).
     std::atomic<bool> advertiseOob{false};
+    // Forces Bluedroid bond-count / bond-list queries to fail once per count
+    // so validation can prove CCCD NVS pruning and deleteAllBonds() preserve
+    // persisted CCCDs when the bond store cannot be read.
+    std::atomic<int> bondNumQueryFailures{0};
+    std::atomic<int> bondListQueryFailures{0};
   } security;
 
   struct Remote {

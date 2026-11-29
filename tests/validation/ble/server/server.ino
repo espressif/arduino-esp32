@@ -4469,6 +4469,87 @@ void loop() {
         Serial.printf("[SERVER] Phase38 afterDelAll subNOnRepair=%lu heap=%d\n", (unsigned long)subNOnRepair, (int)heap_caps_check_integrity_all(true));
       }
 
+      const bool isBluedroid = strcmp(BLE.getStackName(), "Bluedroid") == 0;
+
+      // Step 19: Arm bond-list query failure so pruneOrphanedBondedCccds() runs
+      // right after saveBondedCccds() when esp_ble_get_bond_device_list() fails.
+      if (waitStep(19)) {
+        waitDisconnected();
+        BLESecurity sec = BLE.getSecurity();
+        (void)sec.deleteAllBonds();
+#if BLE_VALIDATION_HOOKS
+        BLEHooks.security.bondListQueryFailures.store(isBluedroid ? 1 : 0, std::memory_order_relaxed);
+#endif
+        resetCounters();
+        ensureAdv();
+        Serial.println("[SERVER] Phase38 armListFail ok=1");
+      }
+
+      // Step 21: Verify bond-list failure hook fired, then arm bond-num query
+      // failure so pruneOrphanedBondedCccds() runs when esp_ble_get_bond_device_num() < 0.
+      if (waitStep(21)) {
+        waitDisconnected();
+        bool listHook = true;
+#if BLE_VALIDATION_HOOKS
+        listHook = BLEHooks.security.bondListQueryFailures.load(std::memory_order_relaxed) == 0;
+#endif
+        BLESecurity sec = BLE.getSecurity();
+        (void)sec.deleteAllBonds();
+#if BLE_VALIDATION_HOOKS
+        BLEHooks.security.bondNumQueryFailures.store(isBluedroid ? 1 : 0, std::memory_order_relaxed);
+#endif
+        resetCounters();
+        ensureAdv();
+        Serial.printf("[SERVER] Phase38 armNumFail listHook=%d\n", (int)listHook);
+      }
+
+      // Step 23: Verify bond-num prune hook fired, then test deleteAllBonds()
+      // when esp_ble_get_bond_device_num() < 0 — must fail without wiping CCCDs.
+      if (waitStep(23)) {
+        waitDisconnected();
+        bool numPruneHook = true;
+        bool delNumRej = true;
+#if BLE_VALIDATION_HOOKS
+        numPruneHook = BLEHooks.security.bondNumQueryFailures.load(std::memory_order_relaxed) == 0;
+        if (isBluedroid) {
+          BLESecurity sec = BLE.getSecurity();
+          BLEHooks.security.bondNumQueryFailures.store(1, std::memory_order_relaxed);
+          BTStatus delSt = sec.deleteAllBonds();
+          delNumRej = !delSt && BLEHooks.security.bondNumQueryFailures.load(std::memory_order_relaxed) == 0;
+        }
+#endif
+        resetCounters();
+        ensureAdv();
+        Serial.printf("[SERVER] Phase38 delNumFail numPruneHook=%d delNumRej=%d\n", (int)numPruneHook, (int)delNumRej);
+      }
+
+      // Step 25: Retained BLESecurity handle after BLE.end(false) must reject
+      // deleteAllBonds()/deleteBond() with InvalidState without wiping CCCDs.
+      if (waitStep(25)) {
+        waitDisconnected();
+        BLESecurity retainedSec = BLE.getSecurity();
+        BLE.end(false);
+        delay(250);
+        BTStatus delAllSt = retainedSec.deleteAllBonds();
+        BTStatus delOneSt = retainedSec.deleteBond(BTAddress("11:22:33:44:55:66"));
+        bool bondsEmpty = retainedSec.getBondedDevices().empty();
+        bool restarted = setupPhase38Server(true);
+        resetCounters();
+        Serial.printf(
+          "[SERVER] Phase38 endDelGuard delAllInv=%d delOneInv=%d bondsEmpty=%d restart=%d\n",
+          (int)(delAllSt == BTStatus::InvalidState), (int)(delOneSt == BTStatus::InvalidState), (int)bondsEmpty, (int)restarted
+        );
+      }
+
+      if (waitStep(27)) {
+        waitDisconnected();
+#if BLE_VALIDATION_HOOKS
+        BLEHooks.security.bondListQueryFailures.store(0, std::memory_order_relaxed);
+        BLEHooks.security.bondNumQueryFailures.store(0, std::memory_order_relaxed);
+#endif
+        Serial.printf("[SERVER] Phase38 pruneDone heap=%d\n", (int)heap_caps_check_integrity_all(true));
+      }
+
       // Detach stack callbacks that capture stack locals in this block before leaving scope.
       BLE.getSecurity().resetCallbacks();
       srv.resetCallbacks();

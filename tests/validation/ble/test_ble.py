@@ -2173,13 +2173,79 @@ def _phase_bonded_cccd_persistence(server, client):
         f"deleteAllBonds() left stale CCCD in NVS (valN={int(m_ada_c.group(3))})"
     )
     assert int(m_ada_c.group(4)) == 1, "client heap corrupted in Phase38"
-    client.expect_exact("[CLIENT] Phase38 done", timeout=10)
 
     server.write("PHASE38_STEP_18\n")
     m_ada_s = server.expect(r"\[SERVER\] Phase38 afterDelAll subNOnRepair=(\d+) heap=([01])\r?\n", timeout=15)
     assert int(m_ada_s.group(1)) == 0, "server fired stale onSubscribe during fresh re-pair after deleteAllBonds()"
     assert int(m_ada_s.group(2)) == 1, "server heap corrupted in Phase38"
+
+    # Bond-store query failure and uninitialized-handle guards: none of these
+    # error paths may wipe valid persisted CCCDs from NVS.
+    server.write("PHASE38_STEP_19\n")
+    server.expect_exact("[SERVER] Phase38 armListFail ok=1", timeout=15)
+
+    client.write("PHASE38_STEP_20\n")
+    m_plf = client.expect(
+        r"\[CLIENT\] Phase38 pruneListFail sub=([01]) bond=([01]) enc2=([01]) okN=([01]) valN=(\d+)\r?\n",
+        timeout=45,
+    )
+
+    server.write("PHASE38_STEP_21\n")
+    m_anf = server.expect(r"\[SERVER\] Phase38 armNumFail listHook=([01])\r?\n", timeout=15)
+
+    client.write("PHASE38_STEP_22\n")
+    m_pnf = client.expect(
+        r"\[CLIENT\] Phase38 pruneNumFail sub=([01]) bond=([01]) enc2=([01]) okN=([01]) valN=(\d+)\r?\n",
+        timeout=45,
+    )
+
+    server.write("PHASE38_STEP_23\n")
+    m_dnf = server.expect(r"\[SERVER\] Phase38 delNumFail numPruneHook=([01]) delNumRej=([01])\r?\n", timeout=15)
+
+    client.write("PHASE38_STEP_24\n")
+    m_adnf = client.expect(r"\[CLIENT\] Phase38 afterDelNumFail enc=([01]) okN=([01]) valN=(\d+)\r?\n", timeout=30)
+
+    server.write("PHASE38_STEP_25\n")
+    m_edg = server.expect(
+        r"\[SERVER\] Phase38 endDelGuard delAllInv=([01]) delOneInv=([01]) bondsEmpty=([01]) restart=([01])\r?\n",
+        timeout=20,
+    )
+
+    client.write("PHASE38_STEP_26\n")
+    m_aed = client.expect(
+        r"\[CLIENT\] Phase38 afterEndDel enc=([01]) okN=([01]) valN=(\d+) heap=([01])\r?\n",
+        timeout=30,
+    )
+    client.expect_exact("[CLIENT] Phase38 done", timeout=10)
+
+    server.write("PHASE38_STEP_27\n")
+    m_pd = server.expect(r"\[SERVER\] Phase38 pruneDone heap=([01])\r?\n", timeout=15)
     server.expect_exact("[SERVER] Phase38 done", timeout=10)
+
+    prune_failures = []
+    if not (int(m_plf.group(1)) == 1 and int(m_plf.group(2)) == 1 and int(m_plf.group(3)) == 1 and int(m_plf.group(4)) == 1):
+        prune_failures.append(f"pruneListFail setup failed: {m_plf.group(0).strip()}")
+    if int(m_plf.group(5)) != 1:
+        prune_failures.append(f"bond-list failure in pruneOrphanedBondedCccds() wiped persisted CCCD (valN={int(m_plf.group(5))})")
+    if int(m_anf.group(1)) != 1:
+        prune_failures.append("bondListQueryFailures hook was not consumed")
+    if not (int(m_pnf.group(1)) == 1 and int(m_pnf.group(2)) == 1 and int(m_pnf.group(3)) == 1 and int(m_pnf.group(4)) == 1):
+        prune_failures.append(f"pruneNumFail setup failed: {m_pnf.group(0).strip()}")
+    if int(m_pnf.group(5)) != 1:
+        prune_failures.append(f"bond-num failure in pruneOrphanedBondedCccds() wiped persisted CCCD (valN={int(m_pnf.group(5))})")
+    if int(m_dnf.group(1)) != 1:
+        prune_failures.append("bondNumQueryFailures prune hook was not consumed")
+    if int(m_dnf.group(2)) != 1:
+        prune_failures.append("deleteAllBonds() succeeded despite esp_ble_get_bond_device_num() < 0")
+    if not (int(m_adnf.group(1)) == 1 and int(m_adnf.group(2)) == 1 and int(m_adnf.group(3)) == 1):
+        prune_failures.append(f"failed deleteAllBonds() wiped persisted CCCD (valN={int(m_adnf.group(3))})")
+    if not (int(m_edg.group(1)) == 1 and int(m_edg.group(2)) == 1 and int(m_edg.group(3)) == 1 and int(m_edg.group(4)) == 1):
+        prune_failures.append(f"retained BLESecurity guard after BLE.end(false) failed: {m_edg.group(0).strip()}")
+    if not (int(m_aed.group(1)) == 1 and int(m_aed.group(2)) == 1 and int(m_aed.group(3)) == 1):
+        prune_failures.append(f"retained deleteAllBonds() after BLE.end(false) wiped persisted CCCD (valN={int(m_aed.group(3))})")
+    if int(m_aed.group(4)) != 1 or int(m_pd.group(1)) != 1:
+        prune_failures.append("heap corrupted during Phase38 prune guards")
+    assert not prune_failures, "; ".join(prune_failures)
 
 
 def _phase_memory_release(server, client):
