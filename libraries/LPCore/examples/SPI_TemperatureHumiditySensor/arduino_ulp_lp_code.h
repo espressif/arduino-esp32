@@ -78,9 +78,11 @@ static void bme280_read_compensation_params(void) {
   bme280_read(BME280_TRIM_PARAM_HUM_2_REG, param_buf, 7);
   dig_H2 = (param_buf[1] << 8) | param_buf[0];
   dig_H3 = param_buf[2];
-  dig_H4 = (param_buf[3] << 4) | (param_buf[4] & 0xF);
-  dig_H5 = (param_buf[4] >> 4) | (param_buf[5] << 4);
-  dig_H6 = param_buf[6];
+  /* dig_H4 and dig_H5 are 12-bit signed fields. Bits 11:4 live in one byte, so
+   * that byte is sign-extended before the low nibble is joined. dig_H6 is int8. */
+  dig_H4 = (int16_t)(((int16_t)(int8_t)param_buf[3] * 16) | (param_buf[4] & 0x0F));
+  dig_H5 = (int16_t)(((int16_t)(int8_t)param_buf[5] * 16) | (param_buf[4] >> 4));
+  dig_H6 = (int8_t)param_buf[6];
 }
 
 /* Temperature in 0.01 DegC. 5123 means 51.23 DegC. From the BME280 datasheet. */
