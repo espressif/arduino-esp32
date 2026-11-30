@@ -223,7 +223,7 @@ Scans for available Zigbee networks.
     void scanNetworks(uint32_t channel_mask = ZB_TRANSCEIVER_ALL_CHANNELS_MASK, uint8_t scan_duration = 5);
 
 * ``channel_mask`` - Channels to scan (default: all channels)
-* ``scan_duration`` - Scan duration (default: 5)
+* ``scan_duration`` - Time spent on each channel, ``((1 << scan_duration) + 1) * 15.36 ms`` (default: 5)
 
 scanComplete
 ^^^^^^^^^^^^
@@ -263,13 +263,13 @@ Deletes the scan results from memory.
 
     void scanDelete();
 
-Network Management (Coordinator only)
-*************************************
+Network Management
+******************
 
 setRebootOpenNetwork
 ^^^^^^^^^^^^^^^^^^^^
 
-Opens the network for joining after reboot for a specified time.
+Stores how long a coordinator keeps the network open for joining after the network is formed. On other roles the stored time is ignored.
 
 .. code-block:: arduino
 
@@ -280,7 +280,7 @@ Opens the network for joining after reboot for a specified time.
 openNetwork
 ^^^^^^^^^^^
 
-Opens the network for device joining for a specified time.
+Opens the network for joining when the stack is running. Intended for a coordinator; the call does not check the device role.
 
 .. code-block:: arduino
 
@@ -291,7 +291,7 @@ Opens the network for device joining for a specified time.
 closeNetwork
 ^^^^^^^^^^^^
 
-Closes the network to prevent new devices from joining.
+Closes the network when the stack is running. Intended for a coordinator; the call does not check the device role.
 
 .. code-block:: arduino
 
@@ -333,6 +333,32 @@ Returns the current Trust Center policy for well-known-key rejoins.
 .. code-block:: arduino
 
     bool getAllowRejoinsWithWellKnownKey();
+
+setDistributedSecurity
+^^^^^^^^^^^^^^^^^^^^^^
+
+Enables joining a distributed Zigbee network. ``role()`` leaves distributed security off.
+Call after ``role()`` and before ``begin()``. A Philips Hue Bridge requires this.
+
+.. code-block:: arduino
+
+    void setDistributedSecurity(bool enable);
+
+* ``enable`` - ``true`` to join a distributed network, ``false`` to stay on the centralized default
+
+setGlobalLinkKey
+^^^^^^^^^^^^^^^^
+
+Sets the 16-byte global Trust Center link key used while joining. Call after ``role()`` and before
+``begin()``. The library does not contain a default key. Pass the key from the sketch. A Philips Hue
+Bridge uses its ZLL Trust Center link key, which is not the Zigbee HA default.
+
+.. code-block:: arduino
+
+    bool setGlobalLinkKey(const uint8_t *key);
+
+* ``key`` - Pointer to 16 key bytes. Must not be ``nullptr``
+* Returns ``true`` when the key is accepted
 
 Radio Configuration
 *******************
@@ -393,7 +419,7 @@ Performs a factory reset, clearing all network settings.
 
     void factoryReset(bool restart = true);
 
-* ``restart`` - ``true`` to restart after reset (default: ``true``)
+* ``restart`` - ``true`` (default) resets and reboots, and does not return. ``false`` is not supported and does nothing.
 
 onGlobalDefaultResponse
 ^^^^^^^^^^^^^^^^^^^^^^^
