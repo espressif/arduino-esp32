@@ -18,9 +18,11 @@
 #define LUX_THRESHOLD_LOW           5
 #define LUX_THRESHOLD_HIGH          1000
 
-/* lux is ulp_lux in the sketch. The two flags stay in the LP image across wakes. */
+/* lux is ulp_lux in the sketch. The flags stay in the LP image.
+ * threshold_state is 0 in range, 1 below 5 lux, and 2 above 1000 lux. */
 static uint32_t sensor_on = 0;
 static uint32_t res_update_done = 0;
+static uint32_t threshold_state = 0;
 volatile uint32_t lux = 0;
 
 static void bh1750_read(void) {
@@ -37,10 +39,18 @@ static void bh1750_read(void) {
   uint16_t level = (uint16_t)((data_rd[0] << 8) | data_rd[1]);
   lux = (level * 10U) / 12U;
 
-  /* Wake up main CPU if the lux reading breaches the thresholds. */
-  if (lux < LUX_THRESHOLD_LOW || lux > LUX_THRESHOLD_HIGH) {
+  /* Wake once when the reading enters the low or high side. Staying there
+   * does not wake again. Returning to range arms the next crossing. */
+  uint32_t next_state = 0;
+  if (lux < LUX_THRESHOLD_LOW) {
+    next_state = 1;
+  } else if (lux > LUX_THRESHOLD_HIGH) {
+    next_state = 2;
+  }
+  if (next_state != 0 && next_state != threshold_state) {
     ulp_lp_core_wakeup_main_processor();
   }
+  threshold_state = next_state;
 }
 
 int main(void) {
