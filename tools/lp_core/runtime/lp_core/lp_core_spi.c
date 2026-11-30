@@ -30,6 +30,26 @@ static inline esp_err_t lp_core_spi_wait_for_interrupt(int32_t cycles_to_wait)
     return ESP_OK;
 }
 
+/* The data registers are little-endian 32-bit words. A transfer length that is
+ * not a multiple of 4 must not load or store past the caller's buffer. */
+static uint32_t lp_spi_load_le_word(const uint8_t *src, uint32_t remaining)
+{
+    uint32_t word = 0;
+    uint32_t count = remaining < 4 ? remaining : 4;
+    for (uint32_t i = 0; i < count; i++) {
+        word |= (uint32_t)src[i] << (8 * i);
+    }
+    return word;
+}
+
+static void lp_spi_store_le_word(uint8_t *dst, uint32_t word, uint32_t remaining)
+{
+    uint32_t count = remaining < 4 ? remaining : 4;
+    for (uint32_t i = 0; i < count; i++) {
+        dst[i] = (uint8_t)(word >> (8 * i));
+    }
+}
+
 //////////////////////////////////////////////////////////////////////////////////
 ////////////////////////////////// Public APIs ///////////////////////////////////
 //////////////////////////////////////////////////////////////////////////////////
@@ -110,9 +130,11 @@ esp_err_t lp_core_lp_spi_master_transfer(lp_spi_transaction_t *trans_desc, int32
     uint8_t max_data_reg_num = (LP_SPI_LL_MAX_BUFFER_SIZE / 4) - 1; // 15
     uint8_t max_data_chunk_size = max_data_reg_num * 4; // 60
     while (tx_idx < trans_desc->tx_length) {
-        /* Store 4 bytes of data in the data buffer registers serially. */
-        lp_spi_ll_write_buffer_word(lp_spi_dev, (tx_idx / 4) & max_data_reg_num, *(uint32_t *)(trans_desc->tx_buffer + tx_idx));
-        tx_idx += 4;
+        /* Store the next 1..4 bytes. The tail of a short transfer stays inside tx_buffer. */
+        uint32_t tx_left = trans_desc->tx_length - tx_idx;
+        lp_spi_ll_write_buffer_word(lp_spi_dev, (tx_idx / 4) & max_data_reg_num,
+                                    lp_spi_load_le_word((const uint8_t *)trans_desc->tx_buffer + tx_idx, tx_left));
+        tx_idx += tx_left < 4 ? tx_left : 4;
 
         /* Begin transmission of the data if we have pushed all the data or if we have reached the maximum data chunk size */
         if ((tx_idx >= trans_desc->tx_length) || (tx_idx % max_data_chunk_size) == 0) {
@@ -131,12 +153,15 @@ esp_err_t lp_core_lp_spi_master_transfer(lp_spi_transaction_t *trans_desc, int32
             /* Clear the transaction done interrupt */
             lp_spi_ll_clear_int_trans_done(lp_spi_dev);
 
-            /* Fetch the received data if an Rx buffer is provided */
-            if (trans_desc->rx_buffer != NULL) {
-                while (rx_idx < tx_idx) {
-                    *(uint32_t *)(trans_desc->rx_buffer + rx_idx) = lp_spi_ll_read_buffer_word(lp_spi_dev, (rx_idx / 4) & max_data_reg_num);
-                    rx_idx += 4;
-                    // This loop would exit even if we haven't received all the data.
+            /* Fetch the received data if an Rx buffer is provided.
+             * Stop at rx_length. A later chunk continues from rx_idx. */
+            if (trans_desc->rx_buffer != NULL && trans_desc->rx_length > rx_idx) {
+                uint32_t rx_limit = trans_desc->rx_length < tx_idx ? trans_desc->rx_length : tx_idx;
+                while (rx_idx < rx_limit) {
+                    uint32_t rx_left = rx_limit - rx_idx;
+                    uint32_t word = lp_spi_ll_read_buffer_word(lp_spi_dev, (rx_idx / 4) & max_data_reg_num);
+                    lp_spi_store_le_word((uint8_t *)trans_desc->rx_buffer + rx_idx, word, rx_left);
+                    rx_idx += rx_left < 4 ? rx_left : 4;
                 }
             }
         }
@@ -203,10 +228,12 @@ esp_err_t lp_core_lp_spi_slave_transfer(lp_spi_transaction_t *trans_desc, int32_
         rcvd_bitlen = slave_bitlen > (trans_desc->rx_length * 8) ? (trans_desc->rx_length * 8) : slave_bitlen;
         rcvd_length_in_bytes = (rcvd_bitlen + 7) / 8;
 
-        /* Read the received data */
+        /* Read the received data. A short tail stays inside rx_buffer. */
         while (rx_idx < rcvd_length_in_bytes) {
-            *(uint32_t *)(trans_desc->rx_buffer + rx_idx) = lp_spi_ll_read_buffer_word(lp_spi_dev, rx_idx / 4);
-            rx_idx += 4;
+            uint32_t rx_left = rcvd_length_in_bytes - rx_idx;
+            uint32_t word = lp_spi_ll_read_buffer_word(lp_spi_dev, rx_idx / 4);
+            lp_spi_store_le_word((uint8_t *)trans_desc->rx_buffer + rx_idx, word, rx_left);
+            rx_idx += rx_left < 4 ? rx_left : 4;
         }
 
         /* Clear the transaction done interrupt */
@@ -223,9 +250,11 @@ esp_err_t lp_core_lp_spi_slave_transfer(lp_spi_transaction_t *trans_desc, int32_
         }
 
         while (tx_idx < length_in_bytes) {
-            /* Store 4 bytes of data in the data buffer registers serially. */
-            lp_spi_ll_write_buffer_word(lp_spi_dev, tx_idx / 4, *(uint32_t *)(trans_desc->tx_buffer + tx_idx));
-            tx_idx += 4;
+            /* Store the next 1..4 bytes. The tail of a short transfer stays inside tx_buffer. */
+            uint32_t tx_left = length_in_bytes - tx_idx;
+            lp_spi_ll_write_buffer_word(lp_spi_dev, tx_idx / 4,
+                                        lp_spi_load_le_word((const uint8_t *)trans_desc->tx_buffer + tx_idx, tx_left));
+            tx_idx += tx_left < 4 ? tx_left : 4;
         }
 
         /* Apply the configuration */
