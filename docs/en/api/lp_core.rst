@@ -186,7 +186,7 @@ When the sketch sets ``lp_timer_sleep_duration_us``, returning from ``main()`` a
 ``ulp_lp_core_touch.h``
 ***********************
 
-The main CPU starts the touch controller and its filter before the image runs. ``lp_core_touch_pad_read_benchmark(int channel, uint32_t *benchmark)`` reads the idle level. ``lp_core_touch_pad_filter_read_smooth(int channel, uint32_t *smooth)`` reads the filtered level. A press is ``smooth - benchmark`` above the example threshold.
+The main CPU starts the touch controller and its filter before the image runs. ``lp_core_touch_pad_read_benchmark(int channel, uint32_t *benchmark)`` reads the idle level. ``lp_core_touch_pad_filter_read_smooth(int channel, uint32_t *smooth)`` reads the filtered level. Each buffer holds one word per enabled sample frequency. The touch examples compare the first frequency: ``smooth[0] - benchmark[0]`` above the example threshold.
 
 ``ulp_lp_core_mailbox.h``
 *************************

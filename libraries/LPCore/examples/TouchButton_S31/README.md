@@ -37,7 +37,7 @@ Touch pads on this chip are fixed to `GPIO6` through `GPIO19`. The ESP32-S31 Fun
 
 ## LP Program
 
-The LP timer runs `main()` every 50 ms. A press is `smooth - benchmark > 100` on channel 0. `touch_data` is exported as `ulp_touch_data` and is set to 1 for one accepted press. `active_count` and `latched` are `static`, so the debounce state stays in the LP image.
+The LP timer runs `main()` every 50 ms. A press is `smooth[0] - benchmark[0] > 100` on channel 0. Each buffer has one word per enabled sample frequency. `touch_data` is exported as `ulp_touch_data` and is set to 1 for one accepted press. `active_count` and `latched` are `static`, so the debounce state stays in the LP image.
 
 The main CPU clears `ulp_touch_data` and prints the GPIO.
 

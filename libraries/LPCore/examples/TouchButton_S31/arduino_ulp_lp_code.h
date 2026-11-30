@@ -30,17 +30,18 @@ static uint32_t active_count;
 static uint32_t latched;
 
 int main(void) {
-  uint32_t benchmark = 0;
-  uint32_t smooth = 0;
+  /* One word per enabled sample frequency. The sketch enables all three. */
+  uint32_t benchmark[SOC_TOUCH_SAMPLE_CFG_NUM] = {0};
+  uint32_t smooth[SOC_TOUCH_SAMPLE_CFG_NUM] = {0};
   int active = 0;
 
-  if (lp_core_touch_pad_read_benchmark(channel_id, &benchmark) != ESP_OK) {
+  if (lp_core_touch_pad_read_benchmark(channel_id, benchmark) != ESP_OK) {
     return 0;
   }
-  if (lp_core_touch_pad_filter_read_smooth(channel_id, &smooth) != ESP_OK) {
+  if (lp_core_touch_pad_filter_read_smooth(channel_id, smooth) != ESP_OK) {
     return 0;
   }
-  if (smooth > benchmark && (smooth - benchmark) > TOUCH_PAD_THRESHOLD) {
+  if (smooth[0] > benchmark[0] && (smooth[0] - benchmark[0]) > TOUCH_PAD_THRESHOLD) {
     active = 1;
   }
 

@@ -36,7 +36,7 @@ C5 and C6 have no touch sensor. S31 touch uses a different channel map and a con
 
 ## LP Program
 
-The LP timer runs `main()` every 50 ms. A press is `smooth - benchmark > 100` on channel 1. `touch_data` is exported as `ulp_touch_data` and is set to 1 for one accepted press. `active_count` and `latched` are `static`, so the debounce state stays in the LP image.
+The LP timer runs `main()` every 50 ms. A press is `smooth[0] - benchmark[0] > 100` on channel 1. Each buffer has one word per enabled sample frequency. `touch_data` is exported as `ulp_touch_data` and is set to 1 for one accepted press. `active_count` and `latched` are `static`, so the debounce state stays in the LP image.
 
 The main CPU clears `ulp_touch_data` and prints the GPIO.
 
