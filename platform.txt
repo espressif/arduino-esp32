@@ -166,8 +166,8 @@ recipe.hooks.prebuild.8.pattern.windows=cmd /c COPY /y "{compiler.sdk.path}\sdkc
 
 # LP-core image. Compiles sketch-root arduino_ulp_lp_code.h when that file exists.
 # Linux and macOS use python3 on the script. Windows uses the signed exe built by build_py_tools.
-recipe.hooks.prebuild.9.pattern={tools.build_lp_image.cmd} --source "{build.source.path}/arduino_ulp_lp_code.h" --out "{build.path}" --chip {build.chip_variant}
-recipe.hooks.prebuild.9.pattern.windows={tools.build_lp_image.cmd} --source "{build.source.path}\arduino_ulp_lp_code.h" --out "{build.path}" --chip {build.chip_variant}
+recipe.hooks.prebuild.9.pattern={tools.build_lp_image.cmd} --gcc "{compiler.path}{compiler.c.cmd}" --source "{build.source.path}/arduino_ulp_lp_code.h" --out "{build.path}" --chip {build.chip_variant}
+recipe.hooks.prebuild.9.pattern.windows={tools.build_lp_image.cmd} --gcc "{compiler.path}{compiler.c.cmd}" --source "{build.source.path}\arduino_ulp_lp_code.h" --out "{build.path}" --chip {build.chip_variant}
 
 # Refresh link_libs.txt before link (Matter -lbt swap when libraries/Matter is staged).
 recipe.hooks.linking.prelink.1.pattern={tools.configure_link_libs.cmd} "{build.path}" "{compiler.sdk.path}"

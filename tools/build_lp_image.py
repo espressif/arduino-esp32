@@ -49,7 +49,12 @@ def die(message: str) -> None:
     raise SystemExit(1)
 
 
-def find_gcc() -> Path:
+def find_gcc(explicit: Path | None = None) -> Path:
+    if explicit is not None:
+        path = explicit.expanduser()
+        if path.is_file():
+            return path
+        die(f"--gcc is not a compiler: {path}")
     env = os.environ.get("RISCV_GCC")
     if env:
         path = Path(env)
@@ -327,12 +332,13 @@ def main() -> None:
     parser.add_argument("--source", type=Path, help="arduino_ulp_lp_code.h")
     parser.add_argument("--out", type=Path, required=True, help="directory for ulp.elf, ulp.bin, and lp_core_image.h")
     parser.add_argument("--chip", default="esp32c6", help="LP-core chip. Default: esp32c6")
+    parser.add_argument("--gcc", type=Path, help="riscv32-esp-elf-gcc resolved by the Arduino platform")
     parser.add_argument("--disable", action="store_true", help="write the stub header and do not link an image")
     args = parser.parse_args()
     if args.disable or args.source is None or not args.source.is_file():
         write_stub(args.out / "lp_core_image.h")
         return
-    build(find_gcc(), args.chip, args.source.resolve(), args.out.resolve())
+    build(find_gcc(args.gcc), args.chip, args.source.resolve(), args.out.resolve())
 
 
 if __name__ == "__main__":
