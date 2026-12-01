@@ -172,6 +172,15 @@ def newest(paths: list[Path]) -> float:
     return max(path.stat().st_mtime for path in paths)
 
 
+def local_header_inputs(source_dir: Path) -> list[Path]:
+    header_suffixes = {".h", ".hh", ".hpp", ".hxx", ".inc"}
+    return [
+        path
+        for path in source_dir.rglob("*")
+        if path.is_file() and path.suffix.lower() in header_suffixes
+    ]
+
+
 def compile_one(gcc: Path, source: Path, includes: list[Path], out_dir: Path) -> Path:
     obj = out_dir / "obj" / (source.name + ".obj")
     obj.parent.mkdir(parents=True, exist_ok=True)
@@ -301,6 +310,7 @@ def build(gcc: Path, chip: str, source: Path, out_dir: Path) -> None:
     if not lp_headers.is_dir():
         die(f"LP headers are missing: {lp_headers}")
     inputs = [source, tool_path(), script, archive, sdk_dir / "sdkconfig.h"]
+    inputs.extend(local_header_inputs(source.parent))
     elf = out_dir / "ulp.elf"
     binary = out_dir / "ulp.bin"
     header = out_dir / "lp_core_image.h"
