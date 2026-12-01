@@ -35,7 +35,7 @@ Here is a matrix of the library support status for the main features and periphe
 +----------------------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+
 | Console              | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| |
 +----------------------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+
-| DAC [10]_            | |yes| | |n/a| | |n/a| | |n/a| | |n/a| | |n/a| | |n/a| | |n/a| | |yes| | |n/a| | |no|  |
+| DAC                  | |yes| | |n/a| | |n/a| | |n/a| | |n/a| | |n/a| | |n/a| | |n/a| | |yes| | |n/a| | |yes| |
 +----------------------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+
 | ESP-NOW [3]_         | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| | |n/a| | |n/a| | |yes| | |yes| | |yes| |
 +----------------------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+
@@ -53,7 +53,7 @@ Here is a matrix of the library support status for the main features and periphe
 +----------------------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+
 | LEDC                 | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| |
 +----------------------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+
-| LP Core [11]_        | |n/a| | |n/a| | |n/a| | |yes| | |yes| | |n/a| | |n/a| | |yes| | |n/a| | |n/a| | |yes| |
+| LP Core [10]_        | |n/a| | |n/a| | |n/a| | |yes| | |yes| | |n/a| | |n/a| | |yes| | |n/a| | |n/a| | |yes| |
 +----------------------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+
 | Matter (Thread) [6]_ | |n/a| | |n/a| | |n/a| | |yes| | |yes| | |n/a| | |yes| | |n/a| | |n/a| | |n/a| | |yes| |
 +----------------------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+
@@ -126,9 +126,7 @@ Here is a matrix of the library support status for the main features and periphe
    For more information, see the `Arduino as an ESP-IDF component documentation <esp-idf_component.html>`_ or the
    `Lib Builder documentation <lib_builder.html>`_, respectively.
 
-.. [10] ESP32-S31 has two DAC channels, on GPIO4 and GPIO5. The prebuild does not define ``SOC_DAC_SUPPORTED``, so the Arduino DAC API is not included.
-
-.. [11] The LP core program is ``arduino_ulp_lp_code.h`` in the sketch folder. The LP program uses all of LP RAM except 3 KB, which stays available for the deep-sleep wake stub and ``RTC_DATA_ATTR``. See :doc:`/api/lp_core`.
+.. [10] The LP core program is ``arduino_ulp_lp_code.h`` in the sketch folder. The LP program uses all of LP RAM except 3 KB, which stays available for the deep-sleep wake stub and ``RTC_DATA_ATTR``. See :doc:`/api/lp_core`.
 
 .. note:: The ESP32-C2 and ESP32-C61 are only supported using Arduino as an ESP-IDF component or by rebuilding the static libraries.
 
