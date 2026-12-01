@@ -39,7 +39,7 @@ The sketch enables the RTC pull-up, loads the image with `ulp_lp_core_load_binar
 
 `main()` calls `ulp_lp_core_wakeup_main_processor()` (`ulp_lp_core_utils.h`) and `ulp_lp_core_gpio_clear_intr_status()` (`ulp_lp_core_gpio.h`), then returns. Returning halts the LP core. The sketch prints `ULP woke up the main CPU!` and sleeps again.
 
-These headers are in `tools/lp_core/runtime`. The same calls are described in the [LP Core API](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/lp_core.html) and in the [ESP-IDF LP core guide](https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32c6/api-reference/system/ulp-lp-core.html).
+These headers ship with the chip libraries. The same calls are described in the [LP Core API](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/lp_core.html) and in the [ESP-IDF LP core guide](https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32c6/api-reference/system/ulp-lp-core.html).
 
 ## Building and Flashing
 

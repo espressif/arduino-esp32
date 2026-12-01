@@ -48,7 +48,7 @@ The sketch calls `lp_core_uart_init()` on `LP_UART_NUM_0`, loads the image, and 
 
 `main()` calls `lp_core_print_str()` and `lp_core_print_char()` (`ulp_lp_core_print.h`), then `lp_core_uart_tx_flush(LP_UART_NUM_0)` (`ulp_lp_core_uart.h`). The run count is `static`, so the sketch has no `ulp_` name for it. Returning from `main()` halts the LP core until the next second.
 
-These headers are in `tools/lp_core/runtime`. The same calls are described in the [LP Core API](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/lp_core.html) and in the [ESP-IDF LP core guide](https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32c6/api-reference/system/ulp-lp-core.html).
+These headers ship with the chip libraries. The same calls are described in the [LP Core API](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/lp_core.html) and in the [ESP-IDF LP core guide](https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32c6/api-reference/system/ulp-lp-core.html).
 
 ## Building and Flashing
 

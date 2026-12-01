@@ -44,7 +44,7 @@ On a cold boot the sketch initializes LP SPI, loads the image, and starts a 1 s 
 
 `main()` calls `lp_core_lp_spi_master_transfer()` (`ulp_lp_core_spi.h`) to read the BME280. `ulp_lp_core_delay_us(2000)` waits after the reset command. A temperature above 30 °C calls `ulp_lp_core_wakeup_main_processor()`. A chip id other than `0x60` calls `abort()`, which traps the LP core and does not wake the sketch.
 
-These headers are in `tools/lp_core/runtime`. The same calls are described in the [LP Core API](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/lp_core.html) and in the [ESP-IDF LP core guide](https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32p4/api-reference/system/ulp-lp-core.html).
+These headers ship with the chip libraries. The same calls are described in the [LP Core API](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/lp_core.html) and in the [ESP-IDF LP core guide](https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32p4/api-reference/system/ulp-lp-core.html).
 
 ## Building and Flashing
 

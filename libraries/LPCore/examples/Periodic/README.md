@@ -36,7 +36,7 @@ On a cold boot the sketch loads the image. On every wake, including the first, i
 
 `main()` adds one to `lp_timer_intr_count` and calls `ulp_lp_core_wakeup_main_processor()` (`ulp_lp_core_utils.h`). Returning from `main()` halts the LP core. The sketch reads the count as `ulp_lp_timer_intr_count`.
 
-These headers are in `tools/lp_core/runtime`. The same calls are described in the [LP Core API](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/lp_core.html) and in the [ESP-IDF LP core guide](https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32c6/api-reference/system/ulp-lp-core.html).
+These headers ship with the chip libraries. The same calls are described in the [LP Core API](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/lp_core.html) and in the [ESP-IDF LP core guide](https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32c6/api-reference/system/ulp-lp-core.html).
 
 ## Building and Flashing
 

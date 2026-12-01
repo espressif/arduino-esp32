@@ -6,7 +6,7 @@ About
 -----
 
 The ESP32-C5, ESP32-C6, ESP32-P4, and ESP32-S31 have an LP core, a small RISC-V core that keeps running while the main CPU is in deep sleep.
-A sketch uses it by placing ``arduino_ulp_lp_code.h`` in the sketch folder. The build compiles that file, links the LP runtime, and embeds the image in the firmware.
+A sketch uses it by placing ``arduino_ulp_lp_code.h`` in the sketch folder. The build compiles that file, links the prebuilt LP runtime from the chip libraries, and embeds the image in the firmware.
 The sketch loads the image with ``ulp_lp_core_load_binary()`` and starts it with ``ulp_lp_core_run()``.
 
 A sketch without ``arduino_ulp_lp_code.h`` is unchanged. The build writes a stub header, and calling ``LP_CORE_IMAGE_DECLARE()`` without that file is a compile error.
@@ -125,7 +125,7 @@ Inside the program reserve, the first 128 bytes are the exception vectors and th
 ESP-IDF references
 ------------------
 
-The calls below are the ESP-IDF LP core component, shipped in ``tools/lp_core/runtime`` so the Arduino build can compile ``arduino_ulp_lp_code.h``. The IDF manual describes the coprocessor, deep sleep, and the same C API:
+The calls below are the ESP-IDF LP core component. The chip libraries ship the LP headers and ``libulp_lp_core.a``, and the Arduino build uses them to compile ``arduino_ulp_lp_code.h``. The IDF manual describes the coprocessor, deep sleep, and the same C API:
 
 * `ESP32-C6 LP core <https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32c6/api-reference/system/ulp-lp-core.html>`_
 * `ESP32-C5 LP core <https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32c5/api-reference/system/ulp-lp-core.html>`_
@@ -133,7 +133,7 @@ The calls below are the ESP-IDF LP core component, shipped in ``tools/lp_core/ru
 * `ESP32-S31 LP core <https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32s31/api-reference/system/ulp-lp-core.html>`_
 * `LP core examples <https://github.com/espressif/esp-idf/tree/v6.1.1/examples/system/ulp/lp_core>`_
 
-The main CPU side (``ulp_lp_core_load_binary()``, ``ulp_lp_core_run()``, ``ulp_lp_core_stop()``, ``lp_core_uart_init()``, ``lp_core_i2c_master_init()``, ``lp_core_lp_adc_init()``, and ``lp_core_lp_spi_bus_initialize()``) is documented on that same IDF page. The headers under ``tools/lp_core/runtime`` are the copy the coprocessor compiles. The list below is the part those examples call.
+The main CPU side (``ulp_lp_core_load_binary()``, ``ulp_lp_core_run()``, ``ulp_lp_core_stop()``, ``lp_core_uart_init()``, ``lp_core_i2c_master_init()``, ``lp_core_lp_adc_init()``, and ``lp_core_lp_spi_bus_initialize()``) is documented on that same IDF page. The coprocessor compiles the LP headers from the chip libraries. The list below is the part those examples call.
 
 LP core API
 -----------

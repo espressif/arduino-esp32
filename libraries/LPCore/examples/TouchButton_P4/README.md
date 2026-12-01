@@ -46,7 +46,7 @@ On a cold boot the sketch starts the touch controller, runs the benchmark scans,
 
 `main()` calls `lp_core_touch_pad_read_benchmark()` and `lp_core_touch_pad_filter_read_smooth()` (`ulp_lp_core_touch.h`). Three scans above the threshold call `ulp_lp_core_wakeup_main_processor()` once. `active_count` and `latched` are `static`, so the debounce survives the halt between timer ticks.
 
-These headers are in `tools/lp_core/runtime`. The same calls are described in the [LP Core API](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/lp_core.html) and in the [ESP-IDF LP core guide](https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32p4/api-reference/system/ulp-lp-core.html).
+These headers ship with the chip libraries. The same calls are described in the [LP Core API](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/lp_core.html) and in the [ESP-IDF LP core guide](https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32p4/api-reference/system/ulp-lp-core.html).
 
 ## Building and Flashing
 

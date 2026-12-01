@@ -45,7 +45,7 @@ The sketch calls `lp_core_lp_adc_init(ADC_UNIT_1)` and `lp_core_lp_adc_config_ch
 
 `main()` calls `lp_core_lp_adc_read_channel_raw()` and `lp_core_lp_adc_read_channel_converted()` (`ulp_lp_core_lp_adc_shared.h`). It stores the samples in `adc_raw` and `adc_mv`, which the sketch can read as `ulp_adc_raw` and `ulp_adc_mv`. It prints them with `lp_core_printf()` (`ulp_lp_core_print.h`) and calls `lp_core_uart_tx_flush(LP_UART_NUM_0)` (`ulp_lp_core_uart.h`). Returning from `main()` halts the LP core until the next second.
 
-These headers are in `tools/lp_core/runtime`. The same calls are described in the [LP Core API](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/lp_core.html) and in the [ESP-IDF LP core guide](https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32p4/api-reference/system/ulp-lp-core.html).
+These headers ship with the chip libraries. The same calls are described in the [LP Core API](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/lp_core.html) and in the [ESP-IDF LP core guide](https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32p4/api-reference/system/ulp-lp-core.html).
 
 ## Building and Flashing
 

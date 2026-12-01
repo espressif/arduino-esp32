@@ -39,7 +39,7 @@ The sketch loads the image, starts the LP core with `ULP_LP_CORE_WAKEUP_SOURCE_H
 
 `main()` calls `lp_core_mailbox_init()`, `lp_core_mailbox_send()`, and `lp_core_mailbox_receive()` (`ulp_lp_core_mailbox.h`). A timeout of `-1` waits until the message moves. After the ten squares are added, `ulp_lp_core_delay_us(10000)` runs and `lp_core_mailbox_send_async()` sends the sum. The LP program does not export that sum as a `ulp_` variable.
 
-These headers are in `tools/lp_core/runtime`. The same calls are described in the [LP Core API](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/lp_core.html) and in the [ESP-IDF LP core guide](https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32p4/api-reference/system/ulp-lp-core.html).
+These headers ship with the chip libraries. The same calls are described in the [LP Core API](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/lp_core.html) and in the [ESP-IDF LP core guide](https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32p4/api-reference/system/ulp-lp-core.html).
 
 ## Building and Flashing
 

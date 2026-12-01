@@ -2,10 +2,10 @@
 """Build the LP-core image from arduino_ulp_lp_code.h.
 
 The Arduino prebuild hook runs this script. When the sketch folder contains
-arduino_ulp_lp_code.h, the script compiles it with riscv32-esp-elf-gcc, links
-the runtime in tools/lp_core/runtime, and writes lp_core_image.h. Headers and
-sdkconfig.h come from the installed chip libraries. When the file is absent,
-the script writes a stub header and does not link an image.
+arduino_ulp_lp_code.h, the script compiles that file with riscv32-esp-elf-gcc
+and links it with the prebuilt libulp_lp_core.a and lp_core_riscv.ld from the
+chip libraries. It writes lp_core_image.h. When the file is absent, the script
+writes a stub header and does not link an image.
 """
 
 import argparse
@@ -16,9 +16,14 @@ import subprocess
 import sys
 from pathlib import Path
 
-ROOT = Path(__file__).resolve().parents[1]
-RUNTIME = ROOT / "tools" / "lp_core" / "runtime"
-LD_DIR = ROOT / "tools" / "lp_core" / "ld"
+def tool_path() -> Path:
+    """Path of this tool. A PyInstaller exe lives in tools/, same as the script."""
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve()
+    return Path(__file__).resolve()
+
+
+ROOT = tool_path().parents[1]
 LIBS = ROOT / "tools" / "esp32-arduino-libs"
 
 MARCH = "-march=rv32imac_zicsr_zifencei_zaamo_zalrsc"
@@ -101,7 +106,8 @@ def config_enabled(text: str, name: str) -> bool:
 def include_dirs(chip: str, sdk_dir: Path, source_dir: Path) -> list[Path]:
     inc = LIBS / chip / "include"
     flags_inc = LIBS / chip / "flags" / "includes"
-    dirs = [sdk_dir, source_dir, RUNTIME / "lp_core" / "include", RUNTIME / "shared" / "include", LD_DIR, LD_DIR / base_chip(chip)]
+    # LP-only headers stay off the HP include list. This compile is the one place they are visible.
+    dirs = [sdk_dir, source_dir, inc / "ulp" / "lp_core" / "lp_core" / "include"]
     if flags_inc.is_file():
         tokens = flags_inc.read_text(encoding="utf-8", errors="replace").split()
         for idx, token in enumerate(tokens):
@@ -119,53 +125,6 @@ def include_dirs(chip: str, sdk_dir: Path, source_dir: Path) -> list[Path]:
             seen.add(key)
             unique.append(path)
     return unique
-
-
-def runtime_sources(chip: str, sdk: str) -> list[Path]:
-    core = RUNTIME / "lp_core"
-    shared = RUNTIME / "shared"
-    sources = [
-        core / "start.S",
-        core / "vector.S",
-        core / "port" / base_chip(chip) / "vector_table.S",
-        shared / "ulp_lp_core_memory_shared.c",
-        shared / "ulp_lp_core_lp_timer_shared.c",
-        core / "lp_core_startup.c",
-        core / "lp_core_pmp.c",
-        core / "lp_core_utils.c",
-        core / "lp_core_print.c",
-        core / "lp_core_panic.c",
-        core / "lp_core_interrupt.c",
-        core / "lp_core_ubsan.c",
-        core / "lp_core_mailbox.c",
-        shared / "ulp_lp_core_lp_adc_shared.c",
-        shared / "ulp_lp_core_lp_vad_shared.c",
-        shared / "ulp_lp_core_critical_section_shared.c",
-    ]
-    if config_enabled(sdk, "CONFIG_SOC_LP_CORE_SUPPORT_I2C"):
-        sources.append(core / "lp_core_i2c.c")
-    if config_enabled(sdk, "CONFIG_SOC_LP_SPI_SUPPORTED"):
-        sources.append(core / "lp_core_spi.c")
-    if config_enabled(sdk, "CONFIG_SOC_ULP_LP_UART_SUPPORTED"):
-        sources.extend(
-            [
-                shared / "ulp_lp_core_lp_uart_shared.c",
-                RUNTIME / "driver" / "uart_wakeup.c",
-                RUNTIME / "hal" / "uart_hal_iram.c",
-                RUNTIME / "hal" / "uart_hal.c",
-                core / "lp_core_uart.c",
-            ]
-        )
-    if config_enabled(sdk, "CONFIG_SOC_LP_MAILBOX_SUPPORTED"):
-        sources.append(core / "port" / "lp_core_mailbox_impl_hw.c")
-    else:
-        sources.append(core / "port" / "lp_core_mailbox_impl_sw.c")
-    if config_enabled(sdk, "CONFIG_SOC_TOUCH_SENSOR_SUPPORTED"):
-        sources.append(core / "lp_core_touch.c")
-    missing = [str(path) for path in sources if not path.is_file()]
-    if missing:
-        die("LP runtime file is missing:\n  " + "\n  ".join(missing))
-    return sources
 
 
 def run(cmd: list[str], cwd: Path, check: bool = True) -> subprocess.CompletedProcess[str]:
@@ -187,7 +146,10 @@ def run(cmd: list[str], cwd: Path, check: bool = True) -> subprocess.CompletedPr
 def linked_image_size(log: str, script: Path) -> int | None:
     if not any(phrase in log for phrase in ("not within region", "overflowed", "overlaps section")):
         return None
-    origin = re.search(r"ORIGIN = \((0x[0-9A-Fa-f]+)\)", script.read_text(encoding="utf-8", errors="replace"))
+    text = script.read_text(encoding="utf-8", errors="replace")
+    origin = re.search(r"ORIGIN = \((0x[0-9A-Fa-f]+)\)", text)
+    if origin is None:
+        origin = re.search(r"ORIGIN = (0x[0-9A-Fa-f]+)", text)
     if origin is None:
         return None
     base = int(origin.group(1), 16)
@@ -205,16 +167,6 @@ def newest(paths: list[Path]) -> float:
     return max(path.stat().st_mtime for path in paths)
 
 
-def preprocess_script(gcc: Path, chip: str, includes: list[Path], out_dir: Path) -> Path:
-    script = out_dir / "lp_core_riscv.ld"
-    cmd = [str(gcc), "-D__ASSEMBLER__", "-E", "-P", "-xc", "-o", str(script)]
-    for inc in includes:
-        cmd.append(f"-I{inc}")
-    cmd.append(str(LD_DIR / "lp_core_riscv.ld"))
-    run(cmd, out_dir)
-    return script
-
-
 def compile_one(gcc: Path, source: Path, includes: list[Path], out_dir: Path) -> Path:
     obj = out_dir / "obj" / (source.name + ".obj")
     obj.parent.mkdir(parents=True, exist_ok=True)
@@ -229,11 +181,12 @@ def compile_one(gcc: Path, source: Path, includes: list[Path], out_dir: Path) ->
     return obj
 
 
-def link_image(gcc: Path, chip: str, script: Path, objects: list[Path], elf: Path, reserve: int) -> None:
+def link_image(gcc: Path, chip: str, script: Path, sketch_obj: Path, archive: Path, elf: Path, reserve: int, sdk_text: str) -> None:
     mcu = base_chip(chip)
     peripherals = LIBS / chip / "ld" / f"{mcu}.peripherals.ld"
     if not peripherals.is_file():
         die(f"peripherals linker script is missing: {peripherals}")
+    # Whole-archive keeps the runtime startup and lets a strong sketch ISR replace a weak one.
     cmd = [
         str(gcc),
         MARCH,
@@ -246,9 +199,12 @@ def link_image(gcc: Path, chip: str, script: Path, objects: list[Path], elf: Pat
         f"-Wl,-T,{peripherals}",
         "-o",
         str(elf),
-        *[str(obj) for obj in objects],
+        str(sketch_obj),
+        "-Wl,--whole-archive",
+        str(archive),
+        "-Wl,--no-whole-archive",
     ]
-    if config_enabled((sdkconfig_dir(chip) / "sdkconfig.h").read_text(encoding="utf-8", errors="replace"), "CONFIG_ESP_ROM_HAS_LP_ROM"):
+    if config_enabled(sdk_text, "CONFIG_ESP_ROM_HAS_LP_ROM"):
         rom = LIBS / chip / "ld"
         for name in (f"{mcu}lp.rom.ld", f"{mcu}lp.rom.newlib.ld", f"{mcu}lp.rom.version.ld", f"{mcu}lp.rom.api.ld"):
             path = rom / name
@@ -330,8 +286,16 @@ def build(gcc: Path, chip: str, source: Path, out_dir: Path) -> None:
     if reserve_text is None:
         die("CONFIG_ULP_COPROC_RESERVE_MEM is not set in sdkconfig.h")
     reserve = int(reserve_text, 0)
-    sources = [source, *runtime_sources(chip, sdk_text)]
-    inputs = sources + [Path(__file__).resolve(), LD_DIR / "lp_core_riscv.ld", LD_DIR / "ld.common", sdk_dir / "sdkconfig.h"]
+    script = LIBS / chip / "ld" / "lp_core_riscv.ld"
+    archive = LIBS / chip / "lib" / "libulp_lp_core.a"
+    lp_headers = LIBS / chip / "include" / "ulp" / "lp_core" / "lp_core" / "include"
+    if not script.is_file():
+        die(f"LP linker script is missing: {script}")
+    if not archive.is_file():
+        die(f"LP runtime archive is missing: {archive}")
+    if not lp_headers.is_dir():
+        die(f"LP headers are missing: {lp_headers}")
+    inputs = [source, tool_path(), script, archive, sdk_dir / "sdkconfig.h"]
     elf = out_dir / "ulp.elf"
     binary = out_dir / "ulp.bin"
     header = out_dir / "lp_core_image.h"
@@ -346,9 +310,8 @@ def build(gcc: Path, chip: str, source: Path, out_dir: Path) -> None:
         return
     out_dir.mkdir(parents=True, exist_ok=True)
     includes = include_dirs(chip, sdk_dir, source.parent)
-    script = preprocess_script(gcc, chip, includes, out_dir)
-    objects = [compile_one(gcc, path, includes, out_dir) for path in sources]
-    link_image(gcc, chip, script, objects, elf, reserve)
+    sketch_obj = compile_one(gcc, source, includes, out_dir)
+    link_image(gcc, chip, script, sketch_obj, archive, elf, reserve, sdk_text)
     objcopy = gcc.with_name("riscv32-esp-elf-objcopy.exe" if gcc.suffix == ".exe" else "riscv32-esp-elf-objcopy")
     readelf = gcc.with_name("riscv32-esp-elf-readelf.exe" if gcc.suffix == ".exe" else "riscv32-esp-elf-readelf")
     run([str(objcopy), "-O", "binary", str(elf), str(binary)], out_dir)

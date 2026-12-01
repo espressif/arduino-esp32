@@ -34,7 +34,7 @@ The sketch loads the image and calls `ulp_lp_core_run()` with `ULP_LP_CORE_WAKEU
 
 `main()` calls `ulp_lp_core_intr_enable()` (`ulp_lp_core_interrupts.h`), then `ulp_lp_core_lp_timer_set_wakeup_time(500000)` and `ulp_lp_core_lp_timer_intr_enable(true)` (`ulp_lp_core_lp_timer_shared.h`). The handler must be named `ulp_lp_core_lp_timer_intr_handler`. It clears the interrupt, increments the counter, and arms the next 500 ms wakeup. The sketch leaves `lp_timer_sleep_duration_us` unset, so returning from `main()` is not what schedules the timer.
 
-These headers are in `tools/lp_core/runtime`. The same calls are described in the [LP Core API](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/lp_core.html) and in the [ESP-IDF LP core guide](https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32c6/api-reference/system/ulp-lp-core.html).
+These headers ship with the chip libraries. The same calls are described in the [LP Core API](https://docs.espressif.com/projects/arduino-esp32/en/latest/api/lp_core.html) and in the [ESP-IDF LP core guide](https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32c6/api-reference/system/ulp-lp-core.html).
 
 ## Building and Flashing
 
