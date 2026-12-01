@@ -156,7 +156,7 @@ int main(void) {
 
   bme280_read_environment_data(&temperature, &humidity);
 
-  if (temperature / 100 > WAKEUP_HP_CPU_LIMIT_CELSIUS) {
+  if (temperature > WAKEUP_HP_CPU_LIMIT_CELSIUS * 100) {
     ulp_lp_core_wakeup_main_processor();
   }
 
