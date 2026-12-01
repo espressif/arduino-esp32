@@ -288,16 +288,45 @@ def write_header(readelf: Path, elf: Path, binary: Path, header: Path, chip: str
     header.write_text(text, encoding="utf-8", newline="\n")
 
 
-def write_stub(header: Path) -> None:
+def lp_core_available(chip: str) -> bool:
+    """True when this chip's libraries publish an LP-core image.
+
+    ESP32-S2 and ESP32-S3 ship a RISC-V ULP instead. Their sketches use the
+    same arduino_ulp_lp_code.h name, and the ULP hook links that file. This
+    script must leave those builds alone.
+    """
+    chip_root = LIBS / chip
+    if not chip_root.is_dir():
+        return False
+    preferred = chip_root / "qio_qspi" / "include" / "sdkconfig.h"
+    if preferred.is_file():
+        sdk = preferred
+    else:
+        found = sorted(chip_root.glob("*/include/sdkconfig.h"))
+        if not found:
+            return False
+        sdk = found[0]
+    text = sdk.read_text(encoding="utf-8", errors="replace")
+    if not config_enabled(text, "CONFIG_ULP_COPROC_TYPE_LP_CORE"):
+        return False
+    return (chip_root / "ld" / "lp_core_riscv.ld").is_file()
+
+
+def write_stub(header: Path, other_chip: bool = False) -> None:
     header.parent.mkdir(parents=True, exist_ok=True)
+    # The ULP RISC-V hook keeps ulp_riscv.elf in the same build directory.
     for name in ("ulp.elf", "ulp.bin"):
         image = header.parent / name
         if image.is_file():
             image.unlink()
+    if other_chip:
+        reason = "LP-core images are built only for chips with an LP core."
+    else:
+        reason = "Add arduino_ulp_lp_code.h to the sketch folder before using LP_CORE_IMAGE_DECLARE()."
     header.write_text(
-        """#pragma once
-/* This sketch has no arduino_ulp_lp_code.h, so there is no LP-core image. */
-#define LP_CORE_IMAGE_DECLARE() _Static_assert(0, "Add arduino_ulp_lp_code.h to the sketch folder before using LP_CORE_IMAGE_DECLARE().")
+        f"""#pragma once
+/* This sketch has no LP-core image. */
+#define LP_CORE_IMAGE_DECLARE() _Static_assert(0, "{reason}")
 """,
         encoding="utf-8",
         newline="\n",
@@ -359,6 +388,9 @@ def main() -> None:
     args = parser.parse_args()
     if args.disable or args.source is None or not args.source.is_file():
         write_stub(args.out / "lp_core_image.h")
+        return
+    if not lp_core_available(args.chip):
+        write_stub(args.out / "lp_core_image.h", other_chip=True)
         return
     build(find_gcc(args.gcc), args.chip, args.source.resolve(), args.out.resolve())
 
