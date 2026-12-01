@@ -49,17 +49,29 @@ def die(message: str) -> None:
     raise SystemExit(1)
 
 
+def compiler_file(path: Path) -> Path | None:
+    """Return path when it is a compiler. Windows recipes omit the .exe suffix."""
+    path = path.expanduser()
+    if path.is_file():
+        return path
+    if path.suffix.lower() != ".exe":
+        exe = Path(f"{path}.exe")
+        if exe.is_file():
+            return exe
+    return None
+
+
 def find_gcc(explicit: Path | None = None) -> Path:
     if explicit is not None:
-        path = explicit.expanduser()
-        if path.is_file():
-            return path
-        die(f"--gcc is not a compiler: {path}")
+        found = compiler_file(explicit)
+        if found is not None:
+            return found
+        die(f"--gcc is not a compiler: {explicit}")
     env = os.environ.get("RISCV_GCC")
     if env:
-        path = Path(env)
-        if path.is_file():
-            return path
+        found = compiler_file(Path(env))
+        if found is not None:
+            return found
         die(f"RISCV_GCC is not a compiler: {env}")
     bundled = ROOT / "tools" / "riscv32-esp-elf" / "bin" / "riscv32-esp-elf-gcc.exe"
     bundled_posix = ROOT / "tools" / "riscv32-esp-elf" / "bin" / "riscv32-esp-elf-gcc"
