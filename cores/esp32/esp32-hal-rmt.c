@@ -278,13 +278,9 @@ bool rmtDeinit(int pin) {
   return false;
 }
 
-// Leave the completion signal available for the status and subsequent transfer APIs.
 static bool _rmtWaitForCompletion(rmt_bus_handle_t bus, uint32_t timeout_ms) {
-  if (xSemaphoreTake(bus->done, timeout_ms) != pdTRUE) {
-    return false;
-  }
-  xSemaphoreGive(bus->done);
-  return true;
+  // A binary semaphore has no payload. Peek so the completed transfer stays visible to other callers.
+  return xQueuePeek(bus->done, NULL, timeout_ms) == pdTRUE;
 }
 
 static bool _rmtWrite(int pin, rmt_data_t *data, size_t num_rmt_symbols, bool blocking, uint32_t loop, uint32_t timeout_ms) {
