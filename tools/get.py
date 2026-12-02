@@ -17,6 +17,7 @@ import errno
 import os.path
 import hashlib
 import json
+import logging
 import platform
 import sys
 import tarfile
@@ -309,7 +310,8 @@ def installed_tool_dir(destination, checksum):
         try:
             with open(checksum_path, "r") as f:
                 current = f.read()
-        except OSError:
+        except OSError as e:
+            logging.warning("Could not read package checksum %s: %s", checksum_path, e)
             continue
         if current == checksum:
             return name
