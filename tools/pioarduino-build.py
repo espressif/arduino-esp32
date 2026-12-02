@@ -24,6 +24,7 @@ http://arduino.cc/en/Reference/HomePage
 
 # Extends: https://github.com/pioarduino/platform-espressif32/blob/develop/builder/main.py
 
+import importlib.util
 from os.path import abspath, basename, isdir, isfile, join
 from SCons.Script import DefaultEnvironment, SConscript
 
@@ -253,3 +254,14 @@ partition_table = env.Command(
     ),
 )
 env.Depends("$BUILD_DIR/$PROGNAME$PROGSUFFIX", partition_table)
+
+#
+# LP-core image
+#
+
+_lp_core_spec = importlib.util.spec_from_file_location(
+    "pioarduino_lp_core", join(FRAMEWORK_DIR, "tools", "pioarduino_lp_core.py")
+)
+_lp_core_mod = importlib.util.module_from_spec(_lp_core_spec)
+_lp_core_spec.loader.exec_module(_lp_core_mod)
+_lp_core_mod.configure_lp_core(env, chip_variant, FRAMEWORK_LIBS_DIR)
