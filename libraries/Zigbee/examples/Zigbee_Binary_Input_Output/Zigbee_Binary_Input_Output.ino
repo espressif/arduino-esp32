@@ -117,9 +117,10 @@ void setup() {
   } else {
     Serial.println("Zigbee started successfully!");
   }
-  // Optional: apply the stored output state
+  // Optional: apply the stored output state and the stored zone input
   zbBinaryFan.restoreState();
   zbBinaryHumidifier.restoreState();
+  zbBinaryZone.getBinaryInput(zoneStatus);
   Serial.println("Connecting to network");
   while (!Zigbee.connected()) {
     Serial.print(".");

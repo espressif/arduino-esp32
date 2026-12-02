@@ -119,7 +119,7 @@ void setup() {
   zbLight.onPrivilegeCommand(onPrivilegeCommand);
 
   // Optional: keep the on/off state across reboot
-  zbLight.setAttributePersistent(ZIGBEE_LIGHT_ON_OFF);
+  zbLight.setAttributePersistent(ZIGBEE_DIMMABLE_LIGHT_ON_OFF);
 
   // Add endpoints to Zigbee Core
   Zigbee.addEndpoint(&zbLight);

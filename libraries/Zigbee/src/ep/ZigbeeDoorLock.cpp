@@ -202,11 +202,18 @@ void ZigbeeDoorLock::clearUsers() {
 }
 
 ZigbeeDoorLockState ZigbeeDoorLock::restoreLockState() {
-  uint8_t value = DOOR_LOCK_STATE_UNDEFINED;
-  if (!getClusterAttribute(EZB_ZCL_CLUSTER_ID_DOOR_LOCK, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_DOOR_LOCK_LOCK_STATE_ID, &value, sizeof(value))) {
+  // A Lock/Unlock command runs in the stack and updates _lock_state. Hold the Zigbee lock
+  // until the cache matches the attribute that was just read.
+  if (!acquireCommandLock()) {
     return _lock_state;
   }
-  _lock_state = (ZigbeeDoorLockState)value;
+  uint8_t value = DOOR_LOCK_STATE_UNDEFINED;
+  ezb_zcl_attr_desc_t attr =
+    ezb_zcl_get_attr_desc(_endpoint, EZB_ZCL_CLUSTER_ID_DOOR_LOCK, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_DOOR_LOCK_LOCK_STATE_ID, EZB_ZCL_STD_MANUF_CODE);
+  if (attr != nullptr && ezb_zcl_attr_desc_get_value_size(attr) <= sizeof(value) && ezb_zcl_attr_desc_get_value(attr, &value) == EZB_ERR_NONE) {
+    _lock_state = (ZigbeeDoorLockState)value;
+  }
+  releaseCommandLock();
   return _lock_state;
 }
 

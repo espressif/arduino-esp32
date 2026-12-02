@@ -132,6 +132,14 @@ bool ZigbeeBinary::setBinaryOutputApplication(uint32_t application_type) {
   );
 }
 
+bool ZigbeeBinary::getBinaryInput(bool &input) {
+  if (!(_binary_clusters & BINARY_INPUT)) {
+    log_e("Binary Input cluster not added");
+    return false;
+  }
+  return getAttribute(EZB_ZCL_CLUSTER_ID_BINARY_INPUT, EZB_ZCL_ATTR_BINARY_INPUT_PRESENT_VALUE_ID, &input, sizeof(input));
+}
+
 bool ZigbeeBinary::setBinaryInput(bool input) {
   if (!(_binary_clusters & BINARY_INPUT)) {
     log_e("Binary Input cluster not added");

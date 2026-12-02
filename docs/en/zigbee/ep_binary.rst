@@ -212,6 +212,19 @@ Sets the binary output value.
 
 This function will return ``true`` if successful, ``false`` otherwise.
 
+getBinaryInput
+^^^^^^^^^^^^^^
+
+Reads the binary input PresentValue.
+
+.. code-block:: arduino
+
+    bool getBinaryInput(bool &input);
+
+* ``input`` - Receives the current value
+
+This function will return ``true`` if successful, ``false`` otherwise.
+
 getBinaryOutput
 ^^^^^^^^^^^^^^^
 

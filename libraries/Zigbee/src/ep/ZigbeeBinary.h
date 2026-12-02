@@ -136,6 +136,12 @@ public:
    */
   bool setBinaryInput(bool input);
   /**
+   * @brief Read the binary input PresentValue.
+   * @param input Receives the current value.
+   * @return true if the attribute was read.
+   */
+  bool getBinaryInput(bool &input);
+  /**
    * @brief Set the binary output value.
    * @param output Binary value (true/false).
    * @return true if successful.
