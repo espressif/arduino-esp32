@@ -88,7 +88,7 @@ esp32h4.build.event_core=-DARDUINO_EVENT_RUNNING_CORE=1
 esp32h4.build.f_cpu=96000000L
 esp32h4.build.flash_size=4MB
 esp32h4.build.flash_freq=64m
-esp32h4.build.img_freq=48m
+esp32h4.build.img_freq=64m
 esp32h4.build.flash_mode=qio
 esp32h4.build.boot=qio
 esp32h4.build.partitions=default
@@ -237,10 +237,10 @@ esp32h4.menu.FlashMode.dio.build.boot=dio
 
 esp32h4.menu.FlashFreq.64=64MHz
 esp32h4.menu.FlashFreq.64.build.flash_freq=64m
-esp32h4.menu.FlashFreq.64.build.img_freq=48m
+esp32h4.menu.FlashFreq.64.build.img_freq=64m
 esp32h4.menu.FlashFreq.32=32MHz
 esp32h4.menu.FlashFreq.32.build.flash_freq=32m
-esp32h4.menu.FlashFreq.32.build.img_freq=24m
+esp32h4.menu.FlashFreq.32.build.img_freq=32m
 
 esp32h4.menu.FlashSize.4M=4MB (32Mb)
 esp32h4.menu.FlashSize.4M.build.flash_size=4MB
