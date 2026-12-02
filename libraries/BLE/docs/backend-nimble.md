@@ -137,9 +137,14 @@ always cast-free `impl.member`.
   keepalive without the dying handler wiping it.
 - **L2CAP `write()`** splits payloads larger than `peer_coc_mtu` into MTU-sized SDUs and
   application-task calls may block between chunks on `COC_TX_UNSTALLED` (NimBLE itself does not
-  segment oversized SDUs). Calls from host callbacks return `Busy` before any send when the buffer
-  is larger than one SDU (a retry would otherwise resend a prefix) or when more credits are needed. RX flatten uses a fixed 256-byte stack threshold; larger SDUs spill to the
-  heap. Channel MTU is independent of that threshold (caller-configured: 128, 256, 512, …).
+  segment oversized SDUs). Once the final SDU has been accepted by `ble_l2cap_send` (including
+  `BLE_HS_ESTALLED`), `write()` completes with `OK` immediately while `txStalled` keeps the next
+  write parked before NimBLE's single-SDU TX slot until `COC_TX_UNSTALLED`, preventing both
+  `BLE_HS_EBUSY` races and false `Timeout` retries of already-accepted SDUs. Calls from host
+  callbacks return `Busy` before any send when the buffer is larger than one SDU (a retry would
+  otherwise resend a prefix) or when `txStalled` is active / more credits are needed. RX flatten
+  uses a fixed 256-byte stack threshold; larger SDUs spill to the heap. Channel MTU is independent
+  of that threshold (caller-configured: 128, 256, 512, …).
 - **L2CAP channel operations** from application tasks use a tracked host-queue event while an
   operation is queued or in flight. The host task therefore owns all native channel-pointer
   dereferences, ordered with `COC_DISCONNECTED`; one operation mutex covers each complete public

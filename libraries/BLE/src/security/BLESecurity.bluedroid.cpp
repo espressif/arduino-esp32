@@ -42,6 +42,9 @@
 
 #include "BLE.bluedroid.h"
 #include "security/BLESecurity.bluedroid.h"
+#if BLE_GATT_SERVER_SUPPORTED
+#include "server/BLEServer.bluedroid.h"
+#endif
 #include "core/BLEImplHelpers.h"
 #include "core/BLESync.h"
 #include "core/BLEMutex.h"
@@ -52,7 +55,90 @@
 
 #include <esp_gap_ble_api.h>
 #include <esp_random.h>
-#include <string.h>
+#include <cstring>
+#include <vector>
+
+extern "C" {
+struct BluedroidSmpEnc {
+  uint8_t status;
+  uint8_t paramLen;
+  uint16_t opcode;
+  uint8_t paramBuf[16];
+};
+static_assert(sizeof(BluedroidSmpEnc) == 20, "BluedroidSmpEnc must match tSMP_ENC");
+
+uint8_t SMP_Encrypt(uint8_t *key, uint8_t keyLen, uint8_t *plainText, uint8_t ptLen, BluedroidSmpEnc *pOut);
+}
+
+namespace {
+
+bool isZeroBdAddr(const esp_bd_addr_t bda) {
+  for (size_t i = 0; i < sizeof(esp_bd_addr_t); ++i) {
+    if (bda[i] != 0) {
+      return false;
+    }
+  }
+  return true;
+}
+
+bool isResolvablePrivateAddress(const esp_bd_addr_t bda) {
+  return (bda[0] & 0xC0) == 0x40;
+}
+
+bool rpaMatchesIrk(const esp_bd_addr_t rpa, const esp_bt_octet16_t irk) {
+  if (!isResolvablePrivateAddress(rpa)) {
+    return false;
+  }
+  bool nonZeroIrk = false;
+  for (size_t i = 0; i < sizeof(esp_bt_octet16_t); ++i) {
+    if (irk[i] != 0) {
+      nonZeroIrk = true;
+      break;
+    }
+  }
+  if (!nonZeroIrk) {
+    return false;
+  }
+  // Bluedroid's esp_bd_addr_t is MSB-first (rpa[0..2] = prand, rpa[3..5] = hash),
+  // while SMP_Encrypt takes/returns LSB-first bytes (see btm_ble_addr_resolvable
+  // in esp-idf btm_ble_addr.c).
+  uint8_t prand[3] = {rpa[2], rpa[1], rpa[0]};
+  uint8_t localHash[3] = {rpa[5], rpa[4], rpa[3]};
+  uint8_t irkCopy[16];
+  memcpy(irkCopy, irk, sizeof(irkCopy));
+  BluedroidSmpEnc enc = {};
+  if (!SMP_Encrypt(irkCopy, sizeof(irkCopy), prand, sizeof(prand), &enc)) {
+    return false;
+  }
+  return memcmp(enc.paramBuf, localHash, sizeof(localHash)) == 0;
+}
+
+}  // namespace
+
+bool BLESecurityInternal::resolveBondedPeer(const esp_bd_addr_t bda, esp_bd_addr_t outCanonicalIdentity) {
+  memcpy(outCanonicalIdentity, bda, sizeof(esp_bd_addr_t));
+  int num = esp_ble_get_bond_device_num();
+  if (num <= 0) {
+    return false;
+  }
+  std::vector<esp_ble_bond_dev_t> devList(num);
+  if (esp_ble_get_bond_device_list(&num, devList.data()) != ESP_OK) {
+    return false;
+  }
+  for (int i = 0; i < num; ++i) {
+    const auto &dev = devList[i];
+    const bool hasPid = (dev.bond_key.key_mask & ESP_BLE_ID_KEY_MASK) != 0;
+    const bool hasStaticAddr = hasPid && !isZeroBdAddr(dev.bond_key.pid_key.static_addr);
+    const bool matchBondAddr = (memcmp(bda, dev.bd_addr, sizeof(esp_bd_addr_t)) == 0);
+    const bool matchPidAddr = hasStaticAddr && (memcmp(bda, dev.bond_key.pid_key.static_addr, sizeof(esp_bd_addr_t)) == 0);
+    const bool matchRpa = hasPid && !matchBondAddr && !matchPidAddr && rpaMatchesIrk(bda, dev.bond_key.pid_key.irk);
+    if (matchBondAddr || matchPidAddr || matchRpa) {
+      memcpy(outCanonicalIdentity, hasStaticAddr ? dev.bond_key.pid_key.static_addr : dev.bd_addr, sizeof(esp_bd_addr_t));
+      return true;
+    }
+  }
+  return false;
+}
 
 // BLESecurityImplCommon::s_instance is defined once in BLESecurity.cpp (shared base).
 
@@ -371,12 +457,16 @@ void BLESecurity::setRandomPassKey() {
 }
 
 BTStatus BLESecurity::deleteBond(const BTAddress &address) {
-  if (!_impl) {
-    log_w("Security: deleteBond called with no security impl");
+  if (!_impl || !BLE.isInitialized()) {
+    log_w("Security: deleteBond called while BLE is not initialized");
     return BTStatus::InvalidState;
   }
   esp_bd_addr_t bda;
   BLEAddressUtil::toNative(address, bda);
+  // Resolve the canonical identity address before Bluedroid deletes the bond
+  // entry so RPA-paired peers still map to their persisted CCCD state.
+  esp_bd_addr_t canonicalBda = {};
+  (void)BLESecurityInternal::resolveBondedPeer(bda, canonicalBda);
   // esp_ble_remove_bond_device posts work to the BTC task and completes via
   // ESP_GAP_BLE_REMOVE_BOND_DEV_COMPLETE_EVT — wait so the public API is
   // synchronous (matching NimBLE's ble_gap_unpair).
@@ -391,17 +481,34 @@ BTStatus BLESecurity::deleteBond(const BTAddress &address) {
   if (st == BTStatus::Timeout) {
     log_e("Security: deleteBond timed out waiting for remove-complete for %s", address.toString().c_str());
   }
+#if BLE_GATT_SERVER_SUPPORTED
+  if (st == BTStatus::OK) {
+    BLEServerInternal::eraseBondedCccdsForPeer(bda, canonicalBda);
+  }
+#endif
   return st;
 }
 
 BTStatus BLESecurity::deleteAllBonds() {
-  if (!_impl) {
-    log_w("Security: deleteAllBonds called with no security impl");
+  if (!_impl || !BLE.isInitialized()) {
+    log_w("Security: deleteAllBonds called while BLE is not initialized");
     return BTStatus::InvalidState;
   }
 
   int num = esp_ble_get_bond_device_num();
-  if (num <= 0) {
+#if BLE_VALIDATION_HOOKS
+  if (BLEValidationHooks::consumeFailure(BLEHooks.security.bondNumQueryFailures)) {
+    num = -1;
+  }
+#endif
+  if (num < 0) {
+    log_e("Security: esp_ble_get_bond_device_num failed (%d)", num);
+    return BTStatus::Fail;
+  }
+  if (num == 0) {
+#if BLE_GATT_SERVER_SUPPORTED
+    BLEServerInternal::clearAllBondedCccds();
+#endif
     return BTStatus::OK;
   }
 
@@ -430,12 +537,19 @@ BTStatus BLESecurity::deleteAllBonds() {
       allOk = false;
     }
   }
+#if BLE_GATT_SERVER_SUPPORTED
+  if (allOk) {
+    BLEServerInternal::clearAllBondedCccds();
+  } else {
+    BLEServerInternal::pruneOrphanedBondedCccds();
+  }
+#endif
   return allOk ? BTStatus::OK : BTStatus::Fail;
 }
 
 std::vector<BTAddress> BLESecurity::getBondedDevices() const {
   std::vector<BTAddress> result;
-  if (!_impl) {
+  if (!_impl || !BLE.isInitialized()) {
     return result;
   }
 
@@ -459,6 +573,9 @@ std::vector<BTAddress> BLESecurity::getBondedDevices() const {
 // connHandle is unused on the Bluedroid path; security parameters are applied globally to the stack rather than per connection.
 BTStatus BLESecurity::startSecurity(uint16_t connHandle) {
   BLE_CHECK_IMPL(BTStatus::InvalidState);
+  if (!BLE.isInitialized()) {
+    return BTStatus::InvalidState;
+  }
   impl.applySecurityParams();
 
   BTAddress peerAddress;
