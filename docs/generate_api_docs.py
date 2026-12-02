@@ -422,7 +422,9 @@ def render_page(
     srcdir: Path = EN_DIR,
 ) -> str:
     title = lib["title"]
-    entry_doc = resolve_entry_doc(lib["name"], srcdir=srcdir, explicit_doc=lib.get("doc"), config_path=lib["config_path"])
+    entry_doc = resolve_entry_doc(
+        lib["name"], srcdir=srcdir, explicit_doc=lib.get("doc"), config_path=lib["config_path"]
+    )
     lines = [
         "#" * len(title),
         title,
