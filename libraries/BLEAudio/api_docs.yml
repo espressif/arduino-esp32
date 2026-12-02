@@ -1,0 +1,35 @@
+# API reference configuration for the BLEAudio library.
+#
+# docs/generate_api_docs.py discovers this file and writes docs/Doxyfile. During
+# the build esp-docs' run_doxygen extension runs Doxygen; the generator then
+# reads the XML and writes docs/en/api_reference/ble_audio.rst with Breathe
+# directives. ``name`` matches docs/en/libraries/<name>.rst or
+# docs/en/libraries/<name>/ (or set ``doc:``).
+#
+# Paths are relative to this folder. One reference section is generated per
+# public header - no manual class list is needed.
+
+name: ble_audio
+title: "BLEAudio API"
+display: "BLEAudio"
+
+inputs:
+  - src
+
+excludes:
+  - src/engine
+  - src/BLEAudioAuracast.h
+  - src/BLEAudioBackend.h
+  - src/BLEAudioControlLink.h
+  - src/BLEAudioPipeline.h
+  - src/BLEAudioValidationHooks.h
+
+# Glob patterns excluded from this library's public headers.
+exclude_patterns:
+  - "*Impl*"
+  - "*.nimble.h"
+  - "*.bluedroid.h"
+  - "*Common*"
+  - "*Contract*"
+  - "*Helpers*"
+  - "*Internal*"

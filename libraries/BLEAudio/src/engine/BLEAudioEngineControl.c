@@ -942,12 +942,9 @@ static char s_tbs_uci[BT_TBS_MAX_UCI_SIZE + 1];
 static char s_tbs_schemes[CONFIG_BT_TBS_MAX_SCHEME_LIST_LENGTH + 2];
 
 /**
- * Copy a comma-separated URI scheme list, dropping whitespace, empty tokens
- * and leading/trailing commas. The IDF patch appends one internal ',' for the
- * prebuilt lib's list matcher and strips it on 0x2BB6 read/notify; feeding it
- * an already-comma-terminated list would otherwise leak a wire-visible ",,"
- * or trailing "," (TBS v1.0 sec 3.4). Returns false when nothing usable
- * remains.
+ * Copy a comma-separated URI scheme list, dropping whitespace, empty tokens,
+ * and leading/trailing commas so wire 0x2BB6 values never contain ",," or a
+ * trailing "," (TBS v1.0 sec 3.4). Returns false when nothing usable remains.
  */
 static bool tbs_copy_schemes(char *dst, size_t cap, const char *src) {
   size_t n = 0;
@@ -1032,10 +1029,10 @@ int bleAudioCcpSrvInit(const char *provider_name, const char *uci, const char *u
     return ESP_ERR_INVALID_ARG;
   }
   /* Own the strings (see the buffers above) and sanitize the scheme list so
-   * user input like "tel," can never produce a wire-visible ",," or trailing
-   * "," after the IDF patch appends its internal separator. Reject over-long
-   * inputs instead of silently truncating (UCI must match exactly for
-   * discovery; a truncated provider name would misidentify the bearer). */
+   * user input like "tel," never produces a wire-visible ",," or trailing ","
+   * (TBS v1.0 sec 3.4). Reject over-long inputs instead of silently truncating
+   * (UCI must match exactly for discovery; a truncated provider name would
+   * misidentify the bearer). */
   if (strlen(provider_name) >= sizeof(s_tbs_provider) || strlen(uci) >= sizeof(s_tbs_uci)) {
     return ESP_ERR_INVALID_ARG;
   }
