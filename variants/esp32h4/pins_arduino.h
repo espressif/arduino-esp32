@@ -11,6 +11,15 @@
 // publishes it as BOOT_PIN (IO 40). digitalRead() of that number returns
 // GPIO_STRAP_REG bit 3 (1 released, 0 pressed).
 
+#define PIN_RGB_LED 38
+// BUILTIN_LED can be used in new Arduino API digitalWrite() like in Blink.ino
+static const uint8_t LED_BUILTIN = SOC_GPIO_PIN_COUNT + PIN_RGB_LED;
+#define BUILTIN_LED LED_BUILTIN  // backward compatibility
+#define LED_BUILTIN LED_BUILTIN  // allow testing #ifdef LED_BUILTIN
+// RGB_BUILTIN and RGB_BRIGHTNESS can be used in new Arduino API rgbLedWrite()
+#define RGB_BUILTIN    LED_BUILTIN
+#define RGB_BRIGHTNESS 64
+
 static const uint8_t TX = 24;
 static const uint8_t RX = 23;
 
