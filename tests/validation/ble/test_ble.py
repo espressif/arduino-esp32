@@ -1464,8 +1464,9 @@ def _phase_l2cap_bulk(server, client):
         stld_errs.append("retrying unaccepted SDU after TX_UNSTALLED failed")
     if (int(m_stld.group(6)), int(m_stld.group(7)), int(m_stld.group(8))) != (3, 14, 0):
         stld_errs.append(
-            f"stalled write retry corrupted/duplicated SDU stream "
-            f"(rxCount={m_stld.group(6).decode()} seenMask={m_stld.group(7).decode()} dupMask={m_stld.group(8).decode()})"
+            "stalled write retry corrupted/duplicated SDU stream "
+            f"(rxCount={m_stld.group(6).decode()} "
+            f"seenMask={m_stld.group(7).decode()} dupMask={m_stld.group(8).decode()})"
         )
     assert not stld_errs, "; ".join(stld_errs)
     m_peer = server.expect(r"\[SERVER\] Phase28 peer race disconnect=(-?\d+)", timeout=30)
@@ -2105,7 +2106,7 @@ def _phase_bonded_cccd_persistence(server, client):
     ), f"pre-bond Notify CCCD (0x0001) was not restored on bonded re-encryption (got {int(m_post_c.group(4))})"
     assert (
         int(m_post_c.group(5)) == 1 and int(m_post_c.group(6)) == 3
-    ), f"post-bond Notify|Indicate CCCD (0x0003) was not restored on bonded re-encryption (got {int(m_post_c.group(6))})"
+    ), f"post-bond CCCD (0x0003) was not restored on bonded re-encryption (got {int(m_post_c.group(6))})"
 
     server.write("PHASE38_STEP_8\n")
     m_rest = server.expect(
