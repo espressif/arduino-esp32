@@ -92,17 +92,23 @@ struct BLEServer::Impl : BLEServerImplCommon {
   esp_timer_handle_t indicationRetryTimer = nullptr;
 
 #if BLE_SMP_SUPPORTED
-  struct PeerBda {
-    esp_bd_addr_t bda = {};
+  struct SmpConnState {
+    uint16_t connId = 0;
+    esp_bd_addr_t otaBda = {};
+    esp_bd_addr_t idBda = {};
+    bool hasIdBda = false;
+    bool keyExchanged = false;
   };
   struct PendingRestoredSubscribe {
     uint16_t connId = 0;
     std::shared_ptr<BLECharacteristic::Impl> chr;
     uint16_t subVal = 0;
   };
-  // Peers that exchanged SMP keys during an active pairing (distinguishes fresh
-  // pairing / re-pairing from bonded LTK re-encryption). Guarded by mtx.
-  std::vector<PeerBda> smpKeyPeers;
+  // Per-connection SMP key-exchange state (keyed by GATTS connId) so fresh
+  // pairing / re-pairing is distinguished from bonded LTK re-encryption without
+  // stranding RPA static_addr entries on disconnect or polluting server state
+  // from client-only GAP key events. Guarded by mtx.
+  std::vector<SmpConnState> smpConnStates;
   // Subscriptions restored in handleGAP awaiting post-security onSubscribe
   // dispatch so callbacks fire in IDENT -> AUTH -> SUB_* order. Guarded by mtx.
   std::vector<PendingRestoredSubscribe> pendingRestoredSubscribes;

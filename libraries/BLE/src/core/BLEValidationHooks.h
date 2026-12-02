@@ -120,6 +120,12 @@ public:
     // persisted CCCDs when the bond store cannot be read.
     std::atomic<int> bondNumQueryFailures{0};
     std::atomic<int> bondListQueryFailures{0};
+    // Injects an RPA ESP_LE_KEY_PID event just before GATTS disconnect (without
+    // AUTH_CMPL), an unmatched KEY_EVT + AUTH_CMPL after GATTS disconnect, or
+    // an unmatched client-role KEY_EVT with no GATTS connection.
+    std::atomic<bool> injectRpaKeyBeforeDisconnect{false};
+    std::atomic<bool> injectUnmatchedAuthCmplOnDisconnect{false};
+    std::atomic<bool> injectUnmatchedKeyOnDisconnect{false};
   } security;
 
   struct Remote {

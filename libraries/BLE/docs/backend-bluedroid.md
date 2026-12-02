@@ -193,10 +193,13 @@ buffers, timers, and `BLESync` objects. Access is always cast-free `impl.member`
   `bt_config.conf` but has no host-stack store for GATTS `0x2902` CCCD values. `BLEServer` persists
   non-zero CCCD subscriptions per canonical peer identity (`<nvs.h>` blob of `(attrHandle, subVal)`
   pairs, opened `NVS_READONLY` first so empty sessions never allocate a namespace). Fresh pairing /
-  re-pairing is distinguished from LTK re-encryption by tracking `ESP_GAP_BLE_KEY_EVT` before
-  `ESP_GAP_BLE_AUTH_CMPL_EVT`: key exchange persists the current link's subscriptions (replacing any
-  prior bond's record), whereas LTK re-encryption loads the persisted blob, populates `subscribers`
-  in `serverGapHook` before `securityGapHook`, and dispatches `onSubscribe` in
-  `serverPostSecurityGapHook` so `onIdentity` → `onAuthenticationComplete` → `onSubscribe` matches
-  NimBLE. `deleteBond()`, `deleteAllBonds()`, and orphan pruning keep `"ble_cccd"` synchronized with
-  Bluedroid's bond list (including RPA resolution via `SMP_Encrypt`).
+  re-pairing is distinguished from LTK re-encryption by tracking `ESP_GAP_BLE_KEY_EVT` per active
+  GATTS `connId` (`SmpConnState`, erased atomically on `ESP_GATTS_DISCONNECT_EVT` so neither OTA
+  nor `pid_key.static_addr` leaks across disconnects, and ignoring client-role GAP events with no
+  matching GATTS connection) before `ESP_GAP_BLE_AUTH_CMPL_EVT`: key exchange on a live server link
+  persists that link's subscriptions (replacing any prior bond's record), whereas LTK re-encryption
+  loads the persisted blob, populates `subscribers` in `serverGapHook` before `securityGapHook`,
+  and dispatches `onSubscribe` in `serverPostSecurityGapHook` so
+  `onIdentity` → `onAuthenticationComplete` → `onSubscribe` matches NimBLE. `deleteBond()`,
+  `deleteAllBonds()`, and orphan pruning keep `"ble_cccd"` synchronized with Bluedroid's bond list
+  (including RPA resolution via `SMP_Encrypt`).

@@ -2216,10 +2216,31 @@ def _phase_bonded_cccd_persistence(server, client):
         r"\[CLIENT\] Phase38 afterEndDel enc=([01]) okN=([01]) valN=(\d+) heap=([01])\r?\n",
         timeout=30,
     )
-    client.expect_exact("[CLIENT] Phase38 done", timeout=10)
 
     server.write("PHASE38_STEP_27\n")
-    m_pd = server.expect(r"\[SERVER\] Phase38 pruneDone heap=([01])\r?\n", timeout=15)
+    server.expect_exact("[SERVER] Phase38 armRpaDisc ok=1", timeout=15)
+
+    client.write("PHASE38_STEP_28\n")
+    m_rpa = client.expect(r"\[CLIENT\] Phase38 rpaPidDisc enc=([01]) okN=([01]) valN=(\d+)\r?\n", timeout=45)
+
+    server.write("PHASE38_STEP_29\n")
+    m_aua = server.expect(r"\[SERVER\] Phase38 armUnmatchedAuth rpaHook=([01])\r?\n", timeout=15)
+
+    client.write("PHASE38_STEP_30\n")
+    m_uac = client.expect(r"\[CLIENT\] Phase38 unmatchedAuth enc=([01]) okN=([01]) valN=(\d+)\r?\n", timeout=45)
+
+    server.write("PHASE38_STEP_31\n")
+    m_auk = server.expect(r"\[SERVER\] Phase38 armUnmatchedKey unmAuthHook=([01])\r?\n", timeout=15)
+
+    client.write("PHASE38_STEP_32\n")
+    m_ukc = client.expect(
+        r"\[CLIENT\] Phase38 unmatchedKey enc=([01]) okN=([01]) valN=(\d+) heap=([01])\r?\n",
+        timeout=45,
+    )
+    client.expect_exact("[CLIENT] Phase38 done", timeout=10)
+
+    server.write("PHASE38_STEP_33\n")
+    m_pd = server.expect(r"\[SERVER\] Phase38 pruneDone unmKeyHook=([01]) heap=([01])\r?\n", timeout=15)
     server.expect_exact("[SERVER] Phase38 done", timeout=10)
 
     prune_failures = []
@@ -2243,7 +2264,19 @@ def _phase_bonded_cccd_persistence(server, client):
         prune_failures.append(f"retained BLESecurity guard after BLE.end(false) failed: {m_edg.group(0).strip()}")
     if not (int(m_aed.group(1)) == 1 and int(m_aed.group(2)) == 1 and int(m_aed.group(3)) == 1):
         prune_failures.append(f"retained deleteAllBonds() after BLE.end(false) wiped persisted CCCD (valN={int(m_aed.group(3))})")
-    if int(m_aed.group(4)) != 1 or int(m_pd.group(1)) != 1:
+    if int(m_aua.group(1)) != 1:
+        prune_failures.append("injectRpaKeyBeforeDisconnect hook was not consumed")
+    if not (int(m_rpa.group(1)) == 1 and int(m_rpa.group(2)) == 1 and int(m_rpa.group(3)) == 1):
+        prune_failures.append(f"leftover RPA static_addr after disconnect wiped/blocked CCCD restore (valN={int(m_rpa.group(3))})")
+    if int(m_auk.group(1)) != 1:
+        prune_failures.append("injectUnmatchedAuthCmplOnDisconnect hook was not consumed")
+    if not (int(m_uac.group(1)) == 1 and int(m_uac.group(2)) == 1 and int(m_uac.group(3)) == 1):
+        prune_failures.append(f"AUTH_CMPL with no GATTS connection wiped persisted CCCD (valN={int(m_uac.group(3))})")
+    if int(m_pd.group(1)) != 1:
+        prune_failures.append("injectUnmatchedKeyOnDisconnect hook was not consumed")
+    if not (int(m_ukc.group(1)) == 1 and int(m_ukc.group(2)) == 1 and int(m_ukc.group(3)) == 1):
+        prune_failures.append(f"client-role KEY_EVT with no GATTS connection wiped/blocked CCCD restore (valN={int(m_ukc.group(3))})")
+    if int(m_aed.group(4)) != 1 or int(m_ukc.group(4)) != 1 or int(m_pd.group(2)) != 1:
         prune_failures.append("heap corrupted during Phase38 prune guards")
     assert not prune_failures, "; ".join(prune_failures)
 

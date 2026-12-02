@@ -771,7 +771,7 @@ void bluedroidServerPostEnd() {
     BLELockGuard lock(srv->mtx);
     srv->pendingNotifies.clear();
 #if BLE_SMP_SUPPORTED
-    srv->smpKeyPeers.clear();
+    srv->smpConnStates.clear();
     srv->pendingRestoredSubscribes.clear();
 #endif
   }

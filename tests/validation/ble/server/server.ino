@@ -4541,13 +4541,59 @@ void loop() {
         );
       }
 
+      // Step 27: Arm RPA ESP_LE_KEY_PID before disconnect (without AUTH_CMPL):
+      // disconnect must clean up static_addr as well as remote_bda so the next
+      // LTK reconnect still restores persisted CCCDs.
       if (waitStep(27)) {
         waitDisconnected();
 #if BLE_VALIDATION_HOOKS
+        BLEHooks.security.injectRpaKeyBeforeDisconnect.store(isBluedroid, std::memory_order_release);
+#endif
+        resetCounters();
+        ensureAdv();
+        Serial.println("[SERVER] Phase38 armRpaDisc ok=1");
+      }
+
+      // Step 29: Verify RPA disconnect hook fired, then arm unmatched
+      // KEY_EVT + AUTH_CMPL when no GATTS connection exists.
+      if (waitStep(29)) {
+        waitDisconnected();
+        bool rpaHook = true;
+#if BLE_VALIDATION_HOOKS
+        rpaHook = !BLEHooks.security.injectRpaKeyBeforeDisconnect.load(std::memory_order_acquire);
+        BLEHooks.security.injectUnmatchedAuthCmplOnDisconnect.store(isBluedroid, std::memory_order_release);
+#endif
+        resetCounters();
+        ensureAdv();
+        Serial.printf("[SERVER] Phase38 armUnmatchedAuth rpaHook=%d\n", (int)rpaHook);
+      }
+
+      // Step 31: Verify unmatched AUTH_CMPL hook fired, then arm unmatched
+      // client-role KEY_EVT (no server connection, no AUTH_CMPL).
+      if (waitStep(31)) {
+        waitDisconnected();
+        bool unmAuthHook = true;
+#if BLE_VALIDATION_HOOKS
+        unmAuthHook = !BLEHooks.security.injectUnmatchedAuthCmplOnDisconnect.load(std::memory_order_acquire);
+        BLEHooks.security.injectUnmatchedKeyOnDisconnect.store(isBluedroid, std::memory_order_release);
+#endif
+        resetCounters();
+        ensureAdv();
+        Serial.printf("[SERVER] Phase38 armUnmatchedKey unmAuthHook=%d\n", (int)unmAuthHook);
+      }
+
+      if (waitStep(33)) {
+        waitDisconnected();
+        bool unmKeyHook = true;
+#if BLE_VALIDATION_HOOKS
+        unmKeyHook = !BLEHooks.security.injectUnmatchedKeyOnDisconnect.load(std::memory_order_acquire);
         BLEHooks.security.bondListQueryFailures.store(0, std::memory_order_relaxed);
         BLEHooks.security.bondNumQueryFailures.store(0, std::memory_order_relaxed);
+        BLEHooks.security.injectRpaKeyBeforeDisconnect.store(false, std::memory_order_relaxed);
+        BLEHooks.security.injectUnmatchedAuthCmplOnDisconnect.store(false, std::memory_order_relaxed);
+        BLEHooks.security.injectUnmatchedKeyOnDisconnect.store(false, std::memory_order_relaxed);
 #endif
-        Serial.printf("[SERVER] Phase38 pruneDone heap=%d\n", (int)heap_caps_check_integrity_all(true));
+        Serial.printf("[SERVER] Phase38 pruneDone unmKeyHook=%d heap=%d\n", (int)unmKeyHook, (int)heap_caps_check_integrity_all(true));
       }
 
       // Detach stack callbacks that capture stack locals in this block before leaving scope.

@@ -215,7 +215,6 @@ constexpr uint16_t CCCD_UUID16 = BLE_DSC_UUID16_CCCD;
 
 constexpr const char *kCccdNvsNamespace = "ble_cccd";
 constexpr size_t kMaxPersistedCccdsPerPeer = 128;
-constexpr size_t kMaxTrackedSmpKeyPeers = 16;
 
 struct PersistedCccdEntry {
   uint16_t attrHandle;
@@ -250,37 +249,72 @@ bool resolveCanonicalPeerUnlocked(const esp_bd_addr_t bda, esp_bd_addr_t outCano
   return BLESecurityInternal::resolveBondedPeer(bda, outCanonical);
 }
 
-void recordSmpKeyPeerLocked(BLEServer::Impl *impl, const esp_bd_addr_t bda) {
-  if (!impl || isZeroBdAddr(bda)) {
+BLEServer::Impl::SmpConnState *findSmpConnStateLocked(BLEServer::Impl *impl, uint16_t connId) {
+  if (!impl) {
+    return nullptr;
+  }
+  for (auto &st : impl->smpConnStates) {
+    if (st.connId == connId) {
+      return &st;
+    }
+  }
+  return nullptr;
+}
+
+void resetSmpConnStateLocked(BLEServer::Impl *impl, uint16_t connId, const esp_bd_addr_t otaBda) {
+  if (!impl) {
     return;
   }
-  for (const auto &entry : impl->smpKeyPeers) {
-    if (memcmp(entry.bda, bda, sizeof(esp_bd_addr_t)) == 0) {
+  BLEServer::Impl::SmpConnState *target = findSmpConnStateLocked(impl, connId);
+  if (!target) {
+    impl->smpConnStates.push_back({});
+    target = &impl->smpConnStates.back();
+  }
+  target->connId = connId;
+  memcpy(target->otaBda, otaBda, sizeof(esp_bd_addr_t));
+  memset(target->idBda, 0, sizeof(esp_bd_addr_t));
+  target->hasIdBda = false;
+  target->keyExchanged = false;
+}
+
+void eraseSmpConnStateLocked(BLEServer::Impl *impl, uint16_t connId) {
+  if (!impl) {
+    return;
+  }
+  for (auto it = impl->smpConnStates.begin(); it != impl->smpConnStates.end(); ++it) {
+    if (it->connId == connId) {
+      impl->smpConnStates.erase(it);
       return;
     }
   }
-  if (impl->smpKeyPeers.size() >= kMaxTrackedSmpKeyPeers) {
-    impl->smpKeyPeers.erase(impl->smpKeyPeers.begin());
-  }
-  BLEServer::Impl::PeerBda item;
-  memcpy(item.bda, bda, sizeof(esp_bd_addr_t));
-  impl->smpKeyPeers.push_back(item);
 }
 
-bool eraseSmpKeyPeerLocked(BLEServer::Impl *impl, const esp_bd_addr_t bda) {
-  if (!impl) {
-    return false;
+bool smpConnStateMatchesLocked(
+  const BLEServer::Impl::SmpConnState &st, const BLEConnInfo *connInfo, const esp_bd_addr_t evtBda, const esp_bd_addr_t canonicalBda
+) {
+  if (memcmp(st.otaBda, evtBda, sizeof(esp_bd_addr_t)) == 0) {
+    return true;
   }
-  bool removed = false;
-  for (auto it = impl->smpKeyPeers.begin(); it != impl->smpKeyPeers.end();) {
-    if (memcmp(it->bda, bda, sizeof(esp_bd_addr_t)) == 0) {
-      it = impl->smpKeyPeers.erase(it);
-      removed = true;
-    } else {
-      ++it;
+  if (!isZeroBdAddr(canonicalBda) && memcmp(st.otaBda, canonicalBda, sizeof(esp_bd_addr_t)) == 0) {
+    return true;
+  }
+  if (st.hasIdBda) {
+    if (memcmp(st.idBda, evtBda, sizeof(esp_bd_addr_t)) == 0) {
+      return true;
+    }
+    if (!isZeroBdAddr(canonicalBda) && memcmp(st.idBda, canonicalBda, sizeof(esp_bd_addr_t)) == 0) {
+      return true;
     }
   }
-  return removed;
+  if (connInfo) {
+    if (connInfo->getAddress().equalsEspBdAddr(evtBda)) {
+      return true;
+    }
+    if (!isZeroBdAddr(canonicalBda) && connInfo->getAddress().equalsEspBdAddr(canonicalBda)) {
+      return true;
+    }
+  }
+  return false;
 }
 
 std::vector<PersistedCccdEntry> snapshotConnSubscriptionsLocked(BLEServer::Impl *impl, uint16_t connId) {
@@ -1379,6 +1413,9 @@ void BLEServer::Impl::handleGATTS(esp_gatts_cb_event_t event, esp_gatt_if_t gatt
       {
         BLELockGuard lock(impl->mtx);
         impl->connSet(connId, connInfo);
+#if BLE_SMP_SUPPORTED
+        resetSmpConnStateLocked(impl, connId, param->connect.remote_bda);
+#endif
       }
       impl->dispatchConnect(connInfo);
       break;
@@ -1389,6 +1426,32 @@ void BLEServer::Impl::handleGATTS(esp_gatts_cb_event_t event, esp_gatt_if_t gatt
       uint16_t connId = param->disconnect.conn_id;
       uint8_t reason = static_cast<uint8_t>(param->disconnect.reason);
       log_i("Server: client disconnected, connId=%u reason=0x%02x", connId, reason);
+#if BLE_VALIDATION_HOOKS && BLE_SMP_SUPPORTED
+      esp_bd_addr_t origRemoteBda = {};
+      memcpy(origRemoteBda, param->disconnect.remote_bda, sizeof(esp_bd_addr_t));
+      if (BLEHooks.security.injectRpaKeyBeforeDisconnect.exchange(false, std::memory_order_acq_rel)) {
+        esp_bd_addr_t realCanonical = {};
+        BLEServerInternal::resolveBondedCccdPeer(origRemoteBda, realCanonical);
+        const esp_bd_addr_t fakeRpa = {0x5A, 0x11, 0x22, 0x33, 0x44, 0x55};
+        {
+          BLELockGuard lock(impl->mtx);
+          if (BLEConnInfo *existing = impl->connFind(connId)) {
+            *existing = BLEConnInfoImpl::make(connId, fakeRpa, existing->getMTU(), existing->isCentral(), BTAddress::Type::Random);
+          }
+          if (SmpConnState *st = findSmpConnStateLocked(impl, connId)) {
+            memcpy(st->otaBda, fakeRpa, sizeof(esp_bd_addr_t));
+            memset(st->idBda, 0, sizeof(esp_bd_addr_t));
+            st->hasIdBda = false;
+          }
+        }
+        esp_ble_gap_cb_param_t keyEvt = {};
+        memcpy(keyEvt.ble_security.ble_key.bd_addr, fakeRpa, sizeof(esp_bd_addr_t));
+        keyEvt.ble_security.ble_key.key_type = ESP_LE_KEY_PID;
+        memcpy(keyEvt.ble_security.ble_key.p_key_value.pid_key.static_addr, realCanonical, sizeof(esp_bd_addr_t));
+        handleGAP(ESP_GAP_BLE_KEY_EVT, &keyEvt);
+        memcpy(param->disconnect.remote_bda, fakeRpa, sizeof(esp_bd_addr_t));
+      }
+#endif
       BLEConnInfo connInfo;
       bool shouldAdvertise = false;
       std::vector<std::pair<std::shared_ptr<BLECharacteristic::Impl>, uint16_t>> droppedNotifications;
@@ -1421,7 +1484,7 @@ void BLEServer::Impl::handleGATTS(esp_gatts_cb_event_t event, esp_gatt_if_t gatt
         }
         impl->erasePendingNotifies(connId);
 #if BLE_SMP_SUPPORTED
-        eraseSmpKeyPeerLocked(impl, param->disconnect.remote_bda);
+        eraseSmpConnStateLocked(impl, connId);
         for (auto it = impl->pendingRestoredSubscribes.begin(); it != impl->pendingRestoredSubscribes.end();) {
           if (it->connId == connId) {
             it = impl->pendingRestoredSubscribes.erase(it);
@@ -1458,6 +1521,27 @@ void BLEServer::Impl::handleGATTS(esp_gatts_cb_event_t event, esp_gatt_if_t gatt
         impl->reAdvArmedEpoch.store(impl->reAdvEpoch.load(std::memory_order_relaxed), std::memory_order_release);
         esp_timer_start_once(impl->advRestartTimer, 0);
       }
+#if BLE_VALIDATION_HOOKS && BLE_SMP_SUPPORTED
+      if (BLEHooks.security.injectUnmatchedAuthCmplOnDisconnect.exchange(false, std::memory_order_acq_rel)) {
+        esp_ble_gap_cb_param_t keyEvt = {};
+        memcpy(keyEvt.ble_security.ble_key.bd_addr, origRemoteBda, sizeof(esp_bd_addr_t));
+        keyEvt.ble_security.ble_key.key_type = ESP_LE_KEY_PENC;
+        handleGAP(ESP_GAP_BLE_KEY_EVT, &keyEvt);
+
+        esp_ble_gap_cb_param_t authEvt = {};
+        memcpy(authEvt.ble_security.auth_cmpl.bd_addr, origRemoteBda, sizeof(esp_bd_addr_t));
+        authEvt.ble_security.auth_cmpl.success = true;
+        authEvt.ble_security.auth_cmpl.auth_mode = ESP_LE_AUTH_REQ_SC_BOND;
+        handleGAP(ESP_GAP_BLE_AUTH_CMPL_EVT, &authEvt);
+        handlePostSecurityGAP(ESP_GAP_BLE_AUTH_CMPL_EVT, &authEvt);
+      }
+      if (BLEHooks.security.injectUnmatchedKeyOnDisconnect.exchange(false, std::memory_order_acq_rel)) {
+        esp_ble_gap_cb_param_t keyEvt = {};
+        memcpy(keyEvt.ble_security.ble_key.bd_addr, origRemoteBda, sizeof(esp_bd_addr_t));
+        keyEvt.ble_security.ble_key.key_type = ESP_LE_KEY_PENC;
+        handleGAP(ESP_GAP_BLE_KEY_EVT, &keyEvt);
+      }
+#endif
       break;
     }
 
@@ -2263,10 +2347,84 @@ void BLEServer::Impl::handleGAP(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_par
 #if BLE_SMP_SUPPORTED
     case ESP_GAP_BLE_KEY_EVT:
     {
-      BLELockGuard lock(impl->mtx);
-      recordSmpKeyPeerLocked(impl, param->ble_security.ble_key.bd_addr);
-      if (param->ble_security.ble_key.key_type == ESP_LE_KEY_PID && !isZeroBdAddr(param->ble_security.ble_key.p_key_value.pid_key.static_addr)) {
-        recordSmpKeyPeerLocked(impl, param->ble_security.ble_key.p_key_value.pid_key.static_addr);
+      const esp_bd_addr_t &keyBda = param->ble_security.ble_key.bd_addr;
+      const bool hasPidStatic =
+        (param->ble_security.ble_key.key_type == ESP_LE_KEY_PID && !isZeroBdAddr(param->ble_security.ble_key.p_key_value.pid_key.static_addr));
+      const esp_bd_addr_t &pidStatic = param->ble_security.ble_key.p_key_value.pid_key.static_addr;
+
+      struct PendingRpaCheck {
+        uint16_t connId = 0;
+        esp_bd_addr_t otaBda = {};
+      };
+      std::vector<PendingRpaCheck> unresolved;
+      bool matchedAny = false;
+      {
+        BLELockGuard lock(impl->mtx);
+        if (!impl->active) {
+          break;
+        }
+        for (auto &st : impl->smpConnStates) {
+          const BLEConnInfo *ci = impl->connFind(st.connId);
+          if (!ci) {
+            continue;
+          }
+          bool matched = smpConnStateMatchesLocked(st, ci, keyBda, keyBda);
+          if (!matched && hasPidStatic) {
+            matched = smpConnStateMatchesLocked(st, ci, pidStatic, pidStatic);
+          }
+          if (matched) {
+            st.keyExchanged = true;
+            if (hasPidStatic) {
+              memcpy(st.idBda, pidStatic, sizeof(esp_bd_addr_t));
+              st.hasIdBda = true;
+            }
+            matchedAny = true;
+          } else if (!st.hasIdBda) {
+            PendingRpaCheck item;
+            item.connId = st.connId;
+            memcpy(item.otaBda, st.otaBda, sizeof(esp_bd_addr_t));
+            unresolved.push_back(item);
+          }
+        }
+      }
+      if (!matchedAny && !unresolved.empty()) {
+        esp_bd_addr_t keyCanonical = {};
+        BLEServerInternal::resolveBondedCccdPeer(keyBda, keyCanonical);
+        std::vector<std::pair<uint16_t, esp_bd_addr_t>> resolvedConns;
+        resolvedConns.reserve(unresolved.size());
+        for (const auto &u : unresolved) {
+          std::pair<uint16_t, esp_bd_addr_t> entry{};
+          entry.first = u.connId;
+          BLEServerInternal::resolveBondedCccdPeer(u.otaBda, entry.second);
+          resolvedConns.push_back(entry);
+        }
+        BLELockGuard lock(impl->mtx);
+        if (impl->active) {
+          for (auto &st : impl->smpConnStates) {
+            const BLEConnInfo *ci = impl->connFind(st.connId);
+            if (!ci) {
+              continue;
+            }
+            for (const auto &rc : resolvedConns) {
+              if (rc.first == st.connId && memcmp(rc.second, st.otaBda, sizeof(esp_bd_addr_t)) != 0) {
+                memcpy(st.idBda, rc.second, sizeof(esp_bd_addr_t));
+                st.hasIdBda = true;
+                break;
+              }
+            }
+            bool matched = smpConnStateMatchesLocked(st, ci, keyBda, keyCanonical);
+            if (!matched && hasPidStatic) {
+              matched = smpConnStateMatchesLocked(st, ci, pidStatic, pidStatic);
+            }
+            if (matched) {
+              st.keyExchanged = true;
+              if (hasPidStatic) {
+                memcpy(st.idBda, pidStatic, sizeof(esp_bd_addr_t));
+                st.hasIdBda = true;
+              }
+            }
+          }
+        }
       }
       break;
     }
@@ -2281,37 +2439,93 @@ void BLEServer::Impl::handleGAP(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_par
     // (handlePostSecurityGAP) to match NimBLE's IDENT -> AUTH -> SUB_* order.
     case ESP_GAP_BLE_AUTH_CMPL_EVT:
     {
+      const esp_bd_addr_t &authBda = param->ble_security.auth_cmpl.bd_addr;
+      const bool authSuccess = param->ble_security.auth_cmpl.success;
+      const bool bonded = (param->ble_security.auth_cmpl.auth_mode & ESP_LE_AUTH_BOND) != 0;
       esp_bd_addr_t canonicalBda = {};
-      BLEServerInternal::resolveBondedCccdPeer(param->ble_security.auth_cmpl.bd_addr, canonicalBda);
+      BLEServerInternal::resolveBondedCccdPeer(authBda, canonicalBda);
 
-      bool hadKeyExchange = false;
-      bool foundConn = false;
-      uint16_t connId = 0;
-      BLEConnInfo connInfo;
+      struct UnresolvedConn {
+        uint16_t connId = 0;
+        esp_bd_addr_t otaBda = {};
+      };
+      std::vector<UnresolvedConn> unresolved;
       {
         BLELockGuard lock(impl->mtx);
-        if (eraseSmpKeyPeerLocked(impl, param->ble_security.auth_cmpl.bd_addr)) {
-          hadKeyExchange = true;
+        bool directMatch = false;
+        for (const auto &entry : impl->connections) {
+          const SmpConnState *st = findSmpConnStateLocked(impl, entry.first);
+          if ((st && smpConnStateMatchesLocked(*st, &entry.second, authBda, canonicalBda)) || entry.second.getAddress().equalsEspBdAddr(authBda)
+              || entry.second.getAddress().equalsEspBdAddr(canonicalBda)) {
+            directMatch = true;
+            break;
+          }
+          if (st && !st->hasIdBda) {
+            UnresolvedConn u;
+            u.connId = st->connId;
+            memcpy(u.otaBda, st->otaBda, sizeof(esp_bd_addr_t));
+            unresolved.push_back(u);
+          }
         }
-        if (eraseSmpKeyPeerLocked(impl, canonicalBda)) {
-          hadKeyExchange = true;
+        if (directMatch) {
+          unresolved.clear();
         }
-        if (param->ble_security.auth_cmpl.success) {
-          for (auto &entry : impl->connections) {
-            if (entry.second.getAddress().equalsEspBdAddr(param->ble_security.auth_cmpl.bd_addr)
-                || entry.second.getAddress().equalsEspBdAddr(canonicalBda)) {
-              BLEConnInfoImpl::setAddressType(entry.second, static_cast<BTAddress::Type>(param->ble_security.auth_cmpl.addr_type));
-              BLEConnInfoImpl::updateSecurityFromAuthComplete(entry.second, param->ble_security.auth_cmpl.auth_mode);
-              connId = entry.first;
-              connInfo = entry.second;
-              foundConn = true;
-              break;
+      }
+      if (!unresolved.empty()) {
+        std::vector<std::pair<uint16_t, esp_bd_addr_t>> resolved;
+        resolved.reserve(unresolved.size());
+        for (const auto &u : unresolved) {
+          std::pair<uint16_t, esp_bd_addr_t> r{};
+          r.first = u.connId;
+          BLEServerInternal::resolveBondedCccdPeer(u.otaBda, r.second);
+          resolved.push_back(r);
+        }
+        BLELockGuard lock(impl->mtx);
+        for (const auto &r : resolved) {
+          if (SmpConnState *st = findSmpConnStateLocked(impl, r.first)) {
+            if (!st->hasIdBda && memcmp(r.second, st->otaBda, sizeof(esp_bd_addr_t)) != 0) {
+              memcpy(st->idBda, r.second, sizeof(esp_bd_addr_t));
+              st->hasIdBda = true;
             }
           }
         }
       }
 
-      if (!param->ble_security.auth_cmpl.success) {
+      bool hadKeyExchange = false;
+      bool foundConn = false;
+      bool canPersist = false;
+      uint16_t connId = 0;
+      BLEConnInfo connInfo;
+      std::vector<PersistedCccdEntry> entries;
+      {
+        BLELockGuard lock(impl->mtx);
+        for (auto &entry : impl->connections) {
+          SmpConnState *st = findSmpConnStateLocked(impl, entry.first);
+          const bool connMatched = (st && smpConnStateMatchesLocked(*st, &entry.second, authBda, canonicalBda))
+                                   || entry.second.getAddress().equalsEspBdAddr(authBda) || entry.second.getAddress().equalsEspBdAddr(canonicalBda);
+          if (!connMatched) {
+            continue;
+          }
+          if (st) {
+            hadKeyExchange = st->keyExchanged;
+            st->keyExchanged = false;
+          }
+          if (authSuccess) {
+            BLEConnInfoImpl::setAddressType(entry.second, static_cast<BTAddress::Type>(param->ble_security.auth_cmpl.addr_type));
+            BLEConnInfoImpl::updateSecurityFromAuthComplete(entry.second, param->ble_security.auth_cmpl.auth_mode);
+            connId = entry.first;
+            connInfo = entry.second;
+            foundConn = true;
+            if (bonded && hadKeyExchange && impl->active) {
+              entries = snapshotConnSubscriptionsLocked(impl, connId);
+              canPersist = true;
+            }
+          }
+          break;
+        }
+      }
+
+      if (!authSuccess) {
         BLEServerInternal::pruneOrphanedBondedCccds();
         break;
       }
@@ -2320,24 +2534,30 @@ void BLEServer::Impl::handleGAP(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_par
         impl->dispatchIdentityResolved(connInfo);
       }
 
-      const bool bonded = (param->ble_security.auth_cmpl.auth_mode & ESP_LE_AUTH_BOND) != 0;
       if (!bonded) {
         BLEServerInternal::pruneOrphanedBondedCccds();
         break;
       }
 
       if (hadKeyExchange) {
-        // Bonding established (fresh pairing or re-pairing): persist only this
-        // connection's active CCCDs, overwriting or erasing any prior bond's CCCDs.
-        std::vector<PersistedCccdEntry> entries;
-        if (foundConn) {
-          BLELockGuard lock(impl->mtx);
-          if (impl->active && impl->connFind(connId)) {
-            entries = snapshotConnSubscriptionsLocked(impl, connId);
+        // Bonding established (fresh pairing or re-pairing) on a live server link:
+        // persist this connection's active CCCDs, overwriting or erasing any prior
+        // bond's CCCDs. Never touch NVS when no active server link matched AUTH_CMPL
+        // or if BLE.end() deactivated the server concurrently.
+        if (canPersist) {
+          {
+            BLELockGuard lock(impl->mtx);
+            if (!impl->active) {
+              canPersist = false;
+            } else if (impl->connFind(connId)) {
+              entries = snapshotConnSubscriptionsLocked(impl, connId);
+            }
+          }
+          if (canPersist) {
+            saveBondedCccds(canonicalBda, entries);
+            BLEServerInternal::pruneOrphanedBondedCccds();
           }
         }
-        saveBondedCccds(canonicalBda, entries);
-        BLEServerInternal::pruneOrphanedBondedCccds();
       } else if (foundConn) {
         // Bonding restored (LTK re-encryption on reconnect): load persisted CCCDs.
         std::vector<PersistedCccdEntry> entries;

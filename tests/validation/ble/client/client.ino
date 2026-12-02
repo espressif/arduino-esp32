@@ -5230,6 +5230,101 @@ void setup() {
       );
     }
 
+    // Step 28: RPA ESP_LE_KEY_PID followed by disconnect before AUTH_CMPL must
+    // not leave static_addr in smpKeyPeers or break the next LTK restore.
+    if (waitStep(28)) {
+      BLEClient c10a = BLE.createClient();
+      bool enc = false, okN = false;
+      uint16_t valN = 0xFFFF;
+      if (connectRetry(c10a)) {
+        (void)secureLink(c10a);
+        BLERemoteService svc = c10a.getService(bondCccdSvcUUID);
+        BLERemoteCharacteristic nChr = svc ? svc.getCharacteristic(bondCccdNotifyUUID) : BLERemoteCharacteristic();
+        if (nChr) {
+          (void)nChr.subscribe(BLESubscription::Notify);
+        }
+        c10a.disconnect();
+        delay(250);
+
+        BLEClient c10b = BLE.createClient();
+        if (connectRetry(c10b)) {
+          enc = secureLink(c10b);
+          BLERemoteService svc2 = c10b.getService(bondCccdSvcUUID);
+          BLERemoteCharacteristic nChr2 = svc2 ? svc2.getCharacteristic(bondCccdNotifyUUID) : BLERemoteCharacteristic();
+          okN = readCccd(nChr2, valN);
+          if (nChr2) {
+            (void)nChr2.subscribe(BLESubscription::Notify);
+          }
+          c10b.disconnect();
+          delay(250);
+        }
+      }
+      Serial.printf("[CLIENT] Phase38 rpaPidDisc enc=%d okN=%d valN=%u\n", (int)enc, (int)okN, (unsigned)valN);
+    }
+
+    // Step 30: GAP KEY_EVT + AUTH_CMPL with no matching GATTS connection must
+    // not erase persisted CCCDs with an empty snapshot.
+    if (waitStep(30)) {
+      BLEClient c11a = BLE.createClient();
+      bool enc = false, okN = false;
+      uint16_t valN = 0xFFFF;
+      if (connectRetry(c11a)) {
+        (void)secureLink(c11a);
+        BLERemoteService svc = c11a.getService(bondCccdSvcUUID);
+        BLERemoteCharacteristic nChr = svc ? svc.getCharacteristic(bondCccdNotifyUUID) : BLERemoteCharacteristic();
+        if (nChr) {
+          (void)nChr.subscribe(BLESubscription::Notify);
+        }
+        c11a.disconnect();
+        delay(250);
+
+        BLEClient c11b = BLE.createClient();
+        if (connectRetry(c11b)) {
+          enc = secureLink(c11b);
+          BLERemoteService svc2 = c11b.getService(bondCccdSvcUUID);
+          BLERemoteCharacteristic nChr2 = svc2 ? svc2.getCharacteristic(bondCccdNotifyUUID) : BLERemoteCharacteristic();
+          okN = readCccd(nChr2, valN);
+          if (nChr2) {
+            (void)nChr2.subscribe(BLESubscription::Notify);
+          }
+          c11b.disconnect();
+          delay(250);
+        }
+      }
+      Serial.printf("[CLIENT] Phase38 unmatchedAuth enc=%d okN=%d valN=%u\n", (int)enc, (int)okN, (unsigned)valN);
+    }
+
+    // Step 32: Client-role KEY_EVT with no server connection must not poison
+    // the next GATTS LTK reconnect into treating it as a fresh pair.
+    if (waitStep(32)) {
+      BLEClient c12a = BLE.createClient();
+      bool enc = false, okN = false;
+      uint16_t valN = 0xFFFF;
+      if (connectRetry(c12a)) {
+        (void)secureLink(c12a);
+        BLERemoteService svc = c12a.getService(bondCccdSvcUUID);
+        BLERemoteCharacteristic nChr = svc ? svc.getCharacteristic(bondCccdNotifyUUID) : BLERemoteCharacteristic();
+        if (nChr) {
+          (void)nChr.subscribe(BLESubscription::Notify);
+        }
+        c12a.disconnect();
+        delay(250);
+
+        BLEClient c12b = BLE.createClient();
+        if (connectRetry(c12b)) {
+          enc = secureLink(c12b);
+          BLERemoteService svc2 = c12b.getService(bondCccdSvcUUID);
+          BLERemoteCharacteristic nChr2 = svc2 ? svc2.getCharacteristic(bondCccdNotifyUUID) : BLERemoteCharacteristic();
+          okN = readCccd(nChr2, valN);
+          c12b.disconnect();
+          delay(250);
+        }
+      }
+      Serial.printf(
+        "[CLIENT] Phase38 unmatchedKey enc=%d okN=%d valN=%u heap=%d\n", (int)enc, (int)okN, (unsigned)valN, (int)heap_caps_check_integrity_all(true)
+      );
+    }
+
     sec.resetCallbacks();
     Serial.println("[CLIENT] Phase38 done");
   }
