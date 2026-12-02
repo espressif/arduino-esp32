@@ -104,6 +104,13 @@ void setup() {
   zbAnalogPercent.setAnalogInputDescription("Percentage");
   zbAnalogPercent.setAnalogInputResolution(0.01);
 
+  // Optional: keep the present value across reboot
+  zbAnalogDevice.setAttributePersistent(ANALOG_INPUT);
+  zbAnalogDevice.setAttributePersistent(ANALOG_OUTPUT);
+  zbAnalogTemp.setAttributePersistent(ANALOG_INPUT);
+  zbAnalogFan.setAttributePersistent(ANALOG_INPUT);
+  zbAnalogPercent.setAttributePersistent(ANALOG_INPUT);
+
   // Add endpoints to Zigbee Core
   Zigbee.addEndpoint(&zbAnalogDevice);
   Zigbee.addEndpoint(&zbAnalogTemp);
@@ -119,6 +126,8 @@ void setup() {
   } else {
     Serial.println("Zigbee started successfully!");
   }
+  // Optional: apply the stored output value
+  zbAnalogDevice.restoreState();
   Serial.println("Connecting to network");
   while (!Zigbee.connected()) {
     Serial.print(".");

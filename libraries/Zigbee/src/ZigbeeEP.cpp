@@ -168,6 +168,14 @@ bool ZigbeeEP::setAttributePersistent(uint16_t cluster_id, uint16_t attr_id, boo
   return true;
 }
 
+void ZigbeeEP::restoreState() {
+  if (!Zigbee.endpointsRegistered()) {
+    log_e("restoreState() must be called after Zigbee.begin()");
+    return;
+  }
+  restorePersistedState();
+}
+
 bool ZigbeeEP::getAttribute(uint16_t cluster_id, uint16_t attr_id, void *value, uint16_t value_size, uint8_t cluster_role) {
   return getClusterAttribute(cluster_id, cluster_role, attr_id, value, value_size);
 }

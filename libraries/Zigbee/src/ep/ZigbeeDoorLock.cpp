@@ -48,6 +48,14 @@ ZigbeeDoorLock::ZigbeeDoorLock(uint8_t endpoint) : ZigbeeEP(endpoint) {
   addPinAttributes();
 }
 
+bool ZigbeeDoorLock::setAttributePersistent(ZigbeeDoorLockAttribute attribute, bool persistent) {
+  if (attribute != ZIGBEE_DOOR_LOCK_STATE) {
+    log_e("Unknown door lock attribute");
+    return false;
+  }
+  return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_DOOR_LOCK, EZB_ZCL_ATTR_DOOR_LOCK_LOCK_STATE_ID, persistent);
+}
+
 ZigbeeDoorLock::~ZigbeeDoorLock() {
   free(_users);
   if (_store_lock != nullptr) {
@@ -194,19 +202,11 @@ void ZigbeeDoorLock::clearUsers() {
 }
 
 ZigbeeDoorLockState ZigbeeDoorLock::restoreLockState() {
-  // Keep the attribute read and the cache update under the same Zigbee lock.
-  if (!acquireCommandLock()) {
+  uint8_t value = DOOR_LOCK_STATE_UNDEFINED;
+  if (!getClusterAttribute(EZB_ZCL_CLUSTER_ID_DOOR_LOCK, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_DOOR_LOCK_LOCK_STATE_ID, &value, sizeof(value))) {
     return _lock_state;
   }
-  ezb_zcl_attr_desc_t attr =
-    ezb_zcl_get_attr_desc(_endpoint, EZB_ZCL_CLUSTER_ID_DOOR_LOCK, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_DOOR_LOCK_LOCK_STATE_ID, EZB_ZCL_STD_MANUF_CODE);
-  if (attr != nullptr) {
-    uint8_t value = DOOR_LOCK_STATE_UNDEFINED;
-    if (ezb_zcl_attr_desc_get_value_size(attr) <= sizeof(value) && ezb_zcl_attr_desc_get_value(attr, &value) == EZB_ERR_NONE) {
-      _lock_state = (ZigbeeDoorLockState)value;
-    }
-  }
-  releaseCommandLock();
+  _lock_state = (ZigbeeDoorLockState)value;
   return _lock_state;
 }
 

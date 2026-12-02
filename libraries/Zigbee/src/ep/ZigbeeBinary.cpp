@@ -225,6 +225,30 @@ void ZigbeeBinary::zbAttributeSet(const ezb_zcl_set_attr_value_message_t *messag
   }
 }
 
+bool ZigbeeBinary::setAttributePersistent(zigbee_binary_clusters cluster, bool persistent) {
+  switch (cluster) {
+    case BINARY_INPUT:
+      return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_BINARY_INPUT, EZB_ZCL_ATTR_BINARY_INPUT_PRESENT_VALUE_ID, persistent);
+    case BINARY_OUTPUT:
+      return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_BINARY_OUTPUT, EZB_ZCL_ATTR_BINARY_OUTPUT_PRESENT_VALUE_ID, persistent);
+    default: log_e("Unknown binary attribute"); return false;
+  }
+}
+
+void ZigbeeBinary::restorePersistedState() {
+  if ((_binary_clusters & BINARY_OUTPUT) == 0) {
+    return;
+  }
+  bool state = false;
+  if (!getClusterAttribute(EZB_ZCL_CLUSTER_ID_BINARY_OUTPUT, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_BINARY_OUTPUT_PRESENT_VALUE_ID, &state, sizeof(state))) {
+    return;
+  }
+  _output_state = state;
+  if (_on_binary_output_change) {
+    binaryOutputChanged();
+  }
+}
+
 void ZigbeeBinary::binaryOutputChanged() {
   if (_on_binary_output_change) {
     _on_binary_output_change(_output_state);

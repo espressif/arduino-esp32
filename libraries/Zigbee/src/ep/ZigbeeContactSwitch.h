@@ -24,6 +24,13 @@
 #include "ezbee/zcl/cluster/ias_zone_desc.h"
 
 /**
+ * @brief Contact switch attribute that can be stored across reboots.
+ */
+enum ZigbeeContactSwitchAttribute {
+  ZIGBEE_CONTACT_ZONE_STATUS, /**< Zone status. */
+};
+
+/**
  * @brief Contact switch endpoint for door/window sensors and other binary contacts.
  *
  * Implements the Zigbee HA IAS Zone cluster for open/closed contact detection.
@@ -92,8 +99,17 @@ public:
   bool enrolled() {
     return _enrolled;
   }
+  using ZigbeeEP::setAttributePersistent;
+  /**
+   * @brief Store the contact zone status across reboots.
+   *
+   * Call before `Zigbee.begin()`. Call `restoreState()` after `Zigbee.begin()` to copy it back.
+   * Zone state, CIE address and zone id are already stored.
+   */
+  bool setAttributePersistent(ZigbeeContactSwitchAttribute attribute, bool persistent = true);
 
 private:
+  void restorePersistedState() override;
   ezb_zcl_ias_zone_cluster_config_t _ias_zone_cfg;
   void zbIASZoneEnrollResponse(const ezb_zcl_ias_zone_enroll_rsp_message_t *message) override;
   uint16_t _zone_status;  // ZoneStatus bitmap

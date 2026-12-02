@@ -81,6 +81,30 @@ void ZigbeeDimmableLight::zbAttributeSet(const ezb_zcl_set_attr_value_message_t 
   }
 }
 
+bool ZigbeeDimmableLight::setAttributePersistent(ZigbeeDimmableLightAttribute attribute, bool persistent) {
+  switch (attribute) {
+    case ZIGBEE_DIMMABLE_LIGHT_ON_OFF:
+      return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_ON_OFF, EZB_ZCL_ATTR_ON_OFF_ON_OFF_ID, persistent);
+    case ZIGBEE_DIMMABLE_LIGHT_LEVEL:
+      return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_LEVEL, EZB_ZCL_ATTR_LEVEL_CURRENT_LEVEL_ID, persistent);
+    default: log_e("Unknown dimmable light attribute"); return false;
+  }
+}
+
+void ZigbeeDimmableLight::restorePersistedState() {
+  bool state = false;
+  uint8_t level = _current_level;
+  if (getClusterAttribute(EZB_ZCL_CLUSTER_ID_ON_OFF, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_ON_OFF_ON_OFF_ID, &state, sizeof(state))) {
+    _current_state = state;
+  }
+  if (getClusterAttribute(EZB_ZCL_CLUSTER_ID_LEVEL, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_LEVEL_CURRENT_LEVEL_ID, &level, sizeof(level))) {
+    _current_level = level;
+  }
+  if (_on_light_change) {
+    lightChanged();
+  }
+}
+
 void ZigbeeDimmableLight::lightChanged() {
   if (_on_light_change) {
     _on_light_change(_current_state, _current_level);

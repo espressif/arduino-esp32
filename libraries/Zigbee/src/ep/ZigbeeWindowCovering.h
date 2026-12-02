@@ -23,6 +23,16 @@
 #include "ZigbeeEP.h"
 
 /**
+ * @brief Window covering attributes that can be stored across reboots.
+ */
+enum ZigbeeWindowCoveringAttribute {
+  ZIGBEE_WINDOW_LIFT_POSITION,    /**< Current lift position. */
+  ZIGBEE_WINDOW_TILT_POSITION,    /**< Current tilt position. */
+  ZIGBEE_WINDOW_LIFT_PERCENTAGE,  /**< Current lift percentage. */
+  ZIGBEE_WINDOW_TILT_PERCENTAGE,  /**< Current tilt percentage. */
+};
+
+/**
  * @brief Window covering types supported by the Zigbee Window Covering cluster.
  */
 enum ZigbeeWindowCoveringType {
@@ -156,8 +166,18 @@ public:
     uint16_t installed_open_limit_lift, uint16_t installed_closed_limit_lift, uint16_t installed_open_limit_tilt, uint16_t installed_closed_limit_tilt
   );
 
+  using ZigbeeEP::setAttributePersistent;
+  /**
+   * @brief Store a current window position across reboots.
+   *
+   * Call before `Zigbee.begin()`. Call `restoreState()` after `Zigbee.begin()` to copy it back.
+   * This does not run the motor.
+   */
+  bool setAttributePersistent(ZigbeeWindowCoveringAttribute attribute, bool persistent = true);
+
 private:
   void zbAttributeSet(const ezb_zcl_set_attr_value_message_t *message) override;
+  void restorePersistedState() override;
   void zbWindowCoveringMovementCmd(const ezb_zcl_window_covering_movement_message_t *message) override;
 
   void open();

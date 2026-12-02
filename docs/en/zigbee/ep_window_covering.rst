@@ -165,6 +165,29 @@ Sets the motion limits for the window covering.
 
 This function will return ``true`` if successful, ``false`` otherwise.
 
+setAttributePersistent
+^^^^^^^^^^^^^^^^^^^^^^
+
+Stores a current window position across reboots. Call before ``Zigbee.begin()``. Limits and configuration are not stored.
+
+.. code-block:: arduino
+
+    bool setAttributePersistent(ZigbeeWindowCoveringAttribute attribute, bool persistent = true);
+
+* ``attribute`` - ``ZIGBEE_WINDOW_LIFT_POSITION``, ``ZIGBEE_WINDOW_TILT_POSITION``, ``ZIGBEE_WINDOW_LIFT_PERCENTAGE``, or ``ZIGBEE_WINDOW_TILT_PERCENTAGE``
+* ``persistent`` - ``true`` to store, ``false`` to stop storing
+
+This function will return ``true`` if successful, ``false`` otherwise.
+
+restoreState
+^^^^^^^^^^^^
+
+Copies the stored positions into the endpoint. Call after ``Zigbee.begin()``. This does not run the motor.
+
+.. code-block:: arduino
+
+    void restoreState();
+
 Event Handling
 **************
 

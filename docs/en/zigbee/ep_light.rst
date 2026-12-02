@@ -56,6 +56,29 @@ Gets the current light state.
 
 This function will return current light state (``true`` = on, ``false`` = off).
 
+setAttributePersistent
+^^^^^^^^^^^^^^^^^^^^^^
+
+Stores the on/off attribute across reboots. Call before ``Zigbee.begin()``.
+
+.. code-block:: arduino
+
+    bool setAttributePersistent(ZigbeeLightAttribute attribute, bool persistent = true);
+
+* ``attribute`` - ``ZIGBEE_LIGHT_ON_OFF``
+* ``persistent`` - ``true`` to store, ``false`` to stop storing
+
+This function will return ``true`` if successful, ``false`` otherwise.
+
+restoreState
+^^^^^^^^^^^^
+
+Copies the stored on/off state into the endpoint and runs the light callback if one is set. Call after ``Zigbee.begin()``. ``restoreLight()`` runs the callback for the current state and does not read the stored attribute.
+
+.. code-block:: arduino
+
+    void restoreState();
+
 restoreLight
 ^^^^^^^^^^^^
 

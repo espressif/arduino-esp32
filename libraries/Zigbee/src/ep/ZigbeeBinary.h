@@ -160,9 +160,18 @@ public:
    * @return true if successful.
    */
   bool reportBinaryOutput();
+  using ZigbeeEP::setAttributePersistent;
+  /**
+   * @brief Store the PresentValue of a binary cluster across reboots.
+   *
+   * Call after `addBinaryInput()` or `addBinaryOutput()` and before `Zigbee.begin()`.
+   * Call `restoreState()` after `Zigbee.begin()` to apply a binary output.
+   */
+  bool setAttributePersistent(zigbee_binary_clusters cluster, bool persistent = true);
 
 private:
   void zbAttributeSet(const ezb_zcl_set_attr_value_message_t *message) override;
+  void restorePersistedState() override;
 
   void (*_on_binary_output_change)(bool);
   void binaryOutputChanged();

@@ -316,6 +316,71 @@ void ZigbeeColorDimmableLight::zbAttributeSet(const ezb_zcl_set_attr_value_messa
   }
 }
 
+bool ZigbeeColorDimmableLight::setAttributePersistent(ZigbeeColorLightAttribute attribute, bool persistent) {
+  switch (attribute) {
+    case ZIGBEE_COLOR_LIGHT_ON_OFF:
+      return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_ON_OFF, EZB_ZCL_ATTR_ON_OFF_ON_OFF_ID, persistent);
+    case ZIGBEE_COLOR_LIGHT_LEVEL:
+      return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_LEVEL, EZB_ZCL_ATTR_LEVEL_CURRENT_LEVEL_ID, persistent);
+    case ZIGBEE_COLOR_LIGHT_CURRENT_X:
+      return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_COLOR_CONTROL, EZB_ZCL_ATTR_COLOR_CONTROL_CURRENT_X_ID, persistent);
+    case ZIGBEE_COLOR_LIGHT_CURRENT_Y:
+      return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_COLOR_CONTROL, EZB_ZCL_ATTR_COLOR_CONTROL_CURRENT_Y_ID, persistent);
+    case ZIGBEE_COLOR_LIGHT_COLOR_MODE:
+      return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_COLOR_CONTROL, EZB_ZCL_ATTR_COLOR_CONTROL_COLOR_MODE_ID, persistent);
+    case ZIGBEE_COLOR_LIGHT_ENHANCED_COLOR_MODE:
+      return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_COLOR_CONTROL, EZB_ZCL_ATTR_COLOR_CONTROL_ENHANCED_COLOR_MODE_ID, persistent);
+    case ZIGBEE_COLOR_LIGHT_HUE:
+      return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_COLOR_CONTROL, EZB_ZCL_ATTR_COLOR_CONTROL_CURRENT_HUE_ID, persistent);
+    case ZIGBEE_COLOR_LIGHT_SATURATION:
+      return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_COLOR_CONTROL, EZB_ZCL_ATTR_COLOR_CONTROL_CURRENT_SATURATION_ID, persistent);
+    case ZIGBEE_COLOR_LIGHT_COLOR_TEMPERATURE:
+      return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_COLOR_CONTROL, EZB_ZCL_ATTR_COLOR_CONTROL_COLOR_TEMPERATURE_MIREDS_ID, persistent);
+    default: log_e("Unknown color light attribute"); return false;
+  }
+}
+
+void ZigbeeColorDimmableLight::restorePersistedState() {
+  uint8_t on_off = 0;
+  uint8_t level = _current_level;
+  uint8_t mode = _current_color_mode;
+  uint16_t x = 0;
+  uint16_t y = 0;
+  uint8_t hue = _current_hsv.h;
+  uint8_t saturation = _current_hsv.s;
+  uint16_t temperature = _current_color_temperature;
+
+  if (getClusterAttribute(EZB_ZCL_CLUSTER_ID_ON_OFF, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_ON_OFF_ON_OFF_ID, &on_off, sizeof(on_off))) {
+    _on_off_value = on_off;
+    _current_state = on_off != 0;
+  }
+  if (getClusterAttribute(EZB_ZCL_CLUSTER_ID_LEVEL, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_LEVEL_CURRENT_LEVEL_ID, &level, sizeof(level))) {
+    _current_level = level;
+    _current_hsv.v = level;
+  }
+  if (getClusterAttribute(EZB_ZCL_CLUSTER_ID_COLOR_CONTROL, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_COLOR_CONTROL_COLOR_MODE_ID, &mode, sizeof(mode))) {
+    _current_color_mode = mode;
+  }
+  if (getClusterAttribute(EZB_ZCL_CLUSTER_ID_COLOR_CONTROL, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_COLOR_CONTROL_CURRENT_X_ID, &x, sizeof(x))
+      && getClusterAttribute(EZB_ZCL_CLUSTER_ID_COLOR_CONTROL, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_COLOR_CONTROL_CURRENT_Y_ID, &y, sizeof(y))) {
+    _current_color = espXYToRgbColor(255, x, y, false);
+  }
+  if (getClusterAttribute(EZB_ZCL_CLUSTER_ID_COLOR_CONTROL, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_COLOR_CONTROL_CURRENT_HUE_ID, &hue, sizeof(hue))) {
+    _current_hsv.h = hue;
+  }
+  if (getClusterAttribute(
+        EZB_ZCL_CLUSTER_ID_COLOR_CONTROL, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_COLOR_CONTROL_CURRENT_SATURATION_ID, &saturation, sizeof(saturation)
+      )) {
+    _current_hsv.s = saturation;
+  }
+  if (getClusterAttribute(
+        EZB_ZCL_CLUSTER_ID_COLOR_CONTROL, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_COLOR_CONTROL_COLOR_TEMPERATURE_MIREDS_ID, &temperature, sizeof(temperature)
+      )) {
+    _current_color_temperature = temperature;
+  }
+  lightChangedByMode();
+}
+
 void ZigbeeColorDimmableLight::lightChangedRgb() {
   if (_on_light_change_rgb) {
     _on_light_change_rgb(_current_state, _current_color.r, _current_color.g, _current_color.b, _current_level);

@@ -58,6 +58,9 @@ void setup() {
   // Optional: set Zigbee device name and model
   zbContactSwitch.setManufacturerAndModel("Espressif", "ZigbeeContactSwitch");
 
+  // Optional: keep the zone status across reboot
+  zbContactSwitch.setAttributePersistent(ZIGBEE_CONTACT_ZONE_STATUS);
+
   // Add endpoints to Zigbee Core
   Zigbee.addEndpoint(&zbContactSwitch);
 
@@ -70,6 +73,8 @@ void setup() {
   } else {
     Serial.println("Zigbee started successfully!");
   }
+  // Optional: apply the stored zone status
+  zbContactSwitch.restoreState();
   Serial.println("Connecting to network");
   while (!Zigbee.connected()) {
     Serial.print(".");
