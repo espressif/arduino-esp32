@@ -180,9 +180,9 @@ def library_headers(lib: dict) -> list[Path]:
     headers = set()
     for base in lib["inputs_abs"]:
         if base.is_file() and base.suffix == ".h":
-            headers.add(base)
+            headers.add(base.resolve())
         elif base.is_dir():
-            headers.update(base.rglob("*.h"))
+            headers.update(p.resolve() for p in base.rglob("*.h"))
 
     out = [header for header in sorted(headers) if not is_excluded(header, lib)]
     out.sort(key=lambda p: p.relative_to(REPO).as_posix())
@@ -285,6 +285,15 @@ def normalize_doxygen_typedef_xml(xml_dir: Path) -> None:
             tree.write(path, encoding="utf-8", xml_declaration=True)
 
 
+def _location_path(location: ET.Element | None) -> Path | None:
+    if location is None:
+        return None
+    raw = location.get("file", "")
+    if not raw:
+        return None
+    return Path(raw).resolve()
+
+
 def compounds(xml_dir: Path) -> dict[str, dict]:
     """Return class/struct compounds keyed by Doxygen name."""
     out = {}
@@ -294,10 +303,10 @@ def compounds(xml_dir: Path) -> dict[str, dict]:
         if compound is None:
             continue
         name = compound.findtext("compoundname")
-        location = compound.find("location")
-        if not name or location is None:
+        source = _location_path(compound.find("location"))
+        if not name or source is None:
             continue
-        out[name] = {"kind": compound.get("kind", "class"), "file": Path(location.get("file", ""))}
+        out[name] = {"kind": compound.get("kind", "class"), "file": source}
     return out
 
 
@@ -328,10 +337,9 @@ def file_members(xml_dir: Path) -> tuple[dict[str, Path], dict[str, Path], dict[
         compound = root.find("compounddef")
         if compound is None or compound.get("kind") != "file":
             continue
-        location = compound.find("location")
-        if location is None:
+        source = _location_path(compound.find("location"))
+        if source is None:
             continue
-        source = Path(location.get("file", ""))
         for section in compound.findall("sectiondef"):
             for member in section.findall("memberdef"):
                 kind = member.get("kind")
@@ -378,22 +386,23 @@ def render_body(
 
     by_file: dict[Path, list[str]] = {}
     for name, info in classes.items():
-        by_file.setdefault(info["file"], []).append(name)
+        by_file.setdefault(info["file"].resolve(), []).append(name)
     enums_by_file: dict[Path, list[str]] = {}
     for name, source in enum_files.items():
-        enums_by_file.setdefault(source, []).append(name)
+        enums_by_file.setdefault(source.resolve(), []).append(name)
     typedefs_by_file: dict[Path, list[str]] = {}
     for name, source in typedef_files.items():
-        typedefs_by_file.setdefault(source, []).append(name)
+        typedefs_by_file.setdefault(source.resolve(), []).append(name)
     functions_by_file: dict[Path, list[str]] = {}
     for name, source in function_files.items():
-        functions_by_file.setdefault(source, []).append(name)
+        functions_by_file.setdefault(source.resolve(), []).append(name)
 
     for header in headers:
-        header_classes = sorted(by_file.pop(header, []))
-        header_enums = sorted(enums_by_file.get(header, []))
-        header_typedefs = sorted(typedefs_by_file.get(header, []))
-        header_functions = sorted(functions_by_file.get(header, []))
+        resolved_header = header.resolve()
+        header_classes = sorted(by_file.pop(resolved_header, []))
+        header_enums = sorted(enums_by_file.get(resolved_header, []))
+        header_typedefs = sorted(typedefs_by_file.get(resolved_header, []))
+        header_functions = sorted(functions_by_file.get(resolved_header, []))
         if not (header_classes or header_enums or header_typedefs or header_functions):
             continue
         section = header.name
