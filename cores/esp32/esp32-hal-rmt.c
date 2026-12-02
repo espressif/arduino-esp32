@@ -29,10 +29,6 @@
 // Arduino Task Handle indicates if the Arduino Task has been started already
 extern TaskHandle_t loopTaskHandle;
 
-// RMT Events
-#define RMT_FLAG_RX_DONE (1)
-#define RMT_FLAG_TX_DONE (2)
-
 /**
    Internal macros
 */
@@ -59,7 +55,7 @@ struct rmt_obj_s {
   uint32_t signal_range_min_ns;  // RX Filter data - Low Pass pulse width
   uint32_t signal_range_max_ns;  // RX idle time that defines end of reading
 
-  EventGroupHandle_t rmt_events;   // read/write done event RMT callback handle
+  SemaphoreHandle_t done;          // A full semaphore means the channel is idle
   bool rmt_ch_is_looping;          // Is this RMT TX Channel in LOOPING MODE?
   size_t *num_symbols_read;        // Pointer to the number of RMT symbol read by IDF RMT RX Done
   rmt_reserve_memsize_t mem_size;  // RMT Memory size
@@ -88,8 +84,7 @@ static bool _rmt_rx_done_callback(rmt_channel_handle_t channel, const rmt_rx_don
   rmt_bus_handle_t bus = (rmt_bus_handle_t)args;
   // sets the returning number of RMT symbols (32 bits) effectively read
   *bus->num_symbols_read = data->num_symbols;
-  // set RX event group and signal the received RMT symbols of that channel
-  xEventGroupSetBitsFromISR(bus->rmt_events, RMT_FLAG_RX_DONE, &high_task_wakeup);
+  xSemaphoreGiveFromISR(bus->done, &high_task_wakeup);
   // A "need to yield" is returned in order to execute portYIELD_FROM_ISR() in the main IDF RX ISR
   return high_task_wakeup == pdTRUE;
 }
@@ -98,8 +93,7 @@ static bool _rmt_rx_done_callback(rmt_channel_handle_t channel, const rmt_rx_don
 static bool _rmt_tx_done_callback(rmt_channel_handle_t channel, const rmt_tx_done_event_data_t *data, void *args) {
   BaseType_t high_task_wakeup = pdFALSE;
   rmt_bus_handle_t bus = (rmt_bus_handle_t)args;
-  // set RX event group and signal the received RMT symbols of that channel
-  xEventGroupSetBitsFromISR(bus->rmt_events, RMT_FLAG_TX_DONE, &high_task_wakeup);
+  xSemaphoreGiveFromISR(bus->done, &high_task_wakeup);
   // A "need to yield" is returned in order to execute portYIELD_FROM_ISR() in the main IDF RX ISR
   return high_task_wakeup == pdTRUE;
 }
@@ -145,11 +139,6 @@ static bool _rmtDetachBus(void *busptr) {
   // lock it
   while (xSemaphoreTake(g_rmt_block_lock, portMAX_DELAY) != pdPASS) {}
 
-  // free Event Group
-  if (bus->rmt_events != NULL) {
-    vEventGroupDelete(bus->rmt_events);
-    bus->rmt_events = NULL;
-  }
   // deallocate the channel encoder
   if (bus->rmt_copy_encoder_h != NULL) {
     if (ESP_OK != rmt_del_encoder(bus->rmt_copy_encoder_h)) {
@@ -165,6 +154,9 @@ static bool _rmtDetachBus(void *busptr) {
       log_w("RMT Channel Deletion has failed.");
       retCode = false;
     }
+  }
+  if (bus->done != NULL) {
+    vSemaphoreDelete(bus->done);
   }
 #if !CONFIG_DISABLE_HAL_LOCKS
   // deallocate channel semaphore
@@ -286,6 +278,15 @@ bool rmtDeinit(int pin) {
   return false;
 }
 
+// Leave the completion signal available for the status and subsequent transfer APIs.
+static bool _rmtWaitForCompletion(rmt_bus_handle_t bus, uint32_t timeout_ms) {
+  if (xSemaphoreTake(bus->done, timeout_ms) != pdTRUE) {
+    return false;
+  }
+  xSemaphoreGive(bus->done);
+  return true;
+}
+
 static bool _rmtWrite(int pin, rmt_data_t *data, size_t num_rmt_symbols, bool blocking, uint32_t loop, uint32_t timeout_ms) {
   rmt_bus_handle_t bus = _rmtGetBus(pin, __FUNCTION__);
   if (bus == NULL) {
@@ -322,7 +323,7 @@ static bool _rmtWrite(int pin, rmt_data_t *data, size_t num_rmt_symbols, bool bl
   }
 #endif
 
-  if ((xEventGroupGetBits(bus->rmt_events) & RMT_FLAG_TX_DONE) == 0) {
+  if (uxSemaphoreGetCount(bus->done) == 0) {
     log_v("GPIO %d - RMT Write still pending to be completed.", pin);
     return false;
   }
@@ -351,13 +352,18 @@ static bool _rmtWrite(int pin, rmt_data_t *data, size_t num_rmt_symbols, bool bl
     // looping | Writing over a previous looping state is valid
     if (loop > 0) {
       transmit_cfg.loop_count = (loop == 1) ? -1 : loop;
-      // keeps RMT_FLAG_TX_DONE set - it never changes
     } else {
-      // looping mode never sets this flag (IDF 5.1) in the callback
-      xEventGroupClearBits(bus->rmt_events, RMT_FLAG_TX_DONE);
+      // Claim the channel until the TX callback signals completion.
+      if (xSemaphoreTake(bus->done, 0) != pdTRUE) {
+        RMT_MUTEX_UNLOCK(bus);
+        return false;
+      }
     }
     // transmits just once or looping data
     if (ESP_OK != rmt_transmit(bus->rmt_channel_h, bus->rmt_copy_encoder_h, (const void *)data, num_rmt_symbols * sizeof(rmt_data_t), &transmit_cfg)) {
+      if (!loop) {
+        xSemaphoreGive(bus->done);
+      }
       retCode = false;
       log_w("GPIO %d - RMT Transmission failed.", pin);
     } else {  // transmit OK
@@ -368,9 +374,7 @@ static bool _rmtWrite(int pin, rmt_data_t *data, size_t num_rmt_symbols, bool bl
       } else {
         if (blocking) {
           // wait for transmission confirmation | timeout
-          retCode = (xEventGroupWaitBits(bus->rmt_events, RMT_FLAG_TX_DONE, pdFALSE /* do not clear on exit */, pdFALSE /* wait for all bits */, timeout_ms)
-                     & RMT_FLAG_TX_DONE)
-                    != 0;
+          retCode = _rmtWaitForCompletion(bus, timeout_ms);
         }
       }
     }
@@ -403,7 +407,7 @@ static bool _rmtRead(int pin, rmt_data_t *data, size_t *num_rmt_symbols, bool wa
   receive_config.signal_range_min_ns = bus->signal_range_min_ns;
   receive_config.signal_range_max_ns = bus->signal_range_max_ns;
 
-  xEventGroupClearBits(bus->rmt_events, RMT_FLAG_RX_DONE);
+  xSemaphoreTake(bus->done, 0);
   bus->num_symbols_read = num_rmt_symbols;
 
   if (waitForData) {
@@ -419,9 +423,7 @@ static bool _rmtRead(int pin, rmt_data_t *data, size_t *num_rmt_symbols, bool wa
   }
   // wait for data if requested
   if (retCode && waitForData) {
-    retCode = (xEventGroupWaitBits(bus->rmt_events, RMT_FLAG_RX_DONE, pdFALSE /* do not clear on exit */, pdFALSE /* wait for all bits */, timeout_ms)
-               & RMT_FLAG_RX_DONE)
-              != 0;
+    retCode = _rmtWaitForCompletion(bus, timeout_ms);
   }
 
   RMT_MUTEX_UNLOCK(bus);
@@ -472,7 +474,7 @@ bool rmtTransmitCompleted(int pin) {
 
   bool retCode = true;
   RMT_MUTEX_LOCK(bus);
-  retCode = (xEventGroupGetBits(bus->rmt_events) & RMT_FLAG_TX_DONE) != 0;
+  retCode = uxSemaphoreGetCount(bus->done) != 0;
   RMT_MUTEX_UNLOCK(bus);
   return retCode;
 }
@@ -496,7 +498,7 @@ bool rmtReceiveCompleted(int pin) {
 
   bool retCode = true;
   RMT_MUTEX_LOCK(bus);
-  retCode = (xEventGroupGetBits(bus->rmt_events) & RMT_FLAG_RX_DONE) != 0;
+  retCode = uxSemaphoreGetCount(bus->done) != 0;
   RMT_MUTEX_UNLOCK(bus);
   return retCode;
 }
@@ -567,15 +569,14 @@ bool rmtInit(int pin, rmt_ch_dir_t channel_direction, rmt_reserve_memsize_t mem_
   //bus->signal_range_min_ns = 0; // disabled  --> not necessary CALLOC set all to ZERO.
   // RMT stops reading if the input stays idle for longer than max_ns
   bus->signal_range_max_ns = (1000000000 / frequency_Hz) * RMT_LL_MAX_IDLE_VALUE;  // maximum possible
-  // creates the event group to control read_done and write_done
-  bus->rmt_events = xEventGroupCreate();
-  if (bus->rmt_events == NULL) {
-    log_e("GPIO %d - RMT Group Event allocation fault.", pin);
+  // Signal completion directly from the ISR, including when the timer task is waiting.
+  bus->done = xSemaphoreCreateBinary();
+  if (bus->done == NULL) {
+    log_e("GPIO %d - RMT completion semaphore allocation failed.", pin);
     goto Err;
   }
 
-  // Starting with Receive|Transmit DONE bits set, for allowing a new request from user
-  xEventGroupSetBits(bus->rmt_events, RMT_FLAG_RX_DONE | RMT_FLAG_TX_DONE);
+  xSemaphoreGive(bus->done);
 
   // channel particular configuration
   if (channel_direction == RMT_TX_MODE) {
