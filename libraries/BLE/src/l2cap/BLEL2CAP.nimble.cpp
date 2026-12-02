@@ -30,6 +30,7 @@
 #include "l2cap/BLEL2CAPImpl.h"
 #include "core/BLEImplHelpers.h"
 #include "core/BLESync.h"
+#include "core/BLEValidationHooks.h"
 #include "esp32-hal-log.h"
 
 #include <nimble/nimble_port.h>
@@ -231,7 +232,9 @@ static void processQueuedWrite(BLEL2CAPChannel::Impl *impl) {
       impl->writeChunkLen = 0;
       if (rc == BLE_HS_ESTALLED) {
         impl->txStalled = true;
-        return;
+        if (impl->writeOffset < impl->writeLen) {
+          return;
+        }
       }
       continue;
     }
@@ -452,15 +455,26 @@ static void finishOperationForDisconnect(BLEL2CAPChannel::Impl *impl) {
 }
 
 static void resumeWriteOperation(BLEL2CAPChannel::Impl *impl, int status) {
+  bool shouldFail = false;
+  bool shouldRun = false;
   {
     BLELockGuard lock(sL2CAPMtx);
     impl->txStalled = false;
+    if (impl->operation == BLEL2CAPChannel::Impl::Operation::Write) {
+      if (status != 0 && impl->writeOffset > 0) {
+        shouldFail = true;
+      } else {
+        shouldRun = true;
+      }
+    }
   }
-  if (status != 0) {
-    completeOperation(impl, BTStatus::Fail);
+  if (shouldFail) {
+    completeOperation(impl, l2capStatusFromRc(status));
     return;
   }
-  runQueuedOperation(impl);
+  if (shouldRun) {
+    runQueuedOperation(impl);
+  }
 }
 
 void nimbleReleaseL2CAPOperationEvent(BLEL2CAPChannel::Impl *impl) {
@@ -512,7 +526,14 @@ BTStatus BLEL2CAPChannel::write(const uint8_t *data, size_t len) {
   if (!queueOperation(_impl, BLEL2CAPChannel::Impl::Operation::Write)) {
     return impl.operationSync.wait(0);
   }
-  return waitForOperation(&impl, 10000);
+  uint32_t timeoutMs = 10000;
+#if BLE_VALIDATION_HOOKS
+  const uint32_t hookTimeout = BLEHooks.l2cap.writeTimeoutMs.load(std::memory_order_acquire);
+  if (hookTimeout > 0) {
+    timeoutMs = hookTimeout;
+  }
+#endif
+  return waitForOperation(&impl, timeoutMs);
 }
 
 BTStatus BLEL2CAPChannel::disconnect() {
@@ -793,9 +814,8 @@ int BLEL2CAPServer::Impl::l2capEvent(struct ble_l2cap_event *event, void *arg) {
     }
 
     case BLE_L2CAP_EVENT_COC_TX_UNSTALLED:
-      // Peer credits replenished; wake any multi-chunk write() waiting between
-      // SDUs. A single-chunk write that returned ESTALLED also waits here so the
-      // next write() does not race the single-SDU tx buffer.
+      // Peer credits replenished; clear txStalled and wake any queued write()
+      // waiting to submit its next (or first) SDU into NimBLE's single TX slot.
       log_d("L2CAP TX un-stalled status=%d", event->tx_unstalled.status);
       {
         BLELockGuard lock(server->mtx);

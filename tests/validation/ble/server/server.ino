@@ -179,6 +179,9 @@ static const uint32_t PASSKEY_ENTRY_STATIC = 398215;
 // reached. Touched from the BLE task, read/reset from loop().
 volatile uint32_t l2capBulkBytes = 0;
 volatile bool l2capBulkReplied = false;
+volatile uint32_t l2capStldRxCount = 0;
+volatile uint32_t l2capStldSeenMask = 0;
+volatile uint32_t l2capStldDupMask = 0;
 std::atomic<uint32_t> l2capPhase28Accepts{0};
 std::atomic<uint32_t> l2capPhase28Disconnects{0};
 #if BLE_L2CAP_SUPPORTED
@@ -3129,6 +3132,9 @@ void loop() {
 
       l2capBulkBytes = 0;
       l2capBulkReplied = false;
+      l2capStldRxCount = 0;
+      l2capStldSeenMask = 0;
+      l2capStldDupMask = 0;
       l2capPhase28Accepts = 0;
       l2capPhase28Disconnects = 0;
       l2capBulkServer = BLE.createL2CAPServer(0x0080, 256);
@@ -3137,6 +3143,37 @@ void loop() {
       } else {
         l2capBulkServer.onData([](BLEL2CAPChannel &channel, const uint8_t *data, size_t len) {
           syncPhaseFromHost();
+          if (len >= 8 && memcmp(data, "STLD", 4) == 0) {
+            if (memcmp(data + 4, "HOLD", 4) == 0) {
+              l2capStldRxCount = 0;
+              l2capStldSeenMask = 0;
+              l2capStldDupMask = 0;
+              Serial.println("[SERVER] Phase28 single-SDU stall entered");
+              delay(1200);
+              Serial.println("[SERVER] Phase28 single-SDU stall released");
+              return;
+            }
+            if (len == 256 && memcmp(data + 4, "SEQ", 3) == 0) {
+              uint8_t seq = data[7] - '0';
+              if (seq >= 1 && seq <= 7) {
+                uint32_t bit = 1u << seq;
+                if (l2capStldSeenMask & bit) {
+                  l2capStldDupMask = l2capStldDupMask | bit;
+                }
+                l2capStldSeenMask = l2capStldSeenMask | bit;
+                l2capStldRxCount = l2capStldRxCount + 1;
+              }
+              if (data[7] == '3') {
+                char reply[48];
+                int n = snprintf(
+                  reply, sizeof(reply), "P28STLD:%lu:%lu:%lu", (unsigned long)l2capStldRxCount, (unsigned long)l2capStldSeenMask,
+                  (unsigned long)l2capStldDupMask
+                );
+                channel.write((const uint8_t *)reply, (size_t)n);
+              }
+              return;
+            }
+          }
           if (len >= 4 && memcmp(data, "ENDR", 4) == 0) {
             // Hold receive processing long enough for the peer's multi-SDU
             // write to stall, then let its BLE.end() release the waiter.
@@ -3194,9 +3231,9 @@ void loop() {
         adv.addServiceUUID(SERVICE_UUID);
         adv.start();
         Serial.println("[SERVER] Phase28 ready");
-        // Outlast late-connect, bulk, race, 64-shell churn, and in-flight end.
+        // Outlast late-connect, bulk, single-SDU stall, race, 64-shell churn, and in-flight end.
         unsigned long phase28Wait = millis();
-        while (l2capPhase28Disconnects.load() < 68 && millis() - phase28Wait < 120000) {
+        while (l2capPhase28Disconnects.load() < 69 && millis() - phase28Wait < 120000) {
           delay(20);
         }
       }

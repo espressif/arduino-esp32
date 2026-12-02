@@ -197,6 +197,7 @@ volatile int clientOrderN = 0;
 volatile bool phase13MalformedGo = false;
 volatile bool phase28StallGo = false;
 volatile bool phase28CleanupGo = false;
+volatile bool phase28StldGo = false;
 volatile bool phase28EndGo = false;
 volatile bool phase35DisconnectGo = false;
 volatile bool phase35ReadRemoveGo = false;
@@ -240,6 +241,8 @@ void checkSerial() {
         phase28StallGo = true;
       } else if (buf == "PHASE28_CLEANUP_GO") {
         phase28CleanupGo = true;
+      } else if (buf == "PHASE28_STLD_GO") {
+        phase28StldGo = true;
       } else if (buf == "PHASE28_END_GO") {
         phase28EndGo = true;
       } else if (buf == "PHASE35_DISCONNECT_GO") {
@@ -3591,10 +3594,73 @@ void setup() {
           }
           Serial.printf("[CLIENT] Phase28 bulkAck ok=%d total=%lu\n", (int)bulkAck, ackTotal);
 
-          // Reconnect: drop this channel and open a fresh one, then ping/pong.
-          // Keep the fresh handle for the peer-disconnect operation race and
-          // the end()/begin() detached-shell check below.
+          // Reconnect: drop this channel and first verify single-SDU credit
+          // stall behavior (BLE_HS_ESTALLED on an already-accepted SDU must
+          // return OK instead of timing out and duplicating on retry, while
+          // txStalled keeps the next write off the single TX slot).
           channel.disconnect();
+          {
+            BLEL2CAPChannel chStall = BLE.connectL2CAP(bc.getHandle(), 0x0080, 256);
+            volatile bool stldGot = false;
+            String stldRx;
+            if (chStall && chStall.isConnected()) {
+              chStall.onData([&](BLEL2CAPChannel, const uint8_t *data, size_t len) {
+                syncPhaseFromHost();
+                String msg((const char *)data, len);
+                if (msg.startsWith("P28STLD:")) {
+                  stldRx = msg;
+                  stldGot = true;
+                }
+              });
+              (void)chStall.write((const uint8_t *)"STLDHOLD", 8);
+              unsigned long stldWait = millis();
+              while (!phase28StldGo && millis() - stldWait < 15000) {
+                checkSerial();
+                delay(5);
+              }
+              static uint8_t seq1[256];
+              static uint8_t seq2[256];
+              static uint8_t seq3[256];
+              memset(seq1, '1', sizeof(seq1));
+              memset(seq2, '2', sizeof(seq2));
+              memset(seq3, '3', sizeof(seq3));
+              memcpy(seq1, "STLDSEQ1", 8);
+              memcpy(seq2, "STLDSEQ2", 8);
+              memcpy(seq3, "STLDSEQ3", 8);
+
+              BLEHooks.l2cap.writeTimeoutMs.store(200, std::memory_order_release);
+              BTStatus st1 = chStall.write(seq1, sizeof(seq1));
+              BTStatus st2First = chStall.write(seq2, sizeof(seq2));
+              uint16_t stalledMtu = chStall.getMTU();
+              BTStatus st3First = chStall.write(seq3, sizeof(seq3));
+              BLEHooks.l2cap.writeTimeoutMs.store(0, std::memory_order_release);
+
+              if (st2First == BTStatus::Timeout) {
+                (void)chStall.write(seq2, sizeof(seq2));
+              }
+              BTStatus st3Retry = (st3First == BTStatus::Timeout) ? chStall.write(seq3, sizeof(seq3)) : st3First;
+
+              unsigned long ackWait = millis();
+              while (!stldGot && millis() - ackWait < 10000) {
+                delay(10);
+              }
+              unsigned long rxCount = 0;
+              unsigned long seenMask = 0;
+              unsigned long dupMask = 99;
+              if (stldGot) {
+                stldRx.trim();
+                sscanf(stldRx.c_str(), "P28STLD:%lu:%lu:%lu", &rxCount, &seenMask, &dupMask);
+              }
+              Serial.printf(
+                "[CLIENT] Phase28 stalledWrite st1=%d st2Ok=%d mtu=%u st3Timeout=%d st3RetryOk=%d rxCount=%lu seenMask=%lu dupMask=%lu\n",
+                (int)(st1 == BTStatus::OK), (int)(st2First == BTStatus::OK), (unsigned)stalledMtu, (int)(st3First == BTStatus::Timeout),
+                (int)(st3Retry == BTStatus::OK), rxCount, seenMask, dupMask
+              );
+              chStall.disconnect();
+            } else {
+              Serial.println("[CLIENT] Phase28 stalledWrite st1=0 st2Ok=0 mtu=0 st3Timeout=0 st3RetryOk=0 rxCount=0 seenMask=0 dupMask=99");
+            }
+          }
           got = false;
           rx = "";
           bool reconnectOk = false;

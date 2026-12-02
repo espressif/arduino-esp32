@@ -142,6 +142,10 @@ public:
     std::atomic<bool> injectCccdWriteFail{false};
   } remote;
 
+  struct L2cap {
+    std::atomic<uint32_t> writeTimeoutMs{0};
+  } l2cap;
+
   static bool consumeFailure(std::atomic<int> &remaining);
   static void holdWhile(const std::atomic<bool> &flag);
 };

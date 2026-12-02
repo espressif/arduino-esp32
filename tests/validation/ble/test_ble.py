@@ -1443,6 +1443,31 @@ def _phase_l2cap_bulk(server, client):
     m_ack = client.expect(r"\[CLIENT\] Phase28 bulkAck ok=([01]) total=(\d+)", timeout=60)
     assert int(m_ack.group(1)) == 1, f"L2CAP bulk transfer size mismatch (server acked {m_ack.group(2).decode()} bytes)"
     server.expect(r"\[SERVER\] Phase28 bulk got=\d+", timeout=30)
+    server.expect_exact("[SERVER] Phase28 single-SDU stall entered", timeout=20)
+    client.write("PHASE28_STLD_GO\n")
+    server.expect_exact("[SERVER] Phase28 single-SDU stall released", timeout=10)
+    m_stld = client.expect(
+        r"\[CLIENT\] Phase28 stalledWrite st1=([01]) st2Ok=([01]) mtu=(\d+) "
+        r"st3Timeout=([01]) st3RetryOk=([01]) rxCount=(\d+) seenMask=(\d+) dupMask=(\d+)",
+        timeout=20,
+    )
+    stld_errs = []
+    if int(m_stld.group(1)) != 1:
+        stld_errs.append("credit-draining SDU before stall failed")
+    if int(m_stld.group(2)) != 1:
+        stld_errs.append("stalled single-SDU write timed out after NimBLE already accepted the SDU")
+    if int(m_stld.group(3)) != 256:
+        stld_errs.append(f"getMTU() failed while L2CAP channel was txStalled (got {m_stld.group(3).decode()})")
+    if int(m_stld.group(4)) != 1:
+        stld_errs.append("subsequent write while txStalled did not block before NimBLE's single TX slot")
+    if int(m_stld.group(5)) != 1:
+        stld_errs.append("retrying unaccepted SDU after TX_UNSTALLED failed")
+    if (int(m_stld.group(6)), int(m_stld.group(7)), int(m_stld.group(8))) != (3, 14, 0):
+        stld_errs.append(
+            f"stalled write retry corrupted/duplicated SDU stream "
+            f"(rxCount={m_stld.group(6).decode()} seenMask={m_stld.group(7).decode()} dupMask={m_stld.group(8).decode()})"
+        )
+    assert not stld_errs, "; ".join(stld_errs)
     m_peer = server.expect(r"\[SERVER\] Phase28 peer race disconnect=(-?\d+)", timeout=30)
     assert int(m_peer.group(1)) in (0, -12), "host-callback peer disconnect returned an unexpected status"
     m_race = client.expect(
