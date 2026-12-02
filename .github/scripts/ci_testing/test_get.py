@@ -77,6 +77,21 @@ def test_installed_tool_dir_ignores_other_files(tmp_path: Path) -> None:
     assert get.installed_tool_dir(str(tmp_path), "abc123") is None
 
 
+def test_installed_tool_dir_skips_unreadable_checksum(tmp_path: Path, monkeypatch) -> None:
+    tool_dir = tmp_path / "xtensa-esp-elf"
+    _write_checksum(tool_dir, "abc123")
+    checksum_path = os.path.abspath(str(tool_dir / ".package_checksum"))
+    real_open = open
+
+    def guarded_open(path, *args, **kwargs):
+        if os.path.abspath(str(path)) == checksum_path:
+            raise OSError("permission denied")
+        return real_open(path, *args, **kwargs)
+
+    monkeypatch.setattr("builtins.open", guarded_open)
+    assert get.installed_tool_dir(str(tmp_path), "abc123") is None
+
+
 def test_resolve_job_count_caps_at_tool_count() -> None:
     assert get.resolve_job_count(0) == 1
     assert get.resolve_job_count(3, 8) == 3

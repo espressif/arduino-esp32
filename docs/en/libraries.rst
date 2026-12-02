@@ -35,7 +35,7 @@ Here is a matrix of the library support status for the main features and periphe
 +----------------------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+
 | Console              | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| |
 +----------------------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+
-| DAC [10]_            | |yes| | |n/a| | |n/a| | |n/a| | |n/a| | |n/a| | |n/a| | |n/a| | |yes| | |n/a| | |no|  |
+| DAC                  | |yes| | |n/a| | |n/a| | |n/a| | |n/a| | |n/a| | |n/a| | |n/a| | |yes| | |n/a| | |yes| |
 +----------------------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+
 | ESP-NOW [3]_         | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| | |n/a| | |n/a| | |yes| | |yes| | |yes| |
 +----------------------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+
@@ -123,8 +123,6 @@ Here is a matrix of the library support status for the main features and periphe
 .. [9] ESP32-S31 has Bluetooth Classic hardware. The prebuild enables NimBLE only, so ``BluetoothSerial`` requires using Arduino as an ESP-IDF component or rebuilding the static libraries.
    For more information, see the `Arduino as an ESP-IDF component documentation <esp-idf_component.html>`_ or the
    `Lib Builder documentation <lib_builder.html>`_, respectively.
-
-.. [10] ESP32-S31 has two DAC channels, on GPIO4 and GPIO5. The prebuild does not define ``SOC_DAC_SUPPORTED``, so the Arduino DAC API is not included.
 
 .. note:: The ESP32-C2 and ESP32-C61 are only supported using Arduino as an ESP-IDF component or by rebuilding the static libraries.
 
