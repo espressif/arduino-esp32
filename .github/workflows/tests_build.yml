@@ -107,10 +107,12 @@ jobs:
 
       - name: Get libs cache
         id: libs-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         if: ${{ steps.check-build.outputs.enabled == 'true' }}
         with:
-          key: libs-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package/package_esp32_index.template.json', 'tools/get.py') }}
+          key: libs-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package/package_esp32_index.template.json') }}
+          restore-keys: |
+            libs-${{ runner.os }}-${{ runner.arch }}-
           path: |
             ./tools/esp32-arduino-libs
             ./tools/esptool
@@ -120,7 +122,7 @@ jobs:
             ./tools/xtensa-*
 
       - name: Skip tool verification on libs cache hit
-        if: ${{ steps.check-build.outputs.enabled == 'true' && steps.libs-cache.outputs.cache-hit == 'true' }}
+        if: ${{ steps.check-build.outputs.enabled == 'true' && steps.libs-cache.outputs.cache-matched-key != '' }}
         run: echo "ESP32_LIBS_CACHE_HIT=1" >> "$GITHUB_ENV"
 
       - name: Install ccache
@@ -130,6 +132,11 @@ jobs:
           packages: ccache
           version: 1
 
+      - name: Compute ccache key
+        id: ccache-key
+        if: ${{ steps.check-build.outputs.enabled == 'true' }}
+        run: echo "hash=$(python3 .github/scripts/ccache_key.py)" >> "$GITHUB_OUTPUT"
+
       # Tests-only store. Compilation Tests hashes do not match
       # tests argv (-I sketch path, per-test build_opt.h).
       - name: Restore ccache
@@ -137,9 +144,10 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ github.workspace }}/.ccache
-          key: ccache-tests-linux-${{ hashFiles('platform.txt', 'package.json', 'package/package_esp32_index.template.json', 'tools/get.py') }}-${{ github.sha }}
+          key: ccache-tests-linux-${{ steps.ccache-key.outputs.hash }}-${{ github.sha }}
           restore-keys: |
-            ccache-tests-linux-${{ hashFiles('platform.txt', 'package.json', 'package/package_esp32_index.template.json', 'tools/get.py') }}-
+            ccache-tests-linux-${{ steps.ccache-key.outputs.hash }}-
+            ${{ github.event_name == 'pull_request' && 'ccache-tests-linux-' || '' }}
 
       - name: Zero ccache stats
         if: ${{ steps.check-build.outputs.enabled == 'true' }}
@@ -149,6 +157,26 @@ jobs:
         if: ${{ steps.check-build.outputs.enabled == 'true' }}
         run: |
           bash .github/scripts/tests_build.sh -c -type ${{ inputs.type }} -t ${{ inputs.chip }}
+
+      - name: Save libs cache
+        if: >
+          success() &&
+          steps.check-build.outputs.enabled == 'true' &&
+          inputs.chip == 'esp32' &&
+          inputs.type == 'validation' &&
+          (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') &&
+          steps.libs-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: libs-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package/package_esp32_index.template.json') }}
+          path: |
+            ./tools/esp32-arduino-libs
+            ./tools/esptool
+            ./tools/mk*
+            ./tools/openocd-esp32
+            ./tools/riscv32-*
+            ./tools/xtensa-*
 
       - name: Show ccache stats
         if: always() && steps.check-build.outputs.enabled == 'true'
