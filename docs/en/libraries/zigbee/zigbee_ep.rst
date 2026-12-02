@@ -57,6 +57,43 @@ Sets the hardware version for the endpoint. The value is added to the Basic clus
 
 * ``version`` - Hardware version (0-255)
 
+setStackVersion
+^^^^^^^^^^^^^^^
+
+Sets the Basic cluster Stack Version attribute (0x0002). This ZCL attribute is deprecated. Must be called before ``Zigbee.addEndpoint()``.
+
+.. code-block:: arduino
+
+    void setStackVersion(uint8_t version);
+
+* ``version`` - Stack version (0-255)
+
+setDateCode
+^^^^^^^^^^^
+
+Sets the Basic cluster Date Code attribute (0x0006). Must be called before ``Zigbee.addEndpoint()``.
+
+.. code-block:: arduino
+
+    bool setDateCode(const char *date_code);
+
+* ``date_code`` - Date code (max 16 characters). Example: ``setDateCode("20261130")``
+
+This function will return ``true`` if set successfully, ``false`` otherwise.
+
+setSWBuildID
+^^^^^^^^^^^^
+
+Sets the Basic cluster SW Build ID attribute (0x4000). Must be called before ``Zigbee.addEndpoint()``.
+
+.. code-block:: arduino
+
+    bool setSWBuildID(const char *sw_build_id);
+
+* ``sw_build_id`` - Software build identifier (max 16 characters). Example: ``setSWBuildID("1.0.0")``
+
+This function will return ``true`` if set successfully, ``false`` otherwise.
+
 setDeviceEnabled
 ^^^^^^^^^^^^^^^^
 
