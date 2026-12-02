@@ -98,6 +98,11 @@ static const uint8_t BOOT_PIN = 35;
 static const uint8_t BOOT_PIN = 28;
 #elif CONFIG_IDF_TARGET_ESP32S31
 static const uint8_t BOOT_PIN = 61;
+#elif CONFIG_IDF_TARGET_ESP32H4
+// STRAP_MODE_0 is a dedicated pin, not a GPIO. digitalRead() of this number
+// returns GPIO_STRAP_REG bit 3. 40 is the first GPIO number this chip does
+// not implement (SOC_GPIO_PIN_COUNT is 40).
+static const uint8_t BOOT_PIN = 40;
 #else
 #error BOOT_PIN not defined for this chip!
 #endif

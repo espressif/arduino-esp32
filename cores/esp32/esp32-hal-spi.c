@@ -80,6 +80,9 @@
 #elif CONFIG_IDF_TARGET_ESP32S31
 #include "esp32s31/rom/ets_sys.h"
 #include "esp32s31/rom/gpio.h"
+#elif CONFIG_IDF_TARGET_ESP32H4
+#include "esp32h4/rom/ets_sys.h"
+#include "esp32h4/rom/gpio.h"
 #else
 #error Target CONFIG_IDF_TARGET is not supported
 #endif
@@ -174,6 +177,18 @@ struct spi_struct_t {
 
 #define SPI_SS_IDX(p, n) ((p == 0) ? SPI_FSPI_SS_IDX(n) : ((p == 1) ? SPI_HSPI_SS_IDX(n) : 0))
 
+#elif CONFIG_IDF_TARGET_ESP32H4
+// ESP32-H4: GPSPI2 (FSPI) and GPSPI3. SPI memory controllers are flash/PSRAM.
+#define SPI_COUNT (2)
+
+#define SPI_CLK_IDX(p)  ((p == 0) ? FSPICLK_OUT_IDX : ((p == 1) ? FSPI3CLK_OUT_IDX : 0))
+#define SPI_MISO_IDX(p) ((p == 0) ? FSPIQ_OUT_IDX : ((p == 1) ? FSPI3Q_OUT_IDX : 0))
+#define SPI_MOSI_IDX(p) ((p == 0) ? FSPID_IN_IDX : ((p == 1) ? FSPI3D_IN_IDX : 0))
+
+#define SPI_HSPI_SS_IDX(n) ((n == 0) ? FSPI3CS0_OUT_IDX : ((n == 1) ? FSPI3CS1_OUT_IDX : ((n == 2) ? FSPI3CS2_OUT_IDX : 0)))
+#define SPI_FSPI_SS_IDX(n) ((n == 0) ? FSPICS0_OUT_IDX : ((n == 1) ? FSPICS1_OUT_IDX : ((n == 2) ? FSPICS2_OUT_IDX : 0)))
+#define SPI_SS_IDX(p, n)   ((p == 0) ? SPI_FSPI_SS_IDX(n) : ((p == 1) ? SPI_HSPI_SS_IDX(n) : 0))
+
 #elif CONFIG_IDF_TARGET_ESP32
 // ESP32
 #define SPI_COUNT (4)
@@ -208,7 +223,7 @@ static spi_t _spi_bus_array[] = {
 #if CONFIG_IDF_TARGET_ESP32S2 ||CONFIG_IDF_TARGET_ESP32S3 || CONFIG_IDF_TARGET_ESP32P4
   {(volatile spi_dev_t *)(DR_REG_SPI2_BASE), 0, -1, -1, -1, -1, false},
   {(volatile spi_dev_t *)(DR_REG_SPI3_BASE), 1, -1, -1, -1, -1, false}
-#elif CONFIG_IDF_TARGET_ESP32S31
+#elif CONFIG_IDF_TARGET_ESP32S31 || CONFIG_IDF_TARGET_ESP32H4
   {(volatile spi_dev_t *)(DR_REG_GPSPI2_BASE), 0, -1, -1, -1, -1, false},
   {(volatile spi_dev_t *)(DR_REG_GPSPI3_BASE), 1, -1, -1, -1, -1, false}
 #elif CONFIG_IDF_TARGET_ESP32
@@ -232,7 +247,7 @@ static spi_t _spi_bus_array[] = {
 #if CONFIG_IDF_TARGET_ESP32S2 || CONFIG_IDF_TARGET_ESP32S3 || CONFIG_IDF_TARGET_ESP32P4
   {(volatile spi_dev_t *)(DR_REG_SPI2_BASE), NULL, 0, -1, -1, -1, -1, false},
   {(volatile spi_dev_t *)(DR_REG_SPI3_BASE), NULL, 1, -1, -1, -1, -1, false}
-#elif CONFIG_IDF_TARGET_ESP32S31
+#elif CONFIG_IDF_TARGET_ESP32S31 || CONFIG_IDF_TARGET_ESP32H4
   {(volatile spi_dev_t *)(DR_REG_GPSPI2_BASE), NULL, 0, -1, -1, -1, -1, false},
   {(volatile spi_dev_t *)(DR_REG_GPSPI3_BASE), NULL, 1, -1, -1, -1, -1, false}
 #elif CONFIG_IDF_TARGET_ESP32

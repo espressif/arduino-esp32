@@ -127,13 +127,14 @@ function default_fqbn_for_target {
     # line. Duplicate menu keys are resolved by _normalize_fqbn_opts.
     local overrides="${fqbn_append},${extra_opts},${debug_level}"
 
-    local esp32_opts esp32s2_opts esp32s3_opts esp32c3_opts esp32c6_opts esp32h2_opts esp32p4_opts esp32c5_opts
+    local esp32_opts esp32s2_opts esp32s3_opts esp32c3_opts esp32c6_opts esp32h2_opts esp32h4_opts esp32p4_opts esp32c5_opts
     esp32_opts=$(_normalize_fqbn_opts "PSRAM=enabled,${overrides}")
     esp32s2_opts=$(_normalize_fqbn_opts "PSRAM=enabled,${overrides}")
     esp32s3_opts=$(_normalize_fqbn_opts "PSRAM=opi,USBMode=default,${overrides}")
     esp32c3_opts=$(_normalize_fqbn_opts "${overrides}")
     esp32c6_opts=$(_normalize_fqbn_opts "${overrides}")
     esp32h2_opts=$(_normalize_fqbn_opts "${overrides}")
+    esp32h4_opts=$(_normalize_fqbn_opts "USBMode=hwcdc,${overrides}")
     esp32p4_opts=$(_normalize_fqbn_opts "PSRAM=enabled,USBMode=hwcdc,ChipVariant=postv3,${overrides}")
     esp32c5_opts=$(_normalize_fqbn_opts "PSRAM=enabled,${overrides}")
     esp32s31_opts=$(_normalize_fqbn_opts "USBMode=default,${overrides}")
@@ -163,6 +164,10 @@ function default_fqbn_for_target {
         esp32h2)
             [ -n "${options_override:-$esp32h2_opts}" ] && opt=":${options_override:-$esp32h2_opts}"
             result="${pkg}:esp32h2${opt}"
+            ;;
+        esp32h4)
+            [ -n "${options_override:-$esp32h4_opts}" ] && opt=":${options_override:-$esp32h4_opts}"
+            result="${pkg}:esp32h4${opt}"
             ;;
         esp32p4)
             [ -n "${options_override:-$esp32p4_opts}" ] && opt=":${options_override:-$esp32p4_opts}"
