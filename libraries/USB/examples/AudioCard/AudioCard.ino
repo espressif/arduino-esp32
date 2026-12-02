@@ -35,7 +35,7 @@
 
 // I2S pinout and sample format depend on the chip: S2/S3 uses 16-bit I2S matching
 // UAC 16-bit; P4 uses 32-bit slots with 24-bit effective UAC data.
-#if CONFIG_IDF_TARGET_ESP32S3 || CONFIG_IDF_TARGET_ESP32S2
+#if CONFIG_IDF_TARGET_ESP32S3 || CONFIG_IDF_TARGET_ESP32S2 || CONFIG_IDF_TARGET_ESP32H4
 #define I2S_BCLK  4
 #define I2S_LRCK  5
 #define I2S_DOUT  6

@@ -4,3 +4,4 @@ requires:
 # The ESP-IDF USB Host Library is not part of the ESP32-S2 prebuilt libraries.
 targets:
   esp32s2: false
+  esp32h4: false
