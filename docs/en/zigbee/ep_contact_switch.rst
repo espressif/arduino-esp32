@@ -63,6 +63,17 @@ Sets the contact switch to open state.
 
 This function will return ``true`` if successful, ``false`` otherwise.
 
+isOpen
+^^^^^^
+
+Reads the cached zone status. After ``restoreState()`` this matches the stored status.
+
+.. code-block:: arduino
+
+    bool isOpen();
+
+This function returns ``true`` when an alarm bit is set (open).
+
 report
 ^^^^^^
 

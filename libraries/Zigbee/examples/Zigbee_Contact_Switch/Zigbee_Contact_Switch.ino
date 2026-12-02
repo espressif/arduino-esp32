@@ -39,6 +39,7 @@ uint8_t button = BOOT_PIN;
 uint8_t sensor_pin = 4;
 
 ZigbeeContactSwitch zbContactSwitch = ZigbeeContactSwitch(CONTACT_SWITCH_ENDPOINT_NUMBER);
+bool contact = false;
 
 void setup() {
   Serial.begin(115200);
@@ -73,8 +74,9 @@ void setup() {
   } else {
     Serial.println("Zigbee started successfully!");
   }
-  // Optional: apply the stored zone status
+  // Optional: apply the stored zone status, then follow the pin from that state
   zbContactSwitch.restoreState();
+  contact = zbContactSwitch.isOpen();
   Serial.println("Connecting to network");
   while (!Zigbee.connected()) {
     Serial.print(".");
@@ -99,7 +101,6 @@ void setup() {
 
 void loop() {
   // Checking pin for contact change
-  static bool contact = false;
   if (digitalRead(sensor_pin) == HIGH && !contact) {
     // Update contact sensor value
     zbContactSwitch.setOpen();

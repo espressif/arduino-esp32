@@ -120,6 +120,34 @@ public:
    * @return true if successful.
    */
   bool setTiltPercentage(uint8_t tilt_percentage);
+  /**
+   * @brief Get the current lift position.
+   * @return Lift position copied by `restoreState()` or the last local update.
+   */
+  uint16_t getLiftPosition() {
+    return _current_lift_position;
+  }
+  /**
+   * @brief Get the current lift percentage.
+   * @return Lift percentage (0-100).
+   */
+  uint8_t getLiftPercentage() {
+    return _current_lift_percentage;
+  }
+  /**
+   * @brief Get the current tilt position.
+   * @return Tilt position copied by `restoreState()` or the last local update.
+   */
+  uint16_t getTiltPosition() {
+    return _current_tilt_position;
+  }
+  /**
+   * @brief Get the current tilt percentage.
+   * @return Tilt percentage (0-100).
+   */
+  uint8_t getTiltPercentage() {
+    return _current_tilt_percentage;
+  }
 
   /**
    * @brief Set the window covering type.

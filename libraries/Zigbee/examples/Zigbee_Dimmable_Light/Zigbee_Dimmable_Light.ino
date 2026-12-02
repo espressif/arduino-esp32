@@ -90,9 +90,9 @@ void setup() {
   // Optional: Set Zigbee device name and model
   zbDimmableLight.setManufacturerAndModel("Espressif", "ZBLightBulb");
 
-  // Optional: keep the on/off and level state across reboot
+  // Optional: keep on/off across reboot.
+  // Level is updated on every fade step, so it is not stored.
   zbDimmableLight.setAttributePersistent(ZIGBEE_DIMMABLE_LIGHT_ON_OFF);
-  zbDimmableLight.setAttributePersistent(ZIGBEE_DIMMABLE_LIGHT_LEVEL);
 
   // Add endpoints to Zigbee Core
   Zigbee.addEndpoint(&zbDimmableLight);
@@ -106,7 +106,7 @@ void setup() {
   } else {
     Serial.println("Zigbee started successfully!");
   }
-  // Optional: apply the stored on/off and level state
+  // Optional: apply the stored on/off state
   zbDimmableLight.restoreState();
   Serial.println("Connecting to network");
   while (!Zigbee.connected()) {

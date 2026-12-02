@@ -110,18 +110,18 @@ void setup() {
   } else {
     Serial.println("Zigbee started successfully!");
   }
-  // Optional: apply the stored position
+  // Optional: copy the stored position into the sketch. This does not run the motor.
   zbCovering.restoreState();
+  currentLift = zbCovering.getLiftPosition();
+  currentLiftPercentage = zbCovering.getLiftPercentage();
+  currentTilt = zbCovering.getTiltPosition();
+  currentTiltPercentage = zbCovering.getTiltPercentage();
   Serial.println("Connecting to network");
   while (!Zigbee.connected()) {
     Serial.print(".");
     delay(100);
   }
   Serial.println();
-
-  // Set initial position
-  zbCovering.setLiftPercentage(currentLiftPercentage);
-  zbCovering.setTiltPercentage(currentTiltPercentage);
 }
 
 void loop() {

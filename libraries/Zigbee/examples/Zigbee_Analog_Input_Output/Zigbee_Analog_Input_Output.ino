@@ -104,12 +104,9 @@ void setup() {
   zbAnalogPercent.setAnalogInputDescription("Percentage");
   zbAnalogPercent.setAnalogInputResolution(0.01);
 
-  // Optional: keep the present value across reboot
-  zbAnalogDevice.setAttributePersistent(ANALOG_INPUT);
+  // Optional: keep the analog output across reboot.
+  // The inputs are rewritten from the ADC every 2 seconds, so they are not stored.
   zbAnalogDevice.setAttributePersistent(ANALOG_OUTPUT);
-  zbAnalogTemp.setAttributePersistent(ANALOG_INPUT);
-  zbAnalogFan.setAttributePersistent(ANALOG_INPUT);
-  zbAnalogPercent.setAttributePersistent(ANALOG_INPUT);
 
   // Add endpoints to Zigbee Core
   Zigbee.addEndpoint(&zbAnalogDevice);

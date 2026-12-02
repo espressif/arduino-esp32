@@ -63,6 +63,17 @@ public:
   bool setOpen();
 
   /**
+   * @brief Read the cached zone status.
+   *
+   * After `restoreState()`, this matches the stored zone status.
+   *
+   * @return true when an alarm bit is set (open).
+   */
+  bool isOpen() {
+    return (_zone_status & (EZB_ZCL_IAS_ZONE_ZONE_STATUS_ALARM1 | EZB_ZCL_IAS_ZONE_ZONE_STATUS_ALARM2)) != 0;
+  }
+
+  /**
    * @brief Manually report the current contact state.
    *
    * Reporting is also done automatically after setting the position.

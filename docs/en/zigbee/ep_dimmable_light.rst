@@ -104,7 +104,7 @@ This function will return the current ZCL CurrentLevel (0-255).
 setAttributePersistent
 ^^^^^^^^^^^^^^^^^^^^^^
 
-Stores the on/off or level attribute across reboots. Call before ``Zigbee.begin()``.
+Stores the on/off or level attribute across reboots. Call before ``Zigbee.begin()``. A level fade writes the stored value on every step, so leave level unstored when the light fades.
 
 .. code-block:: arduino
 

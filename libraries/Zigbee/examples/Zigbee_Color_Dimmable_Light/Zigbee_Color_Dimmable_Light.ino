@@ -119,13 +119,10 @@ void setup() {
   // Optional: Set Zigbee device name and model
   zbColorLight.setManufacturerAndModel("Espressif", "ZBColorLightBulb");
 
-  // Optional: keep the on/off, level and color state across reboot
+  // Optional: keep on/off and the color mode across reboot.
+  // Level, X/Y and color temperature are updated on every fade step, so they are not stored.
   zbColorLight.setAttributePersistent(ZIGBEE_COLOR_LIGHT_ON_OFF);
-  zbColorLight.setAttributePersistent(ZIGBEE_COLOR_LIGHT_LEVEL);
-  zbColorLight.setAttributePersistent(ZIGBEE_COLOR_LIGHT_CURRENT_X);
-  zbColorLight.setAttributePersistent(ZIGBEE_COLOR_LIGHT_CURRENT_Y);
   zbColorLight.setAttributePersistent(ZIGBEE_COLOR_LIGHT_COLOR_MODE);
-  zbColorLight.setAttributePersistent(ZIGBEE_COLOR_LIGHT_COLOR_TEMPERATURE);
 
   // Set min/max temperature range (High Kelvin -> Low Mireds: Min and Max is switched)
   zbColorLight.setLightColorTemperatureRange(kelvinToMireds(6500), kelvinToMireds(2000));
@@ -142,7 +139,7 @@ void setup() {
   } else {
     Serial.println("Zigbee started successfully!");
   }
-  // Optional: apply the stored on/off, level and color state
+  // Optional: apply the stored on/off state and color mode
   zbColorLight.restoreState();
   Serial.println("Connecting to network");
   while (!Zigbee.connected()) {
