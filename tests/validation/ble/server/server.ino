@@ -4449,8 +4449,8 @@ void loop() {
         Serial.printf(
           "[SERVER] Phase38 restored subN=%lu valN=%u subB=%lu valB=%u cbEnc=%d cbBond=%d isSubN=%d isSubB=%d notifyOk=%lu indOk=%lu ORDER=%s\n",
           (unsigned long)subEventsN.load(), (unsigned)lastSubValN.load(), (unsigned long)subEventsB.load(), (unsigned)lastSubValB.load(),
-          (int)lastSubEnc.load(), (int)lastSubBond.load(), (int)isSubN, (int)isSubB, (unsigned long)notifyOkCount.load(),
-          (unsigned long)bothIndOkCount.load(), ord.c_str()
+          (int)lastSubEnc.load(), (int)lastSubBond.load(), (int)isSubN, (int)isSubB, (unsigned long)notifyOkCount.load(), (unsigned long)bothIndOkCount.load(),
+          ord.c_str()
         );
       }
 
@@ -4573,8 +4573,8 @@ void loop() {
         bool restarted = setupPhase38Server(true);
         resetCounters();
         Serial.printf(
-          "[SERVER] Phase38 endDelGuard delAllInv=%d delOneInv=%d bondsEmpty=%d restart=%d\n",
-          (int)(delAllSt == BTStatus::InvalidState), (int)(delOneSt == BTStatus::InvalidState), (int)bondsEmpty, (int)restarted
+          "[SERVER] Phase38 endDelGuard delAllInv=%d delOneInv=%d bondsEmpty=%d restart=%d\n", (int)(delAllSt == BTStatus::InvalidState),
+          (int)(delOneSt == BTStatus::InvalidState), (int)bondsEmpty, (int)restarted
         );
       }
 

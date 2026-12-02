@@ -452,7 +452,8 @@ void loadBondedCccds(const esp_bd_addr_t peerOrConnBda, std::vector<PersistedCcc
     selectedKey = rawKey;
     err = nvs_get_blob(roHandle, selectedKey, nullptr, &blobBytes);
   }
-  if (err == ESP_OK && blobBytes > 0 && (blobBytes % sizeof(PersistedCccdEntry)) == 0 && (blobBytes / sizeof(PersistedCccdEntry)) <= kMaxPersistedCccdsPerPeer) {
+  if (err == ESP_OK && blobBytes > 0 && (blobBytes % sizeof(PersistedCccdEntry)) == 0
+      && (blobBytes / sizeof(PersistedCccdEntry)) <= kMaxPersistedCccdsPerPeer) {
     outEntries.resize(blobBytes / sizeof(PersistedCccdEntry));
     if (nvs_get_blob(roHandle, selectedKey, outEntries.data(), &blobBytes) != ESP_OK) {
       outEntries.clear();

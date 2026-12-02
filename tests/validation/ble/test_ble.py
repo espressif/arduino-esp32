@@ -2100,12 +2100,12 @@ def _phase_bonded_cccd_persistence(server, client):
         timeout=25,
     )
     assert int(m_post_c.group(1)) == 1 and int(m_post_c.group(2)) == 1, "bonded reconnect did not re-encrypt with bond"
-    assert int(m_post_c.group(3)) == 1 and int(m_post_c.group(4)) == 1, (
-        f"pre-bond Notify CCCD (0x0001) was not restored on bonded re-encryption (got {int(m_post_c.group(4))})"
-    )
-    assert int(m_post_c.group(5)) == 1 and int(m_post_c.group(6)) == 3, (
-        f"post-bond Notify|Indicate CCCD (0x0003) was not restored on bonded re-encryption (got {int(m_post_c.group(6))})"
-    )
+    assert (
+        int(m_post_c.group(3)) == 1 and int(m_post_c.group(4)) == 1
+    ), f"pre-bond Notify CCCD (0x0001) was not restored on bonded re-encryption (got {int(m_post_c.group(4))})"
+    assert (
+        int(m_post_c.group(5)) == 1 and int(m_post_c.group(6)) == 3
+    ), f"post-bond Notify|Indicate CCCD (0x0003) was not restored on bonded re-encryption (got {int(m_post_c.group(6))})"
 
     server.write("PHASE38_STEP_8\n")
     m_rest = server.expect(
@@ -2114,15 +2114,24 @@ def _phase_bonded_cccd_persistence(server, client):
         r"notifyOk=(\d+) indOk=(\d+) ORDER=(\S+)\r?\n",
         timeout=20,
     )
-    assert int(m_rest.group(1)) == 1 and int(m_rest.group(2)) == 1, "server did not fire onSubscribe(0x0001) for notifyChr"
-    assert int(m_rest.group(3)) == 1 and int(m_rest.group(4)) == 3, "server did not fire onSubscribe(0x0003) for bothChr"
-    assert int(m_rest.group(5)) == 1 and int(m_rest.group(6)) == 1, "onSubscribe ConnInfo did not reflect encrypted+bonded link"
+    assert (
+        int(m_rest.group(1)) == 1 and int(m_rest.group(2)) == 1
+    ), "server did not fire onSubscribe(0x0001) for notifyChr"
+    assert (
+        int(m_rest.group(3)) == 1 and int(m_rest.group(4)) == 3
+    ), "server did not fire onSubscribe(0x0003) for bothChr"
+    assert (
+        int(m_rest.group(5)) == 1 and int(m_rest.group(6)) == 1
+    ), "onSubscribe ConnInfo did not reflect encrypted+bonded link"
     assert int(m_rest.group(7)) == 1 and int(m_rest.group(8)) == 1, "isSubscribed(conn) false after CCCD restoration"
-    assert int(m_rest.group(9)) == 1 and int(m_rest.group(10)) == 1, "restored notify/indicate did not succeed over the air"
+    assert (
+        int(m_rest.group(9)) == 1 and int(m_rest.group(10)) == 1
+    ), "restored notify/indicate did not succeed over the air"
     order_str = m_rest.group(11).decode()
-    assert order_str in ("IDENT,AUTH,SUB_N,SUB_B", "IDENT,AUTH,SUB_B,SUB_N"), (
-        f"unexpected bonded CCCD restore callback order: {order_str}"
-    )
+    assert order_str in (
+        "IDENT,AUTH,SUB_N,SUB_B",
+        "IDENT,AUTH,SUB_B,SUB_N",
+    ), f"unexpected bonded CCCD restore callback order: {order_str}"
 
     client.write("PHASE38_STEP_9\n")
     m_upd = client.expect(r"\[CLIENT\] Phase38 updated unsubN=([01]) indOnlyB=([01])\r?\n", timeout=20)
@@ -2137,11 +2146,15 @@ def _phase_bonded_cccd_persistence(server, client):
         r"\[CLIENT\] Phase38 afterRestart enc=([01]) bond=([01]) okN=([01]) valN=(\d+) okB=([01]) valB=(\d+)\r?\n",
         timeout=40,
     )
-    assert int(m_ar_c.group(1)) == 1 and int(m_ar_c.group(2)) == 1, "reconnect after server restart did not encrypt+bond"
-    assert int(m_ar_c.group(3)) == 1 and int(m_ar_c.group(4)) == 0, "unsubscribed CCCD was still non-zero after server restart"
-    assert int(m_ar_c.group(5)) == 1 and int(m_ar_c.group(6)) == 2, (
-        f"Indicate-only CCCD (0x0002) did not survive server BLE.end()/begin() in NVS (got {int(m_ar_c.group(6))})"
-    )
+    assert (
+        int(m_ar_c.group(1)) == 1 and int(m_ar_c.group(2)) == 1
+    ), "reconnect after server restart did not encrypt+bond"
+    assert (
+        int(m_ar_c.group(3)) == 1 and int(m_ar_c.group(4)) == 0
+    ), "unsubscribed CCCD was still non-zero after server restart"
+    assert (
+        int(m_ar_c.group(5)) == 1 and int(m_ar_c.group(6)) == 2
+    ), f"Indicate-only CCCD (0x0002) did not survive server BLE.end()/begin() in NVS (got {int(m_ar_c.group(6))})"
 
     server.write("PHASE38_STEP_12\n")
     m_ar_s = server.expect(
@@ -2150,24 +2163,24 @@ def _phase_bonded_cccd_persistence(server, client):
         timeout=20,
     )
     assert int(m_ar_s.group(1)) == 0 and int(m_ar_s.group(2)) == 1, "subscriber counts wrong after NVS restart restore"
-    assert int(m_ar_s.group(3)) == 0 and int(m_ar_s.group(4)) == 1 and int(m_ar_s.group(5)) == 2, (
-        "onSubscribe events after server restart did not match persisted 0x0002"
-    )
-    assert int(m_ar_s.group(6)) == 1 and int(m_ar_s.group(7)) == 1, (
-        "restored Indicate-only CCCD did not reject notify(conn) or confirm indicate()"
-    )
+    assert (
+        int(m_ar_s.group(3)) == 0 and int(m_ar_s.group(4)) == 1 and int(m_ar_s.group(5)) == 2
+    ), "onSubscribe events after server restart did not match persisted 0x0002"
+    assert (
+        int(m_ar_s.group(6)) == 1 and int(m_ar_s.group(7)) == 1
+    ), "restored Indicate-only CCCD did not reject notify(conn) or confirm indicate()"
 
     client.write("PHASE38_STEP_13\n")
     m_d5 = client.expect(
         r"\[CLIENT\] Phase38 disc5 enc2=([01]) bond2=([01]) okB2=([01]) valB2=(\d+)\r?\n",
         timeout=25,
     )
-    assert int(m_d5.group(1)) == 1 and int(m_d5.group(2)) == 1, (
-        "second consecutive bonded reconnect without stack restart failed to re-encrypt with bond"
-    )
-    assert int(m_d5.group(3)) == 1 and int(m_d5.group(4)) == 2, (
-        f"second consecutive bonded reconnect lost Indicate-only CCCD (got {int(m_d5.group(4))})"
-    )
+    assert (
+        int(m_d5.group(1)) == 1 and int(m_d5.group(2)) == 1
+    ), "second consecutive bonded reconnect without stack restart failed to re-encrypt with bond"
+    assert (
+        int(m_d5.group(3)) == 1 and int(m_d5.group(4)) == 2
+    ), f"second consecutive bonded reconnect lost Indicate-only CCCD (got {int(m_d5.group(4))})"
 
     server.write("PHASE38_STEP_14\n")
     m_db = server.expect(r"\[SERVER\] Phase38 delBond ok=([01]) bondsAfter=(\d+)\r?\n", timeout=15)
@@ -2179,9 +2192,9 @@ def _phase_bonded_cccd_persistence(server, client):
         timeout=30,
     )
     assert int(m_adb.group(1)) == 1 and int(m_adb.group(4)) == 1, "re-pair after deleteBond() failed"
-    assert int(m_adb.group(2)) == 1 and int(m_adb.group(3)) == 0, (
-        f"deleteBond() left stale CCCD in NVS (valB={int(m_adb.group(3))})"
-    )
+    assert (
+        int(m_adb.group(2)) == 1 and int(m_adb.group(3)) == 0
+    ), f"deleteBond() left stale CCCD in NVS (valB={int(m_adb.group(3))})"
 
     server.write("PHASE38_STEP_16\n")
     m_da = server.expect(r"\[SERVER\] Phase38 delAll subBOnRepair=(\d+) bondsAfter=(\d+)\r?\n", timeout=15)
@@ -2194,9 +2207,9 @@ def _phase_bonded_cccd_persistence(server, client):
         timeout=30,
     )
     assert int(m_ada_c.group(1)) == 1, "re-pair after deleteAllBonds() failed"
-    assert int(m_ada_c.group(2)) == 1 and int(m_ada_c.group(3)) == 0, (
-        f"deleteAllBonds() left stale CCCD in NVS (valN={int(m_ada_c.group(3))})"
-    )
+    assert (
+        int(m_ada_c.group(2)) == 1 and int(m_ada_c.group(3)) == 0
+    ), f"deleteAllBonds() left stale CCCD in NVS (valN={int(m_ada_c.group(3))})"
     assert int(m_ada_c.group(4)) == 1, "client heap corrupted in Phase38"
 
     server.write("PHASE38_STEP_18\n")
@@ -2269,30 +2282,44 @@ def _phase_bonded_cccd_persistence(server, client):
     server.expect_exact("[SERVER] Phase38 done", timeout=10)
 
     prune_failures = []
-    if not (int(m_plf.group(1)) == 1 and int(m_plf.group(2)) == 1 and int(m_plf.group(3)) == 1 and int(m_plf.group(4)) == 1):
+    if not (
+        int(m_plf.group(1)) == 1 and int(m_plf.group(2)) == 1 and int(m_plf.group(3)) == 1 and int(m_plf.group(4)) == 1
+    ):
         prune_failures.append(f"pruneListFail setup failed: {m_plf.group(0).strip()}")
     if int(m_plf.group(5)) != 1:
-        prune_failures.append(f"bond-list failure in pruneOrphanedBondedCccds() wiped persisted CCCD (valN={int(m_plf.group(5))})")
+        prune_failures.append(
+            f"bond-list failure in pruneOrphanedBondedCccds() wiped persisted CCCD (valN={int(m_plf.group(5))})"
+        )
     if int(m_anf.group(1)) != 1:
         prune_failures.append("bondListQueryFailures hook was not consumed")
-    if not (int(m_pnf.group(1)) == 1 and int(m_pnf.group(2)) == 1 and int(m_pnf.group(3)) == 1 and int(m_pnf.group(4)) == 1):
+    if not (
+        int(m_pnf.group(1)) == 1 and int(m_pnf.group(2)) == 1 and int(m_pnf.group(3)) == 1 and int(m_pnf.group(4)) == 1
+    ):
         prune_failures.append(f"pruneNumFail setup failed: {m_pnf.group(0).strip()}")
     if int(m_pnf.group(5)) != 1:
-        prune_failures.append(f"bond-num failure in pruneOrphanedBondedCccds() wiped persisted CCCD (valN={int(m_pnf.group(5))})")
+        prune_failures.append(
+            f"bond-num failure in pruneOrphanedBondedCccds() wiped persisted CCCD (valN={int(m_pnf.group(5))})"
+        )
     if int(m_dnf.group(1)) != 1:
         prune_failures.append("bondNumQueryFailures prune hook was not consumed")
     if int(m_dnf.group(2)) != 1:
         prune_failures.append("deleteAllBonds() succeeded despite esp_ble_get_bond_device_num() < 0")
     if not (int(m_adnf.group(1)) == 1 and int(m_adnf.group(2)) == 1 and int(m_adnf.group(3)) == 1):
         prune_failures.append(f"failed deleteAllBonds() wiped persisted CCCD (valN={int(m_adnf.group(3))})")
-    if not (int(m_edg.group(1)) == 1 and int(m_edg.group(2)) == 1 and int(m_edg.group(3)) == 1 and int(m_edg.group(4)) == 1):
+    if not (
+        int(m_edg.group(1)) == 1 and int(m_edg.group(2)) == 1 and int(m_edg.group(3)) == 1 and int(m_edg.group(4)) == 1
+    ):
         prune_failures.append(f"retained BLESecurity guard after BLE.end(false) failed: {m_edg.group(0).strip()}")
     if not (int(m_aed.group(1)) == 1 and int(m_aed.group(2)) == 1 and int(m_aed.group(3)) == 1):
-        prune_failures.append(f"retained deleteAllBonds() after BLE.end(false) wiped persisted CCCD (valN={int(m_aed.group(3))})")
+        prune_failures.append(
+            f"retained deleteAllBonds() after BLE.end(false) wiped persisted CCCD (valN={int(m_aed.group(3))})"
+        )
     if int(m_aua.group(1)) != 1:
         prune_failures.append("injectRpaKeyBeforeDisconnect hook was not consumed")
     if not (int(m_rpa.group(1)) == 1 and int(m_rpa.group(2)) == 1 and int(m_rpa.group(3)) == 1):
-        prune_failures.append(f"leftover RPA static_addr after disconnect wiped/blocked CCCD restore (valN={int(m_rpa.group(3))})")
+        prune_failures.append(
+            f"leftover RPA static_addr after disconnect wiped/blocked CCCD restore (valN={int(m_rpa.group(3))})"
+        )
     if int(m_auk.group(1)) != 1:
         prune_failures.append("injectUnmatchedAuthCmplOnDisconnect hook was not consumed")
     if not (int(m_uac.group(1)) == 1 and int(m_uac.group(2)) == 1 and int(m_uac.group(3)) == 1):
@@ -2300,7 +2327,9 @@ def _phase_bonded_cccd_persistence(server, client):
     if int(m_pd.group(1)) != 1:
         prune_failures.append("injectUnmatchedKeyOnDisconnect hook was not consumed")
     if not (int(m_ukc.group(1)) == 1 and int(m_ukc.group(2)) == 1 and int(m_ukc.group(3)) == 1):
-        prune_failures.append(f"client-role KEY_EVT with no GATTS connection wiped/blocked CCCD restore (valN={int(m_ukc.group(3))})")
+        prune_failures.append(
+            f"client-role KEY_EVT with no GATTS connection wiped/blocked CCCD restore (valN={int(m_ukc.group(3))})"
+        )
     if int(m_aed.group(4)) != 1 or int(m_ukc.group(4)) != 1 or int(m_pd.group(2)) != 1:
         prune_failures.append("heap corrupted during Phase38 prune guards")
     assert not prune_failures, "; ".join(prune_failures)
