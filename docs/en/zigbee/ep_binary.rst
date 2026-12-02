@@ -212,6 +212,19 @@ Sets the binary output value.
 
 This function will return ``true`` if successful, ``false`` otherwise.
 
+getBinaryInput
+^^^^^^^^^^^^^^
+
+Reads the binary input PresentValue.
+
+.. code-block:: arduino
+
+    bool getBinaryInput(bool &input);
+
+* ``input`` - Receives the current value
+
+This function will return ``true`` if successful, ``false`` otherwise.
+
 getBinaryOutput
 ^^^^^^^^^^^^^^^
 
@@ -233,6 +246,29 @@ Manually reports the current binary output value.
     bool reportBinaryOutput();
 
 This function will return ``true`` if successful, ``false`` otherwise.
+
+setAttributePersistent
+^^^^^^^^^^^^^^^^^^^^^^
+
+Stores the PresentValue of a binary cluster across reboots. Call after ``addBinaryInput()`` or ``addBinaryOutput()`` and before ``Zigbee.begin()``.
+
+.. code-block:: arduino
+
+    bool setAttributePersistent(zigbee_binary_clusters cluster, bool persistent = true);
+
+* ``cluster`` - ``BINARY_INPUT`` or ``BINARY_OUTPUT``
+* ``persistent`` - ``true`` to store, ``false`` to stop storing
+
+This function will return ``true`` if successful, ``false`` otherwise.
+
+restoreState
+^^^^^^^^^^^^
+
+Copies a stored binary output into the endpoint and runs its callback if one is set. Call after ``Zigbee.begin()``. A binary input has no output to apply.
+
+.. code-block:: arduino
+
+    void restoreState();
 
 Example
 -------

@@ -132,6 +132,14 @@ bool ZigbeeBinary::setBinaryOutputApplication(uint32_t application_type) {
   );
 }
 
+bool ZigbeeBinary::getBinaryInput(bool &input) {
+  if (!(_binary_clusters & BINARY_INPUT)) {
+    log_e("Binary Input cluster not added");
+    return false;
+  }
+  return getAttribute(EZB_ZCL_CLUSTER_ID_BINARY_INPUT, EZB_ZCL_ATTR_BINARY_INPUT_PRESENT_VALUE_ID, &input, sizeof(input));
+}
+
 bool ZigbeeBinary::setBinaryInput(bool input) {
   if (!(_binary_clusters & BINARY_INPUT)) {
     log_e("Binary Input cluster not added");
@@ -222,6 +230,30 @@ void ZigbeeBinary::zbAttributeSet(const ezb_zcl_set_attr_value_message_t *messag
     }
   } else {
     log_w("Received message ignored. Cluster ID: %u not supported for Binary endpoint", message->info.cluster_id);
+  }
+}
+
+bool ZigbeeBinary::setAttributePersistent(zigbee_binary_clusters cluster, bool persistent) {
+  switch (cluster) {
+    case BINARY_INPUT:
+      return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_BINARY_INPUT, EZB_ZCL_ATTR_BINARY_INPUT_PRESENT_VALUE_ID, persistent);
+    case BINARY_OUTPUT:
+      return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_BINARY_OUTPUT, EZB_ZCL_ATTR_BINARY_OUTPUT_PRESENT_VALUE_ID, persistent);
+    default: log_e("Unknown binary attribute"); return false;
+  }
+}
+
+void ZigbeeBinary::restorePersistedState() {
+  if ((_binary_clusters & BINARY_OUTPUT) == 0) {
+    return;
+  }
+  bool state = false;
+  if (!getClusterAttribute(EZB_ZCL_CLUSTER_ID_BINARY_OUTPUT, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_BINARY_OUTPUT_PRESENT_VALUE_ID, &state, sizeof(state))) {
+    return;
+  }
+  _output_state = state;
+  if (_on_binary_output_change) {
+    binaryOutputChanged();
   }
 }
 

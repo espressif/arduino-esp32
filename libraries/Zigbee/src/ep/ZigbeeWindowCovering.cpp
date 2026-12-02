@@ -93,6 +93,43 @@ ZigbeeWindowCovering::ZigbeeWindowCovering(uint8_t endpoint) : ZigbeeEP(endpoint
   );
 }
 
+bool ZigbeeWindowCovering::setAttributePersistent(ZigbeeWindowCoveringAttribute attribute, bool persistent) {
+  switch (attribute) {
+    case ZIGBEE_WINDOW_LIFT_POSITION:
+      return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_WINDOW_COVERING, EZB_ZCL_ATTR_WINDOW_COVERING_CURRENT_POSITION_LIFT_ID, persistent);
+    case ZIGBEE_WINDOW_TILT_POSITION:
+      return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_WINDOW_COVERING, EZB_ZCL_ATTR_WINDOW_COVERING_CURRENT_POSITION_TILT_ID, persistent);
+    case ZIGBEE_WINDOW_LIFT_PERCENTAGE:
+      return ZigbeeEP::setAttributePersistent(
+        EZB_ZCL_CLUSTER_ID_WINDOW_COVERING, EZB_ZCL_ATTR_WINDOW_COVERING_CURRENT_POSITION_LIFT_PERCENTAGE_ID, persistent
+      );
+    case ZIGBEE_WINDOW_TILT_PERCENTAGE:
+      return ZigbeeEP::setAttributePersistent(
+        EZB_ZCL_CLUSTER_ID_WINDOW_COVERING, EZB_ZCL_ATTR_WINDOW_COVERING_CURRENT_POSITION_TILT_PERCENTAGE_ID, persistent
+      );
+    default: log_e("Unknown window covering attribute"); return false;
+  }
+}
+
+void ZigbeeWindowCovering::restorePersistedState() {
+  getClusterAttribute(
+    EZB_ZCL_CLUSTER_ID_WINDOW_COVERING, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_WINDOW_COVERING_CURRENT_POSITION_LIFT_ID, &_current_lift_position,
+    sizeof(_current_lift_position)
+  );
+  getClusterAttribute(
+    EZB_ZCL_CLUSTER_ID_WINDOW_COVERING, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_WINDOW_COVERING_CURRENT_POSITION_TILT_ID, &_current_tilt_position,
+    sizeof(_current_tilt_position)
+  );
+  getClusterAttribute(
+    EZB_ZCL_CLUSTER_ID_WINDOW_COVERING, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_WINDOW_COVERING_CURRENT_POSITION_LIFT_PERCENTAGE_ID, &_current_lift_percentage,
+    sizeof(_current_lift_percentage)
+  );
+  getClusterAttribute(
+    EZB_ZCL_CLUSTER_ID_WINDOW_COVERING, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_WINDOW_COVERING_CURRENT_POSITION_TILT_PERCENTAGE_ID, &_current_tilt_percentage,
+    sizeof(_current_tilt_percentage)
+  );
+}
+
 // Configuration methods for window covering
 bool ZigbeeWindowCovering::setCoveringType(ZigbeeWindowCoveringType covering_type) {
   _covering_type = covering_type;

@@ -64,6 +64,21 @@ using ZigbeeColorLightHsvCallback = void (*)(bool state, uint8_t hue, uint8_t sa
 using ZigbeeColorLightTempCallback = void (*)(bool state, uint8_t level, uint16_t color_temperature);
 
 /**
+ * @brief Color light attributes that can be stored across reboots.
+ */
+enum ZigbeeColorLightAttribute {
+  ZIGBEE_COLOR_LIGHT_ON_OFF,                /**< On/Off state. */
+  ZIGBEE_COLOR_LIGHT_LEVEL,                 /**< Current level. */
+  ZIGBEE_COLOR_LIGHT_CURRENT_X,             /**< Current X color point. */
+  ZIGBEE_COLOR_LIGHT_CURRENT_Y,             /**< Current Y color point. */
+  ZIGBEE_COLOR_LIGHT_COLOR_MODE,            /**< Active color mode. */
+  ZIGBEE_COLOR_LIGHT_ENHANCED_COLOR_MODE,   /**< Enhanced color mode. */
+  ZIGBEE_COLOR_LIGHT_HUE,                   /**< Current hue. */
+  ZIGBEE_COLOR_LIGHT_SATURATION,            /**< Current saturation. */
+  ZIGBEE_COLOR_LIGHT_COLOR_TEMPERATURE,     /**< Color temperature in mireds. */
+};
+
+/**
  * @brief Color dimmable light endpoint with RGB/XY, HSV, and color-temperature modes (Zigbee HA).
  *
  * By default only XY (RGB) mode is enabled. Call `setLightColorCapabilities()` before
@@ -282,9 +297,17 @@ public:
   uint16_t getLightColorCapabilities() {
     return _color_capabilities;
   }
+  using ZigbeeEP::setAttributePersistent;
+  /**
+   * @brief Store a color light attribute across reboots.
+   *
+   * Call before `Zigbee.begin()`. Call `restoreState()` after `Zigbee.begin()` to apply it.
+   */
+  bool setAttributePersistent(ZigbeeColorLightAttribute attribute, bool persistent = true);
 
 private:
   void zbAttributeSet(const ezb_zcl_set_attr_value_message_t *message) override;
+  void restorePersistedState() override;
   void addOnOffEffectAttributes();
   bool setLightColorMode(uint8_t color_mode);
   bool isColorModeSupported(uint8_t color_mode);

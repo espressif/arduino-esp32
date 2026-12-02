@@ -247,16 +247,25 @@ public:
   /**
    * @brief Persist a local attribute in the Zigbee NVS dataset.
    *
-   * Call after the attribute exists (typically after `role()` plus cluster setup,
-   * before or after `begin()`). The next local write is stored and restored on reboot.
+   * Call after the attribute exists and before `Zigbee.begin()`. The next local write
+   * is stored and restored on reboot. The bit has to be set again on every boot.
    *
    * @param cluster_id Cluster containing the attribute.
    * @param attr_id Attribute to persist.
    * @param persistent true to persist, false to stop persisting.
    * @param cluster_role Cluster role (default: server).
    * @return true if configured successfully.
+   *
+   * Endpoint classes also provide a named overload, so a sketch can pass
+   * `ZIGBEE_LIGHT_ON_OFF` or `ANALOG_INPUT` instead of the ZCL ids.
    */
   bool setAttributePersistent(uint16_t cluster_id, uint16_t attr_id, bool persistent = true, uint8_t cluster_role = EZB_ZCL_CLUSTER_SERVER);
+  /**
+   * @brief Copy stored state into this endpoint and run its output callback.
+   *
+   * Call after `Zigbee.begin()` when a stored attribute drives a local output.
+   */
+  void restoreState();
   /**
    * @brief Read a cluster attribute into a caller-provided buffer.
    * @param cluster_id Cluster containing the attribute.
@@ -650,6 +659,13 @@ private:
   int32_t _read_timezone;
 
 protected:
+  /**
+   * @brief Copy restored state into the endpoint and apply outputs.
+   *
+   * Called from `restoreState()` after the stack has loaded the dataset.
+   */
+  virtual void restorePersistedState() {}
+
   uint8_t _endpoint;
   uint16_t _device_id;
   ezb_af_ep_config_t _ep_config;

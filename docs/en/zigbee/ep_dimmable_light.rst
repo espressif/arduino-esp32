@@ -101,6 +101,29 @@ Gets the current brightness level.
 
 This function will return the current ZCL CurrentLevel (0-255).
 
+setAttributePersistent
+^^^^^^^^^^^^^^^^^^^^^^
+
+Stores the on/off or level attribute across reboots. Call before ``Zigbee.begin()``. A level fade writes the stored value on every step, so leave level unstored when the light fades.
+
+.. code-block:: arduino
+
+    bool setAttributePersistent(ZigbeeDimmableLightAttribute attribute, bool persistent = true);
+
+* ``attribute`` - ``ZIGBEE_DIMMABLE_LIGHT_ON_OFF`` or ``ZIGBEE_DIMMABLE_LIGHT_LEVEL``
+* ``persistent`` - ``true`` to store, ``false`` to stop storing
+
+This function will return ``true`` if successful, ``false`` otherwise.
+
+restoreState
+^^^^^^^^^^^^
+
+Copies the stored on/off and level into the endpoint and runs the light callback if one is set. Call after ``Zigbee.begin()``. ``restoreLight()`` runs the callback for the current state and does not read the stored attributes.
+
+.. code-block:: arduino
+
+    void restoreState();
+
 restoreLight
 ^^^^^^^^^^^^
 

@@ -1,8 +1,14 @@
 # Arduino-ESP32 Zigbee Attribute Storage Example
 
 This example shows how to persist a Zigbee attribute in NVS. Analog Input `PresentValue`
-is marked persistent with `setAttributePersistent()`. After a reboot the last written
+is marked persistent before `Zigbee.begin()`. After a reboot the last written
 value is restored from the Zigbee NVS dataset (shared `nvs` partition, namespace `zigbee`).
+
+Two calls do the same thing. The sketch uses the named form, which the endpoint class
+maps to the ZCL cluster and attribute. The commented form is the `ZigbeeEP` call with
+the cluster and attribute ids. Use that when the class has no name for the attribute,
+for example a manufacturer-specific one. Call only one of them. The bit has to be set
+again on every boot, before the device is registered.
 
 # Supported Targets
 
