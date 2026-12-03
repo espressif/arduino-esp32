@@ -16,6 +16,10 @@
 #include "esp32-hal-periman.h"
 #include "hal/gpio_hal.h"
 #include "soc/soc_caps.h"
+#if CONFIG_IDF_TARGET_ESP32H4
+#include "soc/gpio_reg.h"
+#define ESP32H4_STRAP_MODE_0 (1U << 3)
+#endif
 
 // RGB_BUILTIN is defined in pins_arduino.h
 // If RGB_BUILTIN is defined, it will be used as a pin number for the RGB LED
@@ -128,6 +132,17 @@ extern void ARDUINO_ISR_ATTR __pinMode(uint8_t pin, uint8_t mode) {
   }
 #endif
 
+#if CONFIG_IDF_TARGET_ESP32H4
+  if (pin == BOOT_PIN) {
+    // The boot strap is input-only and has its own pull-up. pinMode() cannot
+    // attach it to the GPIO matrix.
+    if (mode & 0x02) {
+      log_e("IO %u is the dedicated STRAP_MODE_0 boot pin and cannot be an output", pin);
+    }
+    return;
+  }
+#endif
+
   if (pin >= SOC_GPIO_PIN_COUNT) {
     log_e("Invalid IO %u selected", pin);
     return;
@@ -149,7 +164,7 @@ extern void ARDUINO_ISR_ATTR __pinMode(uint8_t pin, uint8_t mode) {
     .mode = GPIO_MODE_DISABLE,             /*!< GPIO mode: set input/output mode                     */
     .pull_up_en = GPIO_PULLUP_DISABLE,     /*!< GPIO pull-up                                         */
     .pull_down_en = GPIO_PULLDOWN_DISABLE, /*!< GPIO pull-down                                       */
-#ifndef CONFIG_IDF_TARGET_ESP32C61
+#if !defined(CONFIG_IDF_TARGET_ESP32C61) && !defined(CONFIG_IDF_TARGET_ESP32H4)
     .intr_type = gpiohal.dev->pin[pin].int_type /*!< GPIO interrupt type - previously set                 */
 #else
     .intr_type = gpiohal.dev->pinn[pin].pinn_int_type /*!< GPIO interrupt type - previously set                 */
@@ -184,6 +199,12 @@ uint8_t RGB_BUILTIN_storage = 0;
 #endif
 
 extern void ARDUINO_ISR_ATTR __digitalWrite(uint8_t pin, uint8_t val) {
+#if CONFIG_IDF_TARGET_ESP32H4
+  if (pin == BOOT_PIN) {
+    log_e("IO %u is the dedicated STRAP_MODE_0 boot pin and cannot be written", pin);
+    return;
+  }
+#endif
 #ifdef RGB_BUILTIN
   if (pin == RGB_BUILTIN) {
     //use RMT to set all channels on/off
@@ -206,6 +227,13 @@ extern int ARDUINO_ISR_ATTR __digitalRead(uint8_t pin) {
     return RGB_BUILTIN_storage;
   }
 #endif  // RGB_BUILTIN
+#if CONFIG_IDF_TARGET_ESP32H4
+  if (pin == BOOT_PIN) {
+    // Active level matches the other chips' boot buttons: the pin is pulled
+    // up (1, SPI boot), and pressing it samples 0 (joint download boot).
+    return (REG_READ(GPIO_STRAP_REG) & ESP32H4_STRAP_MODE_0) ? HIGH : LOW;
+  }
+#endif
   // This work when the pin is set as GPIO and in INPUT mode. For all other pin functions, it may return inconsistent response
   if (perimanGetPinBus(pin, ESP32_BUS_TYPE_GPIO) == NULL) {
     log_w("IO %u is not set as GPIO. digitalRead() may return an inconsistent value.", pin);
