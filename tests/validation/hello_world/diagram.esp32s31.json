@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "editor": "wokwi",
+  "parts": [{ "type": "board-esp32-s31-function-coreboard-1", "id": "esp32" }],
+  "connections": [
+    ["esp32:TX0", "$serialMonitor:RX", "", []],
+    ["esp32:RX0", "$serialMonitor:TX", "", []]
+  ]
+}

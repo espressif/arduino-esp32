@@ -317,6 +317,12 @@ fi
 # Loop through all targets to build (each entry may be a SoC or a pipe-separated mixed pair)
 for current_target in "${targets_to_build[@]}"; do
     echo "Building for target: $current_target"
+    if [[ ${RUNTIME_BUILD_METADATA:-0} == 1 ]]; then
+        metadata_dir="$HOME/.arduino/tests/$current_target"
+        mkdir -p "$metadata_dir" &&
+            cp "$SDKCONFIG_DIR/$current_target/sdkconfig" "$metadata_dir/sdkconfig.base" &&
+            git rev-parse HEAD > "$metadata_dir/firmware-sha" || exit 1
+    fi
     is_mixed_target=0
     if [[ "$current_target" == *"|"* ]]; then
         is_mixed_target=1

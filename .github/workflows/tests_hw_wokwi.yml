@@ -3,704 +3,411 @@ name: Hardware and Wokwi tests
 on:
   workflow_run:
     workflows: ["Runtime Tests"]
-    types:
-      - completed
+    types: [completed]
+  workflow_call:
+    inputs:
+      build_result:
+        description: "Conclusion of the build matrix in the calling preview workflow"
+        required: true
+        type: string
 
-# No permissions by default
 permissions:
   contents: read
 
 jobs:
   get-artifacts:
     name: Get required artifacts
-    if: github.event.workflow_run.conclusion != 'cancelled'
+    if: >-
+      github.repository == 'espressif/arduino-esp32' &&
+      (github.event_name == 'workflow_dispatch' ||
+        (github.event.workflow_run.conclusion != 'cancelled' &&
+          contains(fromJSON('["schedule", "pull_request", "workflow_dispatch"]'), github.event.workflow_run.event)))
     runs-on: ubuntu-latest
     permissions:
       actions: read
-      statuses: write
+      contents: read
       pull-requests: read
+      statuses: write
     outputs:
-      pr_num: ${{ steps.set-ref.outputs.pr_num }}
-      ref: ${{ steps.set-ref.outputs.ref }}
-      base: ${{ steps.set-ref.outputs.base }}
-      hw_types: ${{ steps.set-ref.outputs.hw_types }}
-      hw_targets: ${{ steps.set-ref.outputs.hw_targets }}
-      wokwi_types: ${{ steps.set-ref.outputs.wokwi_types }}
-      wokwi_targets: ${{ steps.set-ref.outputs.wokwi_targets }}
-      hw_tests_enabled: ${{ steps.set-ref.outputs.hw_tests_enabled }}
-      wokwi_tests_enabled: ${{ steps.set-ref.outputs.wokwi_tests_enabled }}
-      rerun_wokwi_test: ${{ steps.set-ref.outputs.rerun_wokwi_test }}
-      push_time: ${{ steps.set-ref.outputs.push_time }}
+      run_id: ${{ steps.source.outputs.run_id }}
+      event: ${{ steps.source.outputs.event }}
+      ref: ${{ steps.source.outputs.ref }}
+      gitlab_ref: ${{ steps.source.outputs.gitlab_ref }}
+      status_sha: ${{ steps.source.outputs.status_sha }}
+      harness_sha: ${{ steps.source.outputs.harness_sha }}
+      firmware_sha: ${{ steps.source.outputs.firmware_sha }}
+      preview: ${{ steps.source.outputs.preview }}
+      hw_types: ${{ steps.matrix.outputs.hw_types }}
+      hw_targets: ${{ steps.matrix.outputs.hw_targets }}
+      wokwi_types: ${{ steps.matrix.outputs.wokwi_types }}
+      wokwi_targets: ${{ steps.matrix.outputs.wokwi_targets }}
+      wokwi_sketches: ${{ steps.matrix.outputs.wokwi_sketches }}
+      hw_tests_enabled: ${{ steps.source.outputs.hw_tests_enabled }}
+      wokwi_tests_enabled: ${{ steps.source.outputs.wokwi_tests_enabled }}
     steps:
-      - name: Report pending
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
+      # Use the revision that defines this workflow, never the build artifact
+      # or PR head, to resolve which commit is allowed to supply the harness.
+      - name: Checkout the workflow's metadata resolver
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          script: |
-            const owner = '${{ github.repository_owner }}';
-            const repo = '${{ github.repository }}'.split('/')[1];
-            const sha = '${{ github.event.workflow_run.head_sha }}';
-            core.debug(`owner: ${owner}`);
-            core.debug(`repo: ${repo}`);
-            core.debug(`sha: ${sha}`);
-            const { context: name, state } = (await github.rest.repos.createCommitStatus({
-              context: 'Runtime Tests / Wokwi (Get artifacts) (${{ github.event.workflow_run.event }} -> workflow_run)',
-              owner: owner,
-              repo: repo,
-              sha: sha,
-              state: 'pending',
-              target_url: 'https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}'
-            })).data;
-            core.info(`${name} is ${state}`);
+          persist-credentials: false
+          ref: ${{ github.workflow_sha }}
+          sparse-checkout: .github/scripts/runtime_metadata.py
+          path: resolver
 
-      - name: Download and extract event file
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: ${{ github.event.workflow_run.id }}
-          name: event_file
-          path: artifacts/event_file
-
-      - name: Download and extract matrix info
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: ${{ github.event.workflow_run.id }}
-          name: matrix_info
-          path: artifacts/matrix_info
-
-      - name: Get info
+      - name: Resolve runtime provenance
+        id: source
         env:
-          GITLAB_ACCESS_TOKEN: ${{ secrets.GITLAB_ACCESS_TOKEN }}
-          WOKWI_CLI_TOKEN: ${{ secrets.WOKWI_CLI_TOKEN }}
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          GH_REPO: ${{ github.repository }}
-          WR_HEAD_BRANCH: ${{ github.event.workflow_run.head_branch }}
-          WR_EVENT: ${{ github.event.workflow_run.event }}
-          WR_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
-          WR_RUN_ID: ${{ github.event.workflow_run.id }}
-          WR_HEAD_SHA: ${{ github.event.workflow_run.head_sha || github.sha }}
-        id: set-ref
-        run: |
-          # Security: derive ref, base, and labels from trusted sources only.
-          # - workflow_run event properties are passed as env vars (tamper-proof, injection-safe)
-          # - PR metadata is fetched via GitHub API (tamper-proof)
-          # - Artifact event file is NOT trusted for security-critical values
-          #   (a fork PR could upload a crafted event file in the triggering workflow)
-          # - All workflow_run values are passed via env vars rather than inline
-          #   expressions to prevent script injection through crafted branch names
-          # - For PR events, the script fails closed if the base branch cannot be
-          #   determined from trusted sources (never falls back to head branch)
+          GH_TOKEN: ${{ github.token }}
+          BUILD_RESULT: ${{ inputs.build_result }}
+        run: python3 resolver/.github/scripts/runtime_metadata.py
 
-          pr_num=""
-          base=""
-          ref=""
-          has_hil_label="false"
-          has_rerun_label="false"
-
-          if [ "$WR_EVENT" == "pull_request" ]; then
-            echo "Original event: pull_request — resolving PR info from GitHub API..."
-
-            # Validate SHA format before using in API calls
-            if ! echo "$WR_HEAD_SHA" | grep -qE '^[a-f0-9]{40}$'; then
-              echo "ERROR: Invalid SHA format: $WR_HEAD_SHA"
-              exit 1
-            fi
-
-            # Trusted: get PR number from commit SHA via GitHub API
-            pr_num=$(gh api "repos/$GH_REPO/commits/$WR_HEAD_SHA/pulls" \
-              --jq '.[0].number // empty' 2>/dev/null | tr -cd "[:digit:]") || true
-
-            # Fallback: commits API only works for same-repo PRs; use search API for fork PRs
-            if [ -z "$pr_num" ]; then
-              echo "Commits API returned empty, scanning open PRs by head SHA for fork PRs..."
-              pr_num=$(gh api "repos/$GH_REPO/pulls?state=open&per_page=100" \
-                --paginate \
-                --jq ".[] | select(.head.sha == \"$WR_HEAD_SHA\") | .number" \
-                2>/dev/null | head -1 | tr -cd "[:digit:]") || true
-            fi
-
-            if [ -n "$pr_num" ]; then
-              echo "Found PR #$pr_num"
-              ref="$pr_num"
-
-              # Trusted: get base branch and labels from the PR via API
-              pr_data=$(gh api "repos/$GH_REPO/pulls/$pr_num" 2>/dev/null) || true
-
-              if [ -n "$pr_data" ]; then
-                base=$(echo "$pr_data" | jq -r '.base.ref // empty' | tr -cd "[:alnum:]/_.-")
-                has_hil_label=$(echo "$pr_data" | jq -r '[.labels[].name] | if index("hil_test") then "true" else "false" end')
-                has_rerun_label=$(echo "$pr_data" | jq -r '[.labels[].name] | if index("Re-trigger Wokwi Tests") then "true" else "false" end')
-                echo "PR base: $base"
-              fi
-            else
-              echo "WARNING: Could not find PR for SHA $WR_HEAD_SHA"
-            fi
-
-            # Fail closed: refuse to fall back to head branch for PR events
-            if [ -z "$ref" ] || [ -z "$base" ]; then
-              echo "ERROR: Could not determine PR number or base branch from GitHub API"
-              echo "  - pr_num='$pr_num' base='$base' head_sha='$WR_HEAD_SHA'"
-              echo "Failing closed for security — will not fall back to head branch for PR events"
-              exit 1
-            fi
-          else
-            echo "Original event: $WR_EVENT — using workflow_run.head_branch"
-
-            # For non-PR events (workflow_dispatch, schedule), head_branch is the correct value
-            if [ -z "$ref" ]; then
-              ref=$(echo "$WR_HEAD_BRANCH" | tr -cd "[:alnum:]/_.-")
-            fi
-            if [ -z "$base" ]; then
-              base=$(echo "$WR_HEAD_BRANCH" | tr -cd "[:alnum:]/_.-")
-            fi
-          fi
-
-          # Non-security-critical values from artifacts
-          action=$(jq -r '.action' artifacts/event_file/event.json | tr -cd "[:alpha:]_")
-          if [ "$action" == "null" ]; then
-            action=""
-          fi
-
-          push_time=$(jq -r '.repository.pushed_at' artifacts/event_file/event.json | tr -cd "[:alnum:]:-")
-          if [ -z "$push_time" ] || [ "$push_time" == "null" ]; then
-            push_time=""
-          fi
-
-          # Non-security-critical: publish_results is only present for workflow_dispatch events
-          publish_results=$(jq -r '.inputs.publish_results // "true"' artifacts/event_file/event.json | tr -cd "[:alpha:]")
-          if [ "$publish_results" != "false" ]; then
-            publish_results="true"
-          fi
-
-          # HW tests enablement
-          if [ -n "$GITLAB_ACCESS_TOKEN" ]; then
-            hw_tests_enabled="true"
-            if [[ -n "$pr_num" && "$has_hil_label" != "true" ]]; then
-              echo "PR does not have hil_test label, hardware tests will be disabled"
-              hw_tests_enabled="false"
-            fi
-          else
-            echo "GITLAB_ACCESS_TOKEN is not set, hardware tests will be disabled"
-            hw_tests_enabled="false"
-          fi
-
-          if [ -n "$WOKWI_CLI_TOKEN" ]; then
-            wokwi_tests_enabled="true"
-          else
-            echo "WOKWI_CLI_TOKEN is not set, wokwi tests will be disabled"
-            wokwi_tests_enabled="false"
-          fi
-
-          rerun_wokwi_test="false"
-          if [[ -n "$pr_num" && "$has_rerun_label" == "true" ]]; then
-            rerun_wokwi_test="true"
-            echo "PR has Re-trigger Wokwi Tests label, cached results will be ignored"
-          fi
-
-          # Test matrix from artifacts (non-security-critical)
-          hw_targets=$(jq -c '.hw_targets' artifacts/matrix_info/test_matrix.json | tr -cd "[:alnum:],[]\"")
-          hw_types=$(jq -c '.hw_types' artifacts/matrix_info/test_matrix.json | tr -cd "[:alpha:],[]\"")
-          wokwi_targets=$(jq -c '.wokwi_targets' artifacts/matrix_info/test_matrix.json | tr -cd "[:alnum:],[]\"")
-          wokwi_types=$(jq -c '.wokwi_types' artifacts/matrix_info/test_matrix.json | tr -cd "[:alpha:],[]\"")
-          qemu_tests_enabled=$(jq -r '.qemu_enabled' artifacts/matrix_info/test_matrix.json | tr -cd "[:alpha:]")
-          qemu_targets=$(jq -c '.qemu_targets' artifacts/matrix_info/test_matrix.json | tr -cd "[:alnum:],[]\"")
-          qemu_types=$(jq -c '.qemu_types' artifacts/matrix_info/test_matrix.json | tr -cd "[:alpha:],[]\"")
-
-          echo "base = $base"
-          echo "hw_targets = $hw_targets"
-          echo "hw_types = $hw_types"
-          echo "wokwi_targets = $wokwi_targets"
-          echo "wokwi_types = $wokwi_types"
-          echo "qemu_tests_enabled = $qemu_tests_enabled"
-          echo "qemu_targets = $qemu_targets"
-          echo "qemu_types = $qemu_types"
-          echo "pr_num = $pr_num"
-          echo "hw_tests_enabled = $hw_tests_enabled"
-          echo "wokwi_tests_enabled = $wokwi_tests_enabled"
-          echo "rerun_wokwi_test = $rerun_wokwi_test"
-          echo "push_time = $push_time"
-          echo "Has hil_test label: $has_hil_label"
-          echo "Has Re-trigger Wokwi Tests label: $has_rerun_label"
-
-          cat > artifacts/workflow_info.json <<EOF
-          {
-            "hw_tests_enabled": $hw_tests_enabled,
-            "hw_targets": $hw_targets,
-            "hw_types": $hw_types,
-            "wokwi_tests_enabled": $wokwi_tests_enabled,
-            "wokwi_targets": $wokwi_targets,
-            "wokwi_types": $wokwi_types,
-            "qemu_tests_enabled": $qemu_tests_enabled,
-            "qemu_targets": $qemu_targets,
-            "qemu_types": $qemu_types,
-            "ref": "$ref",
-            "event": "$WR_EVENT",
-            "sha": "$WR_HEAD_SHA",
-            "action": "$action",
-            "run_id": "$WR_RUN_ID",
-            "conclusion": "$WR_CONCLUSION",
-            "publish_results": $publish_results
-          }
-          EOF
-
-          echo "Ref = $ref"
-          echo "Event name = $WR_EVENT"
-          echo "Head SHA = $WR_HEAD_SHA"
-          echo "Action = $action"
-          echo "Run ID = $WR_RUN_ID"
-          echo "Conclusion = $WR_CONCLUSION"
-
-          if [ -z "$ref" ] || [ "$ref" == "null" ]; then
-            echo "Failed to get PR number or ref"
-            exit 1
-          fi
-
-          echo "pr_num=$pr_num" >> $GITHUB_OUTPUT
-          echo "base=$base" >> $GITHUB_OUTPUT
-          echo "hw_targets=$hw_targets" >> $GITHUB_OUTPUT
-          echo "hw_types=$hw_types" >> $GITHUB_OUTPUT
-          echo "wokwi_targets=$wokwi_targets" >> $GITHUB_OUTPUT
-          echo "wokwi_types=$wokwi_types" >> $GITHUB_OUTPUT
-          echo "ref=$ref" >> $GITHUB_OUTPUT
-          echo "hw_tests_enabled=$hw_tests_enabled" >> $GITHUB_OUTPUT
-          echo "wokwi_tests_enabled=$wokwi_tests_enabled" >> $GITHUB_OUTPUT
-          echo "rerun_wokwi_test=$rerun_wokwi_test" >> $GITHUB_OUTPUT
-          echo "push_time=$push_time" >> $GITHUB_OUTPUT
-
-      - name: Download and extract parent QEMU results
-        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
-        continue-on-error: true
+      - name: Checkout the verified harness's matrix scripts
+        if: steps.source.outputs.skip == 'false'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: ${{ github.event.workflow_run.id }}
+          persist-credentials: false
+          ref: ${{ steps.source.outputs.harness_sha }}
+          sparse-checkout: |
+            .github/scripts/tests_matrix.sh
+            .github/scripts/socs_config.sh
+          path: harness
+
+      - name: Generate the trusted test matrix
+        if: steps.source.outputs.skip == 'false'
+        id: matrix
+        env:
+          IS_PR: ${{ steps.source.outputs.event == 'pull_request' }}
+          PERFORMANCE_ENABLED: ${{ steps.source.outputs.performance_enabled }}
+          WOKWI_BETA_SMOKE: ${{ github.event_name == 'workflow_dispatch' && github.event.inputs.wokwi_beta_smoke == 'true' }}
+        run: |
+          (cd harness && bash .github/scripts/tests_matrix.sh)
+          mkdir -p artifacts/matrix_info
+          cp harness/info/test_matrix.json artifacts/matrix_info/
+          jq -s '.[1] + .[0] + {qemu_tests_enabled: .[1].qemu_enabled}' \
+            artifacts/workflow_info.json artifacts/matrix_info/test_matrix.json > workflow-info.tmp
+          mv workflow-info.tmp artifacts/workflow_info.json
+          jq -r 'to_entries[] | select(.key | test("^(hw|wokwi)_(types|targets|sketches)$")) | "\(.key)=\(.value | @json)"' \
+            artifacts/workflow_info.json >> "$GITHUB_OUTPUT"
+
+      - name: Download parent QEMU results
+        if: steps.matrix.outputs.qemu-enabled == 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.source.outputs.run_id }}
           pattern: test-results-qemu-*
           merge-multiple: true
           path: artifacts/results/qemu
+          if-no-files-found: warn
 
       - name: Upload parent artifacts
+        if: ${{ !cancelled() && steps.source.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: parent-artifacts
           path: artifacts
+          overwrite: true
           if-no-files-found: error
 
       - name: Report conclusion
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        if: always()
-        with:
-          script: |
-            const owner = '${{ github.repository_owner }}';
-            const repo = '${{ github.repository }}'.split('/')[1];
-            const sha = '${{ github.event.workflow_run.head_sha }}';
-            core.debug(`owner: ${owner}`);
-            core.debug(`repo: ${repo}`);
-            core.debug(`sha: ${sha}`);
-            const { context: name, state } = (await github.rest.repos.createCommitStatus({
-              context: 'Runtime Tests / Wokwi (Get artifacts) (${{ github.event.workflow_run.event }} -> workflow_run)',
-              owner: owner,
-              repo: repo,
-              sha: sha,
-              state: '${{ job.status }}',
-              target_url: 'https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}'
-            })).data;
-            core.info(`${name} is ${state}`);
+        if: ${{ !cancelled() && steps.source.outputs.skip == 'false' && steps.source.outputs.preview == 'false' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATUS_SHA: ${{ steps.source.outputs.status_sha }}
+          STATUS_CONTEXT: >-
+            Runtime Tests / Wokwi (Get artifacts) (${{ steps.source.outputs.event }} -> workflow_run)${{
+              steps.source.outputs.event == 'pull_request' && format(' / PR #{0}', steps.source.outputs.ref) || '' }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$STATUS_SHA" \
+            -f "context=$STATUS_CONTEXT" -f "state=$JOB_STATUS" \
+            -f "target_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >/dev/null
 
   hardware-test:
     name: Internal Hardware Tests
-    if: |
-      (github.event.workflow_run.conclusion == 'success' ||
-      github.event.workflow_run.conclusion == 'failure' ||
-      github.event.workflow_run.conclusion == 'timed_out') &&
-      needs.get-artifacts.outputs.hw_tests_enabled == 'true'
+    if: needs.get-artifacts.outputs.hw_tests_enabled == 'true'
     runs-on: ubuntu-latest
     needs: get-artifacts
-    env:
-      id: ${{ needs.get-artifacts.outputs.ref }}-${{ github.event.workflow_run.head_sha || github.sha }}
     permissions:
-      actions: read
       statuses: write
     steps:
-      - name: Report pending
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        with:
-          script: |
-            const owner = '${{ github.repository_owner }}';
-            const repo = '${{ github.repository }}'.split('/')[1];
-            const sha = '${{ github.event.workflow_run.head_sha }}';
-            core.debug(`owner: ${owner}`);
-            core.debug(`repo: ${repo}`);
-            core.debug(`sha: ${sha}`);
-            const { context: name, state } = (await github.rest.repos.createCommitStatus({
-              context: 'Runtime Tests / Internal Hardware Tests (${{ github.event.workflow_run.event }} -> workflow_run)',
-              owner: owner,
-              repo: repo,
-              sha: sha,
-              state: 'pending',
-              target_url: 'https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}'
-            })).data;
-            core.info(`${name} is ${state}`);
-
-      - name: Check if already passed
-        id: get-cache-results
-        if: needs.get-artifacts.outputs.pr_num
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          key: test-${{ env.id }}-results-hw
-          path: |
-            tests/**/*.xml
-            tests/**/result_*.json
-
-      - name: Evaluate if tests should be run
-        id: check-tests
+      - name: Verify the GitLab mirror and prepare pipeline variables
+        id: prepare
         env:
-          CACHE_HIT: ${{ steps.get-cache-results.outputs.cache-hit }}
-        run: |
-          enabled=true
-
-          # Check cache first
-          if [[ "$CACHE_HIT" == 'true' ]]; then
-            echo "Already ran, skipping GitLab pipeline trigger"
-            enabled=false
-          else
-            echo "Cache miss, hardware tests will run"
-          fi
-
-          echo "enabled=$enabled" >> $GITHUB_OUTPUT
-
-      - name: Wait for GitLab sync and prepare variables
-        if: ${{ steps.check-tests.outputs.enabled == 'true' }}
-        id: prepare-variables
-        env:
-          PUSH_TIME: ${{ needs.get-artifacts.outputs.push_time }}
+          GITLAB_PROJECT: ${{ secrets.GITLAB_PROJECT_ID }}
+          GITLAB_ACCESS_TOKEN: ${{ secrets.GITLAB_ACCESS_TOKEN }}
+          GITLAB_REF: ${{ needs.get-artifacts.outputs.gitlab_ref }}
+          HARNESS_SHA: ${{ needs.get-artifacts.outputs.harness_sha }}
+          FIRMWARE_SHA: ${{ needs.get-artifacts.outputs.firmware_sha }}
+          PREVIEW: ${{ needs.get-artifacts.outputs.preview }}
+          BUILD_RUN_ID: ${{ needs.get-artifacts.outputs.run_id }}
+          PIPELINE_ID: ${{ needs.get-artifacts.outputs.ref }}-${{ needs.get-artifacts.outputs.firmware_sha }}
           HW_TYPES: ${{ needs.get-artifacts.outputs.hw_types }}
           HW_TARGETS: ${{ needs.get-artifacts.outputs.hw_targets }}
         run: |
-          # A webhook to sync the repository is sent to GitLab when a commit is pushed to GitHub
-          # We wait for 10 minutes after the push to GitHub to be safe
+          set -euo pipefail
+          : "${GITLAB_ACCESS_TOKEN:?Missing GitLab access token}"
+          project_uri=$(jq -rn --arg project "$GITLAB_PROJECT" '$project | @uri')
+          project_api="https://gitlab.espressif.cn:6688/api/v4/projects/$project_uri"
+          api() {
+            curl --silent --show-error --retry 2 --connect-timeout 10 --max-time 30 \
+              --header "PRIVATE-TOKEN: $GITLAB_ACCESS_TOKEN" "$@"
+          }
+          api --fail "$project_api" | jq -e '.path_with_namespace == "idf/arduino-esp32"' >/dev/null
 
-          echo "Ensuring GitLab sync has completed before triggering pipeline..."
-
-          # Use push time determined in get-artifacts job
-          push_time="$PUSH_TIME"
-
-          if [ -n "$push_time" ]; then
-            echo "Push time: $push_time"
-
-            # Convert push time to epoch
-            push_epoch=$(date -d "$push_time" +%s 2>/dev/null || echo "")
-
-            if [ -n "$push_epoch" ]; then
-              current_epoch=$(date +%s)
-              elapsed_minutes=$(( (current_epoch - push_epoch) / 60 ))
-
-              echo "Elapsed time since push: ${elapsed_minutes} minutes"
-
-              if [ $elapsed_minutes -lt 10 ]; then
-                wait_time=$(( (10 - elapsed_minutes) * 60 ))
-                echo "Waiting ${wait_time} seconds for GitLab sync to complete..."
-                sleep $wait_time
-              else
-                echo "GitLab sync should be complete (${elapsed_minutes} minutes elapsed)"
-              fi
-            else
-              echo "Could not parse push timestamp, waiting 60 seconds as fallback..."
-              sleep 60
-            fi
+          # Only preview requires the mirror *branch* to point to this SHA; its
+          # YAML comes from the pipeline ref. Other runs pin the harness files
+          # even if the mirror branch has moved since GitHub started building.
+          if [[ "$PREVIEW" == "true" ]]; then
+            ref_uri=$(jq -rn --arg ref "$GITLAB_REF" '$ref | @uri')
+            endpoint="$project_api/repository/branches/$ref_uri"
+            sha_field='.commit.id'
           else
-            echo "Could not determine push time, waiting 60 seconds as fallback..."
-            sleep 60
+            endpoint="$project_api/repository/commits/$HARNESS_SHA"
+            sha_field='.id'
           fi
 
-          echo "Proceeding with GitLab pipeline trigger..."
+          response=$(mktemp)
+          trap 'rm -f "$response"' EXIT
+          synced=false
+          for attempt in {1..20}; do
+            code=$(api --write-out '%{http_code}' --output "$response" "$endpoint")
+            case "$code" in
+              200)
+                remote_sha=$(jq -er "$sha_field | select(type == \"string\" and test(\"^[a-f0-9]{40}$\"))" "$response")
+                if [[ "$remote_sha" == "$HARNESS_SHA" ]]; then
+                  synced=true
+                  break
+                fi
+                ;;
+              404) ;; # The verified project's mirror may not have synced yet.
+              *) echo "::error::GitLab mirror lookup failed (HTTP $code)"; exit 1 ;;
+            esac
+            if [[ "$attempt" != 20 ]]; then sleep 30; fi
+          done
+          if [[ "$synced" != "true" ]]; then
+            echo "::error::GitLab mirror did not reach expected harness SHA $HARNESS_SHA at $GITLAB_REF"
+            exit 1
+          fi
 
-          # Make targets/types comma-separated strings (remove brackets and quotes)
-          test_types=$(printf '%s' "$HW_TYPES" | sed -e 's/[][]//g' -e 's/"//g')
-          test_chips=$(printf '%s' "$HW_TARGETS" | sed -e 's/[][]//g' -e 's/"//g')
-          echo "test_types=$test_types"
-          echo "test_chips=$test_chips"
-
-          # Expose as step outputs
-          echo "test_types=$test_types" >> $GITHUB_OUTPUT
-          echo "test_chips=$test_chips" >> $GITHUB_OUTPUT
+          variables=$(jq -cn \
+            --arg types "$(jq -r 'join(",")' <<< "$HW_TYPES")" \
+            --arg targets "$(jq -r 'join(",")' <<< "$HW_TARGETS")" \
+            --arg pipeline "$PIPELINE_ID" --arg run "$BUILD_RUN_ID" \
+            --arg repo "$GITHUB_REPOSITORY" --arg harness "$HARNESS_SHA" \
+            --arg firmware "$FIRMWARE_SHA" --arg preview "$PREVIEW" \
+            '{TEST_TYPES:$types, TEST_CHIPS:$targets, PIPELINE_ID:$pipeline,
+              BINARIES_RUN_ID:$run, GITHUB_REPOSITORY:$repo, GITHUB_HARNESS_SHA:$harness,
+              GITHUB_FIRMWARE_SHA:$firmware, GITHUB_RUNTIME_PREVIEW:$preview}')
+          echo "variables=$variables" >> "$GITHUB_OUTPUT"
 
       - name: Trigger GitLab Pipeline and Download Artifacts
-        if: ${{ steps.check-tests.outputs.enabled == 'true' }}
         uses: digital-blueprint/gitlab-pipeline-trigger-action@1bbd622ab7b529eb806a34fe36299d9b33da354a # v1.4.4
         id: gitlab-trigger
         with:
-          host: ${{ secrets.GITLAB_URL }}
+          host: https://gitlab.espressif.cn:6688
           id: ${{ secrets.GITLAB_PROJECT_ID }}
-          ref: ${{ needs.get-artifacts.outputs.base || github.ref }}
+          ref: ${{ needs.get-artifacts.outputs.gitlab_ref }}
           trigger_token: ${{ secrets.GITLAB_TRIGGER_TOKEN }}
           access_token: ${{ secrets.GITLAB_ACCESS_TOKEN }}
           download_artifacts: 'true'
           download_artifacts_on_failure: 'true'
           download_path: './gitlab-artifacts'
-          variables: >-
-            {
-              "TEST_TYPES":"${{ steps.prepare-variables.outputs.test_types }}",
-              "TEST_CHIPS":"${{ steps.prepare-variables.outputs.test_chips }}",
-              "PIPELINE_ID":"${{ env.id }}",
-              "BINARIES_RUN_ID":"${{ github.event.workflow_run.id }}",
-              "GITHUB_REPOSITORY":"${{ github.repository }}",
-              "GITHUB_REF":"${{ needs.get-artifacts.outputs.base || github.ref }}"
-            }
+          variables: ${{ steps.prepare.outputs.variables }}
 
-      - name: Process Downloaded Artifacts
-        if: ${{ always() && steps.check-tests.outputs.enabled == 'true' }}
+      - name: Collect GitLab artifacts
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         env:
           GL_STATUS: ${{ steps.gitlab-trigger.outputs.status }}
           GL_ARTIFACTS_DOWNLOADED: ${{ steps.gitlab-trigger.outputs.artifacts_downloaded }}
+          PIPELINE_URL: ${{ steps.gitlab-trigger.outputs.web_url }}
+          GITLAB_PROJECT: ${{ secrets.GITLAB_PROJECT_ID }}
+          GITLAB_ACCESS_TOKEN: ${{ secrets.GITLAB_ACCESS_TOKEN }}
+          PREVIEW: ${{ needs.get-artifacts.outputs.preview }}
+          HARNESS_SHA: ${{ needs.get-artifacts.outputs.harness_sha }}
         run: |
-          echo "GitLab Pipeline Status: $GL_STATUS"
-          echo "Artifacts Downloaded: $GL_ARTIFACTS_DOWNLOADED"
-
-          # Create tests directory structure expected by GitHub caching
-          mkdir -p tests
-
-          # Process downloaded GitLab artifacts
-          if [ "$GL_ARTIFACTS_DOWNLOADED" = "true" ]; then
-            echo "Processing downloaded GitLab artifacts..."
-
-            # Find and copy test result files while preserving directory structure
-            # The GitLab artifacts have the structure: gitlab-artifacts/job_*/artifacts/tests/...
-            # We want to preserve the tests/... part of the structure
-
-            for job_dir in ./gitlab-artifacts/job_*; do
-              if [ -d "$job_dir/artifacts/tests" ]; then
-                # Merge results into tests/ without failing on non-empty directories
-                echo "Merging $job_dir/artifacts/tests/ into tests/"
-                cp -a "$job_dir/artifacts/tests/." tests/
+          set -euo pipefail
+          echo "GitLab pipeline status: $GL_STATUS; artifacts downloaded: $GL_ARTIFACTS_DOWNLOADED"
+          if [[ "$PREVIEW" == "true" ]]; then
+            prefix="https://gitlab.espressif.cn:6688/idf/arduino-esp32/-/pipelines/"
+            pipeline_id="${PIPELINE_URL#"$prefix"}"
+            if [[ "$PIPELINE_URL" != "$prefix"* || ! "$pipeline_id" =~ ^[0-9]+$ ]]; then
+              echo "::error::Preview did not return a pipeline in the verified GitLab project"
+              exit 1
+            fi
+            project_uri=$(jq -rn --arg project "$GITLAB_PROJECT" '$project | @uri')
+            curl --fail --silent --show-error --retry 2 --connect-timeout 10 --max-time 30 \
+              --header "PRIVATE-TOKEN: $GITLAB_ACCESS_TOKEN" \
+              "https://gitlab.espressif.cn:6688/api/v4/projects/$project_uri/pipelines/$pipeline_id" |
+              jq -e --arg sha "$HARNESS_SHA" '.sha == $sha' >/dev/null ||
+              { echo "::error::Could not verify that GitLab loaded the preview YAML at $HARNESS_SHA"; exit 1; }
+          fi
+          shopt -s nullglob
+          for job_dir in ./gitlab-artifacts/job_*/artifacts; do
+            if [[ -d "$job_dir/tests" ]]; then
+              mkdir -p tests
+              cp -a "$job_dir/tests/." tests/
+            fi
+            if [[ -f "$job_dir/runtime-hw-plan.json" ]]; then
+              cp "$job_dir/runtime-hw-plan.json" .
+            fi
+            if [[ -f "$job_dir/runtime-hw-results.json" ]]; then
+              cp "$job_dir/runtime-hw-results.json" .
+              if [[ -d "$job_dir/hw-attempts" ]]; then
+                cp -a "$job_dir/hw-attempts" .
               fi
-            done
-
-            echo "Test results found:"
-            ls -laR tests/ || echo "No test results found"
-          else
-            echo "No artifacts were downloaded from GitLab"
+            fi
+          done
+          if [[ ! -s runtime-hw-results.json ]]; then
+            echo "::error::Missing GitLab runtime hardware collection summary"
+            exit 1
           fi
 
-      - name: Upload hardware results as cache
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: steps.check-tests.outputs.enabled == 'true' && needs.get-artifacts.outputs.pr_num
-        with:
-          key: test-${{ env.id }}-results-hw
-          path: |
-            tests/**/*.xml
-            tests/**/result_*.json
-
       - name: Upload hardware results as artifacts
+        if: ${{ !cancelled() && steps.prepare.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
         with:
           name: test-results-hw
           overwrite: true
           path: |
             tests/**/*.xml
             tests/**/result_*.json
+            hw-attempts/
+            runtime-hw-plan.json
+            runtime-hw-results.json
+          retention-days: 30
 
       - name: Report conclusion
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        if: always()
-        with:
-          script: |
-            const owner = '${{ github.repository_owner }}';
-            const repo = '${{ github.repository }}'.split('/')[1];
-            const sha = '${{ github.event.workflow_run.head_sha }}';
-            core.debug(`owner: ${owner}`);
-            core.debug(`repo: ${repo}`);
-            core.debug(`sha: ${sha}`);
-            const { context: name, state } = (await github.rest.repos.createCommitStatus({
-              context: 'Runtime Tests / Internal Hardware Tests (${{ github.event.workflow_run.event }} -> workflow_run)',
-              owner: owner,
-              repo: repo,
-              sha: sha,
-              state: '${{ job.status }}',
-              target_url: 'https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}'
-            })).data;
-            core.info(`${name} is ${state}`);
+        if: ${{ !cancelled() && needs.get-artifacts.outputs.preview == 'false' }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          STATUS_SHA: ${{ needs.get-artifacts.outputs.status_sha }}
+          STATUS_CONTEXT: >-
+            Runtime Tests / Internal Hardware Tests (${{ needs.get-artifacts.outputs.event }} -> workflow_run)${{
+              needs.get-artifacts.outputs.event == 'pull_request' && format(' / PR #{0}', needs.get-artifacts.outputs.ref) || '' }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$STATUS_SHA" \
+            -f "context=$STATUS_CONTEXT" -f "state=$JOB_STATUS" \
+            -f "target_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >/dev/null
 
   wokwi-test:
     name: Wokwi ${{ matrix.chip }} ${{ matrix.type }} tests
-    if: |
-      (github.event.workflow_run.conclusion == 'success' ||
-      github.event.workflow_run.conclusion == 'failure' ||
-      github.event.workflow_run.conclusion == 'timed_out') &&
-      needs.get-artifacts.outputs.wokwi_tests_enabled == 'true'
+    if: needs.get-artifacts.outputs.wokwi_tests_enabled == 'true'
     runs-on: ubuntu-latest
     needs: get-artifacts
-    env:
-      id: ${{ needs.get-artifacts.outputs.ref }}-${{ github.event.workflow_run.head_sha || github.sha }}-${{ matrix.chip }}-${{ matrix.type }}
     permissions:
       actions: read
+      contents: read
       statuses: write
-      pull-requests: write
     strategy:
       fail-fast: false
       matrix:
         type: ${{ fromJson(needs.get-artifacts.outputs.wokwi_types) }}
         chip: ${{ fromJson(needs.get-artifacts.outputs.wokwi_targets) }}
+    env:
+      WOKWI_SERVER_IMAGE: wokwi/wokwi-ci-server@sha256:73c66205db3bdef2a11e38d20ad8f61a18fb32c8a26b3980c37283dfe315442b
+      WOKWI_CLI_VERSION: v0.29.1
+      WOKWI_CLI_SHA256: 3c9d6da007d008a3822ab468318037285440055132c59fd659d7306e40f14258
+      WOKWI_CLIENT_VERSION: "0.5.1"
     steps:
-      - name: Report pending
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        with:
-          script: |
-            const owner = '${{ github.repository_owner }}';
-            const repo = '${{ github.repository }}'.split('/')[1];
-            const sha = '${{ github.event.workflow_run.head_sha }}';
-            core.debug(`owner: ${owner}`);
-            core.debug(`repo: ${repo}`);
-            core.debug(`sha: ${sha}`);
-            const { context: name, state } = (await github.rest.repos.createCommitStatus({
-              context: 'Runtime Tests / Wokwi (${{ matrix.type }}, ${{ matrix.chip }}) / Wokwi ${{ matrix.chip }} ${{ matrix.type }} tests (${{ github.event.workflow_run.event }} -> workflow_run)',
-              owner: owner,
-              repo: repo,
-              sha: sha,
-              state: 'pending',
-              target_url: 'https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}'
-            })).data;
-            core.info(`${name} is ${state}`);
-
-      - name: Check if already passed
-        id: get-cache-results
-        if: needs.get-artifacts.outputs.pr_num && needs.get-artifacts.outputs.rerun_wokwi_test == 'false'
-        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        with:
-          key: test-${{ env.id }}-results-wokwi
-          path: |
-            tests/**/*.xml
-            tests/**/result_*.json
-
-      - name: Evaluate if tests should be run
-        id: check-tests
-        env:
-          CACHE_HIT: ${{ steps.get-cache-results.outputs.cache-hit }}
-          RERUN_WOKWI: ${{ needs.get-artifacts.outputs.rerun_wokwi_test }}
-        run: |
-          if [[ "$RERUN_WOKWI" == "true" ]]; then
-            echo "Re-trigger Wokwi Tests label is present, running tests (cache restore was skipped)"
-            enabled=true
-          elif [[ "$CACHE_HIT" == "true" ]]; then
-            echo "Already ran, skipping"
-            enabled=false
-          else
-            echo "No cache found, tests will run"
-            enabled=true
-          fi
-
-          echo "enabled=$enabled" >> $GITHUB_OUTPUT
-
-      # Security: for PRs, `base` is the PR's base branch (from API), so only trusted code is checked out.
-      # For workflow_dispatch/schedule, `base` is the selected/default branch (from workflow_run event).
-      # DO NOT use artifact-derived values for the checkout ref — they can be forged by a malicious PR.
-      - name: Checkout repository
-        if: ${{ steps.check-tests.outputs.enabled == 'true' }}
+      - name: Checkout the verified harness revision
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
-          ref: ${{ needs.get-artifacts.outputs.base || github.ref }}
+          ref: ${{ needs.get-artifacts.outputs.harness_sha }}
 
       - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
-        if: ${{ steps.check-tests.outputs.enabled == 'true' }}
         with:
           cache-dependency-path: tests/requirements.txt
-          cache: "pip"
-          python-version: "3.x"
+          cache: pip
+          python-version: "3.12"
 
       - name: Install dependencies
-        if: ${{ steps.check-tests.outputs.enabled == 'true' }}
+        run: python -m pip install -r tests/requirements.txt "wokwi-client==$WOKWI_CLIENT_VERSION"
+
+      - name: Start pinned Wokwi CI Server
         run: |
-          pip install -U pip
-          pip install -r tests/requirements.txt
+          docker run --detach --pull=always --publish 127.0.0.1:9177:3000 \
+            --env GITHUB_ACTIONS=1 --name wokwi-ci-server "$WOKWI_SERVER_IMAGE"
+          echo "WOKWI_CLI_SERVER=ws://localhost:9177" >> "$GITHUB_ENV"
 
-      - name: Wokwi CI Server
-        if: ${{ steps.check-tests.outputs.enabled == 'true' }}
-        uses: wokwi/wokwi-ci-server-action@dbcd1765ab1f3ab71aa246c361dd85d036a8f080 # v1
-
-      - name: Install Wokwi CLI
-        if: ${{ steps.check-tests.outputs.enabled == 'true' }}
-        env:
-          WOKWI_CLI_VERSION: v0.29.1
-          # sha256 of wokwi-cli-linuxstatic-x64 as published with that release
-          WOKWI_CLI_SHA256: 3c9d6da007d008a3822ab468318037285440055132c59fd659d7306e40f14258
+      - name: Install pinned Wokwi CLI and record runtime versions
         run: |
           mkdir -p "$HOME/bin"
           curl -fsSL -o "$HOME/bin/wokwi-cli" "https://github.com/wokwi/wokwi-cli/releases/download/${WOKWI_CLI_VERSION}/wokwi-cli-linuxstatic-x64"
           echo "${WOKWI_CLI_SHA256}  $HOME/bin/wokwi-cli" | sha256sum -c -
           chmod +x "$HOME/bin/wokwi-cli"
           echo "$HOME/bin" >> "$GITHUB_PATH"
+          python - <<'PY'
+          import json, os, platform
+          from importlib.metadata import version
+          from pathlib import Path
+
+          info = {
+              "server_image": os.environ["WOKWI_SERVER_IMAGE"],
+              "wokwi_cli": os.environ["WOKWI_CLI_VERSION"],
+              "wokwi_cli_sha256": os.environ["WOKWI_CLI_SHA256"],
+              "wokwi_client": version("wokwi-client"),
+              "pytest_embedded_wokwi": version("pytest-embedded-wokwi"),
+              "python": platform.python_version(),
+          }
+          Path("wokwi-runtime.json").write_text(json.dumps(info, indent=2) + "\n")
+          PY
 
       - name: Get binaries
-        if: ${{ steps.check-tests.outputs.enabled == 'true' }}
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          github-token: ${{ secrets.GITHUB_TOKEN }}
-          run-id: ${{ github.event.workflow_run.id }}
+          github-token: ${{ github.token }}
+          run-id: ${{ needs.get-artifacts.outputs.run_id }}
           name: test-bin-${{ matrix.chip }}-${{ matrix.type }}
-          path: |
-            ~/.arduino/tests/${{ matrix.chip }}
+          path: ~/.arduino/tests/${{ matrix.chip }}
+          if-no-files-found: error
 
-      - name: Run Tests
-        if: ${{ steps.check-tests.outputs.enabled == 'true' }}
+      - name: Run tests
         env:
           WOKWI_CLI_TOKEN: ${{ secrets.WOKWI_CLI_TOKEN }}
-          WOKWI_WIFI_SSID: "Wokwi-GUEST"
-          # The Wokwi Wi-Fi does not have a password, so we use an empty string
-          WOKWI_WIFI_PASSWORD: ""
+          FIRMWARE_SHA: ${{ needs.get-artifacts.outputs.firmware_sha }}
+          TEST_SKETCHES: ${{ join(fromJSON(needs.get-artifacts.outputs.wokwi_sketches || '{}')[matrix.chip] || fromJSON('[]'), ',') }}
           TEST_TYPE: ${{ matrix.type }}
           TEST_CHIP: ${{ matrix.chip }}
         run: |
-          bash .github/scripts/tests_run.sh -c -type "$TEST_TYPE" -t "$TEST_CHIP" -i 0 -m 1 -W -wifi-ssid "$WOKWI_WIFI_SSID" -wifi-password "$WOKWI_WIFI_PASSWORD"
+          : "${WOKWI_CLI_TOKEN:?Missing Wokwi CLI token}"
+          if [[ "$(cat "$HOME/.arduino/tests/$TEST_CHIP/firmware-sha")" != "$FIRMWARE_SHA" ]]; then
+            echo "::error::Downloaded the wrong firmware revision"
+            exit 1
+          fi
+          args=(-type "$TEST_TYPE" -t "$TEST_CHIP" -W -wifi-ssid Wokwi-GUEST -wifi-password "")
+          if [[ -n "$TEST_SKETCHES" ]]; then
+            WOKWI_BETA_SMOKE=true bash .github/scripts/tests_run.sh -s "$TEST_SKETCHES" "${args[@]}"
+          else
+            bash .github/scripts/tests_run.sh -c -i 0 -m 1 "${args[@]}"
+          fi
 
-      - name: Upload ${{ matrix.chip }} ${{ matrix.type }} Wokwi results as cache
-        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
-        if: steps.check-tests.outputs.enabled == 'true' && needs.get-artifacts.outputs.pr_num
-        with:
-          key: test-${{ env.id }}-results-wokwi
-          path: |
-            tests/**/*.xml
-            tests/**/result_*.json
-
-      - name: Upload ${{ matrix.chip }} ${{ matrix.type }} Wokwi results as artifacts
+      - name: Upload ${{ matrix.chip }} ${{ matrix.type }} Wokwi results
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
         with:
           name: test-results-wokwi-${{ matrix.chip }}-${{ matrix.type }}
           overwrite: true
           path: |
             tests/**/*.xml
             tests/**/result_*.json
+            wokwi-runtime.json
+          retention-days: 30
 
       - name: Report conclusion
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        if: always()
-        with:
-          script: |
-            const owner = '${{ github.repository_owner }}';
-            const repo = '${{ github.repository }}'.split('/')[1];
-            const sha = '${{ github.event.workflow_run.head_sha }}';
-            core.debug(`owner: ${owner}`);
-            core.debug(`repo: ${repo}`);
-            core.debug(`sha: ${sha}`);
-            const { context: name, state } = (await github.rest.repos.createCommitStatus({
-              context: 'Runtime Tests / Wokwi (${{ matrix.type }}, ${{ matrix.chip }}) / Wokwi ${{ matrix.chip }} ${{ matrix.type }} tests (${{ github.event.workflow_run.event }} -> workflow_run)',
-              owner: owner,
-              repo: repo,
-              sha: sha,
-              state: '${{ job.status }}',
-              target_url: 'https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}'
-            })).data;
-            core.info(`${name} is ${state}`);
-
-      - name: Remove Re-trigger Wokwi Tests label if it was present
-        if: |
-          always() &&
-          needs.get-artifacts.outputs.pr_num &&
-          needs.get-artifacts.outputs.rerun_wokwi_test == 'true'
-        continue-on-error: true
-        run: |
-          gh pr edit "$PR_NUM" --repo "$GITHUB_REPOSITORY" --remove-label 'Re-trigger Wokwi Tests'
+        if: ${{ !cancelled() && needs.get-artifacts.outputs.preview == 'false' }}
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          PR_NUM: ${{ needs.get-artifacts.outputs.pr_num }}
-          GITHUB_REPOSITORY: ${{ github.repository }}
+          GH_TOKEN: ${{ github.token }}
+          STATUS_SHA: ${{ needs.get-artifacts.outputs.status_sha }}
+          STATUS_CONTEXT: >-
+            Runtime Tests / Wokwi (${{ matrix.type }}, ${{ matrix.chip }}) / Wokwi ${{ matrix.chip }} ${{ matrix.type }} tests
+            (${{ needs.get-artifacts.outputs.event }} -> workflow_run)${{
+              needs.get-artifacts.outputs.event == 'pull_request' && format(' / PR #{0}', needs.get-artifacts.outputs.ref) || '' }}
+          JOB_STATUS: ${{ job.status }}
+        run: |
+          gh api --method POST "repos/$GITHUB_REPOSITORY/statuses/$STATUS_SHA" \
+            -f "context=$STATUS_CONTEXT" -f "state=$JOB_STATUS" \
+            -f "target_url=$GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID" >/dev/null

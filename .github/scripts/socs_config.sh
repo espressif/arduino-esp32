@@ -77,6 +77,21 @@ WOKWI_TEST_TARGETS=(
     "esp32s3"
 )
 
+# Preview only the cases that have passed on the hosted beta models until
+# they are also verified on the pinned CI server.
+WOKWI_SMOKE_TARGETS=()
+if [[ ${WOKWI_BETA_SMOKE:-false} == true ]]; then
+    WOKWI_SMOKE_TARGETS=("esp32c5" "esp32s31")
+    WOKWI_TEST_TARGETS+=("${WOKWI_SMOKE_TARGETS[@]}")
+fi
+
+wokwi_beta_sketches() {
+    case "$1" in
+        esp32c5) printf '%s\n' hello_world i2c_master ;;
+        esp32s31) printf '%s\n' hello_world gpio i2c_master sdcard spi ;;
+    esac
+}
+
 # QEMU emulator test targets (targets supported by QEMU)
 QEMU_TEST_TARGETS=(
     "esp32"

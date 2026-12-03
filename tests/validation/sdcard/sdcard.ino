@@ -8,13 +8,12 @@
 #include <functional>
 #include <string>
 #include <memory>
+#include "soc/soc_caps.h"
 
-#if defined(CONFIG_IDF_TARGET_ESP32P4) || defined(CONFIG_IDF_TARGET_ESP32S2) || defined(CONFIG_IDF_TARGET_ESP32S3)
-#define SPI_COUNT_MAX 2
-#elif defined(CONFIG_IDF_TARGET_ESP32C2) || defined(CONFIG_IDF_TARGET_ESP32C3) || defined(CONFIG_IDF_TARGET_ESP32C6) || defined(CONFIG_IDF_TARGET_ESP32H2)
-#define SPI_COUNT_MAX 1
+#if defined(CONFIG_IDF_TARGET_ESP32)
+#define SPI_COUNT_MAX (VSPI + 1)  // ESP32 uses the legacy SPI bus numbering.
 #else
-#define SPI_COUNT_MAX 4  // ESP32
+#define SPI_COUNT_MAX (SOC_SPI_PERIPH_NUM - 1)  // Exclude the flash controller.
 #endif
 
 #define MAX_FILES 5
@@ -542,6 +541,12 @@ void setup() {
 // ESP32 uses FSPI for the flash memory (for tests we use VSPI)
 #undef FSPI
 #define FSPI VSPI
+#elif defined(CONFIG_IDF_TARGET_ESP32S31)
+// Second SD card on S31 pins exposed by the Wokwi board.
+#define SD2_SCK  42
+#define SD2_MISO 43
+#define SD2_MOSI 44
+#define SD2_SS   45
 #else
 #define SD2_SCK  1
 #define SD2_MISO 2

@@ -61,7 +61,6 @@ function run_multi_device_test {
     local erase_flash=$4
     local test_name
     local test_type
-    local result=0
     local error=0
     local devices
     local dut_targets=()
@@ -218,9 +217,9 @@ function run_multi_device_test {
                 build_dir="$HOME/.arduino/tests/$device_target/${test_name}/${sketch_name}/build${fqbn_idx}.tmp"
             fi
 
-            if [ ! -d "$build_dir" ]; then
-                printf "\033[93mSkipping multi-device test %s: build not found for device %s in %s\033[0m\n" "$test_name" "$device" "$build_dir"
-                return 0
+            if [ ! -s "$build_dir/sdkconfig" ] || [ ! -s "$build_dir/$sketch_name.ino.merged.bin" ]; then
+                printf "\033[93mSkipping configuration %s of %s: build not found for %s in %s\033[0m\n" "$fqbn_idx" "$test_name" "$device" "$build_dir"
+                continue 2
             fi
 
             # Check if the build is for the correct target
@@ -257,14 +256,13 @@ function run_multi_device_test {
         mkdir -p "$(dirname "$report_file")"
 
         # Build pytest command as an array to properly handle arguments
+        local suite="${test_type}_${platform}_${report_target}_${test_name}${fqbn_idx}"
         local pytest_cmd=(
             pytest -s "$test_dir/test_$test_name.py"
             --count "$device_count"
             --build-dir "$build_dirs"
             --port "${ESPPORT1}|${ESPPORT2}"
             --target "$pytest_target"
-            --junit-xml="$report_file"
-            -o "junit_suite_name=${test_type}_${platform}_${report_target}_${test_name}${fqbn_idx}"
             "${extra_args[@]}"
         )
 
@@ -278,39 +276,38 @@ function run_multi_device_test {
             pytest_cmd+=(--skip-autoflash y)
         fi
 
-        result=0
-        printf "\033[95m%s\033[0m\n" "${pytest_cmd[*]}"
-
-        set +e
-        "${pytest_cmd[@]}"
-        result=$?
-        set -e
-        printf "\n"
-
-        if [ $result -ne 0 ]; then
-            if [ "${skip_retry:-0}" -eq 1 ]; then
-                printf "\033[91mFailed test: %s -- Config: %s (retry skipped)\033[0m\n\n" "$test_name" "$fqbn"
-                error=$result
-            else
-                result=0
-                printf "\033[95mRetrying test: %s -- Config: %s\033[0m\n" "$test_name" "$fqbn"
-                printf "\033[95m%s\033[0m\n" "${pytest_cmd[*]}"
-
-                set +e
-                "${pytest_cmd[@]}"
-                result=$?
-                set -e
-                printf "\n"
-
-                if [ $result -ne 0 ]; then
-                    printf "\033[91mFailed test: %s -- Config: %s\033[0m\n\n" "$test_name" "$fqbn"
-                    error=$result
-                fi
-            fi
-        fi
+        run_pytest_attempts "$report_file" "$suite" "${pytest_cmd[@]}" || error=$?
     done
 
     return $error
+}
+
+function run_pytest_attempts {
+    local report=$1 suite=$2 first_rc=0 retry_rc
+    shift 2
+    local retry_report="${report%.xml}.retry.xml"
+    local summary="$(dirname "$report")/result_$(basename "${report%.xml}").attempts.json"
+    mkdir -p "$(dirname "$report")"
+    rm -f -- "$report" "$retry_report" "$summary"
+    "$@" --junit-xml="$report" -o "junit_suite_name=$suite" || first_rc=$?
+    printf '{"first_exit":%d}\n' "$first_rc" > "$summary"
+    if [ "$first_rc" -eq 0 ]; then
+        return 0
+    fi
+    if [ "${skip_retry:-0}" -ne 1 ]; then
+        if [ "$platform" = "wokwi" ]; then
+            # Give the server time to recover before gathering retry diagnostics.
+            sleep 10
+        fi
+        echo "Retrying $suite (first attempt exited $first_rc)"
+        retry_rc=0
+        "$@" --junit-xml="$retry_report" -o "junit_suite_name=${suite}_retry" || retry_rc=$?
+        printf '{"first_exit":%d,"retry_exit":%d}\n' "$first_rc" "$retry_rc" > "$summary"
+        if [ "$retry_rc" -eq 0 ]; then
+            echo "$suite passed on retry; first attempt is still a failure."
+        fi
+    fi
+    return "$first_rc"
 }
 
 function generate_wokwi_toml {
@@ -350,7 +347,6 @@ function run_test {
     local erase_flash=$4
     local sketchdir
     local sketchname
-    local result=0
     local error=0
     local sdkconfig_path
     local extra_args
@@ -369,12 +365,6 @@ function run_test {
         len=1
     fi
 
-    if [ "$len" -eq 1 ]; then
-        sdkconfig_path="$HOME/.arduino/tests/$target/$sketchname/build.tmp/sdkconfig"
-    else
-        sdkconfig_path="$HOME/.arduino/tests/$target/$sketchname/build0.tmp/sdkconfig"
-    fi
-
     if [ -f "$sketchdir"/ci.yml ]; then
         # If the target or platform is listed as false, skip the sketch. Otherwise, include it.
         is_target=$(yq eval ".targets.${target}" "$sketchdir"/ci.yml 2>/dev/null)
@@ -386,20 +376,6 @@ function run_test {
             printf "\n\n\n"
             return 0
         fi
-    fi
-
-    if [ ! -f "$sdkconfig_path" ]; then
-        printf "\033[93mSketch %s build not found in %s\nMight be due to missing target requirements or build failure\033[0m\n" "$(dirname "$sdkconfig_path")" "$sketchname"
-        printf "\n\n\n"
-        return 0
-    fi
-
-    local compiled_target
-    compiled_target=$(grep -E "CONFIG_IDF_TARGET=" "$sdkconfig_path" | cut -d'"' -f2)
-    if [ "$compiled_target" != "$target" ]; then
-        printf "\033[91mError: Sketch %s compiled for %s, expected %s\033[0m\n" "$sketchname" "$compiled_target" "$target"
-        printf "\n\n\n"
-        return 1
     fi
 
     if [ "$len" -eq 1 ]; then
@@ -421,14 +397,26 @@ function run_test {
         fi
 
         printf "\033[95mRunning test: %s -- Config: %s\033[0m\n" "$sketchname" "$fqbn"
-        if [ "$erase_flash" -eq 1 ]; then
-            esptool -c "$target" erase-flash
-        fi
-
         if [ "$len" -ne 1 ]; then
             # build_dir="$sketchdir/build$i"
             build_dir="$HOME/.arduino/tests/$target/$sketchname/build$i.tmp"
             report_file="$sketchdir/$target/$sketchname$i.xml"
+        fi
+
+        sdkconfig_path="$build_dir/sdkconfig"
+        if [ ! -s "$sdkconfig_path" ] || [ ! -s "$build_dir/$sketchname.ino.merged.bin" ]; then
+            printf "\033[93mSkipping %s configuration %s: build not found in %s\033[0m\n" "$sketchname" "$i" "$build_dir"
+            continue
+        fi
+        local compiled_target
+        compiled_target=$(grep -E "CONFIG_IDF_TARGET=" "$sdkconfig_path" | cut -d'"' -f2)
+        if [ "$compiled_target" != "$target" ]; then
+            printf "\033[91mError: Sketch %s compiled for %s, expected %s\033[0m\n" "$sketchname" "$compiled_target" "$target"
+            error=1
+            continue
+        fi
+        if [ "$erase_flash" -eq 1 ]; then
+            esptool -c "$target" erase-flash
         fi
 
         if [ $platform == "wokwi" ]; then
@@ -474,11 +462,10 @@ function run_test {
         rm "$sketchdir"/diagram.json 2>/dev/null || true
 
         # Build pytest command as an array to properly handle arguments
+        local suite="${test_type}_${platform}_${target}_${sketchname}${i}"
         local pytest_cmd=(
             pytest -s "$sketchdir/test_$sketchname.py"
             --build-dir "$build_dir"
-            --junit-xml="$report_file"
-            -o "junit_suite_name=${test_type}_${platform}_${target}_${sketchname}${i}"
             "${extra_args[@]}"
         )
 
@@ -492,36 +479,7 @@ function run_test {
             pytest_cmd+=(--skip-autoflash y)
         fi
 
-        result=0
-        printf "\033[95m%s\033[0m\n" "${pytest_cmd[*]}"
-        set +e
-        "${pytest_cmd[@]}"
-        result=$?
-        set -e
-        printf "\n"
-        if [ $result -ne 0 ]; then
-            if [ "${skip_retry:-0}" -eq 1 ]; then
-                printf "\033[91mFailed test: %s -- Config: %s (retry skipped)\033[0m\n\n" "$sketchname" "$i"
-                error=$result
-            else
-                result=0
-                if [ $platform == "wokwi" ]; then
-                    # Give the simulation server time to recover from transient connection drops
-                    sleep 10
-                fi
-                printf "\033[95mRetrying test: %s -- Config: %s\033[0m\n" "$sketchname" "$i"
-                printf "\033[95m%s\033[0m\n" "${pytest_cmd[*]}"
-                set +e
-                "${pytest_cmd[@]}"
-                result=$?
-                set -e
-                printf "\n"
-                if [ $result -ne 0 ]; then
-                    printf "\033[91mFailed test: %s -- Config: %s\033[0m\n\n" "$sketchname" "$i"
-                    error=$result
-                fi
-            fi
-        fi
+        run_pytest_attempts "$report_file" "$suite" "${pytest_cmd[@]}" || error=$?
     done
     return $error
 }

@@ -373,7 +373,7 @@ The runtime test system is a multi-stage pipeline that builds test sketches once
 **Trigger:**
 - Pull requests that touch tests, cores, libraries, or CI scripts/workflows
 - Daily schedule (00:00 UTC)
-- Manual workflow dispatch
+- Manual preview of a reviewed branch in `espressif/arduino-esp32`
 
 **Purpose:**
 Validate runtime behavior across all supported SoCs on three different platforms, catching issues that compilation testing cannot detect.
@@ -382,7 +382,11 @@ Validate runtime behavior across all supported SoCs on three different platforms
 
 #### Test Flow Architecture
 
-The system consists of four GitHub Actions workflows that execute in sequence, plus GitLab CI for hardware testing:
+For scheduled and PR runs, GitHub Actions hands off the binaries to a
+workflow with access to the simulator and internal lab. A scheduled run uses
+the exact build SHA throughout; fork PRs use the PR head for firmware and a
+verified base revision for the harness. Only the scheduled run publishes the
+production dashboard.
 
 ```
 tests.yml (Orchestrator - GitHub Actions)
@@ -420,12 +424,33 @@ tests_results.yml (GitHub Actions)
     Aggregates results from QEMU, hardware, and Wokwi
     Identifies missed tests
     Posts comprehensive report to PR
+    ↓ (scheduled results only)
+tests_publish_dashboard.yml
+    Publishes the report and badge to gh-pages
 ```
 
 **Why workflow_run?**
 - `tests_hw_wokwi.yml` needs elevated permissions not available in PR context
 - `tests_results.yml` must wait for all platforms to complete
 - Separates permissions contexts for security
+
+To test changes to runtime CI before merging, dispatch `Runtime Tests` on a
+branch in `espressif/arduino-esp32` and supply the reviewed full commit SHA as
+`expected_sha`. For example:
+
+```sh
+gh workflow run tests.yml --repo espressif/arduino-esp32 \
+  --ref <candidate-branch> -f expected_sha=<reviewed-sha>
+```
+
+The branch must mirror to GitLab at the same SHA for hardware preview. The
+dispatch calls the downstream workflow files at the candidate revision and
+uploads a `reconciled-runtime-report` artifact without modifying `gh-pages`.
+Pass `-f wokwi_beta_smoke=true` to also run the beta fixtures on the pinned
+Wokwi server. The hosted simulator passes boot, UART and I2C on both chips,
+and GPIO, SPI and SD on S31. C5's GPIO interrupt, SPI and SD tests did not
+pass on the hosted model and are not selected here. The preview does not
+add either beta target to the scheduled Wokwi matrix.
 
 ---
 
@@ -436,12 +461,12 @@ The main workflow coordinates the initial testing stages using GitHub Actions wo
 **Key Responsibilities:**
 
 1. **Event Handling**:
-   - Uploads event file artifact for downstream workflows
-   - Preserves PR context and commit information
+   - Verifies that a manual preview uses the requested same-repository branch and SHA
+   - Resolves PR context from GitHub event and API metadata, not build artifacts
 
 2. **Matrix Generation**:
    - Sources `socs_config.sh` to get platform-specific target lists
-   - Creates matrices for builds (all `BUILD_TEST_TARGETS`)
+   - Builds only the chip/type pairs required by a runtime platform
    - Determines test types to run based on PR labels and event type
    - Generates `test_matrix.json` with complete configuration
    - Validation tests always run; performance tests require `perf_test` label or scheduled run
@@ -490,9 +515,9 @@ Each build produces binaries organized by chip and test type, including:
 - `ci.yml` (test requirements and configurations)
 
 **Caching Strategy:**
-- Build artifacts are cached with a key based on PR number and commit SHA. Re-runs of the same commit skip compilation.
+- A PR run can reuse an unexpired binary artifact when its recorded firmware SHA matches exactly.
 - When a compile does run, the job restores a tests-only `ccache` (`ccache-tests-linux-{platform-hash}-{sha}`, prefix restore-keys without sha, 2 GB, same `CCACHE_*` env as `push.yml`). It does not restore the Compilation Tests store: test argv includes `-I{sketch}` and `-include {per-test build_opt.h}`, so those hashes never match example sketches.
-- Schedule and workflow_dispatch upload each job `.ccache` as `ccache_tests_{chip}_{type}` (1-day artifact) and merge into one GHA key. PRs restore only. Seed with a dispatch (or wait for the nightly); the next Runtime Tests run then hits the same test TUs. `fqbn_append` and first-seen `.ino` files still miss until compiled once under this store.
+- Scheduled runs and manual previews upload each job `.ccache` as `ccache_tests_{chip}_{type}` (1-day artifact) and merge into one GHA key. PRs restore only. `fqbn_append` and first-seen `.ino` files still miss until compiled once under this store.
 
 ---
 
@@ -543,18 +568,15 @@ The test runner calls `get_arch()` to dynamically determine whether to use xtens
 **Workflow Steps:**
 
 1. **GitHub Actions Stage** (`tests_hw_wokwi.yml`):
-   - Downloads test matrix from `tests.yml` artifacts
-   - Extracts chip and type configurations
-   - Reports pending status to commit
-   - **Triggers GitLab CI pipeline** via webhook
+   - Recomputes the matrix from the verified harness SHA
+   - Triggers the mirrored GitLab pipeline with separate firmware and harness SHAs
 
 2. **GitLab CI Stage** (`.gitlab/workflows/hardware_tests_dynamic.yml`):
 
    **Job 1: `generate-hw-tests`**
    - Downloads test binaries from GitHub artifacts
-   - Runs `gen_hw_jobs.py` to dynamically create child pipeline
-   - Groups tests by chip and required runner tags
-   - Generates `child-hw-jobs.yml` with job definitions
+   - Schedules the groups with usable builds and eligible online runners
+   - Writes `child-hw-jobs.yml` and `runtime-hw-plan.json`, including missing and unavailable groups
 
    **Job 2: `trigger-hw-tests`**
    - Triggers child pipeline with generated jobs
@@ -573,8 +595,8 @@ The test runner calls `get_arch()` to dynamically determine whether to use xtens
 
    **Job 3: `collect-hw-results`**
    - Waits for all hardware jobs to complete
-   - Aggregates JUnit XML results
-   - Uploads consolidated artifacts
+   - Keeps JUnit files separate for each child job attempt
+   - Uploads `runtime-hw-results.json` with diagnostics even when collection is incomplete
 
 3. **GitHub Actions Completion**:
    - Monitors GitLab pipeline status
@@ -669,7 +691,14 @@ Aggregate results from all three test platforms (QEMU, hardware, Wokwi), identif
 - **Comparison**: Changes from previous test run
 
 **Missing Test Detection:**
-Critical feature that ensures no tests are silently skipped due to infrastructure issues. If hardware is unavailable or binaries fail to download, the report explicitly calls this out rather than showing false-positive "all passed."
+The report counts required FQBN configurations separately from Unity cases.
+Only a confirmed lack of an eligible online runner can use a prior pass, and
+only for the same configuration for less than seven days. The result is
+degraded coverage, not a fresh pass. Build, download, collection and test
+failures stay red. A successful retry is diagnostic and leaves the first
+failure visible. To diagnose a missing group, start with `runtime-hw-plan.json`;
+for failed or incomplete jobs, inspect `runtime-hw-results.json` and the
+attempt-specific files in `hw-attempts/`.
 
 ---
 

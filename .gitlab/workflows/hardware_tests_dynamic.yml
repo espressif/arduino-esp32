@@ -17,34 +17,49 @@ generate-hw-tests:
     TEST_CHIPS: $TEST_CHIPS
     GIT_STRATEGY: clone
   before_script:
-    - echo "Fetching ref $GITHUB_REF from GitHub:$GITHUB_REPOSITORY"
-    - REF_NAME=$(echo "$GITHUB_REF" | sed 's|refs/heads/||; s|refs/tags/||')
-    - git config --global http.version HTTP/1.1
-    - git config --global http.lowSpeedLimit 0
-    - git config --global http.lowSpeedTime 999999
-    - git fetch origin "$REF_NAME" --depth 1
-    - git checkout FETCH_HEAD
+    - &checkout_runtime_harness |
+      if [[ "$CI_PROJECT_URL" != "https://gitlab.espressif.cn:6688/idf/arduino-esp32" ||
+            "$GITHUB_REPOSITORY" != "espressif/arduino-esp32" ||
+            ! "$GITHUB_HARNESS_SHA" =~ ^[a-f0-9]{40}$ ]]; then
+        echo "Expected an explicit harness SHA for the canonical GitHub repository and GitLab mirror" >&2
+        exit 1
+      fi
+      if [[ "$GITHUB_RUNTIME_PREVIEW" == "true" && "$CI_COMMIT_SHA" != "$GITHUB_HARNESS_SHA" ]]; then
+        echo "Preview pipeline YAML must be loaded at $GITHUB_HARNESS_SHA (got $CI_COMMIT_SHA)" >&2
+        exit 1
+      fi
+      git -c http.version=HTTP/1.1 fetch --depth 1 origin "$GITHUB_HARNESS_SHA"
+      if [[ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_HARNESS_SHA" ]]; then
+        echo "GitLab mirror did not return the requested harness commit" >&2
+        exit 1
+      fi
+      git checkout --detach "$GITHUB_HARNESS_SHA"
     - bash .gitlab/scripts/install_dependencies.sh
   script:
-    - mkdir -p ~/.arduino/tests
     - |
       # Download artifacts for all requested chips/types so sdkconfig exists for grouping
+      artifact_root=$(mktemp -d)
+      trap 'rm -rf "$artifact_root"' EXIT
       CHIPS=$(echo "$TEST_CHIPS" | tr -d "[]' " | tr ',' ' ')
       TYPES=$(echo "$TEST_TYPES" | tr -d "[]' " | tr ',' ' ')
+      missing=()
       for chip in $CHIPS; do
         for t in $TYPES; do
-          export TEST_CHIP="$chip"
-          export TEST_TYPE="$t"
           echo "Fetching artifacts for chip=$chip type=$t"
-          bash .gitlab/scripts/get_artifacts.sh
+          if ! TEST_CHIP="$chip" TEST_TYPE="$t" ARTIFACT_DEST="$artifact_root/$chip/$t" \
+              bash .gitlab/scripts/get_artifacts.sh; then
+            missing+=(--missing-binaries "$chip:$t")
+          fi
         done
       done
-    - python3 .gitlab/scripts/gen_hw_jobs.py --chips "$TEST_CHIPS" --types "$TEST_TYPES" --out child-hw-jobs.yml
+      python3 .gitlab/scripts/gen_hw_jobs.py --chips "$TEST_CHIPS" --types "$TEST_TYPES" \
+        --binaries "$artifact_root" --out child-hw-jobs.yml "${missing[@]}"
   artifacts:
     when: always
-    expire_in: 7 days
+    expire_in: 30 days
     paths:
       - child-hw-jobs.yml
+      - runtime-hw-plan.json
 
 trigger-hw-tests:
   stage: trigger
@@ -56,7 +71,9 @@ trigger-hw-tests:
     # Forward common context to children
     BINARIES_RUN_ID: $BINARIES_RUN_ID
     GITHUB_REPOSITORY: $GITHUB_REPOSITORY
-    GITHUB_REF: $GITHUB_REF
+    GITHUB_HARNESS_SHA: $GITHUB_HARNESS_SHA
+    GITHUB_FIRMWARE_SHA: $GITHUB_FIRMWARE_SHA
+    GITHUB_RUNTIME_PREVIEW: $GITHUB_RUNTIME_PREVIEW
     PIPELINE_ID: $PIPELINE_ID
   trigger:
     include:
@@ -67,25 +84,24 @@ trigger-hw-tests:
 collect-hw-results:
   stage: result
   image: python:3.12-bookworm
-  needs: ["trigger-hw-tests"]
+  # Stage ordering waits for the bridge. Do not depend on a successful bridge:
+  # failed generation and absent children still need diagnostic artifacts.
+  dependencies: ["generate-hw-tests"]
   rules:
     - if: $CI_PIPELINE_SOURCE == "trigger" || $CI_PIPELINE_SOURCE == "web" || $CI_PIPELINE_SOURCE == "api"
       when: always
   variables:
-    GIT_STRATEGY: none
+    GIT_STRATEGY: clone
   before_script:
-    - apt-get update && apt-get install -y jq curl unzip
-    - echo "Cloning repository from GitHub:$GITHUB_REPOSITORY at ref $GITHUB_REF"
-    - REF_NAME=$(echo "$GITHUB_REF" | sed 's|refs/heads/||; s|refs/tags/||')
-    - git clone --branch "$REF_NAME" --depth 1 https://github.com/$GITHUB_REPOSITORY.git .
+    - *checkout_runtime_harness
   script:
     - bash .gitlab/scripts/get_results.sh
   artifacts:
     name: "hw-test-results-aggregated"
-    expire_in: 7 days
+    expire_in: 30 days
     when: always
     paths:
-      - "tests/**/*.xml"
-      - "tests/**/result_*.json"
+      - runtime-hw-results.json
+      - hw-attempts/
     reports:
-      junit: "tests/**/*.xml"
+      junit: "hw-attempts/*/tests/**/*.xml"
