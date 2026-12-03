@@ -101,6 +101,9 @@ struct BLEClass::Impl : BLEClassImplCommon {
 #endif
 #if BLE_GATT_SERVER_SUPPORTED
   GapHook serverGapHook = nullptr;
+#if BLE_SMP_SUPPORTED
+  GapHook serverPostSecurityGapHook = nullptr;
+#endif
   GattsHook serverGattsHook = nullptr;
   LifecycleHook serverPreEndHook = nullptr;
 #endif
