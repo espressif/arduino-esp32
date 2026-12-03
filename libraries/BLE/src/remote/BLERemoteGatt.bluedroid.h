@@ -30,12 +30,14 @@
 #include <memory>
 #include <stdint.h>
 
-// Bluedroid stores the remote (client-side) GATT state entirely in the shared
-// *ImplCommon bases -- discovery is synchronous, so there is no per-stack sync
-// or callback plumbing to add on top.
+// Bluedroid stores the remote (client-side) GATT state mostly in the shared
+// *ImplCommon bases -- discovery is synchronous, so only GATTC notification
+// registration state needs to be tracked per remote characteristic.
 struct BLERemoteService::Impl : BLERemoteServiceImplCommon {};
 
-struct BLERemoteCharacteristic::Impl : BLERemoteCharacteristicImplCommon {};
+struct BLERemoteCharacteristic::Impl : BLERemoteCharacteristicImplCommon {
+  bool notifyRegistered = false;
+};
 
 struct BLERemoteDescriptor::Impl : BLERemoteDescriptorImplCommon {};
 

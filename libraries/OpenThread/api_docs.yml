@@ -1,0 +1,18 @@
+# API reference configuration for the OpenThread library.
+#
+# docs/generate_api_docs.py discovers this file and writes docs/Doxyfile. During
+# the build esp-docs' run_doxygen extension runs Doxygen; the generator then
+# reads the XML and writes docs/en/api_reference/openthread.rst with Breathe
+# directives. ``name`` matches docs/en/libraries/<name>.rst or
+# docs/en/libraries/<name>/ (or set ``doc:``).
+#
+# Paths are relative to this folder. One reference section is generated per
+# public header - no manual class list is needed.
+
+enabled: false
+name: openthread
+title: "OpenThread API"
+display: "OpenThread"
+
+inputs:
+  - src

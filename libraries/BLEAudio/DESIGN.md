@@ -177,37 +177,34 @@ of engine fixes in the `esp-idf` tree pointed to by the lib-builder:
   `audio.begin()` even when no PAC records are registered, so the GATTS
   read/write proxy falls back to the adapter's created-service table, matching
   NimBLE's always-published PACS.
-- **`esp_ble_iso/host/adapter/bluedroid/iso.c`, `gatt_utils.c`, `hci_transport.c`**:
-  `bt_le_bluedroid_iso_deinit()` also checks `BTM_GetNumAclLinks() == 0` before
-  `iso_disable_cis()` so `LE Set Host Feature` (`0x2074`) is never sent while an
-  ACL link owned by another GATTC app is still active; `gatt_sr_find_i_rcb_by_app_id()`
-  logs its normal lookup hit at `DEBUG` instead of `ERROR`; and
-  `ble_host_register_rx_iso_data_cb(NULL)` does not print an "already registered"
-  warning on deinit.
-- **`esp_ble_audio` shared API & init (`le_audio_api_fixes.diff`)**:
-  TBS/CCP bearer registration and `set_uri_scheme_list` append an internal
-  trailing `','` so `libble_audio`'s `uri_scheme_in_list()` matches the final
-  scheme token on client `Originate` writes, while `init.c` strips that
-  synthetic `','` on ATT Read, Notify-by-UUID and Notify-by-handle of `0x2BB6`
-  so wire PDUs conform to Bluetooth TBS v1.0 sec. 3.4 (the handle path is
-  derived from the attribute UUID; it takes effect on the next lib rebuild —
-  the currently published prebuilt libs predate it, and 0x2BB6 notifications
-  are rare in practice). The Arduino layer additionally sanitizes
-  user input (no `",,"`, no leading/trailing commas) and rejects over-long
-  provider/UCI strings instead of truncating, so the stored value is always
-  exactly one synthetic comma, and the validation suite asserts 0x2BB6 bytes
-  on air; `bt_le_audio_deinit()` cleans up registered
-  profile callbacks across `esp_ble_audio_common_deinit()` (while keeping
-  duplicate registration within an active session an error, using mutable
-  static callback slots for non-unregisterable profiles, and re-arming
-  `bap_broadcast_sink`'s ISO BIG callback across re-init). Client VOCS (`4`)
-  and AICS (`8`) pools in `defconfig.esp32s31` are sized to `MAX_CONN` so VCP
-  and MICP controllers coexist on all links.
-- **`esp_ble_audio/host/adapter/nimble/init.c` (`nimble_le_audio_lifecycle_discovery.diff`)**:
+- **`esp_ble_iso/host/adapter/bluedroid/iso.c` + `bluedroid/server.h`**:
+  `iso_enable_cis()` maps `LE Set Host Feature` (`0x2074`) `Command Disallowed`
+  to retryable `-EBUSY`, `bt_le_bluedroid_iso_deinit()` checks
+  `BTM_GetNumAclLinks() == 0` before `iso_disable_cis()` so `LE Set Host Feature`
+  is never sent while an ACL link owned by another GATTC app is still active,
+  and `bluedroid/server.h` marks UUID string helpers `const char *` for C++.
+- **`esp_ble_audio` / `esp_ble_iso` shared API, init & headers (`le_audio_api_fixes.diff`)**:
+  `bt_le_audio_deinit()` cleans up registered profile callbacks before
+  `esp_ble_audio_common_deinit()` (keeping duplicate registration within an
+  active session an error, using mutable static callback slots for
+  non-unregisterable profiles, and resetting link flags whose prebuilt
+  `lib_*_deinit()` clears internal callback lists); `audio.h`, `init.c`, and
+  `zephyr/kernel.h` fix C++ / `-Wdiscarded-qualifiers` compilation issues
+  (casting MPL strings in `init.c` and `void *` mutex handles in `kernel.h`
+  without altering `lib_abi.h`). The Arduino layer sanitizes TBS URI-scheme
+  lists (no whitespace, empty tokens, or leading/trailing commas per Bluetooth
+  TBS v1.0 sec. 3.4) and rejects over-long provider/UCI strings instead of
+  truncating, and the validation suite asserts `0x2BB6` bytes on air. Client
+  VOCS (`4`) and AICS (`8`) pools in `defconfig.esp32s31` are sized to
+  `MAX_CONN` so VCP and MICP controllers coexist on all links.
+- **`esp_ble_audio/host/adapter/nimble/` + `esp_ble_iso/host/adapter/nimble/` (`nimble_le_audio_lifecycle_discovery.diff`)**:
   `bt_le_nimble_audio_init()` resets any started NimBLE GATTS table from an
-  earlier session on a live host (returning `-EBUSY` if GAP/GATT is active
-  rather than panicking inside `ble_svc_gap_init()`), and `bt_le_nimble_audio_deinit()`
-  clears service-registration flags so subsequent sessions rebuild the table.
+  earlier session on a live host (returning `-EBUSY` if GAP/ACL/CIS-host-feature
+  state is active rather than panicking inside `ble_svc_gap_init()`), frees and
+  zeroes prior-session profile GATT definitions after `ble_gatts_free_svcs()`,
+  guards `iso_disable_cis()` against live NimBLE ACLs, makes post-disconnect
+  GATT NRP removal idempotent, and `bt_le_nimble_audio_deinit()` clears
+  service-registration flags so subsequent sessions rebuild the table.
 
 ### File map
 

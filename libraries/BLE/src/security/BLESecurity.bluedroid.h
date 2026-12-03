@@ -53,4 +53,15 @@ struct BLESecurity::Impl : BLESecurityImplCommon {
   void applySecurityParams();
 };
 
+#if BLE_SMP_SUPPORTED
+namespace BLESecurityInternal {
+
+/// Resolves @a bda against the Bluedroid bond list (exact bond address, peer static identity
+/// address, or RPA resolved via the peer's IRK) and copies the canonical identity address into
+/// @a outCanonicalIdentity (falling back to @a bda if unbonded).
+bool resolveBondedPeer(const esp_bd_addr_t bda, esp_bd_addr_t outCanonicalIdentity);
+
+}  // namespace BLESecurityInternal
+#endif /* BLE_SMP_SUPPORTED */
+
 #endif /* BLE_BLUEDROID */

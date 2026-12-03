@@ -2,6 +2,11 @@
 
 from esp_docs.conf_docs import *  # noqa: F403,F401
 
+import os
+import sys
+
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+
 # Used for substituting variables in the documentation
 rst_prolog = """
 .. |version| replace:: 4.0.0
@@ -40,10 +45,14 @@ html_css_files = [
 # Conditional content
 
 extensions += [  # noqa: F405
+    # generate_api_docs must run before dummy_build_system emits
+    # 'defines-generated', which triggers run_doxygen.
+    "generate_api_docs",
+    "esp_docs.esp_extensions.dummy_build_system",
+    "esp_docs.esp_extensions.run_doxygen",
     "sphinx_copybutton",
     "sphinx_tabs.tabs",
     "sphinx_substitution_extensions",  # For allowing substitutions inside code blocks
-    "esp_docs.esp_extensions.dummy_build_system",
 ]
 
 # ESP32_DOCS = [
@@ -67,5 +76,9 @@ extensions += [  # noqa: F405
 
 # Extra options required by sphinx_idf_theme
 project_slug = "arduino-esp32"
+
+html_theme_options = {
+    "navigation_depth": -1,
+}
 
 # versions_url = "./../_static/arduino_versions.js"

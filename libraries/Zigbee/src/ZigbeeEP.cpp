@@ -82,6 +82,7 @@ ZigbeeEP::ZigbeeEP(uint8_t endpoint) {
   _ep_desc = nullptr;
   _app_version = 0;
   _hw_version = 0;
+  _stack_version = 0;
   _device_enabled = EZB_ZCL_BASIC_DEVICE_ENABLED_DEFAULT_VALUE;
   _power_config_cfg = {
     .mains_voltage = EZB_ZCL_POWER_CONFIG_MAINS_VOLTAGE_DEFAULT_VALUE,
@@ -465,6 +466,70 @@ void ZigbeeEP::setHardwareVersion(uint8_t version) {
   if (ezb_zcl_basic_cluster_desc_add_attr(basic_cluster, EZB_ZCL_ATTR_BASIC_HW_VERSION_ID, (void *)&_hw_version) != EZB_ERR_NONE) {
     log_e("Failed to set hardware version");
   }
+}
+
+void ZigbeeEP::setStackVersion(uint8_t version) {
+  if (!requireBeforeAddEndpoint("setStackVersion")) {
+    return;
+  }
+  _stack_version = version;
+  if (!addOrSetEpClusterAttr(
+        EZB_ZCL_CLUSTER_ID_BASIC, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_BASIC_STACK_VERSION_ID, &_stack_version, ezb_zcl_basic_cluster_desc_add_attr
+      )) {
+    log_e("Failed to set stack version");
+  }
+}
+
+bool ZigbeeEP::setDateCode(const char *date_code) {
+  if (!requireBeforeAddEndpoint("setDateCode")) {
+    return false;
+  }
+  if (date_code == nullptr) {
+    log_e("Date code is not set");
+    return false;
+  }
+  size_t length = strlen(date_code);
+  if (length > ZB_MAX_DATE_CODE_LENGTH) {
+    log_e("Date code is too long");
+    return false;
+  }
+
+  _zb_date_code[0] = static_cast<char>(length);
+  memcpy(_zb_date_code + 1, date_code, length);
+  _zb_date_code[length + 1] = '\0';
+  if (!addOrSetEpClusterAttr(
+        EZB_ZCL_CLUSTER_ID_BASIC, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_BASIC_DATE_CODE_ID, _zb_date_code, ezb_zcl_basic_cluster_desc_add_attr
+      )) {
+    log_e("Failed to set date code");
+    return false;
+  }
+  return true;
+}
+
+bool ZigbeeEP::setSWBuildID(const char *sw_build_id) {
+  if (!requireBeforeAddEndpoint("setSWBuildID")) {
+    return false;
+  }
+  if (sw_build_id == nullptr) {
+    log_e("Software build ID is not set");
+    return false;
+  }
+  size_t length = strlen(sw_build_id);
+  if (length > ZB_MAX_SW_BUILD_ID_LENGTH) {
+    log_e("Software build ID is too long");
+    return false;
+  }
+
+  _zb_sw_build_id[0] = static_cast<char>(length);
+  memcpy(_zb_sw_build_id + 1, sw_build_id, length);
+  _zb_sw_build_id[length + 1] = '\0';
+  if (!addOrSetEpClusterAttr(
+        EZB_ZCL_CLUSTER_ID_BASIC, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_BASIC_SW_BUILD_ID_ID, _zb_sw_build_id, ezb_zcl_basic_cluster_desc_add_attr
+      )) {
+    log_e("Failed to set software build ID");
+    return false;
+  }
+  return true;
 }
 
 bool ZigbeeEP::setDeviceEnabled(bool enabled) {
