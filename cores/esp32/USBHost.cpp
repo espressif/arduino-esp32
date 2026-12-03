@@ -43,6 +43,10 @@ extern "C" void arduino_usb_host_hid_device_mounted(uint8_t daddr) __attribute__
 extern "C" void arduino_usb_host_hid_device_mounted(uint8_t daddr) {
   (void)daddr;
 }
+extern "C" void arduino_usb_host_midi_service(void) __attribute__((weak));
+extern "C" void arduino_usb_host_midi_service(void) {}
+extern "C" void arduino_usb_host_midi_dispatch(void) __attribute__((weak));
+extern "C" void arduino_usb_host_midi_dispatch(void) {}
 
 static TaskHandle_t s_tuh_worker = NULL;
 
@@ -70,6 +74,7 @@ static void arduino_usb_host_tuh_worker(void *arg) {
     /* HID IN arm/re-arm only after tuh_task — never from loop() (DWC2 race). */
     s_tuh_phase = TUH_PHASE_HID;
     arduino_usb_host_hid_service();
+    arduino_usb_host_midi_service();
     s_tuh_phase = TUH_PHASE_IDLE;
     s_tuh_iter = s_tuh_iter + 1; /* ++ on a volatile is deprecated in C++20 */
     vTaskDelay(pdMS_TO_TICKS(1));
@@ -135,9 +140,10 @@ bool USBHostClass::begin() {
 }
 
 void USBHostClass::task() {
-  /* Always drain HID callbacks on the Arduino loop task — never from usbhTuh.
+  /* Always drain HID and MIDI callbacks on the Arduino loop task — never from usbhTuh.
    * Serial/FS in TinyUSB callbacks stalls DWC2 and can Store-fault on P4. */
   arduino_usb_host_hid_dispatch();
+  arduino_usb_host_midi_dispatch();
   if (!_started) {
     return;
   }
@@ -146,7 +152,9 @@ void USBHostClass::task() {
     arduino_usb_host_hid_pre_task();
     tuh_task_ext(0, false);
     arduino_usb_host_hid_service();
+    arduino_usb_host_midi_service();
     arduino_usb_host_hid_dispatch();
+    arduino_usb_host_midi_dispatch();
   } else {
     arduino_usb_host_worker_watch();
   }
