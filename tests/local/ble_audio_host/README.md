@@ -7,16 +7,15 @@ Auracast source **and** Auracast sink; the Linux host is the central/peer.
 When the host controller cannot BIG-sync (typical of current Intel BE200
 firmware), a Galaxy **S23 / S24** fills in as the other Auracast endpoint.
 
-Where the ESP-to-ESP [`ble_audio`](../ble_audio) suite proves the library
+Where the ESP-to-ESP [`ble_audio`](../../validation/ble_audio) suite proves the library
 interoperates *with itself*, this suite proves it interoperates with an
 independent stack: **[Bumble](https://github.com/google/bumble)** owns HCI and
 drives ASCS/CIS/BIS + LC3 in-process (control-plane GATT, Auracast announcement,
 and the real LC3 data plane).
 
-This is a **bench / HITL** suite. It carries the `le_audio_host` runner tag (no
-normal-CI runner has an LE Audio dongle) and self-skips, per phase, when the
-required host tooling is not present — so running it on a machine without the
-bench simply skips rather than fails.
+This is a **local bench / HITL** suite. CI does not schedule it. When run
+directly with pytest, it skips phases for which the required host tooling is
+not present.
 
 ## Architecture
 
@@ -40,7 +39,7 @@ runtime-mask `bluetooth.service` before the suite (see bring-up below).
 
 This suite covers the DUT's **server/acceptor** side against an independent
 stack. The library's **client/initiator** APIs are covered by the dual-DUT suite
-in `../ble_audio`.
+in [`tests/validation/ble_audio`](../../validation/ble_audio).
 
 ## Test Cases
 
@@ -60,7 +59,7 @@ recorded individually via `record_property`.
 
 ### Hardware
 
-- **1× ESP** with LE Audio support (`esp32s31`; only `esp32s31` is enabled in `ci.yml`).
+- **1× ESP** with LE Audio support (the reference DUT is `esp32s31`).
 - **1× Galaxy S23 or S24** (One UI 6.1+) for phone-assisted Auracast when the
   host HCI cannot BIG-sync. Both TX (Broadcast sound) and RX (Listen) are used.
 - **1× LE-Audio-capable Bluetooth controller on the host.** Reference bench:
@@ -105,13 +104,20 @@ recorded individually via `record_property`.
    Installs `bumble[auracast]` (pulls in the `lc3` module). Bleak/BlueZ/PipeWire
    are not used.
 
-3. **CI Runner tag**: `le_audio_host`.
-
 Do **not** run BlueZ against the same dongle while the suite runs. Leave
 `/etc/bluetooth/main.conf` alone unless you want to restore LE-only defaults for
 other work outside this suite.
 
 ## Running the suite
+
+From the repository root, build the local test binaries:
+
+```bash
+bash .github/scripts/tests_build.sh -type local -t esp32s31 -s ble_audio_host
+```
+
+Then run pytest directly from this directory. The CI test matrix does not
+include `tests/local`.
 
 ```bash
 sudo ./setup_bumble_hci.sh --once
@@ -125,8 +131,6 @@ sudo -E env ESPPORT=$ESPPORT BUMBLE_TRANSPORT=$BUMBLE_TRANSPORT \
 
 sudo ./setup_bumble_hci.sh --undo
 ```
-
-(`tests_run.sh` alone will not find the venv’s `pytest` under `sudo`.)
 
 Phone assist is **on by default** (`BLE_AUDIO_PHONE=1`). Pass
 `BLE_AUDIO_PHONE=0` in the `env` line to skip phone fallbacks. Under `pkexec`

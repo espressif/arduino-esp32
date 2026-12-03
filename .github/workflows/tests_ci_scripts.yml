@@ -1,0 +1,40 @@
+name: Runtime CI script tests
+
+on:
+  pull_request:
+    paths:
+      - .github/scripts/**
+      - .github/workflows/tests*.yml
+      - .gitlab-ci.yml
+      - .gitlab/**
+  push:
+    branches: [master]
+    paths:
+      - .github/scripts/**
+      - .github/workflows/tests*.yml
+      - .gitlab-ci.yml
+      - .gitlab/**
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  script-tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@5fda3b95a4ea91299a34e894583c3862153e4b97 # v7.0.0
+        with:
+          python-version: "3.12"
+      - name: Run runtime pipeline regression tests
+        env:
+          PYTEST_DISABLE_PLUGIN_AUTOLOAD: "1"
+        run: |
+          python -m pip install pytest==8.4.2 PyYAML==6.0.3
+          python -m pytest -q \
+            .github/scripts/ci_testing/test_hardware_pipeline.py \
+            .github/scripts/ci_testing/test_generate_missing_junits.py \
+            .github/scripts/ci_testing/test_runtime_metadata.py

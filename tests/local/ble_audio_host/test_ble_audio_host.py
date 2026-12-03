@@ -21,9 +21,8 @@ process runs on the Linux bench and drives the local adapter via Bumble
   cannot BIG-sync, a Galaxy S23/S24 is the broadcast *sink* in phase 4 (Listen)
   and the broadcast *source* in phase 5 (Broadcast sound using Auracast).
 
-This is a bench/HITL suite: it is tagged ``le_audio_host`` (no normal-CI runner
-provides an LE Audio dongle) and self-skips, per phase, when the required
-tooling (bumble/lc3, a free HCI controller) is not present.
+This is a local bench/HITL suite, not a scheduled CI test. It skips phases
+when the required tooling (Bumble/LC3, a free HCI controller) is not present.
 """
 
 import asyncio

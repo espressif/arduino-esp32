@@ -14,6 +14,7 @@
 #include <WiFi.h>
 #include <WiFiClient.h>
 #include <MD5Builder.h>
+#include <atomic>
 
 #define SERVER_PORT         80
 #define DERIVED_SERVER_PORT 8081
@@ -1487,6 +1488,60 @@ void runTests() {
   }
 }
 
+static bool connectToTestAP() {
+  if (!WiFi.STA.begin()) {
+    Serial.println("[CLIENT] WiFi setup failed: could not start STA");
+    return false;
+  }
+
+  // The host's "Server started" marker says nothing about whether this
+  // station can see the AP yet. Wait for a beacon before attempting to join.
+  const unsigned long scan_start = millis();
+  bool found = false;
+  do {
+    const int count = WiFi.scanNetworks(false, false, false, 200);
+    if (count < 0) {
+      Serial.printf("[CLIENT] WiFi setup failed: scan returned %d\n", count);
+      return false;
+    }
+    for (int i = 0; i < count; ++i) {
+      if (WiFi.SSID(i) == ssid) {
+        found = true;
+        Serial.printf("[CLIENT] AP visible: channel=%d RSSI=%d dBm\n", WiFi.channel(i), WiFi.RSSI(i));
+        break;
+      }
+    }
+    WiFi.scanDelete();
+  } while (!found && millis() - scan_start < 12000);
+
+  if (!found) {
+    Serial.println("[CLIENT] WiFi setup failed: test AP not visible");
+    return false;
+  }
+
+  static std::atomic<uint8_t> disconnect_reason{0};
+  const WiFiEventId_t event = WiFi.onEvent(
+    [](WiFiEvent_t, WiFiEventInfo_t info) {
+      disconnect_reason.store(info.wifi_sta_disconnected.reason);
+    },
+    ARDUINO_EVENT_WIFI_STA_DISCONNECTED
+  );
+  const bool started = WiFi.STA.connect(ssid, password);
+  const unsigned long connect_start = millis();
+  while (started && WiFi.STA.status() != WL_CONNECTED && millis() - connect_start < 10000) {
+    delay(100);
+  }
+  WiFi.removeEvent(event);
+  if (WiFi.STA.status() != WL_CONNECTED) {
+    Serial.printf(
+      "[CLIENT] WiFi setup failed: started=%d status=%d associated=%d reason=%u\n", started, WiFi.STA.status(), WiFi.STA.connected(),
+      disconnect_reason.load()
+    );
+    return false;
+  }
+  return true;
+}
+
 void setup() {
   Serial.begin(115200);
   while (!Serial) {
@@ -1497,19 +1552,7 @@ void setup() {
   readWiFiCredentials();
   readServerIP();
 
-  // Connect to server's AP
-  WiFi.STA.begin();
-  WiFi.STA.connect(ssid, password);
-
-  Serial.printf("[CLIENT] Connecting to SSID=%s\n", ssid.c_str());
-
-  int retries = 50;
-  while (WiFi.STA.status() != WL_CONNECTED && retries--) {
-    delay(200);
-  }
-
-  if (WiFi.STA.status() != WL_CONNECTED) {
-    Serial.println("[CLIENT] Failed to connect");
+  if (!connectToTestAP()) {
     return;
   }
 

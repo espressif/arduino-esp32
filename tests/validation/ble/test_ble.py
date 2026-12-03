@@ -406,6 +406,12 @@ def _phase_server_disconnect(server, client):
     assert int(m_td.group(1)) == 1, "connection state was not torn down before onDisconnect ran"
     client.expect_exact("[CLIENT] Reconnected after server disconnect", timeout=30)
     server.expect_exact("[SERVER] Client connected", timeout=10)
+    # Phase 10 disconnects this link. Wait for Phase 9 to finish using it.
+    result = client.expect(
+        rb"\[CLIENT\] (Services rediscovered|Service not found) after reconnect\r?\n",
+        timeout=15,
+    )
+    assert result.group(1) == b"Services rediscovered", "service discovery failed on the reconnected link"
 
 
 def _phase_security(server, client):
@@ -505,7 +511,8 @@ def _phase_blestream(server, client):
     server.expect_exact("[SERVER] BLEStream existing NUS rejected=1", timeout=15)
     client.expect_exact("[CLIENT] BLEStream malformed begin armed", timeout=15)
     client.write("PHASE13_MALFORMED_GO\n")
-    client.expect_exact("[CLIENT] BLEStream failed begin events connect=1 disconnect=1", timeout=20)
+    m = client.expect(r"\[CLIENT\] BLEStream failed begin events connect=(\d+) disconnect=(\d+) status=([^\r\n]+)\r?\n", timeout=35)
+    assert m.group(1, 2, 3) == (b"1", b"1", b"NotFound"), m.group(0).decode().strip()
     client.expect_exact("[CLIENT] BLEStream failed begin cleanup=1", timeout=20)
     server.write("PHASE13_CONTINUE\n")
     server.expect_exact("[SERVER] BLEStream malformed NUS removed=1", timeout=15)
@@ -901,10 +908,40 @@ def _phase_encrypted_perm(server, client):
     server.expect_exact("[SERVER] Phase19 done", timeout=10)
 
 
+def _expect_relaying(client, server, pattern, timeout, tokens):
+    """expect() on the client, forwarding any Phase 20 handshake token it prints.
+
+    Both DUTs talk on their own UART, so a token one prints must be written to
+    the other by the host. Filtering by the assertion pattern would consume or
+    skip those tokens, so they are matched first and passed through here.
+    """
+    while True:
+        m = client.expect([rf"[^\r\n]*PHASE20_(?:REFRESH_GO|REFRESH_AGAIN|REFRESH_DONE|OSZ_GO|OSZ_READY)\r?\n", pattern], timeout=timeout)
+        text = m.group(0)
+        token = text.decode().strip() if b"PHASE20_" in text else None
+        if token is None:
+            return m
+        tokens.append(token)
+        if token == "PHASE20_OSZ_GO":
+            server.write("PHASE20_OSZ_GO\n")
+            server.expect_exact("[SERVER] Phase20 malformedAdv ok=1 isAdv=1", timeout=50)
+            client.write("PHASE20_OSZ_START\n")
+        elif token == "PHASE20_OSZ_READY":
+            server.write("PHASE20_OSZ_READY\n")
+        elif token != "PHASE20_REFRESH_DONE":
+            server.write(f"{token}\n")
+
+
 def _phase_adv_data_and_scan(server, client):
     """Phase 20 — full BLEAdvertisementData payload + scan tuning parsers."""
     server.expect(r"\[SERVER\] Phase20 advReady ok=[01] isAdv=[01]", timeout=30)
-    client.expect(r"\[CLIENT\] Phase20 results=\d+ isScanning=[01]", timeout=30)
+    # The server only swaps in the refreshed payload after the client asks for
+    # it from its live scan callback, so both versions land in one scan window.
+    tokens = []
+
+    def expect(pattern, timeout=30):
+        return _expect_relaying(client, server, pattern, timeout, tokens)
+
     # Issue #12801: the ADV_ scan response ends with an AD whose length byte claims
     # 20 octets when only 2 follow. Rejecting it must leave the fields before it
     # intact — a parser missing the bounds check reads it as a 19-octet
@@ -913,10 +950,7 @@ def _phase_adv_data_and_scan(server, client):
     # field while retaining the same scan response; the final value must be
     # 0x02E5 + "NEW" ("e5024e4557"), not the cached "ESP" primary.
     # The client prints this before prefInterval.
-    m_mfg = client.expect(
-        r"\[CLIENT\] Phase20 mfgCompany=0x([0-9A-Fa-f]{4}) mfgLen=\d+ mfgHex=([0-9a-f]*)\r?\n",
-        timeout=30,
-    )
+    m_mfg = expect(r"\[CLIENT\] Phase20 mfgCompany=0x([0-9A-Fa-f]{4}) mfgLen=\d+ mfgHex=([0-9a-f]*)\r?\n")
     assert int(m_mfg.group(1), 16) == 0x02E5, f"manufacturer company id corrupted: got 0x{m_mfg.group(1)}"
     mfg_hex = m_mfg.group(2).decode()
     assert mfg_hex == "e5024e4557", f"fresh primary manufacturer data was lost or corrupted: got {mfg_hex}"
@@ -925,23 +959,23 @@ def _phase_adv_data_and_scan(server, client):
     # over-the-air round trip parsed back by the client. The client emits the
     # prefInterval line *before* sawAdv, so match it first (a later expect would
     # consume past it and never find it).
-    m_cpref = client.expect(
-        r"\[CLIENT\] Phase20 prefInterval have=([01]) min=0x([0-9A-Fa-f]+) max=0x([0-9A-Fa-f]+)\r?\n",
-        timeout=30,
-    )
+    m_cpref = expect(r"\[CLIENT\] Phase20 prefInterval have=([01]) min=0x([0-9A-Fa-f]+) max=0x([0-9A-Fa-f]+)\r?\n")
     assert int(m_cpref.group(1)) == 1, "client did not receive the Slave Connection Interval Range AD (0x12)"
     assert int(m_cpref.group(2), 16) == 0x0006, f"preferred min interval mismatch: got 0x{m_cpref.group(2)}"
     assert int(m_cpref.group(3), 16) == 0x0012, f"preferred max interval mismatch: got 0x{m_cpref.group(3)}"
+    assert "PHASE20_REFRESH_GO" in tokens, "client never requested the refreshed advertisement"
     server.expect_exact("[SERVER] Phase20 primaryRefresh ok=1", timeout=20)
-    m_refresh = client.expect(r"\[CLIENT\] Phase20 primaryRefresh initial=([01]) refreshed=([01])", timeout=10)
+    # A second radiated window is allowed only when the first scan got no fresh
+    # scan response; it is never used to excuse a missing primary refresh.
+    m_refresh = expect(r"\[CLIENT\] Phase20 primaryRefresh initial=([01]) refreshed=([01])", timeout=10)
     assert int(m_refresh.group(1)) == 1, "client did not observe the initial primary advertisement"
     assert int(m_refresh.group(2)) == 1, "cached scan response suppressed the refreshed primary advertisement"
-    m_scan_rsp = client.expect(r"\[CLIENT\] Phase20 scanRspRefresh initial=([01]) refreshed=([01])", timeout=10)
+    m_scan_rsp = expect(r"\[CLIENT\] Phase20 scanRspRefresh initial=([01]) refreshed=([01])", timeout=10)
     assert int(m_scan_rsp.group(1)) == 1, "client did not observe the initial scan response"
     assert int(m_scan_rsp.group(2)) == 1, "cached scan response replaced a fresh scan response"
-    m_dup_clear = client.expect(r"\[CLIENT\] Phase20 duplicateCacheClear redispatched=([01])", timeout=10)
+    m_dup_clear = expect(r"\[CLIENT\] Phase20 duplicateCacheClear redispatched=([01])", timeout=10)
     assert int(m_dup_clear.group(1)) == 1, "clearDuplicateCache did not make an identical report observable again"
-    m = client.expect(r"\[CLIENT\] Phase20 sawAdv=([01])", timeout=30)
+    m = expect(r"\[CLIENT\] Phase20 sawAdv=([01])", timeout=30)
     assert int(m.group(1)) == 1, "client did not see the ADV_<name> payload"
     # Parser regression: after the ADV_ window the server advertises OSZ_<name>,
     # whose scan response is built entirely out of malformed AD structures —
@@ -950,8 +984,9 @@ def _phase_adv_data_and_scan(server, client):
     # may reach the parsed fields. Only one halting probe can be proven per
     # window, because the client parses the advertisement and the scan response
     # as one concatenated buffer and whatever halts parsing hides the rest.
-    server.expect(r"\[SERVER\] Phase20 malformedAdv ok=1 isAdv=[01]", timeout=50)
-    m_osz = client.expect(
+    # The client requests this window, so the server switches payloads before
+    # the scan starts instead of racing a fixed delay.
+    m_osz = expect(
         r"\[CLIENT\] Phase20 terminatorHidMfg=(-1|[01]) malformedUuidsRejected=(-1|[01])",
         timeout=50,
     )

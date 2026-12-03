@@ -535,7 +535,7 @@ commit when the peer must see audio services in the same session.
 ## Testing
 
 - **Dual-DUT HITL:** `tests/validation/ble_audio/` (15 phases covering pure-audio peripheral lifecycle without `BLEServer`, same-host `audio.end()`→`begin()` re-init, GMAP/HAS callback re-registration across re-init with quiesced links, plain-GATT coexistence & callback-deferred `BLE.end()`, `BLEIso` CIS/BIS, BAP unicast/broadcast, LC3 loopback, VCP/MICP/MCP/CCP, TMAP/GMAP/CSIP/CAP Commander, HAS, stereo broadcast with callback churn, Broadcast Assistant with PAST on handle 0, CAP handover, `BroadcastSource` start/stop race, `CapInitiator` 1/2-BIS interleave, and controller memory release).
-- **Host-interop:** `tests/validation/ble_audio_host/` (ESP DUT + Linux Bumble).
+- **Host-interop (local bench only):** `tests/local/ble_audio_host/` (ESP DUT + Linux Bumble).
 - **Static isolation check:** `libraries/BLE/tests/check_backend_isolation.sh`.
 
 > **Discrete TBS / MCS are intentionally untested on the 2-ESP rig.** The API

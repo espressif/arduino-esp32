@@ -235,6 +235,10 @@ bool ZigbeeCore::begin() {
   // No endpoints is allowed: the stack can still run with no data model (e.g. network scan).
   if (!_endpoints_registered && !ep_objects.empty()) {
     for (ZigbeeEP *ep : ep_objects) {
+      if (!ep->applyPendingAttributePersistence()) {
+        log_e("Failed to apply pending attribute persistence for endpoint %u", ep->_endpoint);
+        return false;
+      }
       ezb_err_t ret = ezb_af_device_add_endpoint_desc(_zb_dev_desc, ep->_ep_desc);
       if (ret != EZB_ERR_NONE) {
         log_e("Failed to add endpoint %u to device descriptor: 0x%x", ep->_endpoint, ret);
@@ -329,7 +333,10 @@ static void esp_zb_task(void *pvParameters) {
     esp_zigbee_launch_mainloop();                       // blocks until esp_zigbee_stop() - mainloop is the Zigbee stack's main loop
     xSemaphoreGive(zigbeeStoppedSem);                   // post the semaphore to indicate that the task has stopped
     xSemaphoreTake(zigbeeResumeSem, portMAX_DELAY);     // wait for the semaphore to be posted
-    ezb_set_rx_on_when_idle(Zigbee.getRxOnWhenIdle());  // set the rx on when idle flag, might have changed since the task was stopped
+    if (esp_zigbee_lock_acquire(portMAX_DELAY)) {
+      ezb_set_rx_on_when_idle(Zigbee.getRxOnWhenIdle());  // set the rx on when idle flag, might have changed since the task was stopped
+      esp_zigbee_lock_release();
+    }
   }
 }
 
@@ -444,15 +451,25 @@ void ZigbeeCore::setRebootOpenNetwork(uint8_t time) {
 
 void ZigbeeCore::openNetwork(uint8_t time) {
   if (_stack_running && !_paused) {
+    if (!esp_zigbee_lock_acquire(portMAX_DELAY)) {
+      log_w("Cannot open network: failed to acquire Zigbee lock");
+      return;
+    }
     log_v("Opening network for joining for %u seconds", time);
     ezb_bdb_open_network(time);
+    esp_zigbee_lock_release();
   }
 }
 
 void ZigbeeCore::closeNetwork() {
   if (_stack_running && !_paused) {
+    if (!esp_zigbee_lock_acquire(portMAX_DELAY)) {
+      log_w("Cannot close network: failed to acquire Zigbee lock");
+      return;
+    }
     log_v("Closing network");
     ezb_bdb_close_network();
+    esp_zigbee_lock_release();
   }
 }
 
@@ -1079,6 +1096,7 @@ void ZigbeeCore::stop() {
   // esp_zigbee_stop() exits the mainloop but leaves the IEEE802.15.4 radio enabled.
   // On dual-radio SoCs (C6/S31/…) that shares RF with Wi‑Fi, disable it so Wi‑Fi can scan/connect.
   zb_radio_pib_save();
+  esp_ieee802154_sleep();
   esp_err_t radio_err = esp_ieee802154_disable();
   if (radio_err != ESP_OK) {
     log_w("Failed to disable IEEE802.15.4 radio after stop: %s", esp_err_to_name(radio_err));

@@ -1,5 +1,7 @@
 import logging
-import time
+
+import pytest
+
 from conftest import expect_exact_and_capture
 
 
@@ -30,11 +32,18 @@ def test_zigbee(dut):
     LOGGER.info("Opening coordinator network and starting end device Unity tests...")
     coordinator.write("OPEN_NETWORK\n")
     coordinator.expect_exact("[COORDINATOR] NETWORK_OPEN", timeout=30)
-    time.sleep(1)
     end_device.write("START\n")
 
     LOGGER.info("Waiting for end device to join network...")
-    end_device_log = expect_exact_and_capture(end_device, "[ENDDEVICE] JOINED", timeout=90)
+    join = end_device.expect(
+        r"\[ENDDEVICE\] JOINED|(?P<reboot>rst:0x[0-9a-fA-F]+\s*\([^\r\n)]+\)|\[ENDDEVICE\] Ready)",
+        timeout=90,
+    )
+    reboot = join.group("reboot")
+    if reboot:
+        reason = reboot.decode(errors="replace") if isinstance(reboot, bytes) else reboot
+        pytest.fail(f"Zigbee end device rebooted during commissioning: {reason}")
+    end_device_log = end_device.pexpect_proc.before
 
     LOGGER.info("Coordinator switch -> end device light interop...")
     coordinator.write("RUN_INTEROP\n")

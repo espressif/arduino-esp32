@@ -1,0 +1,105 @@
+name: Update production runtime dashboard
+
+on:
+  workflow_run:
+    workflows: ["Publish and clean test results"]
+    types: [completed]
+
+permissions:
+  contents: read
+
+jobs:
+  publish:
+    if: >-
+      github.repository == 'espressif/arduino-esp32' &&
+      github.event.workflow_run.path == '.github/workflows/tests_results.yml' &&
+      github.event.workflow_run.event == 'workflow_run' &&
+      github.event.workflow_run.conclusion != 'cancelled'
+    runs-on: ubuntu-latest
+    concurrency: runtime-test-dashboard
+    permissions:
+      actions: read
+      contents: write
+    steps:
+      - name: Download scheduled run report
+        id: report
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ github.event.workflow_run.id }}
+          name: production-runtime-report
+          path: report
+          if-no-files-found: warn
+
+      - name: Check report for publication
+        id: check
+        run: |
+          if [[ -f report/test_results.json && -f report/RUNTIME_TEST_RESULTS.md ]]; then
+            echo 'publish=true' >> "$GITHUB_OUTPUT"
+          fi
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.check.outputs.publish == 'true'
+        with:
+          persist-credentials: false
+          ref: gh-pages
+          path: pages
+
+      - name: Reject stale report and determine badge status
+        id: status
+        if: steps.check.outputs.publish == 'true'
+        env:
+          REPORT_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
+        run: |
+          new=$(jq -er '.build_run_id | tonumber' report/test_results.json)
+          old=$(jq -r '.build_run_id // 0 | tonumber' pages/runtime-test-results/test_results.json)
+          if (( new < old )); then
+            echo "Build $new is older than the published build $old."
+            exit 0
+          fi
+          if [[ "$REPORT_CONCLUSION" != success ]] || jq -e '.failed' report/test_results.json >/dev/null; then
+            color=red
+            state=failing
+          elif jq -e '.degraded' report/test_results.json >/dev/null; then
+            color=yellow
+            state=degraded
+          else
+            color=green
+            state=passing
+          fi
+          {
+            echo "publish=true"
+            echo "color=$color"
+            echo "state=$state"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Generate runtime badge
+        if: steps.status.outputs.publish == 'true'
+        uses: jaywcjlove/generated-badges@b9f9c103e884574d6330c09c2b3f597a106040c3 # v1.1.0
+        with:
+          label: Runtime Tests
+          status: ${{ steps.status.outputs.state }}
+          color: ${{ steps.status.outputs.color }}
+          output: pages/runtime-test-results/badge.svg
+          style: flat
+
+      - name: Publish report to gh-pages
+        if: steps.status.outputs.publish == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cp report/RUNTIME_TEST_RESULTS.md report/test_results.json pages/runtime-test-results/
+          if [[ -f report/unity_results.json ]]; then
+            cp report/unity_results.json pages/runtime-test-results/
+          else
+            rm -f pages/runtime-test-results/unity_results.json
+          fi
+          cd pages
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add runtime-test-results/
+          if ! git diff --cached --quiet; then
+            git commit -m "Update runtime test results"
+            git -c credential.helper= -c 'credential.helper=!gh auth git-credential' \
+              push origin HEAD:gh-pages
+          fi

@@ -4,6 +4,7 @@
 SCRIPTS_DIR_CONFIG="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPTS_DIR_CONFIG/../.." && pwd)"
 source "${SCRIPTS_DIR_CONFIG}/socs_config.sh"
+TEST_BINARIES_ROOT="${ARDUINO_TEST_BINARIES_ROOT:-$HOME/.arduino/tests}"
 
 # Activate virtual environment if it exists in tests/ or repo root (tests/ takes priority)
 if [ -d "$REPO_ROOT/tests/.venv" ]; then
@@ -61,7 +62,6 @@ function run_multi_device_test {
     local erase_flash=$4
     local test_name
     local test_type
-    local result=0
     local error=0
     local devices
     local dut_targets=()
@@ -139,6 +139,10 @@ function run_multi_device_test {
             echo "ERROR: ESPPORT1 and ESPPORT2 must be set for 2-device tests"
             return 1
         fi
+        if [[ "$ESPPORT1" = "$ESPPORT2" || "$ESPPORT1" -ef "$ESPPORT2" ]]; then
+            echo "ERROR: ESPPORT1 and ESPPORT2 must refer to different devices"
+            return 1
+        fi
     else
         echo "ERROR: Only 2-device tests are currently supported"
         return 1
@@ -213,14 +217,14 @@ function run_multi_device_test {
                 sketch_name=$(yq eval ".multi_device.$device" "$test_dir/ci.yml" 2>/dev/null)
             fi
             if [ "$fqbn_len" -eq 1 ]; then
-                build_dir="$HOME/.arduino/tests/$device_target/${test_name}/${sketch_name}/build.tmp"
+                build_dir="$TEST_BINARIES_ROOT/$device_target/${test_name}/${sketch_name}/build.tmp"
             else
-                build_dir="$HOME/.arduino/tests/$device_target/${test_name}/${sketch_name}/build${fqbn_idx}.tmp"
+                build_dir="$TEST_BINARIES_ROOT/$device_target/${test_name}/${sketch_name}/build${fqbn_idx}.tmp"
             fi
 
-            if [ ! -d "$build_dir" ]; then
-                printf "\033[93mSkipping multi-device test %s: build not found for device %s in %s\033[0m\n" "$test_name" "$device" "$build_dir"
-                return 0
+            if [ ! -s "$build_dir/sdkconfig" ] || [ ! -s "$build_dir/$sketch_name.ino.merged.bin" ]; then
+                printf "\033[93mSkipping configuration %s of %s: build not found for %s in %s\033[0m\n" "$fqbn_idx" "$test_name" "$device" "$build_dir"
+                continue 2
             fi
 
             # Check if the build is for the correct target
@@ -243,7 +247,7 @@ function run_multi_device_test {
 
         if [ "$erase_flash" -eq 1 ]; then
             for ((e=0; e<device_count; e++)); do
-                esptool -c "${dut_targets[$e]}" -p "${ports[$e]}" erase-flash
+                esptool -c "${dut_targets[$e]}" -p "${ports[$e]}" erase-flash || return $?
             done
         fi
 
@@ -256,18 +260,16 @@ function run_multi_device_test {
         fi
         mkdir -p "$(dirname "$report_file")"
 
-        # Build pytest command as an array to properly handle arguments
+        # pytest-embedded prioritizes ESPPORT over --port, including for multi-DUT.
+        local suite="${test_type}_${platform}_${report_target}_${test_name}${fqbn_idx}"
         local pytest_cmd=(
-            pytest -s "$test_dir/test_$test_name.py"
+            env -u ESPPORT pytest -s "$test_dir/test_$test_name.py"
             --count "$device_count"
             --build-dir "$build_dirs"
             --port "${ESPPORT1}|${ESPPORT2}"
             --target "$pytest_target"
-            --junit-xml="$report_file"
-            -o "junit_suite_name=${test_type}_${platform}_${report_target}_${test_name}${fqbn_idx}"
             "${extra_args[@]}"
         )
-
         if [ -n "$wifi_ssid" ]; then
             pytest_cmd+=(--wifi-ssid "$wifi_ssid")
         fi
@@ -278,39 +280,38 @@ function run_multi_device_test {
             pytest_cmd+=(--skip-autoflash y)
         fi
 
-        result=0
-        printf "\033[95m%s\033[0m\n" "${pytest_cmd[*]}"
-
-        set +e
-        "${pytest_cmd[@]}"
-        result=$?
-        set -e
-        printf "\n"
-
-        if [ $result -ne 0 ]; then
-            if [ "${skip_retry:-0}" -eq 1 ]; then
-                printf "\033[91mFailed test: %s -- Config: %s (retry skipped)\033[0m\n\n" "$test_name" "$fqbn"
-                error=$result
-            else
-                result=0
-                printf "\033[95mRetrying test: %s -- Config: %s\033[0m\n" "$test_name" "$fqbn"
-                printf "\033[95m%s\033[0m\n" "${pytest_cmd[*]}"
-
-                set +e
-                "${pytest_cmd[@]}"
-                result=$?
-                set -e
-                printf "\n"
-
-                if [ $result -ne 0 ]; then
-                    printf "\033[91mFailed test: %s -- Config: %s\033[0m\n\n" "$test_name" "$fqbn"
-                    error=$result
-                fi
-            fi
-        fi
+        run_pytest_attempts "$report_file" "$suite" "${pytest_cmd[@]}" || error=$?
     done
 
     return $error
+}
+
+function run_pytest_attempts {
+    local report=$1 suite=$2 first_rc=0 retry_rc
+    shift 2
+    local retry_report="${report%.xml}.retry.xml"
+    local summary="$(dirname "$report")/result_$(basename "${report%.xml}").attempts.json"
+    mkdir -p "$(dirname "$report")"
+    rm -f -- "$report" "$retry_report" "$summary"
+    "$@" --junit-xml="$report" -o "junit_suite_name=$suite" || first_rc=$?
+    printf '{"first_exit":%d}\n' "$first_rc" > "$summary"
+    if [ "$first_rc" -eq 0 ]; then
+        return 0
+    fi
+    if [ "${skip_retry:-0}" -ne 1 ]; then
+        if [ "$platform" = "wokwi" ]; then
+            # Give the server time to recover before gathering retry diagnostics.
+            sleep 10
+        fi
+        echo "Retrying $suite (first attempt exited $first_rc)"
+        retry_rc=0
+        "$@" --junit-xml="$retry_report" -o "junit_suite_name=${suite}_retry" || retry_rc=$?
+        printf '{"first_exit":%d,"retry_exit":%d}\n' "$first_rc" "$retry_rc" > "$summary"
+        if [ "$retry_rc" -eq 0 ]; then
+            echo "$suite passed on retry; first attempt is still a failure."
+        fi
+    fi
+    return "$first_rc"
 }
 
 function generate_wokwi_toml {
@@ -350,11 +351,11 @@ function run_test {
     local erase_flash=$4
     local sketchdir
     local sketchname
-    local result=0
     local error=0
     local sdkconfig_path
     local extra_args
     local test_type
+    local port="${ESPPORT:-${ESPPORT1:-/dev/ttyUSB0}}"
 
     sketchdir=$(dirname "$sketch")
     sketchname=$(basename "$sketchdir")
@@ -367,12 +368,6 @@ function run_test {
         fi
     else
         len=1
-    fi
-
-    if [ "$len" -eq 1 ]; then
-        sdkconfig_path="$HOME/.arduino/tests/$target/$sketchname/build.tmp/sdkconfig"
-    else
-        sdkconfig_path="$HOME/.arduino/tests/$target/$sketchname/build0.tmp/sdkconfig"
     fi
 
     if [ -f "$sketchdir"/ci.yml ]; then
@@ -388,23 +383,9 @@ function run_test {
         fi
     fi
 
-    if [ ! -f "$sdkconfig_path" ]; then
-        printf "\033[93mSketch %s build not found in %s\nMight be due to missing target requirements or build failure\033[0m\n" "$(dirname "$sdkconfig_path")" "$sketchname"
-        printf "\n\n\n"
-        return 0
-    fi
-
-    local compiled_target
-    compiled_target=$(grep -E "CONFIG_IDF_TARGET=" "$sdkconfig_path" | cut -d'"' -f2)
-    if [ "$compiled_target" != "$target" ]; then
-        printf "\033[91mError: Sketch %s compiled for %s, expected %s\033[0m\n" "$sketchname" "$compiled_target" "$target"
-        printf "\n\n\n"
-        return 1
-    fi
-
     if [ "$len" -eq 1 ]; then
         # build_dir="$sketchdir/build"
-        build_dir="$HOME/.arduino/tests/$target/$sketchname/build.tmp"
+        build_dir="$TEST_BINARIES_ROOT/$target/$sketchname/build.tmp"
         report_file="$sketchdir/$target/$sketchname.xml"
     fi
 
@@ -421,16 +402,24 @@ function run_test {
         fi
 
         printf "\033[95mRunning test: %s -- Config: %s\033[0m\n" "$sketchname" "$fqbn"
-        if [ "$erase_flash" -eq 1 ]; then
-            esptool -c "$target" erase-flash
-        fi
-
         if [ "$len" -ne 1 ]; then
             # build_dir="$sketchdir/build$i"
-            build_dir="$HOME/.arduino/tests/$target/$sketchname/build$i.tmp"
+            build_dir="$TEST_BINARIES_ROOT/$target/$sketchname/build$i.tmp"
             report_file="$sketchdir/$target/$sketchname$i.xml"
         fi
 
+        sdkconfig_path="$build_dir/sdkconfig"
+        if [ ! -s "$sdkconfig_path" ] || [ ! -s "$build_dir/$sketchname.ino.merged.bin" ]; then
+            printf "\033[93mSkipping %s configuration %s: build not found in %s\033[0m\n" "$sketchname" "$i" "$build_dir"
+            continue
+        fi
+        local compiled_target
+        compiled_target=$(grep -E "CONFIG_IDF_TARGET=" "$sdkconfig_path" | cut -d'"' -f2)
+        if [ "$compiled_target" != "$target" ]; then
+            printf "\033[91mError: Sketch %s compiled for %s, expected %s\033[0m\n" "$sketchname" "$compiled_target" "$target"
+            error=1
+            continue
+        fi
         if [ $platform == "wokwi" ]; then
             # Check if target is supported by Wokwi
             if ! is_wokwi_supported "$target"; then
@@ -468,17 +457,21 @@ function run_test {
                 exit 1
             fi
         else
-            extra_args=("--embedded-services" "esp,arduino")
+            # The USB download interface is not necessarily the sketch's UART.
+            # Use the same explicit port for erase, upload, and monitoring.
+            extra_args=("--embedded-services" "esp,arduino" "--port" "$port")
+            if [ "$erase_flash" -eq 1 ]; then
+                esptool -c "$target" -p "$port" erase-flash || return $?
+            fi
         fi
 
         rm "$sketchdir"/diagram.json 2>/dev/null || true
 
         # Build pytest command as an array to properly handle arguments
+        local suite="${test_type}_${platform}_${target}_${sketchname}${i}"
         local pytest_cmd=(
             pytest -s "$sketchdir/test_$sketchname.py"
             --build-dir "$build_dir"
-            --junit-xml="$report_file"
-            -o "junit_suite_name=${test_type}_${platform}_${target}_${sketchname}${i}"
             "${extra_args[@]}"
         )
 
@@ -492,36 +485,7 @@ function run_test {
             pytest_cmd+=(--skip-autoflash y)
         fi
 
-        result=0
-        printf "\033[95m%s\033[0m\n" "${pytest_cmd[*]}"
-        set +e
-        "${pytest_cmd[@]}"
-        result=$?
-        set -e
-        printf "\n"
-        if [ $result -ne 0 ]; then
-            if [ "${skip_retry:-0}" -eq 1 ]; then
-                printf "\033[91mFailed test: %s -- Config: %s (retry skipped)\033[0m\n\n" "$sketchname" "$i"
-                error=$result
-            else
-                result=0
-                if [ $platform == "wokwi" ]; then
-                    # Give the simulation server time to recover from transient connection drops
-                    sleep 10
-                fi
-                printf "\033[95mRetrying test: %s -- Config: %s\033[0m\n" "$sketchname" "$i"
-                printf "\033[95m%s\033[0m\n" "${pytest_cmd[*]}"
-                set +e
-                "${pytest_cmd[@]}"
-                result=$?
-                set -e
-                printf "\n"
-                if [ $result -ne 0 ]; then
-                    printf "\033[91mFailed test: %s -- Config: %s\033[0m\n\n" "$sketchname" "$i"
-                    error=$result
-                fi
-            fi
-        fi
+        run_pytest_attempts "$report_file" "$suite" "${pytest_cmd[@]}" || error=$?
     done
     return $error
 }
@@ -538,17 +502,8 @@ skip_retry=0
 wifi_ssid=""
 wifi_password=""
 
-# Check for supplied port. Single dut tests will use ESPPORT.
-if [ -n "${ESPPORT}" ]; then
-  echo "Supplied port [ESPPORT]: ${ESPPORT}"
-elif [ -n "${ESPPORT1}" ]; then
-  echo "Supplied port [ESPPORT1]: ${ESPPORT1}"
-  if [ -n "${ESPPORT2}" ]; then
-    echo "Supplied port [ESPPORT2]: ${ESPPORT2}"
-  fi
-else
-  echo "No port supplied. Using ESPPORT=/dev/ttyUSB0, ESPPORT1=/dev/ttyUSB0, ESPPORT2=/dev/ttyUSB1"
-  ESPPORT="/dev/ttyUSB0"
+# Keep the legacy default pair when the bench has no explicit port config.
+if [ -z "${ESPPORT}${ESPPORT1}${ESPPORT2}" ]; then
   ESPPORT1="/dev/ttyUSB0"
   ESPPORT2="/dev/ttyUSB1"
 fi
@@ -684,10 +639,6 @@ elif [ -z "$sketch" ]; then
     sketches_to_run=()
 fi
 
-if [ ! $platform == "qemu" ]; then
-    source "${SCRIPTS_DIR}/install-arduino-ide.sh"
-fi
-
 source "${SCRIPTS_DIR}/tests_utils.sh"
 
 # ci.yml parsing relies on mikefarah/yq (yq-go); fail early with a clear message.
@@ -781,6 +732,21 @@ for current_target in "${targets_to_run[@]}"; do
         set -e
         sketches=$(cat sketches.txt)
         rm -rf sketches.txt
+
+        if [[ "$platform" == wokwi ]]; then
+            limited_sketches=$(wokwi_verified_sketches "$current_target")
+            if [[ -n "$limited_sketches" ]]; then
+                selected=()
+                for sketch in $sketches; do
+                    name=${sketch##*/}
+                    if [[ $'\n'"$limited_sketches"$'\n' == *$'\n'"${name%.ino}"$'\n'* ]]; then
+                        selected+=("$sketch")
+                    fi
+                done
+                sketches="${selected[*]}"
+                sketchcount=${#selected[@]}
+            fi
+        fi
 
         chunk_size=$(( sketchcount / chunk_max ))
         all_chunks=$(( chunk_max * chunk_size ))

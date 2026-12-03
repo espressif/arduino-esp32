@@ -1,29 +1,35 @@
 # This file is used to run the runtime tests for the Arduino core for ESP32.
 # The tests are run on the hardware, Wokwi and QEMU emulators.
 # The QEMU tests are disabled for now as they are redundant with most of the Wokwi tests.
-# As the Wokwi tests require access to secrets, they are run in a separate workflow.
-# We need to ensure that the artifacts from previous tests in the chain are propagated for publishing the results.
-# This is the current trigger sequence for the tests:
-#  tests.yml -> tests_hw_wokwi.yml -> tests_results.yml
-#   ⌙> tests_build.yml
-#   ⌙> tests_qemu.yml
+# Scheduled and PR runs pass their binaries to the default-branch downstream
+# workflows via workflow_run. Maintainer previews call same-revision workflows
+# so changes to the build, test and reporting YAML are exercised before merge.
 
 name: Runtime Tests
 
 on:
   workflow_dispatch:
     inputs:
-      publish_results:
-        description: 'Publish test results to gh-pages (report, badge, history)'
+      expected_sha:
+        description: "Full reviewed commit SHA of the selected branch (preview only)"
+        type: string
+        required: true
+      wokwi_beta_smoke:
+        description: "Also run the S31 beta fixtures on the pinned Wokwi server"
         type: boolean
-        default: true
+        default: false
   pull_request:
     types: [opened, reopened, closed, synchronize, labeled, unlabeled]
     paths:
       - ".github/scripts/install*.sh"
       - ".github/workflows/tests*"
       - ".github/scripts/tests*"
+      - ".github/scripts/runtime_*.py"
+      - ".github/scripts/generate_missing_junits.py"
+      - ".github/scripts/ci_testing/test_runtime_metadata.py"
       - ".github/scripts/sketch_utils.sh"
+      - ".gitlab-ci.yml"
+      - ".gitlab/**"
       - "tools/arduino_cmake.py"
       - "tests/**"
       - "cores/**"
@@ -48,29 +54,34 @@ permissions:
   actions: read
 
 jobs:
-  push-event-file:
-    name: Push event file
-    runs-on: ubuntu-latest
-    steps:
-      - name: Upload
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: event_file
-          path: ${{ github.event_path }}
-
   gen-matrix:
     name: Generate matrix
+    if: github.event.action != 'closed'
     runs-on: ubuntu-latest
     outputs:
-      build-types: ${{ steps.set-matrix.outputs.build-types }}
-      build-targets: ${{ steps.set-matrix.outputs.build-targets }}
+      build-matrix: ${{ steps.set-matrix.outputs.build-matrix }}
       qemu-enabled: ${{ steps.set-matrix.outputs.qemu-enabled }}
       qemu-types: ${{ steps.set-matrix.outputs.qemu-types }}
       qemu-targets: ${{ steps.set-matrix.outputs.qemu-targets }}
     env:
       IS_PR: ${{ github.event.pull_request.number != null }}
       PERFORMANCE_ENABLED: ${{ contains(github.event.pull_request.labels.*.name, 'perf_test') }}
+      WOKWI_BETA_SMOKE: ${{ github.event_name == 'workflow_dispatch' && inputs.wokwi_beta_smoke }}
     steps:
+      - name: Verify the selected preview branch and SHA
+        if: github.event_name == 'workflow_dispatch'
+        env:
+          EXPECTED_SHA: ${{ inputs.expected_sha }}
+        run: |
+          if [[ "$GITHUB_REPOSITORY" != "espressif/arduino-esp32" || "$GITHUB_REF_TYPE" != "branch" ]]; then
+            echo "::error::Preview requires a branch in espressif/arduino-esp32"
+            exit 1
+          fi
+          if [[ ! "$EXPECTED_SHA" =~ ^[a-f0-9]{40}$ || "$EXPECTED_SHA" != "$GITHUB_SHA" ]]; then
+            echo "::error::Selected branch does not match the reviewed SHA"
+            exit 1
+          fi
+
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -96,11 +107,11 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        type: ${{ fromJson(needs.gen-matrix.outputs.build-types) }}
-        chip: ${{ fromJson(needs.gen-matrix.outputs.build-targets) }}
+        include: ${{ fromJson(needs.gen-matrix.outputs.build-matrix) }}
     with:
       type: ${{ matrix.type }}
       chip: ${{ matrix.chip }}
+      sketches: ${{ matrix.sketches }}
 
   # Union per-chip ccache dirs into one GHA cache. Artifacts (1-day) avoid
   # one key per matrix cell against the 10 GB quota. Runtime Tests has no
@@ -181,4 +192,34 @@ jobs:
       type: ${{ matrix.type }}
       chip: ${{ matrix.chip }}
 
-  # Hardware and Wokwi tests are run after this workflow as they need access to secrets
+  preview-hardware-and-wokwi:
+    name: Preview hardware and Wokwi
+    needs: [gen-matrix, call-build-tests, call-qemu-tests]
+    if: always() && !cancelled() && github.event_name == 'workflow_dispatch' && needs.gen-matrix.result == 'success'
+    uses: ./.github/workflows/tests_hw_wokwi.yml
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: read
+      statuses: write
+    with:
+      build_result: ${{ needs.call-build-tests.result }}
+    secrets:
+      GITLAB_PROJECT_ID: ${{ secrets.GITLAB_PROJECT_ID }}
+      GITLAB_ACCESS_TOKEN: ${{ secrets.GITLAB_ACCESS_TOKEN }}
+      GITLAB_TRIGGER_TOKEN: ${{ secrets.GITLAB_TRIGGER_TOKEN }}
+      WOKWI_CLI_TOKEN: ${{ secrets.WOKWI_CLI_TOKEN }}
+
+  preview-results:
+    name: Preview results
+    needs: [gen-matrix, preview-hardware-and-wokwi]
+    if: always() && !cancelled() && github.event_name == 'workflow_dispatch' && needs.gen-matrix.result == 'success'
+    uses: ./.github/workflows/tests_results.yml
+    with:
+      runtime_result: ${{ needs.preview-hardware-and-wokwi.result }}
+    permissions:
+      actions: read
+      statuses: write
+      checks: write
+      pull-requests: write
+      contents: read

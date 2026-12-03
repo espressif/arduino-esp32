@@ -89,6 +89,9 @@ void test_every_supported_frequency_applies(void) {
     Serial.printf("  %3" PRIu32 " MHz ok\n", supported[i]);
     Serial.flush();
   }
+  // Return at the boot frequency. In particular, do not hand control back to
+  // Unity at 1 MHz on S31: the suite can stall before Unity calls tearDown().
+  TEST_ASSERT_TRUE(setCpuFrequencyMhz(initial_freq_mhz));
 }
 
 void test_unsupported_frequencies_are_refused(void) {
@@ -126,6 +129,7 @@ void test_clock_source_names(void) {
     Serial.printf("  %3" PRIu32 " MHz from %s\n", supported[i], name);
     Serial.flush();
   }
+  TEST_ASSERT_TRUE(setCpuFrequencyMhz(initial_freq_mhz));
 
   // Out of range input must not be indexed into whatever table backs the names
   TEST_ASSERT_EQUAL_STRING("Invalid", getClockSourceName(SOC_CPU_CLK_SRC_INVALID));
@@ -145,6 +149,7 @@ void test_apb_frequency_matches_hardware(void) {
     Serial.flush();
     TEST_ASSERT_EQUAL_MESSAGE(expected, getApbFrequency(), "getApbFrequency() disagrees with the hardware dividers");
   }
+  TEST_ASSERT_TRUE(setCpuFrequencyMhz(initial_freq_mhz));
 }
 
 // ==================== SPI ====================
@@ -187,6 +192,7 @@ void test_spi_frequency_survives_cpu_change(void) {
     Serial.flush();
     TEST_ASSERT_UINT32_WITHIN_MESSAGE(SPI_TOLERANCE_HZ, SPI_TEST_FREQ_HZ, freq, "SPI frequency drifted with the CPU frequency");
   }
+  TEST_ASSERT_TRUE(setCpuFrequencyMhz(initial_freq_mhz));
 
   SPI.end();
 }

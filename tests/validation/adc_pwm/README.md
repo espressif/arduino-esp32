@@ -8,7 +8,8 @@ Single-device Unity test for ADC, LEDC (PWM), and SigmaDelta peripherals.
 |---|---|
 | `test_adc_read_basic` | `analogRead` within 0–4095 |
 | `test_adc_resolution` | `analogReadResolution` at 10-bit and 12-bit |
-| `test_adc_millivolts` | `analogReadMilliVolts` within 0–3300 |
+| `test_adc_comparator` | `analogReadComparator` returns a 17-bit vector on ESP32-S31 |
+| `test_adc_millivolts` | `analogReadMilliVolts` within 0–3300 mV (±3300 mV on ESP32-S31) |
 | `test_adc_attenuation` | `analogSetAttenuation` ADC_0db / ADC_11db |
 | `test_adc_continuous` | `analogContinuous` DMA mode with ISR completion |
 | `test_ledc_attach_detach` | `ledcAttach` / `ledcDetach` |
@@ -39,9 +40,12 @@ Per-target GPIO numbers are in `pins_config.h`. They follow [CI_README — DevKi
 | ESP32-C5 | `A0` (GPIO1) | GPIO4 | GPIO9 |
 | ESP32-C6 | `A0` (GPIO0) | GPIO2 | GPIO3 |
 | ESP32-H2 | `A0` (GPIO1) | GPIO4 | GPIO5 |
+| ESP32-H4 | `A0` (GPIO28, ADC1) | GPIO15 | GPIO16 |
 | ESP32-P4 | `A4` (GPIO20) | GPIO6 | GPIO7 |
+| ESP32-S31 | `A0` (GPIO42, ADC1) | GPIO38 | GPIO39 |
 
 ## Notes
 
 - SigmaDelta tests only compile on chips with `SOC_SDM_SUPPORTED`.
+- ESP32-S31 tests the comparator, signed millivolts, and DMA. Its ADC width and attenuation are fixed.
 - DAC loopback is covered by the separate `dac` multi-DUT test.

@@ -143,6 +143,13 @@ bool phase17Done = false;
 bool phase18Started = false;  // phase 18 is event-driven; no single "done" marker
 bool phase19Done = false;
 bool phase20Done = false;
+// Phase 20 refresh is driven by the client's live scan, not by a fixed delay:
+// the scan window is short and a wall-clock guess can land outside it.
+bool phase20RefreshGo = false;
+bool phase20RefreshAgain = false;
+bool phase20RefreshDone = false;
+bool phase20OszGo = false;
+bool phase20OszClientReady = false;
 bool phase21Done = false;
 bool phase22Done = false;
 bool phase23Done = false;
@@ -381,6 +388,16 @@ void checkSerial() {
         phase13Continue = true;
       } else if (buf == "PHASE10_MITM_GO") {
         phase10MitmGo = true;
+      } else if (buf == "PHASE20_REFRESH_GO") {
+        phase20RefreshGo = true;
+      } else if (buf == "PHASE20_REFRESH_AGAIN") {
+        phase20RefreshAgain = true;
+      } else if (buf == "PHASE20_REFRESH_DONE") {
+        phase20RefreshDone = true;
+      } else if (buf == "PHASE20_OSZ_GO") {
+        phase20OszGo = true;
+      } else if (buf == "PHASE20_OSZ_READY") {
+        phase20OszClientReady = true;
       } else if (buf == "PHASE33_CONTINUE") {
         phase33Continue = true;
       } else if (buf == "PHASE35_CCCD_GO") {
@@ -2102,7 +2119,14 @@ void loop() {
 
     BTStatus s = adv.start();
     Serial.printf("[SERVER] Phase20 advReady ok=%d isAdv=%d\n", (int)(bool)s, (int)adv.isAdvertising());
-    delay(5000);
+    // The initial advertisement is on air. The client starts its scan and tells
+    // us when it has the initial primary and scan response; only then do we
+    // swap in the refreshed payload, so both versions fall inside one scan.
+    unsigned long gateMs = millis();
+    while (!phase20RefreshGo && millis() - gateMs < 20000) {
+      checkSerial();
+      delay(10);
+    }
     BLEAdvertisementData refreshed;
     refreshed.setFlags(BLEAdvFlag::GeneralDisc | BLEAdvFlag::BrEdrNotSupported);
     refreshed.setAppearance(0x0340);
@@ -2120,8 +2144,29 @@ void loop() {
     adv.setScanResponseData(refreshedSr);
     BTStatus refreshStatus = adv.start();
     Serial.printf("[SERVER] Phase20 primaryRefresh ok=%d\n", (int)(bool)refreshStatus);
-    // Must outlast the client's active scan (+ optional scan-response retry).
-    delay(9000);
+    // The client runs one scan window and asks for the same refreshed payload
+    // again only when that window did not deliver a fresh scan response. The
+    // assertion is about the cache replacing a fresh scan response, so a lost
+    // SCAN_RSP must not be reported as a cache defect.
+    gateMs = millis();
+    while (!phase20RefreshAgain && !phase20RefreshDone && millis() - gateMs < 10000) {
+      checkSerial();
+      delay(10);
+    }
+    if (phase20RefreshAgain) {
+      BTStatus refreshAgainStatus = adv.start();
+      Serial.printf("[SERVER] Phase20 refreshAgain ok=%d\n", (int)(bool)refreshAgainStatus);
+    }
+    gateMs = millis();
+    while (!phase20RefreshDone && millis() - gateMs < 10000) {
+      checkSerial();
+      delay(10);
+    }
+    gateMs = millis();
+    while (!phase20OszGo && millis() - gateMs < 20000) {
+      checkSerial();
+      delay(10);
+    }
     // Intentionally do NOT call adv.stop() here: calling adv.start() while
     // already advertising must stop and restart advertising with the updated
     // OSZ_ advertisement and scan-response payloads on both backends.
@@ -2163,6 +2208,11 @@ void loop() {
 
     BTStatus os = adv.start();
     Serial.printf("[SERVER] Phase20 malformedAdv ok=%d isAdv=%d\n", (int)(bool)os, (int)adv.isAdvertising());
+    // Tell the client the OSZ_ payload is on air before it starts scanning.
+    while (!phase20OszClientReady) {
+      checkSerial();
+      delay(10);
+    }
     // Client may still be finishing the ADV_ retry; keep this window wide.
     delay(12000);
     adv.stop();

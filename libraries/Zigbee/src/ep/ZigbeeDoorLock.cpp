@@ -443,6 +443,10 @@ bool ZigbeeDoorLock::setLockState(ZigbeeDoorLockState state) {
     log_e("Failed to set door lock state: 0x%x: %s", ret, esp_zb_zcl_status_to_name(ret));
     return false;
   }
+  if (!bound()) {
+    log_v("Door lock state updated locally (no bound devices to report to)");
+    return true;
+  }
   return reportLockState();
 }
 
