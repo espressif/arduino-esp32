@@ -154,8 +154,8 @@ wifi|38/38 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|
 
 
 
-Generated on: 2026/12/02 01:53:42 UTC
+Generated on: 2026/12/03 00:47:31 UTC
 
-[Commit](https://github.com/espressif/arduino-esp32/commit/db8baeb47ca03bce18ad0e446a95b1c694b8f92f) / [Build and QEMU run](https://github.com/espressif/arduino-esp32/actions/runs/46776561166) / [Hardware and Wokwi run](https://github.com/espressif/arduino-esp32/actions/runs/46783917384) / [Results processing](https://github.com/espressif/arduino-esp32/actions/runs/46790090197)
+[Commit](https://github.com/espressif/arduino-esp32/commit/e059110ba4f0af773a8074b65d6719f63473a5ff) / [Build and QEMU run](https://github.com/espressif/arduino-esp32/actions/runs/47001397683) / [Hardware and Wokwi run](https://github.com/espressif/arduino-esp32/actions/runs/47003093168) / [Results processing](https://github.com/espressif/arduino-esp32/actions/runs/47004651012)
 
-[Test results](https://github.com/espressif/arduino-esp32/runs/143152493629)
+[Test results](https://github.com/espressif/arduino-esp32/runs/143911726543)
