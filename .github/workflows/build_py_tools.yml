@@ -11,6 +11,7 @@ on:
       - "tools/gen_insights_package.py"
       - "tools/bin_signing.py"
       - "tools/zb_ota_image.py"
+      - "tools/build_lp_image.py"
 
 permissions:
   contents: write
@@ -51,6 +52,7 @@ jobs:
             tools/gen_insights_package.py
             tools/bin_signing.py
             tools/zb_ota_image.py
+            tools/build_lp_image.py
 
       - name: List all changed files
         shell: bash
