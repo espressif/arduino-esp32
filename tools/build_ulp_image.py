@@ -1,0 +1,573 @@
+#!/usr/bin/env python3
+"""Build the ULP RISC-V image from arduino_ulp_lp_code.h.
+
+The Arduino prebuild hook runs this script for every sketch. On ESP32-S2 and
+ESP32-S3, when the sketch folder contains arduino_ulp_lp_code.h, the script
+compiles that file with riscv32-esp-elf-gcc and links the prebuilt
+libulp_riscv.a and ulp_riscv.ld from the chip libraries. It writes
+ulp_riscv_image.h. The sketch compiler on those chips is Xtensa, so this
+script must not be given that compiler.
+
+When the file is absent, or the chip has no RISC-V ULP, the script writes a
+stub header and does not link an image.
+
+When the same sketch folder also contains ulp_fsm_main.h, and the chip is
+ESP32, ESP32-S2, or ESP32-S3, the script preprocesses and assembles that
+header with esp32ulp-elf and writes ulp_fsm_image.h. This also works when
+the sketch has no RISC-V file. Other chips skip it.
+"""
+
+import argparse
+import os
+import re
+import shutil
+import subprocess
+import sys
+from pathlib import Path
+
+def tool_path() -> Path:
+    """Path of this tool. A PyInstaller exe lives in tools/, same as the script."""
+    if getattr(sys, "frozen", False):
+        return Path(sys.executable).resolve()
+    return Path(__file__).resolve()
+
+
+ROOT = tool_path().parents[1]
+LIBS = ROOT / "tools" / "esp32-arduino-libs"
+ULP_CHIPS = {"esp32s2", "esp32s3"}
+FSM_CHIPS = {"esp32", "esp32s2", "esp32s3"}
+RTC_SLOW_BASE = 0x50000000
+
+MARCH = "-march=rv32imc_zicsr_zifencei"
+CFLAGS = [
+    "-Os",
+    "-ggdb",
+    MARCH,
+    "-mdiv",
+    "-fdata-sections",
+    "-ffunction-sections",
+    "-DIS_ULP_COCPU",
+    "-DULP_RISCV_REGISTER_OPS",
+]
+SYM_RE = re.compile(
+    r"^.*(?P<address>[a-fA-F0-9]{8})\s+(?P<size>\d+) "
+    r"(OBJECT|NOTYPE)\s+GLOBAL\s+DEFAULT\s+(?P<section>\S+) (?P<name>\S+)\s*$"
+)
+
+
+def die(message: str) -> None:
+    print(f"build_ulp_image.py: {message}", file=sys.stderr)
+    raise SystemExit(1)
+
+
+def compiler_file(path: Path) -> Path | None:
+    """Return path when it is a compiler. Windows recipes omit the .exe suffix."""
+    path = path.expanduser()
+    if path.is_file():
+        return path
+    if path.suffix.lower() != ".exe":
+        exe = Path(f"{path}.exe")
+        if exe.is_file():
+            return exe
+    return None
+
+
+def require_riscv(gcc: Path) -> Path:
+    if "xtensa" in gcc.name.lower():
+        die(
+            "ULP RISC-V must be compiled with riscv32-esp-elf-gcc. "
+            f"{gcc.name} is the Xtensa sketch compiler and rejects -march=rv32imc"
+        )
+    return gcc
+
+
+def find_gcc(explicit: Path | None = None) -> Path:
+    if explicit is not None:
+        found = compiler_file(explicit)
+        if found is not None:
+            return require_riscv(found)
+        die(f"--gcc is not a compiler: {explicit}")
+    env = os.environ.get("RISCV_GCC")
+    if env:
+        found = compiler_file(Path(env))
+        if found is not None:
+            return require_riscv(found)
+        die(f"RISCV_GCC is not a compiler: {env}")
+    bundled = ROOT / "tools" / "riscv32-esp-elf" / "bin" / "riscv32-esp-elf-gcc.exe"
+    bundled_posix = ROOT / "tools" / "riscv32-esp-elf" / "bin" / "riscv32-esp-elf-gcc"
+    if bundled.is_file():
+        return bundled
+    if bundled_posix.is_file():
+        return bundled_posix
+    found = shutil.which("riscv32-esp-elf-gcc")
+    if found:
+        return Path(found)
+    die("riscv32-esp-elf-gcc was not found. Set RISCV_GCC or install the core toolchain.")
+
+
+def base_chip(chip: str) -> str:
+    return chip.split("_", 1)[0]
+
+
+def sdkconfig_dir(chip: str) -> Path:
+    chip_root = LIBS / chip
+    if not chip_root.is_dir():
+        die(f"chip libraries are missing: {chip_root}")
+    preferred = chip_root / "qio_qspi" / "include" / "sdkconfig.h"
+    if preferred.is_file():
+        return preferred.parent
+    found = sorted(chip_root.glob("*/include/sdkconfig.h"))
+    if not found:
+        die(f"sdkconfig.h was not found under {chip_root}")
+    return found[0].parent
+
+
+def config_value(text: str, name: str) -> str | None:
+    match = re.search(rf"^\s*#define\s+{name}\s+(\S+)", text, re.M)
+    return match.group(1) if match else None
+
+
+def include_dirs(chip: str, sdk_dir: Path, source_dir: Path) -> list[Path]:
+    inc = LIBS / chip / "include"
+    flags_inc = LIBS / chip / "flags" / "includes"
+    # Coprocessor headers stay off the HP include list. This compile is where they are visible.
+    dirs = [
+        inc,
+        sdk_dir,
+        source_dir,
+        inc / "ulp" / "ulp_riscv" / "ulp_core" / "include",
+        inc / "ulp" / "ulp_riscv" / "shared" / "include",
+    ]
+    if flags_inc.is_file():
+        tokens = flags_inc.read_text(encoding="utf-8", errors="replace").split()
+        for idx, token in enumerate(tokens):
+            if token == "-iwithprefixbefore" and idx + 1 < len(tokens):
+                dirs.append(inc / tokens[idx + 1])
+    unique = []
+    seen = set()
+    for path in dirs:
+        key = str(path.resolve()) if path.exists() else str(path)
+        if key not in seen and path.is_dir():
+            seen.add(key)
+            unique.append(path)
+    return unique
+
+
+def run(cmd: list[str], cwd: Path, check: bool = True) -> subprocess.CompletedProcess[str]:
+    # Windows rejects a command line past 32767 characters. The chip include
+    # list is that long, so the compiler reads it from a response file.
+    if sum(len(part) + 1 for part in cmd) > 8000:
+        rsp = cwd / "compiler_args.rsp"
+        lines = [part.replace("\\", "/") for part in cmd[1:]]
+        rsp.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+        cmd = [cmd[0], f"@{rsp}"]
+    result = subprocess.run(cmd, cwd=cwd, text=True, capture_output=True)
+    if check and result.returncode != 0:
+        sys.stderr.write(result.stdout)
+        sys.stderr.write(result.stderr)
+        die("command failed: " + cmd[0])
+    return result
+
+
+def linked_image_size(log: str, script: Path) -> int | None:
+    if not any(phrase in log for phrase in ("not within region", "overflowed", "overlaps section")):
+        return None
+    text = script.read_text(encoding="utf-8", errors="replace")
+    origin = re.search(r"ORIGIN = \((0x[0-9A-Fa-f]+|[0-9]+)\)", text)
+    if origin is None:
+        origin = re.search(r"ORIGIN = (0x[0-9A-Fa-f]+|[0-9]+)", text)
+    if origin is None:
+        return None
+    base = int(origin.group(1), 0)
+    ends = [int(addr, 16) for addr in re.findall(r"address (0x[0-9A-Fa-f]+)", log)]
+    ends.extend(int(end, 16) + 1 for end in re.findall(r"LMA \[[0-9A-Fa-f]+,([0-9A-Fa-f]+)\]", log))
+    if not ends:
+        return None
+    size = max(ends) - base
+    if size <= 0:
+        return None
+    return size
+
+
+def newest(paths: list[Path]) -> float:
+    return max(path.stat().st_mtime for path in paths)
+
+
+def local_header_inputs(source_dir: Path) -> list[Path]:
+    header_suffixes = {".h", ".hh", ".hpp", ".hxx", ".inc"}
+    return [
+        path
+        for path in source_dir.rglob("*")
+        if path.is_file() and path.suffix.lower() in header_suffixes
+    ]
+
+
+def compile_one(gcc: Path, source: Path, includes: list[Path], out_dir: Path) -> Path:
+    obj = out_dir / "obj" / (source.name + ".obj")
+    obj.parent.mkdir(parents=True, exist_ok=True)
+    print(f"riscv32-esp-elf-gcc -x c {source}", flush=True)
+    cmd = [str(gcc), "-x", "c", "-c", *CFLAGS]
+    for inc in includes:
+        cmd.append(f"-I{inc}")
+    cmd.extend([str(source), "-o", str(obj)])
+    run(cmd, out_dir)
+    return obj
+
+
+def link_image(gcc: Path, chip: str, script: Path, sketch_obj: Path, archive: Path, elf: Path, reserve: int) -> None:
+    mcu = base_chip(chip)
+    peripherals = LIBS / chip / "ld" / f"ulp_{mcu}.peripherals.ld"
+    if not peripherals.is_file():
+        die(f"ULP peripherals linker script is missing: {peripherals}")
+    cmd = [
+        str(gcc),
+        MARCH,
+        "-nostartfiles",
+        "--specs=nano.specs",
+        "--specs=nosys.specs",
+        "-Wl,--gc-sections",
+        "-Wl,--no-warn-rwx-segments",
+        f"-Wl,-T,{script}",
+        f"-Wl,-T,{peripherals}",
+        "-o",
+        str(elf),
+        str(sketch_obj),
+        "-Wl,--whole-archive",
+        str(archive),
+        "-Wl,--no-whole-archive",
+    ]
+    result = run(cmd, elf.parent, check=False)
+    if result.returncode == 0:
+        return
+    log = result.stdout + result.stderr
+    sys.stderr.write(log)
+    if elf.is_file():
+        elf.unlink()
+    size = linked_image_size(log, script)
+    if size is not None and size > reserve:
+        die(f"image is {size} bytes, larger than the {reserve} byte reserve")
+    die("command failed: " + cmd[0])
+
+
+def write_header(readelf: Path, elf: Path, binary: Path, header: Path, chip: str) -> None:
+    sym = subprocess.run([str(readelf), "-sW", str(elf)], text=True, capture_output=True, check=False)
+    if sym.returncode != 0:
+        sys.stderr.write(sym.stderr)
+        die("readelf failed")
+    macros = []
+    for line in sym.stdout.splitlines():
+        match = SYM_RE.match(line)
+        if not match:
+            continue
+        # ulp_riscv.ld links at address 0. The HP core sees that RAM at 0x50000000.
+        addr = int(match.group("address"), 16) + RTC_SLOW_BASE
+        size = int(match.group("size"))
+        name = "ulp_" + match.group("name")
+        if size > 4:
+            macros.append(f"#define {name} ((volatile uint32_t *)0x{addr:08x})")
+        else:
+            macros.append(f"#define {name} (*(volatile uint32_t *)0x{addr:08x})")
+    data = binary.read_bytes()
+    body = ", ".join(f"0x{byte:02x}" for byte in data)
+    text = f"""#pragma once
+#include <stddef.h>
+#include <stdint.h>
+
+/* Chip variant: {chip} */
+/* Addresses the HP core uses for ULP RISC-V globals. */
+{chr(10).join(macros)}
+
+#define ULP_RISCV_IMAGE_DECLARE() static const uint8_t ulp_riscv_image[] __attribute__((used)) = {{ {body} }}; static const size_t ulp_riscv_image_len __attribute__((used)) = sizeof(ulp_riscv_image)
+"""
+    header.write_text(text, encoding="utf-8", newline="\n")
+
+
+def write_stub(header: Path, present_on_other_chip: bool) -> None:
+    header.parent.mkdir(parents=True, exist_ok=True)
+    for name in ("ulp_riscv.elf", "ulp_riscv.bin"):
+        image = header.parent / name
+        if image.is_file():
+            image.unlink()
+    if present_on_other_chip:
+        reason = "ULP RISC-V images are built only for ESP32-S2 and ESP32-S3."
+    else:
+        reason = "Add arduino_ulp_lp_code.h to the sketch folder before using ULP_RISCV_IMAGE_DECLARE()."
+    header.write_text(
+        f"""#pragma once
+/* This sketch has no ULP RISC-V image. */
+#define ULP_RISCV_IMAGE_DECLARE() _Static_assert(0, "{reason}")
+""",
+        encoding="utf-8",
+        newline="\n",
+    )
+    print(f"no ULP RISC-V program for this build ({header})")
+
+
+def build(gcc: Path, chip: str, source: Path, out_dir: Path) -> None:
+    sdk_dir = sdkconfig_dir(chip)
+    sdk_text = (sdk_dir / "sdkconfig.h").read_text(encoding="utf-8", errors="replace")
+    reserve_text = config_value(sdk_text, "CONFIG_ULP_COPROC_RESERVE_MEM")
+    if reserve_text is None:
+        die("CONFIG_ULP_COPROC_RESERVE_MEM is not set in sdkconfig.h")
+    reserve = int(reserve_text, 0)
+    script = LIBS / chip / "ld" / "ulp_riscv.ld"
+    archive = LIBS / chip / "lib" / "libulp_riscv.a"
+    ulp_headers = LIBS / chip / "include" / "ulp" / "ulp_riscv" / "ulp_core" / "include"
+    if not script.is_file():
+        die(f"ULP linker script is missing: {script}")
+    if not archive.is_file():
+        die(f"ULP runtime archive is missing: {archive}")
+    if not ulp_headers.is_dir():
+        die(f"ULP headers are missing: {ulp_headers}")
+    inputs = [source, tool_path(), script, archive, sdk_dir / "sdkconfig.h"]
+    inputs.extend(local_header_inputs(source.parent))
+    elf = out_dir / "ulp_riscv.elf"
+    binary = out_dir / "ulp_riscv.bin"
+    header = out_dir / "ulp_riscv_image.h"
+    header_text = header.read_text(encoding="utf-8", errors="replace") if header.is_file() else ""
+    header_ready = (
+        "static const uint8_t ulp_riscv_image[] __attribute__((used))" in header_text
+        and f"/* Chip variant: {chip} */" in header_text
+    )
+    if elf.is_file() and binary.is_file() and header_ready and newest(inputs) <= elf.stat().st_mtime:
+        size = binary.stat().st_size
+        print(f"ulp riscv image {size} bytes (unchanged)")
+        return
+    out_dir.mkdir(parents=True, exist_ok=True)
+    includes = include_dirs(chip, sdk_dir, source.parent)
+    sketch_obj = compile_one(gcc, source, includes, out_dir)
+    link_image(gcc, chip, script, sketch_obj, archive, elf, reserve)
+    suffix = ".exe" if gcc.suffix == ".exe" else ""
+    objcopy = gcc.with_name(f"riscv32-esp-elf-objcopy{suffix}")
+    readelf = gcc.with_name(f"riscv32-esp-elf-readelf{suffix}")
+    run([str(objcopy), "-O", "binary", str(elf), str(binary)], out_dir)
+    size = binary.stat().st_size
+    print(f"ulp riscv image {size} bytes")
+    if size > reserve:
+        die(f"image is {size} bytes, larger than the {reserve} byte reserve")
+    write_header(readelf, elf, binary, header, chip)
+
+
+FSM_LD = """
+#define ULP_BIN_MAGIC 0x00706c75
+#define HEADER_SIZE 12
+MEMORY
+{
+    ram(RW) : ORIGIN = 0, LENGTH = CONFIG_ULP_COPROC_RESERVE_MEM
+}
+SECTIONS
+{
+    .text : AT(HEADER_SIZE)
+    {
+        *(.text)
+    } >ram
+    .data :
+    {
+        . = ALIGN(4);
+        *(.data)
+    } >ram
+    .bss :
+    {
+        . = ALIGN(4);
+        *(.bss)
+    } >ram
+    .header : AT(0)
+    {
+        LONG(ULP_BIN_MAGIC)
+        SHORT(LOADADDR(.text))
+        SHORT(SIZEOF(.text))
+        SHORT(SIZEOF(.data))
+        SHORT(SIZEOF(.bss))
+    }
+}
+"""
+
+
+def find_ulp_tool(gcc: Path, name: str) -> Path:
+    """esp32ulp-elf tool used to assemble ulp_fsm_main.h. Not used for RISC-V."""
+    found = shutil.which(name)
+    if found:
+        return Path(found)
+    roots = []
+    tools = os.environ.get("IDF_TOOLS_PATH")
+    if tools:
+        roots.append(Path(tools) / "tools" / "esp32ulp-elf")
+        roots.append(Path(tools) / "esp32ulp-elf")
+    roots.append(Path.home() / ".espressif" / "tools" / "esp32ulp-elf")
+    roots.append(Path(r"C:\espressif\tools\esp32ulp-elf"))
+    suffix = ".exe" if gcc.suffix.lower() == ".exe" else ""
+    candidates = []
+    for root in roots:
+        if not root.is_dir():
+            continue
+        candidates.extend(root.glob(f"*/esp32ulp-elf/bin/{name}{suffix}"))
+        candidates.extend(root.glob(f"*/esp32ulp-elf/bin/{name}"))
+    files = [path for path in candidates if path.is_file()]
+    if not files:
+        die(
+            f"{name} was not found. Install the ESP-IDF ULP FSM toolchain, "
+            "or put it on PATH, to build ulp_fsm_main.h."
+        )
+    return sorted(files)[-1]
+
+
+def section_names(readelf: Path, elf: Path) -> dict[str, str]:
+    """Map a symbol-table section index to its name. The FSM assembler leaves sizes at 0."""
+    listed = subprocess.run([str(readelf), "-SW", str(elf)], text=True, capture_output=True, check=False)
+    if listed.returncode != 0:
+        sys.stderr.write(listed.stderr)
+        die("readelf failed")
+    names = {}
+    for line in listed.stdout.splitlines():
+        match = re.match(r"\s*\[\s*(?P<index>\d+)\]\s+(?P<name>\S+)", line)
+        if match:
+            names[str(int(match.group("index")))] = match.group("name")
+    return names
+
+
+def write_fsm_header(readelf: Path, elf: Path, binary: Path, header: Path, chip: str, mcu: str) -> None:
+    sections = section_names(readelf, elf)
+    sym = subprocess.run([str(readelf), "-sW", str(elf)], text=True, capture_output=True, check=False)
+    if sym.returncode != 0:
+        sys.stderr.write(sym.stderr)
+        die("readelf failed")
+    macros = []
+    for line in sym.stdout.splitlines():
+        match = SYM_RE.match(line)
+        if not match:
+            continue
+        addr = int(match.group("address"), 16) + RTC_SLOW_BASE
+        size = int(match.group("size"))
+        name = "ulp_" + match.group("name")
+        section = sections.get(match.group("section"), "")
+        # A .text label is an address. &ulp_entry - RTC_SLOW_MEM is the word offset ulp_run() takes.
+        if section == ".text" or (size == 0 and section not in {".bss", ".data"}):
+            macros.append(f"#define {name} (*(uint32_t *)0x{addr:08x})")
+        elif size > 4:
+            macros.append(f"#define {name} ((volatile uint32_t *)0x{addr:08x})")
+        else:
+            macros.append(f"#define {name} (*(volatile uint32_t *)0x{addr:08x})")
+    data = binary.read_bytes()
+    if len(data) < 12 or int.from_bytes(data[:4], "little") != 0x00706C75:
+        die("FSM image is missing the ULP binary header")
+    if len(data) % 4 != 0:
+        die(f"FSM image length {len(data)} is not a multiple of 4")
+    body = ", ".join(f"0x{byte:02x}" for byte in data)
+    text = f"""#pragma once
+#include <stddef.h>
+#include <stdint.h>
+
+/* Chip variant: {chip} */
+/* FSM target: {mcu} */
+/* Addresses the HP core uses for ULP FSM symbols. */
+{chr(10).join(macros)}
+
+#define ULP_FSM_IMAGE_DECLARE() static const uint8_t ulp_fsm_image[] __attribute__((used)) = {{ {body} }}; static const size_t ulp_fsm_image_len __attribute__((used)) = sizeof(ulp_fsm_image)
+"""
+    header.write_text(text, encoding="utf-8", newline="\n")
+
+
+def build_fsm(gcc: Path, chip: str, source: Path, out_dir: Path, reserve: int) -> None:
+    mcu = base_chip(chip)
+    sdk_dir = sdkconfig_dir(chip)
+    assembler = find_ulp_tool(gcc, "esp32ulp-elf-as")
+    linker = find_ulp_tool(gcc, "esp32ulp-elf-ld")
+    objcopy = find_ulp_tool(gcc, "esp32ulp-elf-objcopy")
+    readelf = find_ulp_tool(gcc, "esp32ulp-elf-readelf")
+    elf = out_dir / "ulp_fsm.elf"
+    binary = out_dir / "ulp_fsm.bin"
+    header = out_dir / "ulp_fsm_image.h"
+    inputs = [source, sdk_dir / "sdkconfig.h", tool_path()]
+    header_text = header.read_text(encoding="utf-8", errors="replace") if header.is_file() else ""
+    header_ready = (
+        f"/* Chip variant: {chip} */" in header_text
+        and f"/* FSM target: {mcu} */" in header_text
+        and "ULP_FSM_IMAGE_DECLARE()" in header_text
+    )
+    if elf.is_file() and binary.is_file() and header_ready and newest(inputs) <= elf.stat().st_mtime:
+        print(f"ulp fsm image {binary.stat().st_size} bytes (unchanged)")
+        return
+    out_dir.mkdir(parents=True, exist_ok=True)
+    preprocessed = out_dir / "ulp_fsm_main.ulp.S"
+    includes = include_dirs(chip, sdk_dir, source.parent)
+    cmd = [str(gcc), "-D__ASSEMBLER__", "-E", "-P", "-xc", "-o", str(preprocessed)]
+    for inc in includes:
+        cmd.append(f"-I{inc}")
+    cmd.append(str(source))
+    print(f"preprocess {source}", flush=True)
+    run(cmd, out_dir)
+    obj = out_dir / "ulp_fsm_main.o"
+    print(f"{assembler.name} --mcpu={mcu} {preprocessed.name}", flush=True)
+    run([str(assembler), f"--mcpu={mcu}", "-o", str(obj), str(preprocessed)], out_dir)
+    script_in = out_dir / "ulp_fsm.ld.in"
+    script = out_dir / "ulp_fsm.ld"
+    script_in.write_text(FSM_LD, encoding="utf-8", newline="\n")
+    run(
+        [
+            str(gcc),
+            "-E",
+            "-P",
+            "-xc",
+            f"-DCONFIG_ULP_COPROC_RESERVE_MEM={reserve}",
+            "-o",
+            str(script),
+            str(script_in),
+        ],
+        out_dir,
+    )
+    run(
+        [
+            str(linker),
+            "-A",
+            f"elf32-{mcu}ulp",
+            "-nostdlib",
+            f"-Map={out_dir / 'ulp_fsm.map'}",
+            "-T",
+            str(script),
+            "-o",
+            str(elf),
+            str(obj),
+        ],
+        out_dir,
+    )
+    run([str(objcopy), "-O", "binary", str(elf), str(binary)], out_dir)
+    size = binary.stat().st_size
+    print(f"ulp fsm image {size} bytes")
+    if size > reserve:
+        die(f"FSM image is {size} bytes, larger than the {reserve} byte reserve")
+    write_fsm_header(readelf, elf, binary, header, chip, mcu)
+
+
+def main() -> None:
+    parser = argparse.ArgumentParser(description="Build a ULP RISC-V image, or a stub header when the sketch has none.")
+    parser.add_argument("--source", type=Path, help="arduino_ulp_lp_code.h")
+    parser.add_argument("--out", type=Path, required=True, help="directory for ulp.elf, ulp.bin, and ulp_riscv_image.h")
+    parser.add_argument("--chip", required=True, help="chip variant, for example esp32s3")
+    parser.add_argument("--gcc", type=Path, help="riscv32-esp-elf-gcc. Do not pass the Xtensa sketch compiler.")
+    args = parser.parse_args()
+    mcu = base_chip(args.chip)
+    source_ready = args.source is not None and args.source.is_file()
+    out_dir = args.out.resolve()
+    gcc = None
+    if mcu in ULP_CHIPS and source_ready:
+        gcc = find_gcc(args.gcc)
+        build(gcc, args.chip, args.source.resolve(), out_dir)
+    else:
+        write_stub(out_dir / "ulp_riscv_image.h", present_on_other_chip=source_ready and mcu not in ULP_CHIPS)
+    if args.source is None or mcu not in FSM_CHIPS:
+        return
+    fsm = args.source.resolve().parent / "ulp_fsm_main.h"
+    if not fsm.is_file():
+        return
+    if gcc is None:
+        gcc = find_gcc(args.gcc)
+    sdk_text = (sdkconfig_dir(args.chip) / "sdkconfig.h").read_text(encoding="utf-8", errors="replace")
+    reserve_text = config_value(sdk_text, "CONFIG_ULP_COPROC_RESERVE_MEM")
+    if reserve_text is None:
+        die("CONFIG_ULP_COPROC_RESERVE_MEM is not set in sdkconfig.h")
+    build_fsm(gcc, args.chip, fsm, out_dir, int(reserve_text, 0))
+
+
+if __name__ == "__main__":
+    main()
+
