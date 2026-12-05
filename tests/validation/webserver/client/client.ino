@@ -1507,7 +1507,7 @@ static bool connectToTestAP() {
     for (int i = 0; i < count; ++i) {
       if (WiFi.SSID(i) == ssid) {
         found = true;
-        Serial.printf("[CLIENT] AP visible: channel=%d RSSI=%d dBm\n", WiFi.channel(i), WiFi.RSSI(i));
+        Serial.printf("[CLIENT] AP visible: channel=%" PRId32 " RSSI=%" PRId32 " dBm\n", (int32_t)WiFi.channel(i), (int32_t)WiFi.RSSI(i));
         break;
       }
     }
