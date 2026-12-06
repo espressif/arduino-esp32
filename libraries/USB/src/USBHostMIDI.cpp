@@ -25,6 +25,17 @@
 enum {
   USB_HOST_MIDI_RX_DEPTH = 24,
   USB_HOST_MIDI_TX_DEPTH = 16,
+  USB_HOST_MIDI_LIFE_DEPTH = 8,
+  USB_HOST_MIDI_LIFE_MOUNT = 1,
+  USB_HOST_MIDI_LIFE_UNMOUNT = 2,
+};
+
+struct UsbHostMidiLife {
+  uint8_t kind;
+  uint8_t idx;
+  uint8_t addr;
+  uint8_t rx_cables;
+  uint8_t tx_cables;
 };
 
 /* One interface in the prebuilt libs (CFG_TUH_MIDI == 1). A sketch that never
@@ -39,9 +50,13 @@ static QueueHandle_t txQueue(void *q) {
   return static_cast<QueueHandle_t>(q);
 }
 
+static QueueHandle_t lifeQueue(void *q) {
+  return static_cast<QueueHandle_t>(q);
+}
+
 USBHostMIDIClass::USBHostMIDIClass()
-  : _rx_queue(nullptr), _tx_queue(nullptr), _tx_hold(false), _mounted(false), _mount_pending(false), _unmount_pending(false), _rx_overflow(false), _idx(0),
-    _dev_addr(0), _rx_cables(0), _tx_cables(0), _cable(0), _in_dispatch(false) {
+  : _rx_queue(nullptr), _tx_queue(nullptr), _life_queue(nullptr), _tx_hold(false), _mounted(false), _rx_overflow(false), _idx(0), _dev_addr(0), _rx_cables(0),
+    _tx_cables(0), _cable(0), _in_dispatch(false) {
   memset(_parse, 0, sizeof(_parse));
   memset(&_tx_hold_frame, 0, sizeof(_tx_hold_frame));
   if (s_usb_host_midi == nullptr) {
@@ -64,6 +79,10 @@ USBHostMIDIClass::~USBHostMIDIClass() {
     vQueueDelete(txQueue(_tx_queue));
     _tx_queue = nullptr;
   }
+  if (_life_queue != nullptr) {
+    vQueueDelete(lifeQueue(_life_queue));
+    _life_queue = nullptr;
+  }
 }
 
 bool USBHostMIDIClass::ensureQueues() {
@@ -73,7 +92,10 @@ bool USBHostMIDIClass::ensureQueues() {
   if (_tx_queue == nullptr) {
     _tx_queue = xQueueCreate(USB_HOST_MIDI_TX_DEPTH, sizeof(TxFrame));
   }
-  return _rx_queue != nullptr && _tx_queue != nullptr;
+  if (_life_queue == nullptr) {
+    _life_queue = xQueueCreate(USB_HOST_MIDI_LIFE_DEPTH, sizeof(UsbHostMidiLife));
+  }
+  return _rx_queue != nullptr && _tx_queue != nullptr && _life_queue != nullptr;
 }
 
 bool USBHostMIDIClass::mounted() const {
@@ -112,7 +134,15 @@ bool USBHostMIDIClass::enqueue(uint8_t cable, const uint8_t *data, size_t len) {
   if (!mounted() || data == nullptr || len == 0 || !ensureQueues()) {
     return false;
   }
-  if (_tx_cables > 0 && cable >= _tx_cables) {
+  if (cable >= _tx_cables) {
+    return false;
+  }
+
+  /* One message occupies every frame or none. A short write would leave F0 on the wire without F7. */
+  const size_t frame_cap = sizeof(TxFrame::data);
+  size_t frames = (len + frame_cap - 1) / frame_cap;
+  if (frames > uxQueueSpacesAvailable(txQueue(_tx_queue))) {
+    log_w("[USBHostMIDI] TX queue full");
     return false;
   }
 
@@ -477,8 +507,7 @@ void USBHostMIDIClass::onMidiMount(uint8_t idx, uint8_t daddr, uint8_t rx_cables
   _tx_cables = tx_cables;
   _rx_overflow = false;
   _mounted = true;
-  _mount_pending = true;
-  log_i("[USBHostMIDI] mount idx=%u addr=%u rx_cables=%u tx_cables=%u", idx, daddr, rx_cables, tx_cables);
+  pushLife(USB_HOST_MIDI_LIFE_MOUNT, idx, daddr, rx_cables, tx_cables);
 }
 
 void USBHostMIDIClass::onMidiUnmount(uint8_t idx) {
@@ -497,8 +526,27 @@ void USBHostMIDIClass::onMidiUnmount(uint8_t idx) {
   if (_tx_queue != nullptr) {
     xQueueReset(txQueue(_tx_queue));
   }
-  _unmount_pending = true;
-  log_i("[USBHostMIDI] unmount idx=%u", idx);
+  pushLife(USB_HOST_MIDI_LIFE_UNMOUNT, idx, 0, 0, 0);
+}
+
+void USBHostMIDIClass::pushLife(uint8_t kind, uint8_t idx, uint8_t addr, uint8_t rx_cables, uint8_t tx_cables) {
+  if (_life_queue == nullptr) {
+    return;
+  }
+  UsbHostMidiLife note;
+  note.kind = kind;
+  note.idx = idx;
+  note.addr = addr;
+  note.rx_cables = rx_cables;
+  note.tx_cables = tx_cables;
+  if (xQueueSend(lifeQueue(_life_queue), &note, 0) == pdTRUE) {
+    return;
+  }
+  /* Keep the newest transitions. Loop has not drained the queue. */
+  UsbHostMidiLife drop;
+  if (xQueueReceive(lifeQueue(_life_queue), &drop, 0) == pdTRUE) {
+    (void)xQueueSend(lifeQueue(_life_queue), &note, 0);
+  }
 }
 
 void USBHostMIDIClass::serviceTx() {
@@ -541,21 +589,25 @@ void USBHostMIDIClass::dispatch() {
     return;
   }
   _in_dispatch = true;
-  if (_mount_pending) {
-    _mount_pending = false;
-    if (_on_mount) {
-      _on_mount();
+  if (_life_queue != nullptr) {
+    UsbHostMidiLife note;
+    while (xQueueReceive(lifeQueue(_life_queue), &note, 0) == pdTRUE) {
+      if (note.kind == USB_HOST_MIDI_LIFE_MOUNT) {
+        log_i("[USBHostMIDI] mount idx=%u addr=%u rx_cables=%u tx_cables=%u", note.idx, note.addr, note.rx_cables, note.tx_cables);
+        if (_on_mount) {
+          _on_mount();
+        }
+      } else {
+        log_i("[USBHostMIDI] unmount idx=%u", note.idx);
+        if (_on_unmount) {
+          _on_unmount();
+        }
+      }
     }
   }
-  if (_unmount_pending) {
-    _unmount_pending = false;
-    if (_on_unmount) {
-      _on_unmount();
-    }
-  }
-  if (_on_event && _rx_queue != nullptr) {
+  if (_rx_queue != nullptr) {
     usb_host_midi_event_t event;
-    while (xQueueReceive(rxQueue(_rx_queue), &event, 0) == pdTRUE) {
+    while (_on_event && xQueueReceive(rxQueue(_rx_queue), &event, 0) == pdTRUE) {
       _on_event(event);
     }
   }

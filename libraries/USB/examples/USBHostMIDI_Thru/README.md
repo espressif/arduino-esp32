@@ -17,6 +17,6 @@ clock
 syx 7E 7F 06 01
 ```
 
-`on` / `off` / `cc` / `pc` / `bend` take an optional channel (1–16, default 1). `bend` is −8192..8191. `syx` is the SysEx payload without `F0` and `F7`, hex bytes, at most 254 bytes. `queued` means the worker will send it; it does not mean the device has answered.
+`on` / `off` / `cc` / `pc` / `bend` take an optional channel (1–16, default 1). `bend` is −8192..8191. `syx` is the SysEx payload without `F0` and `F7`, hex bytes. A line that does not fit (159 characters) is rejected and nothing is sent. `queued` means the worker will send it; it does not mean the device has answered.
 
 `send(event)` rebuilds a decoded message. A truncated SysEx is forwarded as stored, with `F7` forced into the last byte when the 48-byte cap was hit.

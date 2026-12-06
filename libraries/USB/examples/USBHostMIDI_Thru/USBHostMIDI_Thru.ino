@@ -10,7 +10,7 @@
  *   pc <program> [channel]
  *   bend <value> [channel]     value is -8192..8191
  *   clock
- *   syx <hex bytes>            payload without F0/F7, up to 254 bytes
+ *   syx <hex bytes>            payload without F0/F7; a line that does not fit is rejected
  *
  * To check the transmit path, flash libraries/USB/examples/MIDI/ReceiveMidi
  * on the second board and type "on 60 100".
@@ -28,6 +28,7 @@ USBHostMIDIClass USBHostMIDI;
 
 static char s_line[160];
 static size_t s_line_len = 0;
+static bool s_line_overflow = false;
 
 static int nextInt(const char **cursor, int fallback) {
   const char *p = *cursor;
@@ -125,12 +126,19 @@ static void pollSerial() {
     }
     if (c == '\n') {
       s_line[s_line_len] = '\0';
-      handleLine(s_line);
+      if (s_line_overflow) {
+        Serial.println(F("line too long"));
+      } else {
+        handleLine(s_line);
+      }
       s_line_len = 0;
+      s_line_overflow = false;
       continue;
     }
     if (s_line_len + 1 < sizeof(s_line)) {
       s_line[s_line_len++] = c;
+    } else {
+      s_line_overflow = true;
     }
   }
 }

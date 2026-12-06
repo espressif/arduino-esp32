@@ -87,7 +87,9 @@ typedef std::function<void(void)> USBHostMIDINotifyCb;
  * Use one of those, not both: task() drains the queue into onEvent() first.
  *
  * noteOn() and the other send helpers queue bytes. The worker puts them on the
- * bus. From loop(), while the worker is running, they return once queued.
+ * bus. From loop(), while the worker is running, they return once the whole
+ * message is queued. A message that does not fit is not queued at all. A device
+ * with no OUT cable makes them return false.
  */
 class USBHostMIDIClass {
 public:
@@ -197,6 +199,7 @@ private:
 
   bool ensureQueues();
   bool enqueue(uint8_t cable, const uint8_t *data, size_t len);
+  void pushLife(uint8_t kind, uint8_t idx, uint8_t addr, uint8_t rx_cables, uint8_t tx_cables);
   bool enqueueChannel(uint8_t status, uint8_t data1, uint8_t data2, uint8_t nbytes, uint8_t channel);
   void feedByte(uint8_t cable, uint8_t byte);
   void emit(const usb_host_midi_event_t &event);
@@ -206,6 +209,7 @@ private:
 
   void * _rx_queue;
   void * _tx_queue;
+  void * _life_queue;
   USBHostMIDIEventCb _on_event;
   USBHostMIDINotifyCb _on_mount;
   USBHostMIDINotifyCb _on_unmount;
@@ -214,8 +218,6 @@ private:
   bool _tx_hold;
 
   volatile bool _mounted;
-  volatile bool _mount_pending;
-  volatile bool _unmount_pending;
   volatile bool _rx_overflow;
   volatile uint8_t _idx;
   volatile uint8_t _dev_addr;

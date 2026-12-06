@@ -326,9 +326,9 @@ MIDI host
 
 ``USBHostMIDIClass`` talks to one USB MIDI 1.0 interface (``CFG_TUH_MIDI`` is 1 in the prebuilt libraries). Audio interfaces on a combo device are skipped by the TinyUSB driver; only the MIDI streaming interface is opened.
 
-Received bytes are parsed on the TinyUSB worker into ``usb_host_midi_event_t`` and queued. ``read()`` takes the next event. ``onEvent()``, ``onMount()`` and ``onUnmount()`` run from ``USBHost.task()`` on the loop task, so ``Serial`` is safe there. Set ``onEvent()`` or call ``read()``, not both: ``task()`` drains the queue into the callback first.
+Received bytes are parsed on the TinyUSB worker into ``usb_host_midi_event_t`` and queued. ``read()`` takes the next event. ``onEvent()``, ``onMount()`` and ``onUnmount()`` run from ``USBHost.task()`` on the loop task, in the order the device connected and disconnected, so ``Serial`` is safe there. Set ``onEvent()`` or call ``read()``, not both: ``task()`` drains the queue into the callback first. Clearing ``onEvent()`` from inside the callback stops that drain and leaves the rest of the queue for ``read()``.
 
-``noteOn()``, ``noteOff()``, ``controlChange()``, ``programChange()``, ``polyPressure()``, ``channelPressure()``, ``pitchBend()``, ``realTime()``, ``sysEx()`` and ``send()`` queue MIDI for the worker. They return once the bytes are queued, which is before they are on the bus while the worker is running. ``setCable()`` selects the virtual cable (default 0). ``noteOn()`` defaults velocity to 127.
+``noteOn()``, ``noteOff()``, ``controlChange()``, ``programChange()``, ``polyPressure()``, ``channelPressure()``, ``pitchBend()``, ``realTime()``, ``sysEx()`` and ``send()`` queue MIDI for the worker. They return once the whole message is queued, which is before it is on the bus while the worker is running. A message that does not fit, or a device with no OUT cable, returns false and queues nothing. ``setCable()`` selects the virtual cable (default 0). ``noteOn()`` defaults velocity to 127.
 
 ``pitchBend()`` accepts a signed value (−8192..8191), an unsigned 14-bit value (0..16383) or a ``double`` in −1.0..1.0. Channel arguments are 1–16. ``sysEx()`` takes the payload without ``F0`` / ``F7`` and adds them, up to 254 payload bytes.
 
