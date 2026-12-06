@@ -41,6 +41,7 @@
 #include "esp32-hal-alloc-ble-mem.h"
 #include "esp32-hal-log.h"
 
+#include <cstdint>
 #include <cstring>
 
 #if BLE_LOCAL_CONTROLLER_SUPPORTED
@@ -76,18 +77,13 @@ void isoPreEndTrampoline() {
 }
 #endif
 
-void bleEndWorker(void *) {
-  BLE.end(false);
-  vTaskDelete(nullptr);
-}
-
-bool bleStartEndWorker() {
+bool bleStartEndWorker(TaskFunction_t fn, uint32_t token) {
 #if BLE_VALIDATION_HOOKS
   if (BLEValidationHooks::consumeFailure(BLEHooks.lifecycle.endWorkerStartFailures)) {
     return false;
   }
 #endif
-  return xTaskCreate(bleEndWorker, "ble-end", 6144, nullptr, 1, nullptr) == pdPASS;
+  return xTaskCreate(fn, "ble-end", 6144, reinterpret_cast<void *>(static_cast<uintptr_t>(token)), 1, nullptr) == pdPASS;
 }
 
 }  // namespace
@@ -156,7 +152,9 @@ BTStatus BLEClass::begin(const String &deviceName) {
     return st;
   }
 
+  _impl->endReleaseMemory = false;
   _impl->ending = false;
+  ++_impl->deferredEndToken;
   setInitialized(true);
   _ownAddressType = static_cast<BTAddress::Type>(_impl->ownAddrType);
 #if BLE_SCANNING_SUPPORTED
@@ -186,11 +184,18 @@ BTStatus BLEClass::begin(const String &deviceName) {
   return BTStatus::OK;
 }
 
+void BLEClass::endWorkerTask(void *arg) {
+  const uint32_t token = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(arg));
+  BLE.endImpl(false, true, token);
+  vTaskDelete(nullptr);
+}
+
 void BLEClass::end(bool releaseMemory) {
   if (BLETask::inStackCallbackTask()) {
     // Claim ending before returning so begin() cannot treat the still-live
     // stack as a successful re-init. The worker, or a later user-thread end(),
-    // runs the teardown body.
+    // runs the teardown body for this deferred token only.
+    uint32_t token = 0;
     {
       BLELockGuard lifecycle(_impl ? _impl->lifecycleMtx : nullptr);
       if (!_impl || (!isInitialized() && !_impl->endRunning)) {
@@ -203,13 +208,19 @@ void BLEClass::end(bool releaseMemory) {
         return;
       }
       _impl->ending = true;
+      token = ++_impl->deferredEndToken;
     }
-    if (!bleStartEndWorker()) {
+    if (!bleStartEndWorker(&BLEClass::endWorkerTask, token)) {
       log_e("BLE.end: cannot defer stack-task teardown");
     }
     return;
   }
 
+  endImpl(releaseMemory, false, 0);
+}
+
+void BLEClass::endImpl(bool releaseMemory, bool isDeferred, uint32_t deferredToken) {
+  bool waitedForWorker = false;
   while (true) {
     bool waitForWorker = false;
     {
@@ -217,18 +228,34 @@ void BLEClass::end(bool releaseMemory) {
       if (!_impl) {
         return;
       }
-      if (!isInitialized() && !_impl->endRunning) {
+      if (isDeferred) {
+        // Exit without touching the stack if a user-thread end() already ran
+        // or claimed teardown (or a new begin() started) before this worker
+        // got scheduled.
+        if (_impl->deferredEndToken != deferredToken || !_impl->ending || (!isInitialized() && !_impl->endRunning)) {
+          return;
+        }
+      } else if (!isInitialized() && !_impl->endRunning) {
         return;
-      }
-      if (releaseMemory) {
-        _impl->endReleaseMemory = true;
       }
       if (_impl->endRunning) {
         if (_impl->endTask == xTaskGetCurrentTaskHandle()) {
           return;
         }
+        if (releaseMemory) {
+          _impl->endReleaseMemory = true;
+        }
         waitForWorker = true;
+        waitedForWorker = true;
+      } else if (waitedForWorker) {
+        return;
       } else {
+        if (releaseMemory) {
+          _impl->endReleaseMemory = true;
+        }
+        if (!isDeferred) {
+          ++_impl->deferredEndToken;
+        }
         _impl->ending = true;
         _impl->endRunning = true;
         _impl->endTask = xTaskGetCurrentTaskHandle();

@@ -530,8 +530,10 @@ Important lifecycle invariants:
   the next `connectCis()` cannot terminate a group the released host already
   freed.
 - `BLE.end()` called from a host/BTC callback claims the ending state and
-  defers the same ordered teardown to its worker; audio/ISO teardown must never
-  bypass that callback-safe path
+  defers the same ordered teardown to its worker bound to a deferred token
+  (so a worker outraced by a user-thread `end()` or `end()` + `begin()` cannot
+  tear down the new session); audio/ISO teardown must never bypass that
+  callback-safe path
 - Bluedroid is a single process-wide host. `btBluedroidHostAcquire()` /
   `btBluedroidHostRelease()` reference-count it for BLE and BluetoothSerial:
   the first user starts the controller and host, the last one stops them, and a

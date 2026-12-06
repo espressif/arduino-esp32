@@ -177,6 +177,7 @@ volatile bool clientLastAuthSuccess = false;
 volatile bool phase23ReAdvGo = false;
 volatile bool phase10MitmClientGo = false;
 volatile bool phase23ReAdvDisc = false;
+volatile bool phase20OszStart = false;
 volatile bool phase36ConnectGo = false;
 volatile bool phase36OobGo = false;
 volatile bool phase36OobScGo = false;
@@ -257,6 +258,8 @@ void checkSerial() {
         phase23ReAdvDisc = true;
       } else if (buf == "PHASE10_MITM_CLIENT_GO") {
         phase10MitmClientGo = true;
+      } else if (buf == "PHASE20_OSZ_START") {
+        phase20OszStart = true;
       } else if (buf == "PHASE36_CONNECT_GO") {
         phase36ConnectGo = true;
       } else if (buf == "PHASE36_OOB_GO") {
@@ -1476,14 +1479,12 @@ void setup() {
     if (status) {
       Serial.println("[CLIENT] Reconnected after server disconnect");
 
-      // Best-effort service rediscovery. The next phase deliberately tears this
-      // link down to start fresh pairing, so only flag a genuine failure while
-      // the link is still up; otherwise this races the phase-10 teardown and
-      // prints a misleading "not found".
+      // The host waits for rediscovery before advancing to Phase 10, which
+      // deliberately tears down this link to start fresh pairing.
       svc = client.getService(serviceUUID);
       if (svc) {
         Serial.println("[CLIENT] Services rediscovered after reconnect");
-      } else if (client.isConnected()) {
+      } else {
         Serial.println("[CLIENT] Service not found after reconnect");
       }
     } else {
@@ -1800,10 +1801,21 @@ void setup() {
       failedStream.onDisconnect([&](const BLEConnInfo &, uint8_t) {
         failedDisconnects.fetch_add(1);
       });
-      BTStatus failedStatus = failedStream.beginClient(targetAddr, 5000);
+      BTStatus failedStatus = BTStatus::Fail;
+      for (int attempt = 1; attempt <= 3; ++attempt) {
+        failedStatus = failedStream.beginClient(targetAddr, 5000);
+        // The assertion tests teardown after subscribing on a connected link.
+        // A radio miss before either callback did not exercise that path.
+        if ((failedStatus != BTStatus::Timeout && failedStatus != BTStatus::Fail) || failedConnects.load() != 0
+            || failedDisconnects.load() != 0) {
+          break;
+        }
+        Serial.printf("[CLIENT] BLEStream fixture connect attempt %d: %s\n", attempt, failedStatus.toString());
+      }
       failedBeginClean = failedStatus == BTStatus::NotFound && failedConnects.load() == 1 && failedDisconnects.load() == 1;
       Serial.printf(
-        "[CLIENT] BLEStream failed begin events connect=%lu disconnect=%lu\n", (unsigned long)failedConnects.load(), (unsigned long)failedDisconnects.load()
+        "[CLIENT] BLEStream failed begin events connect=%lu disconnect=%lu status=%s\n", (unsigned long)failedConnects.load(),
+        (unsigned long)failedDisconnects.load(), failedStatus.toString()
       );
     }
     delay(500);
@@ -2607,6 +2619,15 @@ void setup() {
     std::atomic<bool> sawInitialScanRsp{false};
     std::atomic<bool> sawRefreshedScanRsp{false};
     std::atomic<uint32_t> targetReports{0};
+    std::atomic<bool> refreshRequested{false};
+    // Open the server's refresh gate as soon as this scan has both halves of the
+    // initial advertisement, so the refreshed payload is radiated while the
+    // scan is still running instead of after a fixed wall-clock delay.
+    auto requestRefresh = [&]() {
+      if (!refreshRequested.exchange(true)) {
+        Serial.println("PHASE20_REFRESH_GO");
+      }
+    };
     scn.onResult([&](BLEAdvertisedDevice dev) {
       if (dev.getName() != wantName) {
         return;
@@ -2625,6 +2646,9 @@ void setup() {
       } else if (svcData && svcLen == 2 && svcData[0] == 'N' && svcData[1] == 'R') {
         sawRefreshedScanRsp = true;
       }
+      if (sawInitialPrimary.load() && sawInitialScanRsp.load()) {
+        requestRefresh();
+      }
     });
     auto findTarget = [&](BLEScan::Results &results, BLEAdvertisedDevice &out) -> bool {
       for (const auto &dev : results) {
@@ -2642,10 +2666,31 @@ void setup() {
 
     BLEAdvertisedDevice d;
     BLEScan::Results results = scn.startBlocking(8000);
+    // The refreshed payload was requested from the scan callback, so it was
+    // radiated inside this window. Always release the server's next gate.
     Serial.printf("[CLIENT] Phase20 results=%u isScanning=%d want=%s\n", (unsigned)results.size(), (int)scn.isScanning(), wantName.c_str());
     const BLEScan &constScan = scn;
     Serial.printf("[CLIENT] Phase20 cached results=%u\n", (unsigned)constScan.getResults().size());
     sawAdv = findTarget(results, d);
+    if (!sawRefreshedScanRsp.load()) {
+      // The cache must replace a fresh scan response. If this window simply
+      // never received one, let the server re-radiate the same payload once
+      // before blaming the cache.
+      Serial.println("PHASE20_REFRESH_AGAIN");
+      scn.clearResults();
+      results = scn.startBlocking(4000);
+      Serial.printf("[CLIENT] Phase20 refreshAgain results=%u\n", (unsigned)results.size());
+      if (!sawAdv) {
+        BLEAdvertisedDevice again;
+        if (findTarget(results, again)) {
+          d = again;
+          sawAdv = true;
+        }
+      }
+    }
+    Serial.println("PHASE20_REFRESH_DONE");
+    Serial.printf("[CLIENT] Phase20 primaryRefresh initial=%d refreshed=%d\n", (int)sawInitialPrimary.load(), (int)sawRefreshedPrimary.load());
+    Serial.printf("[CLIENT] Phase20 scanRspRefresh initial=%d refreshed=%d\n", (int)sawInitialScanRsp.load(), (int)sawRefreshedScanRsp.load());
     // One retry if we only saw the primary ADV (no scan-response fields yet).
     if (sawAdv && !d.haveManufacturerData()) {
       Serial.println("[CLIENT] Phase20 retry scan for scan response");
@@ -2689,8 +2734,9 @@ void setup() {
       uint16_t prefMax = d.getMaxPreferred();
       Serial.printf("[CLIENT] Phase20 prefInterval have=%d min=0x%04X max=0x%04X\n", (int)havePref, (unsigned)prefMin, (unsigned)prefMax);
     }
-    Serial.printf("[CLIENT] Phase20 primaryRefresh initial=%d refreshed=%d\n", (int)sawInitialPrimary.load(), (int)sawRefreshedPrimary.load());
-    Serial.printf("[CLIENT] Phase20 scanRspRefresh initial=%d refreshed=%d\n", (int)sawInitialScanRsp.load(), (int)sawRefreshedScanRsp.load());
+    // Reported after every parsed field above, in the order the host expects.
+    Serial.printf("[CLIENT] Phase20 primaryRefresh initial=%d refreshed=%d\r\n", (int)sawInitialPrimary.load(), (int)sawRefreshedPrimary.load());
+    Serial.printf("[CLIENT] Phase20 scanRspRefresh initial=%d refreshed=%d\r\n", (int)sawInitialScanRsp.load(), (int)sawRefreshedScanRsp.load());
     uint32_t reportsBeforeClear = targetReports.load(std::memory_order_relaxed);
     scn.clearDuplicateCache();
     BTStatus redispatchStart = scn.start(1200, true);
@@ -2705,9 +2751,15 @@ void setup() {
     // Second scan: server switches to OSZ_<name>, whose scan response holds only
     // malformed AD structures — truncated UUID lists and a zero-length terminator
     // shadowing a well-formed manufacturer AD. None may reach the parsed fields.
-    // Server valid window is 14 s; after ADV_ (+ optional retry) wait for OSZ_.
+    // Ask the server to switch first: starting the scan against the old payload
+    // would time out and report -1 for a parser that is actually correct.
+    Serial.println("PHASE20_OSZ_GO");
+    do {
+      checkSerial();
+      delay(10);
+    } while (!phase20OszStart);
+    Serial.println("PHASE20_OSZ_READY");
     scn.stop();
-    delay(3000);
     scn.clearResults();
     String oszWant = String("OSZ_") + targetName;
     BLEScan::Results oszResults = scn.startBlocking(8000);

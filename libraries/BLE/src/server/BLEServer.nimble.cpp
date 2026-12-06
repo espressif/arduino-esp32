@@ -239,35 +239,33 @@ BTStatus BLEServer::disconnect(uint16_t connHandle, uint8_t reason) {
     log_w("Server: disconnect called with no impl");
     return BTStatus::InvalidState;
   }
+  bool wait = !nimbleIsHostTask();
   {
     BLELockGuard lock(_impl->mtx);
     if (!_impl->connFind(connHandle)) {
       log_w("Server: disconnect handle=%u not connected", connHandle);
       return BTStatus::NotConnected;
     }
-  }
-  bool wait = !nimbleIsHostTask();
-  if (wait) {
-    // disconnectSync/pendingDisconnectHandle form a single wait slot: claim
-    // it atomically so two overlapping disconnect() waits cannot steal each
-    // other's completion (BLESync is strictly 1:1).
-    uint16_t expected = 0xFFFF;
-    if (!_impl->pendingDisconnectHandle.compare_exchange_strong(expected, connHandle)) {
-      log_w("Server: disconnect handle=%u - another disconnect wait is in progress", connHandle);
-      return BTStatus::Busy;
+    if (wait) {
+      // disconnectSync/pendingDisconnectHandle form a single wait slot: claim
+      // it atomically inside mtx while connHandle is still present so two
+      // overlapping disconnect() waits cannot steal each other's completion
+      // and an in-flight BLE_GAP_EVENT_DISCONNECT is guaranteed to release us.
+      uint16_t expected = 0xFFFF;
+      if (!_impl->pendingDisconnectHandle.compare_exchange_strong(expected, connHandle)) {
+        log_w("Server: disconnect handle=%u - another disconnect wait is in progress", connHandle);
+        return BTStatus::Busy;
+      }
+      _impl->disconnectSync.take();
     }
-    _impl->disconnectSync.take();
   }
   int rc = ble_gap_terminate(connHandle, reason);
-  if (rc == BLE_HS_ENOTCONN) {
-    if (wait) {
-      _impl->pendingDisconnectHandle.store(0xFFFF);
-      _impl->disconnectSync.give(BTStatus::NotConnected);
+  if (rc == BLE_HS_ENOTCONN || rc == BLE_HS_EALREADY) {
+    if (!wait) {
+      return (rc == BLE_HS_ENOTCONN) ? BTStatus::NotConnected : BTStatus::OK;
     }
-    log_w("Server: ble_gap_terminate ENOTCONN (no disconnect event will arrive)");
-    return BTStatus::NotConnected;
-  }
-  if (rc != 0) {
+    log_d("Server: disconnect handle=%u already completing (rc=%d)", connHandle, rc);
+  } else if (rc != 0) {
     if (wait) {
       _impl->pendingDisconnectHandle.store(0xFFFF);
       _impl->disconnectSync.give(BTStatus::Fail);

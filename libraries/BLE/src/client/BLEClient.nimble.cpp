@@ -344,6 +344,7 @@ BTStatus BLEClient::cancelConnect() {
 
 BTStatus BLEClient::disconnect() {
   BLE_CHECK_IMPL(BTStatus::InvalidState);
+  bool wait = !nimbleIsHostTask();
   uint16_t handle;
   {
     BLELockGuard lock(impl.mtx);
@@ -352,23 +353,24 @@ BTStatus BLEClient::disconnect() {
       return BTStatus::NotConnected;
     }
     handle = impl.connHandle;
-  }
-  bool wait = !nimbleIsHostTask();
-  if (wait) {
-    impl.disconnectSync.take();
+    if (wait) {
+      // Arm inside mtx while `connected` is still true so an in-flight
+      // BLE_GAP_EVENT_DISCONNECT (which clears `connected` under mtx and gives
+      // disconnectSync after dispatchDisconnect) is guaranteed to signal us.
+      impl.disconnectSync.take();
+    }
   }
   int rc = ble_gap_terminate(handle, BLE_ERR_REM_USER_CONN_TERM);
-  if (rc == BLE_HS_ENOTCONN) {
-    // The stack has no such connection, so no DISCONNECT event can arrive to
-    // release the wait or dispatch onDisconnect; do not wait for one.
-    if (wait) {
-      impl.disconnectSync.give(BTStatus::NotConnected);
+  if (rc == BLE_HS_ENOTCONN || rc == BLE_HS_EALREADY) {
+    if (!wait) {
+      return (rc == BLE_HS_ENOTCONN) ? BTStatus::NotConnected : BTStatus::OK;
     }
-    log_w("Client: ble_gap_terminate ENOTCONN (no disconnect event will arrive)");
-    return BTStatus::NotConnected;
-  }
-  if (rc == BLE_HS_EALREADY) {
-    log_d("Client: disconnect already in progress");
+    // ble_gap_conn_broken() removes the connection from ble_hs_conns under
+    // ble_hs_lock() before dispatching BLE_GAP_EVENT_DISCONNECT. Because
+    // `connected` was still true when disconnectSync.take() ran above, that
+    // DISCONNECT event is either in flight or has just signaled disconnectSync;
+    // wait below so disconnect() never returns before onDisconnect runs.
+    log_d("Client: disconnect already completing (rc=%d)", rc);
   } else if (rc != 0) {
     if (wait) {
       impl.disconnectSync.give(BTStatus::Fail);
