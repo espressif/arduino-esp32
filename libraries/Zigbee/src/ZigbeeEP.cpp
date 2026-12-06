@@ -151,6 +151,23 @@ bool ZigbeeEP::setAttributePersistent(uint16_t cluster_id, uint16_t attr_id, boo
     return false;
   }
 
+  // ezb_zcl_attr_desc_set_access() queries af_device_desc_is_registered(), which
+  // asserts that esp_zigbee_init() (Zigbee.role()) has already allocated core
+  // globals. Defer calls made during static endpoint construction or before
+  // Zigbee.role() and apply them in ZigbeeCore::begin() before registration.
+  if (!Zigbee.initialized()) {
+    for (auto &entry : _pending_attr_persistence) {
+      if (entry.cluster_id == cluster_id && entry.attr_id == attr_id && entry.cluster_role == cluster_role) {
+        entry.persistent = persistent;
+        log_v("Updated deferred attribute 0x%04x persistent %s", attr_id, persistent ? "enabled" : "disabled");
+        return true;
+      }
+    }
+    _pending_attr_persistence.push_back({cluster_id, attr_id, cluster_role, persistent});
+    log_v("Deferred attribute 0x%04x persistent %s until Zigbee.begin()", attr_id, persistent ? "enabled" : "disabled");
+    return true;
+  }
+
   ezb_zcl_attr_access_t access = ezb_zcl_attr_desc_get_access(attr);
   if (persistent) {
     access |= EZB_ZCL_ATTR_ACCESS_PERSISTENT;
@@ -165,7 +182,28 @@ bool ZigbeeEP::setAttributePersistent(uint16_t cluster_id, uint16_t attr_id, boo
     log_e("Failed to set attribute persistent flag: 0x%x", err);
     return false;
   }
+  for (auto it = _pending_attr_persistence.begin(); it != _pending_attr_persistence.end(); ++it) {
+    if (it->cluster_id == cluster_id && it->attr_id == attr_id && it->cluster_role == cluster_role) {
+      _pending_attr_persistence.erase(it);
+      break;
+    }
+  }
   log_v("Attribute 0x%04x persistent %s", attr_id, persistent ? "enabled" : "disabled");
+  return true;
+}
+
+bool ZigbeeEP::applyPendingAttributePersistence() {
+  if (_pending_attr_persistence.empty()) {
+    return true;
+  }
+  std::vector<PendingAttrPersistence> pending;
+  pending.swap(_pending_attr_persistence);
+  for (const auto &entry : pending) {
+    if (!setAttributePersistent(entry.cluster_id, entry.attr_id, entry.persistent, entry.cluster_role)) {
+      log_e("Failed to apply deferred persistence for endpoint %u cluster 0x%04x attr 0x%04x", _endpoint, entry.cluster_id, entry.attr_id);
+      return false;
+    }
+  }
   return true;
 }
 

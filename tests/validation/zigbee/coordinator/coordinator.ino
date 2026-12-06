@@ -19,11 +19,13 @@
 
 #include <Zigbee.h>
 #include <unity.h>
+#include <atomic>
 #include "zigbee_endpoint_matrix.h"
 #include "zigbee_endpoint_deep_tests.h"
 
 #define ZB_TIMEOUT_MS      30000
 #define ZB_INTEROP_BIND_MS 60000
+static constexpr uint8_t permit_join_seconds = 180;
 
 enum ZbInteropState {
   ZB_INTEROP_IDLE,
@@ -36,6 +38,18 @@ enum ZbInteropState {
 static ZbInteropState interop_state = ZB_INTEROP_IDLE;
 static unsigned long interop_phase_ms = 0;
 static unsigned long interop_bind_start_ms = 0;
+static std::atomic<bool> permit_join_confirmed{false};
+static bool waiting_for_permit_join = false;
+
+static bool on_join_status(const ezb_app_signal_t *signal) {
+  if (ezb_app_signal_get_type(signal) == EZB_NWK_SIGNAL_PERMIT_JOIN_STATUS) {
+    const auto *status = static_cast<const ezb_nwk_signal_permit_join_status_params_t *>(ezb_app_signal_get_params(signal));
+    if (status && status->duration == permit_join_seconds) {
+      permit_join_confirmed.store(true, std::memory_order_relaxed);
+    }
+  }
+  return false;
+}
 
 static void arm_switch_interop(void) {
   interop_state = ZB_INTEROP_WAIT_BIND;
@@ -49,11 +63,16 @@ static void poll_serial_commands(void) {
     cmd.trim();
     if (cmd == "OPEN_NETWORK") {
       // Re-open permit-join when the end device is about to start joining.
-      Zigbee.openNetwork(180);
-      Serial.println("[COORDINATOR] NETWORK_OPEN");
+      permit_join_confirmed.store(false, std::memory_order_relaxed);
+      waiting_for_permit_join = true;
+      Zigbee.openNetwork(permit_join_seconds);
     } else if (cmd == "RUN_INTEROP") {
       arm_switch_interop();
     }
+  }
+  if (waiting_for_permit_join && permit_join_confirmed.exchange(false, std::memory_order_relaxed)) {
+    waiting_for_permit_join = false;
+    Serial.println("[COORDINATOR] NETWORK_OPEN");
   }
 }
 
@@ -85,6 +104,7 @@ void test_coordinator_config(void) {
   TEST_ASSERT_TRUE_MESSAGE(Zigbee.role(ZIGBEE_COORDINATOR, true), "role() failed");
   TEST_ASSERT_TRUE_MESSAGE(Zigbee.initialized(), "role() must initialize the stack");
   TEST_ASSERT_TRUE_MESSAGE(Zigbee.role(ZIGBEE_COORDINATOR), "duplicate role() must succeed");
+  TEST_ASSERT_EQUAL(EZB_ERR_NONE, ezb_app_signal_add_handler(on_join_status));
 
   // TC / BDB policy APIs (after role())
   Zigbee.setAllowRejoinsWithWellKnownKey(false);
@@ -144,7 +164,7 @@ void test_coordinator_role(void) {
 void test_coordinator_form_network(void) {
   TEST_ASSERT_TRUE_MESSAGE(Zigbee.started(), "Zigbee stack must already be running");
 
-  Zigbee.openNetwork(180);
+  Zigbee.openNetwork(permit_join_seconds);
 
   unsigned long start = millis();
   while (!Zigbee.connected() && millis() - start < ZB_TIMEOUT_MS) {
