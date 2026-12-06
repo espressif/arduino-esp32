@@ -44,6 +44,14 @@
 #define ADC_PIN        A4 /* GPIO20; A0→16 is SDIO */
 #define LEDC_PIN       6
 #define SIGMADELTA_PIN 7
+#elif CONFIG_IDF_TARGET_ESP32S31
+#define ADC_PIN        A0 /* GPIO42, ADC1 */
+#define LEDC_PIN       38 /* Default SPI pins; this sketch does not use SPI. */
+#define SIGMADELTA_PIN 39
+#elif CONFIG_IDF_TARGET_ESP32H4
+#define ADC_PIN        A0 /* GPIO28, ADC1 */
+#define LEDC_PIN       15 /* Default SPI pins; this sketch does not use SPI. */
+#define SIGMADELTA_PIN 16
 #else
 #error "adc_pwm: add pins for this target in pins_config.h"
 #endif

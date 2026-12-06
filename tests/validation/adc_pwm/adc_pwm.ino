@@ -30,6 +30,12 @@ void tearDown(void) {
 // ==================== ADC Tests ====================
 #if SOC_ADC_SUPPORTED
 
+#if CONFIG_IDF_TARGET_ESP32S31
+void test_adc_comparator(void) {
+  // S31 returns a 17-bit comparator vector, not a configurable raw sample.
+  TEST_ASSERT_LESS_OR_EQUAL_UINT32((1UL << SOC_ADC_DIGI_MAX_BITWIDTH) - 1, analogReadComparator(ADC_PIN));
+}
+#else
 void test_adc_read_basic(void) {
   uint16_t val = analogRead(ADC_PIN);
   TEST_ASSERT_LESS_OR_EQUAL(4095, val);
@@ -44,17 +50,26 @@ void test_adc_resolution(void) {
   uint16_t val12 = analogRead(ADC_PIN);
   TEST_ASSERT_LESS_OR_EQUAL(4095, val12);
 }
+#endif
 
 void test_adc_millivolts_invalid_pin(void) {
   TEST_ASSERT_EQUAL_INT32(0, analogReadMilliVolts(UINT8_MAX));
 }
 
 void test_adc_millivolts(void) {
+#if CONFIG_IDF_TARGET_ESP32S31
+  // S31 is 0 dB only: calibrated range is about -2000 mV to +2000 mV, not 0-3300 mV.
+  int32_t mv = analogReadMilliVolts(ADC_PIN);
+  TEST_ASSERT_GREATER_OR_EQUAL_INT32(-2000, mv);
+  TEST_ASSERT_LESS_OR_EQUAL_INT32(2000, mv);
+#else
   analogReadResolution(12);
   uint32_t mv = analogReadMilliVolts(ADC_PIN);
   TEST_ASSERT_LESS_OR_EQUAL(3300, mv);
+#endif
 }
 
+#if SOC_ADC_ATTEN_NUM > 1
 void test_adc_attenuation(void) {
   analogReadResolution(12);
 
@@ -66,6 +81,7 @@ void test_adc_attenuation(void) {
   uint16_t v11 = analogRead(ADC_PIN);
   TEST_ASSERT_LESS_OR_EQUAL(4095, v11);
 }
+#endif
 
 static volatile bool adc_continuous_done = false;
 
@@ -77,8 +93,10 @@ void test_adc_continuous(void) {
   adc_continuous_done = false;
   const uint8_t pins[] = {(uint8_t)ADC_PIN};
 
+#if !CONFIG_IDF_TARGET_ESP32S31
   analogContinuousSetWidth(12);
   analogContinuousSetAtten(ADC_11db);
+#endif
 
   TEST_ASSERT_TRUE(analogContinuous(pins, 1, 6, 20000, adcContinuousISR));
   TEST_ASSERT_TRUE(analogContinuousStart());
@@ -92,6 +110,10 @@ void test_adc_continuous(void) {
   adc_continuous_result_t *results = NULL;
   TEST_ASSERT_TRUE(analogContinuousRead(&results, 1000));
   TEST_ASSERT_NOT_NULL(results);
+#if CONFIG_IDF_TARGET_ESP32S31
+  TEST_ASSERT_GREATER_OR_EQUAL_INT32(-2000, results[0].avg_read_mvolts);
+  TEST_ASSERT_LESS_OR_EQUAL_INT32(2000, results[0].avg_read_mvolts);
+#endif
 
   TEST_ASSERT_TRUE(analogContinuousStop());
   TEST_ASSERT_TRUE(analogContinuousDeinit());
@@ -234,10 +256,16 @@ void setup() {
 
 #if SOC_ADC_SUPPORTED
   RUN_TEST(test_adc_millivolts_invalid_pin);
+#if CONFIG_IDF_TARGET_ESP32S31
+  RUN_TEST(test_adc_comparator);
+#else
   RUN_TEST(test_adc_read_basic);
   RUN_TEST(test_adc_resolution);
+#endif
   RUN_TEST(test_adc_millivolts);
+#if SOC_ADC_ATTEN_NUM > 1
   RUN_TEST(test_adc_attenuation);
+#endif
   RUN_TEST(test_adc_continuous);
 #endif
 
