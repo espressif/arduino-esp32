@@ -53,6 +53,7 @@ struct BLEL2CAPChannel::Impl {
   struct ble_npl_event operationEvent {};
   bool operationEventInited = false;
   bool operationHostRunning = false;
+  bool txStalled = false;
   Operation operation = Operation::None;
   std::atomic<bool> operationCancelled{false};
   const uint8_t *writeData = nullptr;
