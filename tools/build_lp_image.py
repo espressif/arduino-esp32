@@ -283,7 +283,16 @@ def write_header(readelf: Path, elf: Path, binary: Path, header: Path, chip: str
 /* Addresses the HP core uses for LP-core globals. */
 {chr(10).join(macros)}
 
-#define LP_CORE_IMAGE_DECLARE() static const uint8_t lp_core_image[] __attribute__((used, retain)) = {{ {body} }}; static const size_t lp_core_image_len __attribute__((used, retain)) = sizeof(lp_core_image)
+#ifdef __cplusplus
+extern "C" {{
+#endif
+void lp_core_hold_reserve(void);
+#ifdef __cplusplus
+}}
+#endif
+
+/* The constructor runs in the sketch. The cached core sees the flag and keeps the LP reserve. */
+#define LP_CORE_IMAGE_DECLARE() static const uint8_t lp_core_image[] __attribute__((used, retain)) = {{ {body} }}; static const size_t lp_core_image_len __attribute__((used, retain)) = sizeof(lp_core_image); static void lp_core_hold_reserve_ctor(void) __attribute__((constructor)); static void lp_core_hold_reserve_ctor(void) {{ lp_core_hold_reserve(); }}
 """
     header.write_text(text, encoding="utf-8", newline="\n")
 
@@ -358,6 +367,7 @@ def build(gcc: Path, chip: str, source: Path, out_dir: Path) -> None:
     header_text = header.read_text(encoding="utf-8", errors="replace") if header.is_file() else ""
     header_ready = (
         "static const uint8_t lp_core_image[] __attribute__((used, retain))" in header_text
+        and "lp_core_hold_reserve" in header_text
         and f"/* Chip variant: {chip} */" in header_text
     )
     if elf.is_file() and binary.is_file() and header_ready and newest(inputs) <= elf.stat().st_mtime:

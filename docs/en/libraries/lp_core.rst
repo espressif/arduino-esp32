@@ -9,7 +9,7 @@ The ESP32-C5, ESP32-C6, ESP32-P4, and ESP32-S31 have an LP core, a small RISC-V 
 A sketch uses it by placing ``arduino_ulp_lp_code.h`` in the sketch folder. The build compiles that file, links the prebuilt LP runtime from the chip libraries, and embeds the image in the firmware.
 The sketch loads the image with ``ulp_lp_core_load_binary()`` and starts it with ``ulp_lp_core_run()``.
 
-A sketch without ``arduino_ulp_lp_code.h`` is unchanged. The build writes a stub header, and calling ``LP_CORE_IMAGE_DECLARE()`` without that file is a compile error.
+A sketch without ``arduino_ulp_lp_code.h`` has no LP program. The build writes a stub header, and calling ``LP_CORE_IMAGE_DECLARE()`` without that file is a compile error. On an LP chip, startup then returns the LP program reserve to ``malloc()``.
 
 The LP program is C. It includes the LP core headers (``ulp_lp_core.h`` and the headers for the peripherals it uses). The sketch does not include ``arduino_ulp_lp_code.h``. The file begins with:
 
@@ -95,6 +95,8 @@ LP RAM
 ------
 
 ``CONFIG_ULP_COPROC_RESERVE_MEM`` is the LP program. The build fails when the linked image is larger than that reserve. What remains of LP RAM, 3 KB, holds the deep-sleep wake stub and ``RTC_DATA_ATTR`` variables. Fixed holes (the RTC timer and bootloader block, and on ESP32-P4 the LP ROM and the deep-sleep workaround) sit outside both of those regions.
+
+A sketch with no ``arduino_ulp_lp_code.h`` does not load an LP program. On the ESP32-C5, ESP32-C6, ESP32-P4, and ESP32-S31, ``initArduino()`` gives that program reserve back to the heap. ``malloc()`` and ``ESP.getFreeHeap()`` can use it. DMA allocations stay in SRAM. The wake stub, ``RTC_DATA_ATTR``, and the fixed holes stay reserved. ``ulp_lp_core_load_binary()`` must not be called in that sketch: it clears the reserve and would overwrite the heap. ``LP_CORE_IMAGE_DECLARE()`` keeps the reserve for the LP image.
 
 .. list-table::
     :header-rows: 1

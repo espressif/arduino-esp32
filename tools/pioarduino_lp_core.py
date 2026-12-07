@@ -191,7 +191,16 @@ def _write_header(readelf: Path, elf: Path, binary: Path, header: Path, chip: st
 /* Addresses the HP core uses for LP-core globals. */
 {chr(10).join(macros)}
 
-#define LP_CORE_IMAGE_DECLARE() static const uint8_t lp_core_image[] __attribute__((used, retain)) = {{ {body} }}; static const size_t lp_core_image_len __attribute__((used, retain)) = sizeof(lp_core_image)
+#ifdef __cplusplus
+extern "C" {{
+#endif
+void lp_core_hold_reserve(void);
+#ifdef __cplusplus
+}}
+#endif
+
+/* The constructor runs in the sketch. The cached core sees the flag and keeps the LP reserve. */
+#define LP_CORE_IMAGE_DECLARE() static const uint8_t lp_core_image[] __attribute__((used, retain)) = {{ {body} }}; static const size_t lp_core_image_len __attribute__((used, retain)) = sizeof(lp_core_image); static void lp_core_hold_reserve_ctor(void) __attribute__((constructor)); static void lp_core_hold_reserve_ctor(void) {{ lp_core_hold_reserve(); }}
 """
     header.write_text(text, encoding="utf-8", newline="\n")
 

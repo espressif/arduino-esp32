@@ -38,6 +38,10 @@
 #include "esp32-hal.h"
 
 #include "esp_system.h"
+#include "esp_heap_caps.h"
+#include "esp_heap_caps_init.h"
+#include "soc/soc.h"
+#include <stdint.h>
 #ifdef ESP_IDF_VERSION_MAJOR  // IDF 4+
 
 #if CONFIG_IDF_TARGET_ESP32  // ESP32/PICO-D4
@@ -307,9 +311,43 @@ ESP_SYSTEM_INIT_FN(init_psram_new, CORE, BIT(0), 99) {
 }
 #endif
 
+/* Set by LP_CORE_IMAGE_DECLARE() in the sketch, not by the cached core. */
+static bool s_lp_core_reserve_held;
+
+void lp_core_hold_reserve(void) {
+  s_lp_core_reserve_held = true;
+}
+
+#if defined(CONFIG_ULP_COPROC_TYPE_LP_CORE)
+static void lp_core_release_reserve(void) {
+  if (s_lp_core_reserve_held) {
+    return;
+  }
+  extern int _rtc_text_start;
+#if CONFIG_IDF_TARGET_ESP32P4
+  /* P4 keeps the deep-sleep workaround and the bootloader block below the reserve. */
+  extern int _rtc_ulp_memory_start;
+  intptr_t start = (intptr_t)&_rtc_ulp_memory_start;
+#else
+  intptr_t start = (intptr_t)SOC_RTC_DATA_LOW;
+#endif
+  intptr_t end = (intptr_t)&_rtc_text_start;
+  if (end <= start) {
+    return;
+  }
+  esp_err_t err = heap_caps_add_region(start, end);
+  if (err != ESP_OK) {
+    log_e("LP reserve was not added to the heap: %d", err);
+  }
+}
+#else
+static void lp_core_release_reserve(void) {}
+#endif
+
 void initArduino() {
   //init proper ref tick value for PLL (uncomment if REF_TICK is different than 1MHz)
   //ESP_REG(APB_CTRL_PLL_TICK_CONF_REG) = APB_CLK_FREQ / REF_CLK_FREQ - 1;
+  lp_core_release_reserve();
 #if CONFIG_SPIRAM_SUPPORT || CONFIG_SPIRAM
 #ifndef CONFIG_SPIRAM_BOOT_INIT
   psramAddToHeap();
