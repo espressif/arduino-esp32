@@ -72,14 +72,34 @@
 #define VCTL_AICS  (BLE_AUDIO_VCP_CONTROLLER_SUPPORTED && CONFIG_BT_VCP_VOL_CTLR_AICS)
 #define MCTL_AICS  (BLE_AUDIO_MICP_CONTROLLER_SUPPORTED && CONFIG_BT_MICP_MIC_CTLR_AICS)
 
-/* Client instance pools must cover every link or Nth-link discovery fails
- * with an opaque error (see defconfig.esp32s31 for the sizing math: one VCP
- * VOCS plus one VCP AICS plus one MICP AICS per link). */
+/* ESP-IDF's libble_audio multiplies CONFIG_BT_{VOCS,AICS}_CLIENT_MAX_INSTANCE_COUNT
+ * by MAX_CONN at init and lookup; the Kconfig values are per-connection maxima
+ * and must cover VCP + MICP controller sub-instances on each link. */
+#if VCTL_VOCS
+#define BLE_AUDIO_REQ_VOCS_CLIENT_PER_CONN CONFIG_BT_VCP_VOL_CTLR_MAX_VOCS_INST
+#else
+#define BLE_AUDIO_REQ_VOCS_CLIENT_PER_CONN 0
+#endif
+#if VCTL_AICS
+#define BLE_AUDIO_REQ_VCP_AICS_PER_CONN CONFIG_BT_VCP_VOL_CTLR_MAX_AICS_INST
+#else
+#define BLE_AUDIO_REQ_VCP_AICS_PER_CONN 0
+#endif
+#if MCTL_AICS
+#define BLE_AUDIO_REQ_MICP_AICS_PER_CONN CONFIG_BT_MICP_MIC_CTLR_MAX_AICS_INST
+#else
+#define BLE_AUDIO_REQ_MICP_AICS_PER_CONN 0
+#endif
 #if VCTL_VOCS && defined(CONFIG_BT_VOCS_CLIENT_MAX_INSTANCE_COUNT)
-_Static_assert(CONFIG_BT_VOCS_CLIENT_MAX_INSTANCE_COUNT >= BLE_MAX_CONN, "VOCS client pool smaller than BLE_MAX_CONN");
+_Static_assert(
+  CONFIG_BT_VOCS_CLIENT_MAX_INSTANCE_COUNT >= BLE_AUDIO_REQ_VOCS_CLIENT_PER_CONN, "VOCS client per-conn count smaller than CONFIG_BT_VCP_VOL_CTLR_MAX_VOCS_INST"
+);
 #endif
 #if (VCTL_AICS || MCTL_AICS) && defined(CONFIG_BT_AICS_CLIENT_MAX_INSTANCE_COUNT)
-_Static_assert(CONFIG_BT_AICS_CLIENT_MAX_INSTANCE_COUNT >= 2 * BLE_MAX_CONN, "AICS client pool smaller than 2 * BLE_MAX_CONN");
+_Static_assert(
+  CONFIG_BT_AICS_CLIENT_MAX_INSTANCE_COUNT >= BLE_AUDIO_REQ_VCP_AICS_PER_CONN + BLE_AUDIO_REQ_MICP_AICS_PER_CONN,
+  "AICS client per-conn count smaller than VCP + MICP controller AICS instances"
+);
 #endif
 
 /* True when at least one role is compiled in; gates the shared state and hooks. */

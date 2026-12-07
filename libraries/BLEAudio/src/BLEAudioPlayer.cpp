@@ -143,6 +143,9 @@ struct BLEAudioPlayer::Impl : BLEAudioDataPath {
     while (!quit.load()) {
       int p = primary();
       if (p < 0 || !session(p)) {
+        if (quit.load()) {
+          return;
+        }
         ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
       }
     }
