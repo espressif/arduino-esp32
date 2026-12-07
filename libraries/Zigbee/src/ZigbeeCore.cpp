@@ -235,10 +235,6 @@ bool ZigbeeCore::begin() {
   // No endpoints is allowed: the stack can still run with no data model (e.g. network scan).
   if (!_endpoints_registered && !ep_objects.empty()) {
     for (ZigbeeEP *ep : ep_objects) {
-      if (!ep->applyPendingAttributePersistence()) {
-        log_e("Failed to apply pending attribute persistence for endpoint %u", ep->_endpoint);
-        return false;
-      }
       ezb_err_t ret = ezb_af_device_add_endpoint_desc(_zb_dev_desc, ep->_ep_desc);
       if (ret != EZB_ERR_NONE) {
         log_e("Failed to add endpoint %u to device descriptor: 0x%x", ep->_endpoint, ret);

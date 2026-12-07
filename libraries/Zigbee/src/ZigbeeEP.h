@@ -21,7 +21,6 @@
 
 #include <Arduino.h>
 #include <ColorFormat.h>
-#include <vector>
 #include "esp_timer.h"
 
 /* Useful defines */
@@ -714,15 +713,6 @@ protected:
   bool setEpClusterAttrValue(uint16_t cluster_id, uint8_t cluster_role, uint16_t attr_id, const void *value) const;
   bool addOrSetEpClusterAttr(uint16_t cluster_id, uint8_t cluster_role, uint16_t attr_id, const void *value, ep_cluster_desc_add_attr_fn add_attr) const;
   bool configureEpClusterAttr(const char *api, uint16_t cluster_id, uint8_t cluster_role, uint16_t attr_id, void *value, ep_cluster_desc_add_attr_fn add_attr);
-
-  struct PendingAttrPersistence {
-    uint16_t cluster_id;
-    uint16_t attr_id;
-    uint8_t cluster_role;
-    bool persistent;
-  };
-  std::vector<PendingAttrPersistence> _pending_attr_persistence;
-  bool applyPendingAttributePersistence();
 
   char _zb_manufacturer[ZB_MAX_NAME_LENGTH + 2];
   char _zb_model[ZB_MAX_NAME_LENGTH + 2];
