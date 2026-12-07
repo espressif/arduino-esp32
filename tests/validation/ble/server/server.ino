@@ -79,6 +79,10 @@ static const BLEUUID QUEUE_SVC_UUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a42");
 static const BLEUUID QUEUE_CHAR_UUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a43");
 static const BLEUUID TIMEOUT_CHAR_UUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a44");
 static const BLEUUID WRITABLE_DESC_UUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a45");
+// Phase 38: bonded CCCD persistence across disconnect, stack restart, and bond removal.
+static const BLEUUID BOND_CCCD_SVC_UUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a50");
+static const BLEUUID BOND_CCCD_NOTIFY_UUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a51");
+static const BLEUUID BOND_CCCD_BOTH_UUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a52");
 // Phase 3: written through a handle obtained from a const lookup, read back by
 // the client in Phase 4.
 static const BLEUUID CONST_LOOKUP_CHAR_UUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a39");
@@ -157,7 +161,9 @@ bool phase34Done = false;  // periodic_adv_lifecycle (HITL)
 bool phase35Done = false;  // pending_send_edges
 bool phase36Done = false;  // directed high-duty + OOB reject
 bool phase37Done = false;  // l2cap_full_mtu
-bool phase38Done = false;  // memory_release (tail of suite)
+bool phase38Done = false;  // bonded_cccd_persistence
+bool phase39Done = false;  // memory_release (tail of suite)
+std::atomic<int> phase38Step{0};
 volatile bool phase36PeerReady = false;
 BTAddress phase36Peer;
 volatile bool serverAuthCompleteFired = false;
@@ -173,6 +179,9 @@ static const uint32_t PASSKEY_ENTRY_STATIC = 398215;
 // reached. Touched from the BLE task, read/reset from loop().
 volatile uint32_t l2capBulkBytes = 0;
 volatile bool l2capBulkReplied = false;
+volatile uint32_t l2capStldRxCount = 0;
+volatile uint32_t l2capStldSeenMask = 0;
+volatile uint32_t l2capStldDupMask = 0;
 std::atomic<uint32_t> l2capPhase28Accepts{0};
 std::atomic<uint32_t> l2capPhase28Disconnects{0};
 #if BLE_L2CAP_SUPPORTED
@@ -385,6 +394,8 @@ void checkSerial() {
       } else if (buf.startsWith("PHASE36_PEER ")) {
         phase36Peer = BTAddress(buf.substring(13).c_str());
         phase36PeerReady = true;
+      } else if (buf.startsWith("PHASE38_STEP_")) {
+        phase38Step.store(buf.substring(13).toInt(), std::memory_order_release);
       }
       buf = "";
     } else if (c != '\r') {
@@ -3121,6 +3132,9 @@ void loop() {
 
       l2capBulkBytes = 0;
       l2capBulkReplied = false;
+      l2capStldRxCount = 0;
+      l2capStldSeenMask = 0;
+      l2capStldDupMask = 0;
       l2capPhase28Accepts = 0;
       l2capPhase28Disconnects = 0;
       l2capBulkServer = BLE.createL2CAPServer(0x0080, 256);
@@ -3129,6 +3143,37 @@ void loop() {
       } else {
         l2capBulkServer.onData([](BLEL2CAPChannel &channel, const uint8_t *data, size_t len) {
           syncPhaseFromHost();
+          if (len >= 8 && memcmp(data, "STLD", 4) == 0) {
+            if (memcmp(data + 4, "HOLD", 4) == 0) {
+              l2capStldRxCount = 0;
+              l2capStldSeenMask = 0;
+              l2capStldDupMask = 0;
+              Serial.println("[SERVER] Phase28 single-SDU stall entered");
+              delay(1200);
+              Serial.println("[SERVER] Phase28 single-SDU stall released");
+              return;
+            }
+            if (len == 256 && memcmp(data + 4, "SEQ", 3) == 0) {
+              uint8_t seq = data[7] - '0';
+              if (seq >= 1 && seq <= 7) {
+                uint32_t bit = 1u << seq;
+                if (l2capStldSeenMask & bit) {
+                  l2capStldDupMask = l2capStldDupMask | bit;
+                }
+                l2capStldSeenMask = l2capStldSeenMask | bit;
+                l2capStldRxCount = l2capStldRxCount + 1;
+              }
+              if (data[7] == '3') {
+                char reply[48];
+                int n = snprintf(
+                  reply, sizeof(reply), "P28STLD:%lu:%lu:%lu", (unsigned long)l2capStldRxCount, (unsigned long)l2capStldSeenMask,
+                  (unsigned long)l2capStldDupMask
+                );
+                channel.write((const uint8_t *)reply, (size_t)n);
+              }
+              return;
+            }
+          }
           if (len >= 4 && memcmp(data, "ENDR", 4) == 0) {
             // Hold receive processing long enough for the peer's multi-SDU
             // write to stall, then let its BLE.end() release the waiter.
@@ -3186,9 +3231,9 @@ void loop() {
         adv.addServiceUUID(SERVICE_UUID);
         adv.start();
         Serial.println("[SERVER] Phase28 ready");
-        // Outlast late-connect, bulk, race, 64-shell churn, and in-flight end.
+        // Outlast late-connect, bulk, single-SDU stall, race, 64-shell churn, and in-flight end.
         unsigned long phase28Wait = millis();
-        while (l2capPhase28Disconnects.load() < 68 && millis() - phase28Wait < 120000) {
+        while (l2capPhase28Disconnects.load() < 69 && millis() - phase28Wait < 120000) {
           delay(20);
         }
       }
@@ -4222,10 +4267,385 @@ void loop() {
     Serial.println("[SERVER] Phase37 done");
   }
 
-  // Phase 38: Memory release (tail of the suite; runs after every other phase
-  // so phases 16-37 can exercise the BLE stack while it's still alive).
+  // Phase 38: Bonded CCCD persistence and restoration (Core Spec Vol 3, Part G, §3.3.3.3).
+  // Verifies unbonded non-persistence, pre-bond and post-bond CCCD writes, unencrypted
+  // reconnect non-activation, LTK re-encryption restoration + callback ordering,
+  // over-the-air notify/indicate delivery without client re-subscribe, unsubscribe +
+  // mode update surviving a full BLE.end(false)/BLE.begin() stack restart from NVS,
+  // and cleanup on deleteBond() / deleteAllBonds().
   if (currentPhase >= 38 && !phase38Done) {
     phase38Done = true;
+
+    const char *orderTags[16] = {};
+    std::atomic<int> orderCount{0};
+    std::atomic<uint32_t> subEventsN{0};
+    std::atomic<uint32_t> subEventsB{0};
+    std::atomic<uint16_t> lastSubValN{0};
+    std::atomic<uint16_t> lastSubValB{0};
+    std::atomic<bool> lastSubEnc{false};
+    std::atomic<bool> lastSubBond{false};
+    std::atomic<uint32_t> notifyOkCount{0};
+    std::atomic<uint32_t> bothIndOkCount{0};
+    std::atomic<uint32_t> bothNotifyDisabledCount{0};
+
+    BLEServer srv;
+    BLECharacteristic p38NotifyChr;
+    BLECharacteristic p38BothChr;
+
+    auto recordOrder = [&](const char *tag) {
+      int idx = orderCount.fetch_add(1, std::memory_order_acq_rel);
+      if (idx < 16) {
+        orderTags[idx] = tag;
+      }
+    };
+    auto resetCounters = [&]() {
+      orderCount.store(0, std::memory_order_release);
+      subEventsN.store(0, std::memory_order_release);
+      subEventsB.store(0, std::memory_order_release);
+      lastSubValN.store(0, std::memory_order_release);
+      lastSubValB.store(0, std::memory_order_release);
+      lastSubEnc.store(false, std::memory_order_release);
+      lastSubBond.store(false, std::memory_order_release);
+      notifyOkCount.store(0, std::memory_order_release);
+      bothIndOkCount.store(0, std::memory_order_release);
+      bothNotifyDisabledCount.store(0, std::memory_order_release);
+    };
+    auto waitStep = [&](int target, uint32_t timeoutMs = 30000) -> bool {
+      unsigned long deadline = millis() + timeoutMs;
+      while (phase38Step.load(std::memory_order_acquire) < target && (int32_t)(deadline - millis()) > 0) {
+        checkSerial();
+        delay(10);
+      }
+      return phase38Step.load(std::memory_order_acquire) >= target;
+    };
+    auto waitDisconnected = [&](uint32_t timeoutMs = 10000) {
+      unsigned long deadline = millis() + timeoutMs;
+      while (srv && srv.getConnectedCount() > 0 && (int32_t)(deadline - millis()) > 0) {
+        checkSerial();
+        delay(10);
+      }
+    };
+    auto ensureAdv = [&]() {
+      BLEAdvertising adv = BLE.getAdvertising();
+      if (!adv.isAdvertising()) {
+        adv.start();
+      }
+    };
+    auto setupPhase38Server = [&](bool bonding) -> bool {
+      BLE.end(false);
+      delay(300);
+      if (!BLE.begin(serverName)) {
+        return false;
+      }
+      BLESecurity sec = BLE.getSecurity();
+      sec.resetCallbacks();
+      sec.setIOCapability(BLEIOCapability::NoInputNoOutput);
+      sec.setAuthenticationMode(bonding, false, true);
+      sec.onAuthenticationComplete([&](const BLEConnInfo &, bool success) {
+        syncPhaseFromHost();
+        if (success) {
+          recordOrder("AUTH");
+        }
+      });
+
+      srv = BLE.createServer();
+      srv.advertiseOnDisconnect(true);
+      srv.onIdentity([&](BLEServer &, const BLEConnInfo &) {
+        syncPhaseFromHost();
+        recordOrder("IDENT");
+      });
+
+      BLEService svc = srv.createService(BOND_CCCD_SVC_UUID);
+      p38NotifyChr = svc.createCharacteristic(BOND_CCCD_NOTIFY_UUID, BLEProperty::Read | BLEProperty::Notify, BLEPermission::ReadOpen);
+      p38NotifyChr.setValue("n0");
+      p38NotifyChr.onSubscribe([&](BLECharacteristic &, const BLEConnInfo &ci, uint16_t subVal) {
+        syncPhaseFromHost();
+        recordOrder("SUB_N");
+        lastSubValN.store(subVal, std::memory_order_relaxed);
+        lastSubEnc.store(ci.isEncrypted(), std::memory_order_relaxed);
+        lastSubBond.store(ci.isBonded(), std::memory_order_relaxed);
+        subEventsN.fetch_add(1, std::memory_order_acq_rel);
+      });
+      p38NotifyChr.onStatus([&](BLECharacteristic &, BLECharacteristic::NotifyStatus st, uint32_t) {
+        if (st == BLECharacteristic::SUCCESS_NOTIFY) {
+          notifyOkCount.fetch_add(1, std::memory_order_relaxed);
+        }
+      });
+
+      p38BothChr = svc.createCharacteristic(BOND_CCCD_BOTH_UUID, BLEProperty::Read | BLEProperty::Notify | BLEProperty::Indicate, BLEPermission::ReadOpen);
+      p38BothChr.setValue("b0");
+      p38BothChr.onSubscribe([&](BLECharacteristic &, const BLEConnInfo &ci, uint16_t subVal) {
+        syncPhaseFromHost();
+        recordOrder("SUB_B");
+        lastSubValB.store(subVal, std::memory_order_relaxed);
+        lastSubEnc.store(ci.isEncrypted(), std::memory_order_relaxed);
+        lastSubBond.store(ci.isBonded(), std::memory_order_relaxed);
+        subEventsB.fetch_add(1, std::memory_order_acq_rel);
+      });
+      p38BothChr.onStatus([&](BLECharacteristic &, BLECharacteristic::NotifyStatus st, uint32_t) {
+        if (st == BLECharacteristic::SUCCESS_INDICATE) {
+          bothIndOkCount.fetch_add(1, std::memory_order_relaxed);
+        } else if (st == BLECharacteristic::ERROR_NOTIFY_DISABLED || st == BLECharacteristic::ERROR_NO_SUBSCRIBER) {
+          bothNotifyDisabledCount.fetch_add(1, std::memory_order_relaxed);
+        }
+      });
+
+      srv.start();
+      BLEAdvertising adv = BLE.getAdvertising();
+      adv.reset();
+      adv.setType(BLEAdvType::ConnectableScannable);
+      adv.addServiceUUID(BOND_CCCD_SVC_UUID);
+      adv.setName(serverName);
+      return (bool)adv.start();
+    };
+
+    if (!setupPhase38Server(false)) {
+      Serial.println("[SERVER] Phase38 setup FAILED");
+    } else {
+      (void)BLE.getSecurity().deleteAllBonds();
+      resetCounters();
+      Serial.println("[SERVER] Phase38 step1 ready");
+
+      if (waitStep(2)) {
+        waitDisconnected();
+        BLE.getSecurity().setAuthenticationMode(true, false, true);
+        resetCounters();
+        ensureAdv();
+        Serial.println("[SERVER] Phase38 step2 ready");
+      }
+
+      if (waitStep(4)) {
+        waitDisconnected();
+        resetCounters();
+        ensureAdv();
+        Serial.println("[SERVER] Phase38 reconn armed");
+      }
+
+      if (waitStep(6)) {
+        Serial.printf(
+          "[SERVER] Phase38 preEnc subCountN=%u subCountB=%u\n", (unsigned)p38NotifyChr.getSubscribedCount(), (unsigned)p38BothChr.getSubscribedCount()
+        );
+      }
+
+      if (waitStep(8)) {
+        auto conns = srv.getConnections();
+        uint16_t ch = conns.empty() ? 0xFFFF : conns[0].getHandle();
+        bool isSubN = (ch != 0xFFFF) && p38NotifyChr.isSubscribed(ch);
+        bool isSubB = (ch != 0xFFFF) && p38BothChr.isSubscribed(ch);
+        (void)p38NotifyChr.notify(reinterpret_cast<const uint8_t *>("n1"), 2);
+        (void)p38BothChr.indicate(reinterpret_cast<const uint8_t *>("i1"), 2);
+        unsigned long dl = millis() + 5000;
+        while ((notifyOkCount.load(std::memory_order_relaxed) < 1 || bothIndOkCount.load(std::memory_order_relaxed) < 1) && (int32_t)(dl - millis()) > 0) {
+          delay(10);
+        }
+        String ord;
+        int n = std::min(orderCount.load(std::memory_order_acquire), 16);
+        for (int i = 0; i < n; i++) {
+          if (i) {
+            ord += ",";
+          }
+          ord += orderTags[i] ? orderTags[i] : "?";
+        }
+        Serial.printf(
+          "[SERVER] Phase38 restored subN=%lu valN=%u subB=%lu valB=%u cbEnc=%d cbBond=%d isSubN=%d isSubB=%d notifyOk=%lu indOk=%lu ORDER=%s\n",
+          (unsigned long)subEventsN.load(), (unsigned)lastSubValN.load(), (unsigned long)subEventsB.load(), (unsigned)lastSubValB.load(),
+          (int)lastSubEnc.load(), (int)lastSubBond.load(), (int)isSubN, (int)isSubB, (unsigned long)notifyOkCount.load(), (unsigned long)bothIndOkCount.load(),
+          ord.c_str()
+        );
+      }
+
+      if (waitStep(10)) {
+        waitDisconnected();
+        bool rebuilt = setupPhase38Server(true);
+        resetCounters();
+        Serial.printf("[SERVER] Phase38 restarted ready=%d\n", (int)rebuilt);
+      }
+
+      if (waitStep(12)) {
+        auto conns = srv.getConnections();
+        uint16_t ch = conns.empty() ? 0xFFFF : conns[0].getHandle();
+        BTStatus notifySt = (ch != 0xFFFF) ? p38BothChr.notify(ch, reinterpret_cast<const uint8_t *>("n2"), 2) : BTStatus::Fail;
+        bool notifyRej = (notifySt == BTStatus::InvalidState) && (bothNotifyDisabledCount.load(std::memory_order_relaxed) >= 1);
+        (void)p38BothChr.indicate(reinterpret_cast<const uint8_t *>("i2"), 2);
+        unsigned long dl = millis() + 5000;
+        while (bothIndOkCount.load(std::memory_order_relaxed) < 1 && (int32_t)(dl - millis()) > 0) {
+          delay(10);
+        }
+        Serial.printf(
+          "[SERVER] Phase38 afterRestart subCountN=%u subCountB=%u subN=%lu subB=%lu valB=%u notifyRej=%d indOk=%lu\n",
+          (unsigned)p38NotifyChr.getSubscribedCount(), (unsigned)p38BothChr.getSubscribedCount(), (unsigned long)subEventsN.load(),
+          (unsigned long)subEventsB.load(), (unsigned)lastSubValB.load(), (int)notifyRej, (unsigned long)bothIndOkCount.load()
+        );
+      }
+
+      if (waitStep(14)) {
+        waitDisconnected();
+        BLESecurity sec = BLE.getSecurity();
+        auto bonds = sec.getBondedDevices();
+        BTStatus delSt = bonds.empty() ? BTStatus::NotFound : sec.deleteBond(bonds[0]);
+        auto after = sec.getBondedDevices();
+        resetCounters();
+        ensureAdv();
+        Serial.printf("[SERVER] Phase38 delBond ok=%d bondsAfter=%u\n", (int)(bool)delSt, (unsigned)after.size());
+      }
+
+      if (waitStep(16)) {
+        waitDisconnected();
+        uint32_t subBOnRepair = subEventsB.load(std::memory_order_acquire);
+        BLESecurity sec = BLE.getSecurity();
+        (void)sec.deleteAllBonds();
+        auto after = sec.getBondedDevices();
+        resetCounters();
+        ensureAdv();
+        Serial.printf("[SERVER] Phase38 delAll subBOnRepair=%lu bondsAfter=%u\n", (unsigned long)subBOnRepair, (unsigned)after.size());
+      }
+
+      if (waitStep(18)) {
+        waitDisconnected();
+        uint32_t subNOnRepair = subEventsN.load(std::memory_order_acquire);
+        Serial.printf("[SERVER] Phase38 afterDelAll subNOnRepair=%lu heap=%d\n", (unsigned long)subNOnRepair, (int)heap_caps_check_integrity_all(true));
+      }
+
+      const bool isBluedroid = strcmp(BLE.getStackName(), "Bluedroid") == 0;
+
+      // Step 19: Arm bond-list query failure so pruneOrphanedBondedCccds() runs
+      // right after saveBondedCccds() when esp_ble_get_bond_device_list() fails.
+      if (waitStep(19)) {
+        waitDisconnected();
+        BLESecurity sec = BLE.getSecurity();
+        (void)sec.deleteAllBonds();
+#if BLE_VALIDATION_HOOKS
+        BLEHooks.security.bondListQueryFailures.store(isBluedroid ? 1 : 0, std::memory_order_relaxed);
+#endif
+        resetCounters();
+        ensureAdv();
+        Serial.println("[SERVER] Phase38 armListFail ok=1");
+      }
+
+      // Step 21: Verify bond-list failure hook fired, then arm bond-num query
+      // failure so pruneOrphanedBondedCccds() runs when esp_ble_get_bond_device_num() < 0.
+      if (waitStep(21)) {
+        waitDisconnected();
+        bool listHook = true;
+#if BLE_VALIDATION_HOOKS
+        listHook = BLEHooks.security.bondListQueryFailures.load(std::memory_order_relaxed) == 0;
+#endif
+        BLESecurity sec = BLE.getSecurity();
+        (void)sec.deleteAllBonds();
+#if BLE_VALIDATION_HOOKS
+        BLEHooks.security.bondNumQueryFailures.store(isBluedroid ? 1 : 0, std::memory_order_relaxed);
+#endif
+        resetCounters();
+        ensureAdv();
+        Serial.printf("[SERVER] Phase38 armNumFail listHook=%d\n", (int)listHook);
+      }
+
+      // Step 23: Verify bond-num prune hook fired, then test deleteAllBonds()
+      // when esp_ble_get_bond_device_num() < 0 — must fail without wiping CCCDs.
+      if (waitStep(23)) {
+        waitDisconnected();
+        bool numPruneHook = true;
+        bool delNumRej = true;
+#if BLE_VALIDATION_HOOKS
+        numPruneHook = BLEHooks.security.bondNumQueryFailures.load(std::memory_order_relaxed) == 0;
+        if (isBluedroid) {
+          BLESecurity sec = BLE.getSecurity();
+          BLEHooks.security.bondNumQueryFailures.store(1, std::memory_order_relaxed);
+          BTStatus delSt = sec.deleteAllBonds();
+          delNumRej = !delSt && BLEHooks.security.bondNumQueryFailures.load(std::memory_order_relaxed) == 0;
+        }
+#endif
+        resetCounters();
+        ensureAdv();
+        Serial.printf("[SERVER] Phase38 delNumFail numPruneHook=%d delNumRej=%d\n", (int)numPruneHook, (int)delNumRej);
+      }
+
+      // Step 25: Retained BLESecurity handle after BLE.end(false) must reject
+      // deleteAllBonds()/deleteBond() with InvalidState without wiping CCCDs.
+      if (waitStep(25)) {
+        waitDisconnected();
+        BLESecurity retainedSec = BLE.getSecurity();
+        BLE.end(false);
+        delay(250);
+        BTStatus delAllSt = retainedSec.deleteAllBonds();
+        BTStatus delOneSt = retainedSec.deleteBond(BTAddress("11:22:33:44:55:66"));
+        bool bondsEmpty = retainedSec.getBondedDevices().empty();
+        bool restarted = setupPhase38Server(true);
+        resetCounters();
+        Serial.printf(
+          "[SERVER] Phase38 endDelGuard delAllInv=%d delOneInv=%d bondsEmpty=%d restart=%d\n", (int)(delAllSt == BTStatus::InvalidState),
+          (int)(delOneSt == BTStatus::InvalidState), (int)bondsEmpty, (int)restarted
+        );
+      }
+
+      // Step 27: Arm RPA ESP_LE_KEY_PID before disconnect (without AUTH_CMPL):
+      // disconnect must clean up static_addr as well as remote_bda so the next
+      // LTK reconnect still restores persisted CCCDs.
+      if (waitStep(27)) {
+        waitDisconnected();
+#if BLE_VALIDATION_HOOKS
+        BLEHooks.security.injectRpaKeyBeforeDisconnect.store(isBluedroid, std::memory_order_release);
+#endif
+        resetCounters();
+        ensureAdv();
+        Serial.println("[SERVER] Phase38 armRpaDisc ok=1");
+      }
+
+      // Step 29: Verify RPA disconnect hook fired, then arm unmatched
+      // KEY_EVT + AUTH_CMPL when no GATTS connection exists.
+      if (waitStep(29)) {
+        waitDisconnected();
+        bool rpaHook = true;
+#if BLE_VALIDATION_HOOKS
+        rpaHook = !BLEHooks.security.injectRpaKeyBeforeDisconnect.load(std::memory_order_acquire);
+        BLEHooks.security.injectUnmatchedAuthCmplOnDisconnect.store(isBluedroid, std::memory_order_release);
+#endif
+        resetCounters();
+        ensureAdv();
+        Serial.printf("[SERVER] Phase38 armUnmatchedAuth rpaHook=%d\n", (int)rpaHook);
+      }
+
+      // Step 31: Verify unmatched AUTH_CMPL hook fired, then arm unmatched
+      // client-role KEY_EVT (no server connection, no AUTH_CMPL).
+      if (waitStep(31)) {
+        waitDisconnected();
+        bool unmAuthHook = true;
+#if BLE_VALIDATION_HOOKS
+        unmAuthHook = !BLEHooks.security.injectUnmatchedAuthCmplOnDisconnect.load(std::memory_order_acquire);
+        BLEHooks.security.injectUnmatchedKeyOnDisconnect.store(isBluedroid, std::memory_order_release);
+#endif
+        resetCounters();
+        ensureAdv();
+        Serial.printf("[SERVER] Phase38 armUnmatchedKey unmAuthHook=%d\n", (int)unmAuthHook);
+      }
+
+      if (waitStep(33)) {
+        waitDisconnected();
+        bool unmKeyHook = true;
+#if BLE_VALIDATION_HOOKS
+        unmKeyHook = !BLEHooks.security.injectUnmatchedKeyOnDisconnect.load(std::memory_order_acquire);
+        BLEHooks.security.bondListQueryFailures.store(0, std::memory_order_relaxed);
+        BLEHooks.security.bondNumQueryFailures.store(0, std::memory_order_relaxed);
+        BLEHooks.security.injectRpaKeyBeforeDisconnect.store(false, std::memory_order_relaxed);
+        BLEHooks.security.injectUnmatchedAuthCmplOnDisconnect.store(false, std::memory_order_relaxed);
+        BLEHooks.security.injectUnmatchedKeyOnDisconnect.store(false, std::memory_order_relaxed);
+#endif
+        Serial.printf("[SERVER] Phase38 pruneDone unmKeyHook=%d heap=%d\n", (int)unmKeyHook, (int)heap_caps_check_integrity_all(true));
+      }
+
+      // Detach stack callbacks that capture stack locals in this block before leaving scope.
+      BLE.getSecurity().resetCallbacks();
+      srv.resetCallbacks();
+      p38NotifyChr.resetCallbacks();
+      p38BothChr.resetCallbacks();
+    }
+    Serial.println("[SERVER] Phase38 done");
+  }
+
+  // Phase 39: Memory release (tail of the suite; runs after every other phase
+  // so phases 16-38 can exercise the BLE stack while it's still alive).
+  if (currentPhase >= 39 && !phase39Done) {
+    phase39Done = true;
     delay(500);
 
     size_t heapBeforeRelease = heap_caps_get_free_size(MALLOC_CAP_8BIT);

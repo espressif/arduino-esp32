@@ -1311,7 +1311,17 @@ void BLEClient::Impl::handleGATTC(esp_gattc_cb_event_t event, esp_gatt_if_t gatt
 
     case ESP_GATTC_REG_FOR_NOTIFY_EVT:
     {
-      // Notification registration complete -- no sync needed
+      if (param->reg_for_notify.status != ESP_GATT_OK) {
+        BLELockGuard lock(client->mtx);
+        for (auto &svc : client->discoveredServices) {
+          for (auto &chr : svc->characteristics) {
+            if (chr->handle == param->reg_for_notify.handle) {
+              chr->notifyRegistered = false;
+              break;
+            }
+          }
+        }
+      }
       break;
     }
 
