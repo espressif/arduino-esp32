@@ -12,7 +12,6 @@ static const BLEUUID CHR_UUID("beb5483e-36e1-4688-b7f5-ea07361b26a8");
 String myName;
 String peerName;
 BTAddress peerAddr;
-volatile bool foundPeer = false;
 volatile int reverseConns = 0;
 volatile bool readyForSequential = false;
 volatile bool sequentialConnected = false;
@@ -113,19 +112,15 @@ void setup() {
 
   // --- Client role (DUT0 goes first) ---
   BLEScan scan = BLE.getScan();
-  scan.onResult([&](BLEAdvertisedDevice dev) {
-    if (dev.getName() == peerName) {
-      peerAddr = dev.getAddress();
-      foundPeer = true;
-      BLE.getScan().stop();
-    }
-  });
-
+  bool foundPeer = false;
   for (int attempt = 1; attempt <= 5 && !foundPeer; attempt++) {
     Serial.printf("[DUT0] Scanning for peer (attempt %d)...\n", attempt);
-    scan.start(5000);
-    if (!foundPeer) {
-      delay(1000);
+    for (const auto &dev : scan.startBlocking(5000)) {
+      if (dev.getName() == peerName) {
+        peerAddr = dev.getAddress();
+        foundPeer = true;
+        break;
+      }
     }
   }
 

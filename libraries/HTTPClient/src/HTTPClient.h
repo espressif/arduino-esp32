@@ -150,7 +150,7 @@ typedef std::unique_ptr<TransportTraits> TransportTraitsPtr;
 #endif
 
 // cookie jar support
-typedef struct {
+typedef struct Cookie {
   String host;  // host which tries to set the cookie
   time_t date;  // timestamp of the response that set the cookie
   String name;

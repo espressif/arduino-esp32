@@ -36,6 +36,14 @@ public:
   struct Lifecycle {
     std::atomic<int> endWorkerStartFailures{0};
     std::atomic<int> preEndAbortFailures{0};
+    std::atomic<bool> holdDeferredEndWorker{false};
+    std::atomic<bool> deferredWorkerEntered{false};
+    std::atomic<bool> deferredWorkerExited{false};
+    std::atomic<bool> holdPreEnd{false};
+    std::atomic<bool> preEndEntered{false};
+    std::atomic<bool> holdEndWaiter{false};
+    std::atomic<bool> endWaiterEntered{false};
+    std::atomic<bool> injectNestedEndReleaseMemory{false};
   } lifecycle;
 
   struct Stream {
@@ -108,6 +116,9 @@ public:
     // treated as failed, proving connect() still succeeds when the MTU
     // exchange cannot be started (peer-first worst case).
     std::atomic<bool> injectMtuSendFailure{false};
+    std::atomic<int> disconnectTerminateFailures{0};
+    std::atomic<bool> holdDisconnectFailSlotRelease{false};
+    std::atomic<bool> disconnectFailHoldEntered{false};
   } client;
 
   struct Security {
@@ -115,6 +126,17 @@ public:
     // peer can select legacy OOB / OOB-SC. Production builds never set this;
     // the library still rejects those methods (no public OOB TK API).
     std::atomic<bool> advertiseOob{false};
+    // Forces Bluedroid bond-count / bond-list queries to fail once per count
+    // so validation can prove CCCD NVS pruning and deleteAllBonds() preserve
+    // persisted CCCDs when the bond store cannot be read.
+    std::atomic<int> bondNumQueryFailures{0};
+    std::atomic<int> bondListQueryFailures{0};
+    // Injects an RPA ESP_LE_KEY_PID event just before GATTS disconnect (without
+    // AUTH_CMPL), an unmatched KEY_EVT + AUTH_CMPL after GATTS disconnect, or
+    // an unmatched client-role KEY_EVT with no GATTS connection.
+    std::atomic<bool> injectRpaKeyBeforeDisconnect{false};
+    std::atomic<bool> injectUnmatchedAuthCmplOnDisconnect{false};
+    std::atomic<bool> injectUnmatchedKeyOnDisconnect{false};
   } security;
 
   struct Remote {
@@ -130,6 +152,10 @@ public:
     std::atomic<bool> combinedWriteOwnerHeld{true};
     std::atomic<bool> injectCccdWriteFail{false};
   } remote;
+
+  struct L2cap {
+    std::atomic<uint32_t> writeTimeoutMs{0};
+  } l2cap;
 
   static bool consumeFailure(std::atomic<int> &remaining);
   static void holdWhile(const std::atomic<bool> &flag);
