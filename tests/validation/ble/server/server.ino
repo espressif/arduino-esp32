@@ -531,8 +531,8 @@ static bool phase1EndRaceChecks(const String &baseName) {
   while (startedA && !BLEHooks.lifecycle.preEndEntered.load(std::memory_order_acquire) && millis() < deadline) {
     delay(1);
   }
-  bool startedB = startedA && BLEHooks.lifecycle.preEndEntered.load(std::memory_order_acquire)
-                  && xTaskCreate(endCallTask, "end-waiter-b", 4096, &jobB, 1, nullptr) == pdPASS;
+  bool startedB =
+    startedA && BLEHooks.lifecycle.preEndEntered.load(std::memory_order_acquire) && xTaskCreate(endCallTask, "end-waiter-b", 4096, &jobB, 1, nullptr) == pdPASS;
   deadline = millis() + 5000;
   while (startedB && !BLEHooks.lifecycle.endWaiterEntered.load(std::memory_order_acquire) && millis() < deadline) {
     delay(1);
@@ -575,8 +575,8 @@ static bool phase1EndRaceChecks(const String &baseName) {
   while (startedA && !BLEHooks.lifecycle.preEndEntered.load(std::memory_order_acquire) && millis() < deadline) {
     delay(1);
   }
-  startedB = startedA && BLEHooks.lifecycle.preEndEntered.load(std::memory_order_acquire)
-             && xTaskCreate(endCallTask, "end-epoch-b", 4096, &jobB, 1, nullptr) == pdPASS;
+  startedB =
+    startedA && BLEHooks.lifecycle.preEndEntered.load(std::memory_order_acquire) && xTaskCreate(endCallTask, "end-epoch-b", 4096, &jobB, 1, nullptr) == pdPASS;
   deadline = millis() + 5000;
   while (startedB && !BLEHooks.lifecycle.endWaiterEntered.load(std::memory_order_acquire) && millis() < deadline) {
     delay(1);
@@ -626,8 +626,8 @@ static bool phase1EndRaceChecks(const String &baseName) {
   while (workerHeld && !BLEHooks.lifecycle.deferredWorkerExited.load(std::memory_order_acquire) && millis() < deadline) {
     delay(1);
   }
-  bool workerTokenOk = scanStarted && scanDone.load() && workerHeld && BLEHooks.lifecycle.deferredWorkerExited.load() && (bool)stealBegin
-                       && BLE.isInitialized();
+  bool workerTokenOk =
+    scanStarted && scanDone.load() && workerHeld && BLEHooks.lifecycle.deferredWorkerExited.load() && (bool)stealBegin && BLE.isInitialized();
   delay(20);
 
   Serial.printf(

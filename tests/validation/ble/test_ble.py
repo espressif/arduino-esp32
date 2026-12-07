@@ -516,10 +516,7 @@ def _phase_reconnect(server, client):
         timeout=20,
     )
     assert (
-        int(m_dfs.group(1)) == 1
-        and int(m_dfs.group(2)) == 1
-        and int(m_dfs.group(3)) == 1
-        and int(m_dfs.group(4)) == 1
+        int(m_dfs.group(1)) == 1 and int(m_dfs.group(2)) == 1 and int(m_dfs.group(3)) == 1 and int(m_dfs.group(4)) == 1
     ), f"disconnect fail wait-slot ordering broken: {m_dfs.group(0).decode().strip()}"
 
 
@@ -529,7 +526,9 @@ def _phase_blestream(server, client):
     server.expect_exact("[SERVER] BLEStream existing NUS rejected=1", timeout=15)
     client.expect_exact("[CLIENT] BLEStream malformed begin armed", timeout=15)
     client.write("PHASE13_MALFORMED_GO\n")
-    m = client.expect(r"\[CLIENT\] BLEStream failed begin events connect=(\d+) disconnect=(\d+) status=([^\r\n]+)\r?\n", timeout=35)
+    m = client.expect(
+        r"\[CLIENT\] BLEStream failed begin events connect=(\d+) disconnect=(\d+) status=([^\r\n]+)\r?\n", timeout=35
+    )
     assert m.group(1, 2, 3) == (b"1", b"1", b"NotFound"), m.group(0).decode().strip()
     client.expect_exact("[CLIENT] BLEStream failed begin cleanup=1", timeout=20)
     server.write("PHASE13_CONTINUE\n")
@@ -934,7 +933,10 @@ def _expect_relaying(client, server, pattern, timeout, tokens):
     skip those tokens, so they are matched first and passed through here.
     """
     while True:
-        m = client.expect([rf"[^\r\n]*PHASE20_(?:REFRESH_GO|REFRESH_AGAIN|REFRESH_DONE|OSZ_GO|OSZ_READY)\r?\n", pattern], timeout=timeout)
+        m = client.expect(
+            [rf"[^\r\n]*PHASE20_(?:REFRESH_GO|REFRESH_AGAIN|REFRESH_DONE|OSZ_GO|OSZ_READY)\r?\n", pattern],
+            timeout=timeout,
+        )
         text = m.group(0)
         token = text.decode().strip() if b"PHASE20_" in text else None
         if token is None:

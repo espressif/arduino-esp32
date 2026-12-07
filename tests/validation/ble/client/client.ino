@@ -1860,8 +1860,7 @@ void setup() {
         failedStatus = failedStream.beginClient(targetAddr, 5000);
         // The assertion tests teardown after subscribing on a connected link.
         // A radio miss before either callback did not exercise that path.
-        if ((failedStatus != BTStatus::Timeout && failedStatus != BTStatus::Fail) || failedConnects.load() != 0
-            || failedDisconnects.load() != 0) {
+        if ((failedStatus != BTStatus::Timeout && failedStatus != BTStatus::Fail) || failedConnects.load() != 0 || failedDisconnects.load() != 0) {
           break;
         }
         Serial.printf("[CLIENT] BLEStream fixture connect attempt %d: %s\n", attempt, failedStatus.toString());
