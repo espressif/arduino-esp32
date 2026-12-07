@@ -682,6 +682,12 @@ void HWCDC::begin(unsigned long baud) {
   }
   // Configure PHY
   // USB_Serial_JTAG use internal PHY
+#if CONFIG_IDF_TARGET_ESP32H4
+  // H4 renamed the CONF0 fields and has no phy_sel. PHY0 is the Serial/JTAG PHY.
+  USB_SERIAL_JTAG.serial_jtag_conf0.serial_jtag_pad_pull_override = 0;
+  USB_SERIAL_JTAG.serial_jtag_conf0.serial_jtag_dp_pullup = 1;
+  USB_SERIAL_JTAG.serial_jtag_conf0.serial_jtag_usb_pad_enable = 1;
+#else
 #ifndef CONFIG_IDF_TARGET_ESP32S31
   USB_SERIAL_JTAG.conf0.phy_sel = 0;
 #endif
@@ -691,6 +697,7 @@ void HWCDC::begin(unsigned long baud) {
   USB_SERIAL_JTAG.conf0.dp_pullup = 1;
   // Enable USB pad function
   USB_SERIAL_JTAG.conf0.usb_pad_enable = 1;
+#endif
   // Drop the bootloader/esptool session. begin() does not touch D+/D-.
   // Pulling those pins down here disconnects the device and the next upload
   // cannot find the COM port.

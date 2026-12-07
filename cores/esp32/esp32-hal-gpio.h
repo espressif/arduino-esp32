@@ -37,6 +37,8 @@ extern "C" {
 #define NUM_OUPUT_PINS 62
 #define PIN_DAC1       4
 #define PIN_DAC2       5
+#elif CONFIG_IDF_TARGET_ESP32H4
+#define NUM_OUPUT_PINS 40
 #else
 #define NUM_OUPUT_PINS 34
 #define PIN_DAC1       25
