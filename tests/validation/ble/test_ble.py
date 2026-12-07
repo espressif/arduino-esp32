@@ -94,6 +94,14 @@ def _phase_basic(server, client):
     assert int(m_s_end.group(3)) == 1, "idle end(true) after end(false) blocked re-begin"
     assert int(m_s_end.group(4)) == 1, "idle end(true) latched into a later end(false) and released controller memory"
     assert int(m_s_end.group(5)) == 1, "SERVER heap corrupted around deferred BLE.end()"
+    m_s_races = server.expect(
+        r"\[SERVER\] Phase1 endRaces abortRetry=([01]) epochGuard=([01]) workerToken=([01]) heap=([01])",
+        timeout=30,
+    )
+    assert int(m_s_races.group(1)) == 1, "waiting BLE.end() skipped teardown after pre-end abort"
+    assert int(m_s_races.group(2)) == 1, "woken BLE.end() waiter tore down a newer sessionEpoch"
+    assert int(m_s_races.group(3)) == 1, "outraced ble-end worker tore down a newer BLE.begin() session"
+    assert int(m_s_races.group(4)) == 1, "SERVER heap corrupted around BLE.end() race checks"
     server.expect_exact("[SERVER] Deinit OK", timeout=10)
     server.expect_exact("[SERVER] Reinit OK", timeout=30)
     server.expect_exact("[SERVER] Final deinit OK", timeout=10)

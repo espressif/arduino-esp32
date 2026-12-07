@@ -1160,26 +1160,29 @@ BTStatus BLEServer::start() {
 
 BTStatus BLEServer::disconnect(uint16_t connHandle, uint8_t /*reason*/) {
   BLE_CHECK_IMPL(BTStatus::InvalidState);
+  const char *taskName = pcTaskGetName(nullptr);
+  bool wait = !(taskName && strcmp(taskName, "BTC_TASK") == 0);
+  esp_gatt_if_t gattsIf = ESP_GATT_IF_NONE;
   {
     BLELockGuard lock(impl.mtx);
     if (!impl.connFind(connHandle)) {
       log_w("Server: disconnect handle=%u not connected", connHandle);
       return BTStatus::NotConnected;
     }
-  }
-  const char *taskName = pcTaskGetName(nullptr);
-  bool wait = !(taskName && strcmp(taskName, "BTC_TASK") == 0);
-  if (wait) {
-    // Single wait slot (see the NimBLE disconnect): claim it atomically so
-    // overlapping disconnect() waits cannot corrupt each other.
-    uint16_t expected = 0xFFFF;
-    if (!impl.pendingDisconnectHandle.compare_exchange_strong(expected, connHandle)) {
-      log_w("Server: disconnect handle=%u - another disconnect wait is in progress", connHandle);
-      return BTStatus::Busy;
+    gattsIf = impl.gattsIf;
+    if (wait) {
+      // Single wait slot (see the NimBLE disconnect): claim it atomically inside
+      // mtx while connHandle is still present so overlapping disconnect() waits
+      // cannot corrupt each other and an in-flight DISCONNECT_EVT signals us.
+      uint16_t expected = 0xFFFF;
+      if (!impl.pendingDisconnectHandle.compare_exchange_strong(expected, connHandle)) {
+        log_w("Server: disconnect handle=%u - another disconnect wait is in progress", connHandle);
+        return BTStatus::Busy;
+      }
+      impl.disconnectSync.take();
     }
-    impl.disconnectSync.take();
   }
-  esp_err_t err = esp_ble_gatts_close(impl.gattsIf, connHandle);
+  esp_err_t err = esp_ble_gatts_close(gattsIf, connHandle);
   if (err != ESP_OK) {
     if (wait) {
       impl.pendingDisconnectHandle.store(0xFFFF);

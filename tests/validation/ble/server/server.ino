@@ -484,6 +484,153 @@ static bool phase1DeferredEndCycle(const String &rebeginName, bool injectWorkerF
   return started && completed.load(std::memory_order_acquire) && beginDuring == static_cast<int>(BTStatus::InvalidState) && recovered;
 }
 
+struct EndCallJob {
+  bool releaseMemory = false;
+  std::atomic<bool> done{false};
+};
+
+static void endCallTask(void *arg) {
+  auto *job = static_cast<EndCallJob *>(arg);
+  BLE.end(job->releaseMemory);
+  job->done.store(true, std::memory_order_release);
+  vTaskDelete(nullptr);
+}
+
+static BTStatus rebeginWithSettle(const String &name) {
+  BTStatus s = BTStatus::Fail;
+  unsigned long deadline = millis() + 5000;
+  while (millis() < deadline) {
+    s = BLE.begin(name);
+    if (s) {
+      break;
+    }
+    delay(20);
+  }
+  return s;
+}
+
+static bool phase1EndRaceChecks(const String &baseName) {
+  static EndCallJob jobA;
+  static EndCallJob jobB;
+
+  // 1) A user-thread BLE.end() waiting on an in-progress BLE.end() that aborts
+  //    in pre-end must retry teardown rather than returning with BLE still up.
+  jobA.releaseMemory = false;
+  jobA.done.store(false, std::memory_order_relaxed);
+  jobB.releaseMemory = false;
+  jobB.done.store(false, std::memory_order_relaxed);
+  BLEHooks.lifecycle.preEndEntered.store(false, std::memory_order_relaxed);
+  BLEHooks.lifecycle.endWaiterEntered.store(false, std::memory_order_relaxed);
+  BLEHooks.lifecycle.holdEndWaiter.store(false, std::memory_order_relaxed);
+  BLEHooks.lifecycle.holdPreEnd.store(true, std::memory_order_release);
+  BLEHooks.lifecycle.preEndAbortFailures.store(1, std::memory_order_release);
+
+  bool startedA = xTaskCreate(endCallTask, "end-abort-a", 4096, &jobA, 1, nullptr) == pdPASS;
+  unsigned long deadline = millis() + 5000;
+  while (startedA && !BLEHooks.lifecycle.preEndEntered.load(std::memory_order_acquire) && millis() < deadline) {
+    delay(1);
+  }
+  bool startedB = startedA && BLEHooks.lifecycle.preEndEntered.load(std::memory_order_acquire)
+                  && xTaskCreate(endCallTask, "end-waiter-b", 4096, &jobB, 1, nullptr) == pdPASS;
+  deadline = millis() + 5000;
+  while (startedB && !BLEHooks.lifecycle.endWaiterEntered.load(std::memory_order_acquire) && millis() < deadline) {
+    delay(1);
+  }
+  bool waiterReachedA = BLEHooks.lifecycle.endWaiterEntered.load(std::memory_order_acquire);
+  BLEHooks.lifecycle.holdPreEnd.store(false, std::memory_order_release);
+  deadline = millis() + 8000;
+  while ((startedA && !jobA.done.load(std::memory_order_acquire)) || (startedB && !jobB.done.load(std::memory_order_acquire))) {
+    if (millis() >= deadline) {
+      break;
+    }
+    delay(1);
+  }
+  BLEHooks.lifecycle.preEndAbortFailures.store(0, std::memory_order_relaxed);
+  bool toreDownAfterAbort = !BLE.isInitialized();
+  BTStatus rebeginAfterAbort = rebeginWithSettle(baseName + "_retry");
+  bool abortRetryOk = startedA && startedB && waiterReachedA && jobA.done.load() && jobB.done.load() && toreDownAfterAbort && (bool)rebeginAfterAbort;
+  if (!rebeginAfterAbort) {
+    return false;
+  }
+
+  // 2) A woken waiter bound to an older sessionEpoch must NOT tear down a new
+  //    BLE.begin() session started before the waiter re-checks lifecycle state.
+  jobA.releaseMemory = false;
+  jobA.done.store(false, std::memory_order_relaxed);
+  jobB.releaseMemory = false;
+  jobB.done.store(false, std::memory_order_relaxed);
+  BLEHooks.lifecycle.preEndEntered.store(false, std::memory_order_relaxed);
+  BLEHooks.lifecycle.endWaiterEntered.store(false, std::memory_order_relaxed);
+  BLEHooks.lifecycle.holdPreEnd.store(true, std::memory_order_release);
+  BLEHooks.lifecycle.holdEndWaiter.store(true, std::memory_order_release);
+
+  startedA = xTaskCreate(endCallTask, "end-epoch-a", 4096, &jobA, 1, nullptr) == pdPASS;
+  deadline = millis() + 5000;
+  while (startedA && !BLEHooks.lifecycle.preEndEntered.load(std::memory_order_acquire) && millis() < deadline) {
+    delay(1);
+  }
+  startedB = startedA && BLEHooks.lifecycle.preEndEntered.load(std::memory_order_acquire)
+             && xTaskCreate(endCallTask, "end-epoch-b", 4096, &jobB, 1, nullptr) == pdPASS;
+  deadline = millis() + 5000;
+  while (startedB && !BLEHooks.lifecycle.endWaiterEntered.load(std::memory_order_acquire) && millis() < deadline) {
+    delay(1);
+  }
+  bool waiterReachedB = BLEHooks.lifecycle.endWaiterEntered.load(std::memory_order_acquire);
+  BLEHooks.lifecycle.holdPreEnd.store(false, std::memory_order_release);
+  deadline = millis() + 8000;
+  while (startedA && !jobA.done.load(std::memory_order_acquire) && millis() < deadline) {
+    delay(1);
+  }
+  BTStatus newEpochBegin = rebeginWithSettle(baseName + "_epoch");
+  BLEHooks.lifecycle.holdEndWaiter.store(false, std::memory_order_release);
+  deadline = millis() + 5000;
+  while (startedB && !jobB.done.load(std::memory_order_acquire) && millis() < deadline) {
+    delay(1);
+  }
+  bool epochGuardOk = startedA && startedB && waiterReachedB && jobA.done.load() && jobB.done.load() && (bool)newEpochBegin && BLE.isInitialized();
+  if (!BLE.isInitialized() && !rebeginWithSettle(baseName + "_epoch_recover")) {
+    return false;
+  }
+
+  // 3) A deferred endWorkerTask outraced by user-thread BLE.end() + BLE.begin()
+  //    must observe the mismatched deferredEndToken and leave the new session up.
+  std::atomic<bool> scanDone{false};
+  BLEHooks.lifecycle.deferredWorkerEntered.store(false, std::memory_order_relaxed);
+  BLEHooks.lifecycle.deferredWorkerExited.store(false, std::memory_order_relaxed);
+  BLEHooks.lifecycle.holdDeferredEndWorker.store(true, std::memory_order_release);
+  BLEScan scan = BLE.getScan();
+  scan.resetCallbacks();
+  scan.onComplete([&](BLEScan::Results &) {
+    scan.resetCallbacks();
+    BLE.end(false);
+    scanDone.store(true, std::memory_order_release);
+  });
+  BTStatus scanStarted = scan.start(200);
+  deadline = millis() + 5000;
+  while (scanStarted && (!scanDone.load(std::memory_order_acquire) || !BLEHooks.lifecycle.deferredWorkerEntered.load(std::memory_order_acquire))
+         && millis() < deadline) {
+    delay(1);
+  }
+  bool workerHeld = BLEHooks.lifecycle.deferredWorkerEntered.load(std::memory_order_acquire);
+  scan.resetCallbacks();
+  BLE.end(false);
+  BTStatus stealBegin = rebeginWithSettle(baseName + "_steal");
+  BLEHooks.lifecycle.holdDeferredEndWorker.store(false, std::memory_order_release);
+  deadline = millis() + 5000;
+  while (workerHeld && !BLEHooks.lifecycle.deferredWorkerExited.load(std::memory_order_acquire) && millis() < deadline) {
+    delay(1);
+  }
+  bool workerTokenOk = scanStarted && scanDone.load() && workerHeld && BLEHooks.lifecycle.deferredWorkerExited.load() && (bool)stealBegin
+                       && BLE.isInitialized();
+  delay(20);
+
+  Serial.printf(
+    "[SERVER] Phase1 endRaces abortRetry=%d epochGuard=%d workerToken=%d heap=%d\n", (int)abortRetryOk, (int)epochGuardOk, (int)workerTokenOk,
+    (int)heap_caps_check_integrity_all(true)
+  );
+  return abortRetryOk && epochGuardOk && workerTokenOk;
+}
+
 // ========================= Phase 1 — Basic Lifecycle =========================
 
 bool phase_basic() {
@@ -540,6 +687,9 @@ bool phase_basic() {
     (int)(bool)afterIdleTrue, (int)idleAndAbortOk, (int)heap_caps_check_integrity_all(true)
   );
   if (!deferredDuring || !deferredFailSpawn || !afterIdleTrue || !idleAndAbortOk) {
+    return false;
+  }
+  if (!phase1EndRaceChecks(serverName + "_races")) {
     return false;
   }
 
@@ -4701,7 +4851,10 @@ void loop() {
     size_t heapBeforeRelease = heap_caps_get_free_size(MALLOC_CAP_8BIT);
     Serial.printf("[SERVER] Heap before release: %u\n", (unsigned)heapBeforeRelease);
 
-    BLE.end(true);
+    // Exercise nested BLE.end(true) invoked on endTask during BLE.end(false):
+    // must still latch endReleaseMemory and permanently release controller RAM.
+    BLEHooks.lifecycle.injectNestedEndReleaseMemory.store(true, std::memory_order_release);
+    BLE.end(false);
 
     delay(500);
     size_t heapAfterRelease = heap_caps_get_free_size(MALLOC_CAP_8BIT);

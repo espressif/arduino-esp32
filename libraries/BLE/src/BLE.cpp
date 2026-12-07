@@ -154,6 +154,7 @@ BTStatus BLEClass::begin(const String &deviceName) {
 
   _impl->endReleaseMemory = false;
   _impl->ending = false;
+  ++_impl->sessionEpoch;
   ++_impl->deferredEndToken;
   setInitialized(true);
   _ownAddressType = static_cast<BTAddress::Type>(_impl->ownAddrType);
@@ -185,8 +186,17 @@ BTStatus BLEClass::begin(const String &deviceName) {
 }
 
 void BLEClass::endWorkerTask(void *arg) {
+#if BLE_VALIDATION_HOOKS
+  if (BLEHooks.lifecycle.holdDeferredEndWorker.load(std::memory_order_acquire)) {
+    BLEHooks.lifecycle.deferredWorkerEntered.store(true, std::memory_order_release);
+    BLEValidationHooks::holdWhile(BLEHooks.lifecycle.holdDeferredEndWorker);
+  }
+#endif
   const uint32_t token = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(arg));
   BLE.endImpl(false, true, token);
+#if BLE_VALIDATION_HOOKS
+  BLEHooks.lifecycle.deferredWorkerExited.store(true, std::memory_order_release);
+#endif
   vTaskDelete(nullptr);
 }
 
@@ -220,7 +230,9 @@ void BLEClass::end(bool releaseMemory) {
 }
 
 void BLEClass::endImpl(bool releaseMemory, bool isDeferred, uint32_t deferredToken) {
-  bool waitedForWorker = false;
+  uint32_t targetEpoch = 0;
+  bool haveTargetEpoch = false;
+  bool registeredReleaseWaiter = false;
   while (true) {
     bool waitForWorker = false;
     {
@@ -235,23 +247,34 @@ void BLEClass::endImpl(bool releaseMemory, bool isDeferred, uint32_t deferredTok
         if (_impl->deferredEndToken != deferredToken || !_impl->ending || (!isInitialized() && !_impl->endRunning)) {
           return;
         }
-      } else if (!isInitialized() && !_impl->endRunning) {
-        return;
+      } else {
+        if ((haveTargetEpoch && _impl->sessionEpoch != targetEpoch) || (!isInitialized() && !_impl->endRunning)) {
+          if (registeredReleaseWaiter) {
+            --_impl->endReleaseWaiters;
+          }
+          return;
+        }
+        if (!haveTargetEpoch) {
+          targetEpoch = _impl->sessionEpoch;
+          haveTargetEpoch = true;
+        }
+      }
+      if (releaseMemory) {
+        _impl->endReleaseMemory = true;
       }
       if (_impl->endRunning) {
         if (_impl->endTask == xTaskGetCurrentTaskHandle()) {
           return;
         }
-        if (releaseMemory) {
-          _impl->endReleaseMemory = true;
+        if (releaseMemory && !registeredReleaseWaiter) {
+          ++_impl->endReleaseWaiters;
+          registeredReleaseWaiter = true;
         }
         waitForWorker = true;
-        waitedForWorker = true;
-      } else if (waitedForWorker) {
-        return;
       } else {
-        if (releaseMemory) {
-          _impl->endReleaseMemory = true;
+        if (registeredReleaseWaiter) {
+          --_impl->endReleaseWaiters;
+          registeredReleaseWaiter = false;
         }
         if (!isDeferred) {
           ++_impl->deferredEndToken;
@@ -264,6 +287,13 @@ void BLEClass::endImpl(bool releaseMemory, bool isDeferred, uint32_t deferredTok
     if (!waitForWorker) {
       break;
     }
+#if BLE_VALIDATION_HOOKS
+    BLEHooks.lifecycle.endWaiterEntered.store(true, std::memory_order_release);
+    if (BLEHooks.lifecycle.holdEndWaiter.load(std::memory_order_acquire)) {
+      BLEValidationHooks::holdWhile(BLEHooks.lifecycle.holdEndWaiter);
+      continue;
+    }
+#endif
     vTaskDelay(1);
   }
 
@@ -272,6 +302,13 @@ void BLEClass::endImpl(bool releaseMemory, bool isDeferred, uint32_t deferredTok
   }
 
 #if BLE_VALIDATION_HOOKS
+  if (BLEHooks.lifecycle.injectNestedEndReleaseMemory.exchange(false, std::memory_order_acq_rel)) {
+    end(true);
+  }
+  if (BLEHooks.lifecycle.holdPreEnd.load(std::memory_order_acquire)) {
+    BLEHooks.lifecycle.preEndEntered.store(true, std::memory_order_release);
+    BLEValidationHooks::holdWhile(BLEHooks.lifecycle.holdPreEnd);
+  }
   if (BLEValidationHooks::consumeFailure(BLEHooks.lifecycle.preEndAbortFailures)) {
     _impl->abortEnd();
     return;
@@ -337,15 +374,11 @@ void BLEClass::endImpl(bool releaseMemory, bool isDeferred, uint32_t deferredTok
     hook();
   }
 
-  bool release = false;
   {
     BLELockGuard lifecycle(_impl->lifecycleMtx);
-    release = _impl->endReleaseMemory;
+    const bool release = _impl->endReleaseMemory;
     _impl->endReleaseMemory = false;
-  }
-  _impl->backendFinalizeEnd(release);
-  {
-    BLELockGuard lifecycle(_impl->lifecycleMtx);
+    _impl->backendFinalizeEnd(release);
     _impl->endTask = nullptr;
     _impl->endRunning = false;
     _impl->ending = false;

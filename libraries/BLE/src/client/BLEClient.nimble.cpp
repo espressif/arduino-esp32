@@ -354,6 +354,11 @@ BTStatus BLEClient::disconnect() {
     }
     handle = impl.connHandle;
     if (wait) {
+      bool expected = false;
+      if (!impl.disconnectWaiting.compare_exchange_strong(expected, true)) {
+        log_w("Client: disconnect - another disconnect wait is in progress");
+        return BTStatus::Busy;
+      }
       // Arm inside mtx while `connected` is still true so an in-flight
       // BLE_GAP_EVENT_DISCONNECT (which clears `connected` under mtx and gives
       // disconnectSync after dispatchDisconnect) is guaranteed to signal us.
@@ -373,6 +378,7 @@ BTStatus BLEClient::disconnect() {
     log_d("Client: disconnect already completing (rc=%d)", rc);
   } else if (rc != 0) {
     if (wait) {
+      impl.disconnectWaiting.store(false);
       impl.disconnectSync.give(BTStatus::Fail);
     }
     log_e("Client: ble_gap_terminate rc=%d", rc);
@@ -382,7 +388,9 @@ BTStatus BLEClient::disconnect() {
     // Wait unconditionally: the DISCONNECT handler may already have cleared
     // `connected` before we could re-read it, and disconnect() must not
     // return before onDisconnect has been dispatched.
-    return impl.disconnectSync.wait(5000);
+    BTStatus waited = impl.disconnectSync.wait(5000);
+    impl.disconnectWaiting.store(false);
+    return waited;
   }
   return BTStatus::OK;
 }

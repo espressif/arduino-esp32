@@ -5453,7 +5453,57 @@ void setup() {
   size_t heapBeforeRelease = heap_caps_get_free_size(MALLOC_CAP_8BIT);
   Serial.printf("[CLIENT] Heap before release: %u\n", (unsigned)heapBeforeRelease);
 
-  BLE.end(true);
+  // Exercise a waiting BLE.end(true) racing an in-progress BLE.end(false) that
+  // aborts in pre-end: the waiter must retry teardown and preserve releaseMemory.
+  {
+    struct Phase39EndJob {
+      bool releaseMemory = false;
+      std::atomic<bool> done{false};
+    };
+    static Phase39EndJob abortRunner;
+    static Phase39EndJob releaseWaiter;
+    abortRunner.releaseMemory = false;
+    abortRunner.done.store(false, std::memory_order_relaxed);
+    releaseWaiter.releaseMemory = true;
+    releaseWaiter.done.store(false, std::memory_order_relaxed);
+
+    BLEHooks.lifecycle.preEndEntered.store(false, std::memory_order_relaxed);
+    BLEHooks.lifecycle.endWaiterEntered.store(false, std::memory_order_relaxed);
+    BLEHooks.lifecycle.holdEndWaiter.store(false, std::memory_order_relaxed);
+    BLEHooks.lifecycle.holdPreEnd.store(true, std::memory_order_release);
+    BLEHooks.lifecycle.preEndAbortFailures.store(1, std::memory_order_release);
+
+    auto runEnd = [](void *arg) {
+      auto *job = static_cast<Phase39EndJob *>(arg);
+      BLE.end(job->releaseMemory);
+      job->done.store(true, std::memory_order_release);
+      vTaskDelete(nullptr);
+    };
+
+    bool startedAbort = xTaskCreate(runEnd, "p39-abort", 4096, &abortRunner, 1, nullptr) == pdPASS;
+    unsigned long p39Deadline = millis() + 5000;
+    while (startedAbort && !BLEHooks.lifecycle.preEndEntered.load(std::memory_order_acquire) && millis() < p39Deadline) {
+      delay(1);
+    }
+    bool startedWaiter = startedAbort && BLEHooks.lifecycle.preEndEntered.load(std::memory_order_acquire)
+                         && xTaskCreate(runEnd, "p39-release", 4096, &releaseWaiter, 1, nullptr) == pdPASS;
+    p39Deadline = millis() + 5000;
+    while (startedWaiter && !BLEHooks.lifecycle.endWaiterEntered.load(std::memory_order_acquire) && millis() < p39Deadline) {
+      delay(1);
+    }
+    BLEHooks.lifecycle.holdPreEnd.store(false, std::memory_order_release);
+    p39Deadline = millis() + 10000;
+    while ((startedAbort && !abortRunner.done.load(std::memory_order_acquire)) || (startedWaiter && !releaseWaiter.done.load(std::memory_order_acquire))) {
+      if (millis() >= p39Deadline) {
+        break;
+      }
+      delay(1);
+    }
+    BLEHooks.lifecycle.preEndAbortFailures.store(0, std::memory_order_relaxed);
+    if (!startedWaiter) {
+      BLE.end(true);
+    }
+  }
 
   delay(500);
   size_t heapAfterRelease = heap_caps_get_free_size(MALLOC_CAP_8BIT);

@@ -482,20 +482,32 @@ BTStatus BLEClient::cancelConnect() {
 BTStatus BLEClient::disconnect() {
   BLE_CHECK_IMPL(BTStatus::InvalidState);
 
-  if (!impl.connected) {
-    log_w("Client: disconnect called but not connected");
-    return BTStatus::NotConnected;
-  }
-
   const char *taskName = pcTaskGetName(nullptr);
   bool wait = !(taskName && strcmp(taskName, "BTC_TASK") == 0);
-  if (wait) {
-    impl.disconnectSync.take();
+  esp_gatt_if_t gattcIf = ESP_GATT_IF_NONE;
+  uint16_t connId = 0xFFFF;
+  {
+    BLELockGuard lock(impl.mtx);
+    if (!impl.connected) {
+      log_w("Client: disconnect called but not connected");
+      return BTStatus::NotConnected;
+    }
+    gattcIf = impl.gattcIf;
+    connId = impl.connId.load();
+    if (wait) {
+      bool expected = false;
+      if (!impl.disconnectWaiting.compare_exchange_strong(expected, true)) {
+        log_w("Client: disconnect - another disconnect wait is in progress");
+        return BTStatus::Busy;
+      }
+      impl.disconnectSync.take();
+    }
   }
 
-  esp_err_t err = esp_ble_gattc_close(impl.gattcIf, impl.connId);
+  esp_err_t err = esp_ble_gattc_close(gattcIf, connId);
   if (err != ESP_OK) {
     if (wait) {
+      impl.disconnectWaiting.store(false);
       impl.disconnectSync.give(BTStatus::Fail);
     }
     log_e("esp_ble_gattc_close: %s", esp_err_to_name(err));
@@ -507,7 +519,9 @@ BTStatus BLEClient::disconnect() {
     // before we re-read it (notably on a shared ACL, where only CLOSE_EVT
     // arrives). Re-reading the flag here raced that teardown and returned
     // before onDisconnect had been dispatched.
-    return impl.disconnectSync.wait(5000);
+    BTStatus waited = impl.disconnectSync.wait(5000);
+    impl.disconnectWaiting.store(false);
+    return waited;
   }
   return BTStatus::OK;
 }
@@ -979,20 +993,19 @@ void BLEClient::Impl::invalidateAfterHostDeinit() {
     // A new Bluedroid instance may reuse gattc_if values. Retained handles must
     // therefore become detached shells before begin() can register fresh
     // clients, or a stale handle can steal the fresh client's callbacks.
-    client->gattcIf = ESP_GATT_IF_NONE;
-    client->appId = APP_ID_INVALID;
-    client->connected = false;
-    client->connId = UINT16_MAX;
-    client->aclHandle = 0xFFFF;
-    client->mtu = 23;
-    client->connectionGeneration.fetch_add(1, std::memory_order_relaxed);
-    client->secEncrypted = false;
-    client->secAuthenticated = false;
-    client->secBonded = false;
-    client->terminalCloseRetryActive = false;
-
     {
       BLELockGuard lock(client->mtx);
+      client->gattcIf = ESP_GATT_IF_NONE;
+      client->appId = APP_ID_INVALID;
+      client->connected = false;
+      client->connId = UINT16_MAX;
+      client->aclHandle = 0xFFFF;
+      client->mtu = 23;
+      client->connectionGeneration.fetch_add(1, std::memory_order_relaxed);
+      client->secEncrypted = false;
+      client->secAuthenticated = false;
+      client->secBonded = false;
+      client->terminalCloseRetryActive = false;
       client->clearDiscoveredServices();
       client->readBuf.clear();
       client->pendingReadHandle = 0;
@@ -1011,6 +1024,7 @@ void BLEClient::Impl::invalidateAfterHostDeinit() {
     client->autoDiscDone.store(true, std::memory_order_release);
     client->autoDiscSync.give(BTStatus::Fail);
     client->connectSync.give(BTStatus::Fail);
+    client->disconnectWaiting.store(false);
     client->disconnectSync.give(BTStatus::Fail);
     client->discoverSync.give(BTStatus::Fail);
     client->readSync.give(BTStatus::Fail);
