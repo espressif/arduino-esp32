@@ -934,7 +934,7 @@ def _expect_relaying(client, server, pattern, timeout, tokens):
     """
     while True:
         m = client.expect(
-            [rf"[^\r\n]*PHASE20_(?:REFRESH_GO|REFRESH_AGAIN|REFRESH_DONE|OSZ_GO|OSZ_READY)\r?\n", pattern],
+            [r"[^\r\n]*PHASE20_(?:REFRESH_GO|REFRESH_AGAIN|REFRESH_DONE|OSZ_GO|OSZ_READY)\r?\n", pattern],
             timeout=timeout,
         )
         text = m.group(0)
