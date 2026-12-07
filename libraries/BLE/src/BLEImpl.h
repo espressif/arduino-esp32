@@ -40,7 +40,7 @@ struct BLEClassImplCommon {
   bool ending = false;
   bool endRunning = false;
   bool endReleaseMemory = false;
-  uint32_t endReleaseWaiters = 0;
+  uint32_t endWaiters = 0;
   uint32_t sessionEpoch = 0;
   uint32_t deferredEndToken = 0;
   TaskHandle_t endTask = nullptr;
@@ -86,10 +86,12 @@ struct BLEClassImplCommon {
   void abortEnd() {
     BLELockGuard lifecycle(lifecycleMtx);
     ++deferredEndToken;
-    endReleaseMemory = (endReleaseWaiters > 0);
     endTask = nullptr;
     endRunning = false;
-    ending = false;
+    if (endWaiters == 0) {
+      endReleaseMemory = false;
+      ending = false;
+    }
   }
 
   ~BLEClassImplCommon() {

@@ -152,6 +152,7 @@ BTStatus BLEClass::begin(const String &deviceName) {
     return st;
   }
 
+  _impl->endWaiters = 0;
   _impl->endReleaseMemory = false;
   _impl->ending = false;
   ++_impl->sessionEpoch;
@@ -232,7 +233,7 @@ void BLEClass::end(bool releaseMemory) {
 void BLEClass::endImpl(bool releaseMemory, bool isDeferred, uint32_t deferredToken) {
   uint32_t targetEpoch = 0;
   bool haveTargetEpoch = false;
-  bool registeredReleaseWaiter = false;
+  bool registeredWaiter = false;
   while (true) {
     bool waitForWorker = false;
     {
@@ -245,19 +246,22 @@ void BLEClass::endImpl(bool releaseMemory, bool isDeferred, uint32_t deferredTok
         // or claimed teardown (or a new begin() started) before this worker
         // got scheduled.
         if (_impl->deferredEndToken != deferredToken || !_impl->ending || (!isInitialized() && !_impl->endRunning)) {
+          if (registeredWaiter && _impl->sessionEpoch == targetEpoch) {
+            --_impl->endWaiters;
+          }
           return;
         }
       } else {
         if ((haveTargetEpoch && _impl->sessionEpoch != targetEpoch) || (!isInitialized() && !_impl->endRunning)) {
-          if (registeredReleaseWaiter) {
-            --_impl->endReleaseWaiters;
+          if (registeredWaiter && _impl->sessionEpoch == targetEpoch) {
+            --_impl->endWaiters;
           }
           return;
         }
-        if (!haveTargetEpoch) {
-          targetEpoch = _impl->sessionEpoch;
-          haveTargetEpoch = true;
-        }
+      }
+      if (!haveTargetEpoch) {
+        targetEpoch = _impl->sessionEpoch;
+        haveTargetEpoch = true;
       }
       if (releaseMemory) {
         _impl->endReleaseMemory = true;
@@ -266,15 +270,15 @@ void BLEClass::endImpl(bool releaseMemory, bool isDeferred, uint32_t deferredTok
         if (_impl->endTask == xTaskGetCurrentTaskHandle()) {
           return;
         }
-        if (releaseMemory && !registeredReleaseWaiter) {
-          ++_impl->endReleaseWaiters;
-          registeredReleaseWaiter = true;
+        if (!registeredWaiter) {
+          ++_impl->endWaiters;
+          registeredWaiter = true;
         }
         waitForWorker = true;
       } else {
-        if (registeredReleaseWaiter) {
-          --_impl->endReleaseWaiters;
-          registeredReleaseWaiter = false;
+        if (registeredWaiter) {
+          --_impl->endWaiters;
+          registeredWaiter = false;
         }
         if (!isDeferred) {
           ++_impl->deferredEndToken;

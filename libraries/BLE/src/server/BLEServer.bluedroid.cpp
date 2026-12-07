@@ -1185,15 +1185,15 @@ BTStatus BLEServer::disconnect(uint16_t connHandle, uint8_t /*reason*/) {
   esp_err_t err = esp_ble_gatts_close(gattsIf, connHandle);
   if (err != ESP_OK) {
     if (wait) {
-      impl.pendingDisconnectHandle.store(0xFFFF);
       impl.disconnectSync.give(BTStatus::Fail);
+      impl.pendingDisconnectHandle.store(0xFFFF, std::memory_order_release);
     }
     log_e("Server: esp_ble_gatts_close handle=%u: %s", connHandle, esp_err_to_name(err));
     return BTStatus::Fail;
   }
   if (wait) {
     BTStatus waited = impl.disconnectSync.wait(5000);
-    impl.pendingDisconnectHandle.store(0xFFFF);
+    impl.pendingDisconnectHandle.store(0xFFFF, std::memory_order_release);
     return waited;
   }
   return BTStatus::OK;

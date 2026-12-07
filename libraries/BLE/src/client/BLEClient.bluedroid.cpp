@@ -504,11 +504,25 @@ BTStatus BLEClient::disconnect() {
     }
   }
 
-  esp_err_t err = esp_ble_gattc_close(gattcIf, connId);
+  esp_err_t err = ESP_OK;
+#if BLE_VALIDATION_HOOKS
+  if (BLEValidationHooks::consumeFailure(BLEHooks.client.disconnectTerminateFailures)) {
+    err = ESP_FAIL;
+  } else
+#endif
+  {
+    err = esp_ble_gattc_close(gattcIf, connId);
+  }
   if (err != ESP_OK) {
     if (wait) {
-      impl.disconnectWaiting.store(false);
       impl.disconnectSync.give(BTStatus::Fail);
+#if BLE_VALIDATION_HOOKS
+      if (BLEHooks.client.holdDisconnectFailSlotRelease.load(std::memory_order_acquire)) {
+        BLEHooks.client.disconnectFailHoldEntered.store(true, std::memory_order_release);
+        BLEValidationHooks::holdWhile(BLEHooks.client.holdDisconnectFailSlotRelease);
+      }
+#endif
+      impl.disconnectWaiting.store(false, std::memory_order_release);
     }
     log_e("esp_ble_gattc_close: %s", esp_err_to_name(err));
     return BTStatus::Fail;
@@ -520,7 +534,7 @@ BTStatus BLEClient::disconnect() {
     // arrives). Re-reading the flag here raced that teardown and returned
     // before onDisconnect had been dispatched.
     BTStatus waited = impl.disconnectSync.wait(5000);
-    impl.disconnectWaiting.store(false);
+    impl.disconnectWaiting.store(false, std::memory_order_release);
     return waited;
   }
   return BTStatus::OK;
@@ -1024,7 +1038,6 @@ void BLEClient::Impl::invalidateAfterHostDeinit() {
     client->autoDiscDone.store(true, std::memory_order_release);
     client->autoDiscSync.give(BTStatus::Fail);
     client->connectSync.give(BTStatus::Fail);
-    client->disconnectWaiting.store(false);
     client->disconnectSync.give(BTStatus::Fail);
     client->discoverSync.give(BTStatus::Fail);
     client->readSync.give(BTStatus::Fail);

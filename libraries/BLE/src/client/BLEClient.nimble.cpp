@@ -365,7 +365,15 @@ BTStatus BLEClient::disconnect() {
       impl.disconnectSync.take();
     }
   }
-  int rc = ble_gap_terminate(handle, BLE_ERR_REM_USER_CONN_TERM);
+  int rc = 0;
+#if BLE_VALIDATION_HOOKS
+  if (BLEValidationHooks::consumeFailure(BLEHooks.client.disconnectTerminateFailures)) {
+    rc = BLE_HS_EBUSY;
+  } else
+#endif
+  {
+    rc = ble_gap_terminate(handle, BLE_ERR_REM_USER_CONN_TERM);
+  }
   if (rc == BLE_HS_ENOTCONN || rc == BLE_HS_EALREADY) {
     if (!wait) {
       return (rc == BLE_HS_ENOTCONN) ? BTStatus::NotConnected : BTStatus::OK;
@@ -378,8 +386,14 @@ BTStatus BLEClient::disconnect() {
     log_d("Client: disconnect already completing (rc=%d)", rc);
   } else if (rc != 0) {
     if (wait) {
-      impl.disconnectWaiting.store(false);
       impl.disconnectSync.give(BTStatus::Fail);
+#if BLE_VALIDATION_HOOKS
+      if (BLEHooks.client.holdDisconnectFailSlotRelease.load(std::memory_order_acquire)) {
+        BLEHooks.client.disconnectFailHoldEntered.store(true, std::memory_order_release);
+        BLEValidationHooks::holdWhile(BLEHooks.client.holdDisconnectFailSlotRelease);
+      }
+#endif
+      impl.disconnectWaiting.store(false, std::memory_order_release);
     }
     log_e("Client: ble_gap_terminate rc=%d", rc);
     return BTStatus::Fail;
@@ -389,7 +403,7 @@ BTStatus BLEClient::disconnect() {
     // `connected` before we could re-read it, and disconnect() must not
     // return before onDisconnect has been dispatched.
     BTStatus waited = impl.disconnectSync.wait(5000);
-    impl.disconnectWaiting.store(false);
+    impl.disconnectWaiting.store(false, std::memory_order_release);
     return waited;
   }
   return BTStatus::OK;

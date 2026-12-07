@@ -531,10 +531,10 @@ Important lifecycle invariants:
   freed.
 - `BLE.end()` called from a host/BTC callback claims the ending state and
   defers the same ordered teardown to its worker bound to a `deferredEndToken`,
-  while user-thread waiters bind to the active `sessionEpoch` (so an outraced
-  worker or woken waiter cannot tear down a new `begin()` session, yet a waiter
-  still retries teardown and preserves `releaseMemory` if pre-end aborts the
-  current session); audio/ISO teardown must never bypass that callback-safe path
+  while user-thread waiters bind to the active `sessionEpoch` and keep `ending`
+  plus any `endReleaseMemory` latch live across `abortEnd()` until all queued
+  waiters for that session finish or abort; audio/ISO teardown must never bypass
+  that callback-safe path
 - Bluedroid is a single process-wide host. `btBluedroidHostAcquire()` /
   `btBluedroidHostRelease()` reference-count it for BLE and BluetoothSerial:
   the first user starts the controller and host, the last one stops them, and a

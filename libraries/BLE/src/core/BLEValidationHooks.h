@@ -116,6 +116,9 @@ public:
     // treated as failed, proving connect() still succeeds when the MTU
     // exchange cannot be started (peer-first worst case).
     std::atomic<bool> injectMtuSendFailure{false};
+    std::atomic<int> disconnectTerminateFailures{0};
+    std::atomic<bool> holdDisconnectFailSlotRelease{false};
+    std::atomic<bool> disconnectFailHoldEntered{false};
   } client;
 
   struct Security {

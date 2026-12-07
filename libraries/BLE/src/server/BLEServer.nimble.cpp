@@ -267,15 +267,15 @@ BTStatus BLEServer::disconnect(uint16_t connHandle, uint8_t reason) {
     log_d("Server: disconnect handle=%u already completing (rc=%d)", connHandle, rc);
   } else if (rc != 0) {
     if (wait) {
-      _impl->pendingDisconnectHandle.store(0xFFFF);
       _impl->disconnectSync.give(BTStatus::Fail);
+      _impl->pendingDisconnectHandle.store(0xFFFF, std::memory_order_release);
     }
     log_e("Server: ble_gap_terminate handle=%u rc=%d", connHandle, rc);
     return BTStatus::Fail;
   }
   if (wait) {
     BTStatus waited = _impl->disconnectSync.wait(5000);
-    _impl->pendingDisconnectHandle.store(0xFFFF);
+    _impl->pendingDisconnectHandle.store(0xFFFF, std::memory_order_release);
     return waited;
   }
   return BTStatus::OK;

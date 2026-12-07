@@ -1778,6 +1778,60 @@ void setup() {
   Serial.println("[CLIENT] Phase12 nimbleRef race supported=0 clean=1 emptyOnConnect=0 resetWhileConnected=0 reconnect=1 connected=1");
 #endif
 
+  // A failed native disconnect must signal disconnectSync.give(Fail) before
+  // releasing disconnectWaiting so an overlapping caller gets Busy and the
+  // next disconnect() cannot consume the stale Fail before real link teardown.
+  {
+    BLEClient failSlotClient = BLE.createClient();
+    installClientCallbacks(failSlotClient);
+    BTStatus fsConn = failSlotClient.connect(targetAddr);
+    BLEHooks.client.disconnectFailHoldEntered.store(false, std::memory_order_relaxed);
+    BLEHooks.client.holdDisconnectFailSlotRelease.store(true, std::memory_order_release);
+    BLEHooks.client.disconnectTerminateFailures.store(1, std::memory_order_release);
+
+    struct DisconnectFailJob {
+      BLEClient client;
+      BTStatus result{BTStatus::OK};
+      std::atomic<bool> done{false};
+    };
+    static DisconnectFailJob failJob;
+    failJob.client = failSlotClient;
+    failJob.result = BTStatus::OK;
+    failJob.done.store(false, std::memory_order_relaxed);
+
+    bool fsStarted = fsConn
+                     && xTaskCreate(
+                          [](void *arg) {
+                            auto *job = static_cast<DisconnectFailJob *>(arg);
+                            job->result = job->client.disconnect();
+                            job->done.store(true, std::memory_order_release);
+                            vTaskDelete(nullptr);
+                          },
+                          "disc-fail", 4096, &failJob, 1, nullptr
+                        ) == pdPASS;
+    unsigned long fsDeadline = millis() + 3000;
+    while (fsStarted && !BLEHooks.client.disconnectFailHoldEntered.load(std::memory_order_acquire) && millis() < fsDeadline) {
+      delay(1);
+    }
+    BTStatus busyDuring = fsStarted ? failSlotClient.disconnect() : BTStatus::Fail;
+    BLEHooks.client.holdDisconnectFailSlotRelease.store(false, std::memory_order_release);
+    fsDeadline = millis() + 3000;
+    while (fsStarted && !failJob.done.load(std::memory_order_acquire) && millis() < fsDeadline) {
+      delay(1);
+    }
+    BLEHooks.client.disconnectTerminateFailures.store(0, std::memory_order_relaxed);
+    bool stayedConnAfterFail = failSlotClient.isConnected();
+    BTStatus retryDisc = fsConn ? failSlotClient.disconnect() : BTStatus::Fail;
+    bool disconnectedAfterRetry = !failSlotClient.isConnected();
+    failJob.client = BLEClient();
+    delay(300);
+    Serial.printf(
+      "[CLIENT] Phase12 disconnectFailSlot firstFail=%d busyDuring=%d retryOk=%d disconnected=%d\n",
+      (int)(fsStarted && failJob.done.load() && failJob.result == BTStatus::Fail && stayedConnAfterFail), (int)(busyDuring == BTStatus::Busy),
+      (int)(retryDisc == BTStatus::OK), (int)disconnectedAfterRetry
+    );
+  }
+
   // ===== Phase 13: BLEStream =====
   waitForPhase(13);
   {
@@ -5453,8 +5507,9 @@ void setup() {
   size_t heapBeforeRelease = heap_caps_get_free_size(MALLOC_CAP_8BIT);
   Serial.printf("[CLIENT] Heap before release: %u\n", (unsigned)heapBeforeRelease);
 
-  // Exercise a waiting BLE.end(true) racing an in-progress BLE.end(false) that
-  // aborts in pre-end: the waiter must retry teardown and preserve releaseMemory.
+  // Exercise an in-flight BLE.end(true) that aborts in pre-end while a
+  // BLE.end(false) waiter is queued: abortEnd() must preserve endReleaseMemory
+  // for the continuing teardown episode, and the waiter must retry and release.
   {
     struct Phase39EndJob {
       bool releaseMemory = false;
@@ -5462,9 +5517,9 @@ void setup() {
     };
     static Phase39EndJob abortRunner;
     static Phase39EndJob releaseWaiter;
-    abortRunner.releaseMemory = false;
+    abortRunner.releaseMemory = true;
     abortRunner.done.store(false, std::memory_order_relaxed);
-    releaseWaiter.releaseMemory = true;
+    releaseWaiter.releaseMemory = false;
     releaseWaiter.done.store(false, std::memory_order_relaxed);
 
     BLEHooks.lifecycle.preEndEntered.store(false, std::memory_order_relaxed);

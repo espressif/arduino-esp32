@@ -514,14 +514,15 @@ static bool phase1EndRaceChecks(const String &baseName) {
   static EndCallJob jobB;
 
   // 1) A user-thread BLE.end() waiting on an in-progress BLE.end() that aborts
-  //    in pre-end must retry teardown rather than returning with BLE still up.
+  //    in pre-end must keep ending=true across abortEnd() (blocking a racing
+  //    BLE.begin() with InvalidState) and retry teardown once woken.
   jobA.releaseMemory = false;
   jobA.done.store(false, std::memory_order_relaxed);
   jobB.releaseMemory = false;
   jobB.done.store(false, std::memory_order_relaxed);
   BLEHooks.lifecycle.preEndEntered.store(false, std::memory_order_relaxed);
   BLEHooks.lifecycle.endWaiterEntered.store(false, std::memory_order_relaxed);
-  BLEHooks.lifecycle.holdEndWaiter.store(false, std::memory_order_relaxed);
+  BLEHooks.lifecycle.holdEndWaiter.store(true, std::memory_order_release);
   BLEHooks.lifecycle.holdPreEnd.store(true, std::memory_order_release);
   BLEHooks.lifecycle.preEndAbortFailures.store(1, std::memory_order_release);
 
@@ -538,17 +539,22 @@ static bool phase1EndRaceChecks(const String &baseName) {
   }
   bool waiterReachedA = BLEHooks.lifecycle.endWaiterEntered.load(std::memory_order_acquire);
   BLEHooks.lifecycle.holdPreEnd.store(false, std::memory_order_release);
+  deadline = millis() + 5000;
+  while (startedA && !jobA.done.load(std::memory_order_acquire) && millis() < deadline) {
+    delay(1);
+  }
+  bool stillEndingInHandoff = BLE.isEnding();
+  BTStatus beginInHandoff = BLE.begin(baseName + "_handoff");
+  BLEHooks.lifecycle.holdEndWaiter.store(false, std::memory_order_release);
   deadline = millis() + 8000;
-  while ((startedA && !jobA.done.load(std::memory_order_acquire)) || (startedB && !jobB.done.load(std::memory_order_acquire))) {
-    if (millis() >= deadline) {
-      break;
-    }
+  while (startedB && !jobB.done.load(std::memory_order_acquire) && millis() < deadline) {
     delay(1);
   }
   BLEHooks.lifecycle.preEndAbortFailures.store(0, std::memory_order_relaxed);
-  bool toreDownAfterAbort = !BLE.isInitialized();
+  bool toreDownAfterAbort = !BLE.isInitialized() && !BLE.isEnding();
   BTStatus rebeginAfterAbort = rebeginWithSettle(baseName + "_retry");
-  bool abortRetryOk = startedA && startedB && waiterReachedA && jobA.done.load() && jobB.done.load() && toreDownAfterAbort && (bool)rebeginAfterAbort;
+  bool abortRetryOk = startedA && startedB && waiterReachedA && jobA.done.load() && stillEndingInHandoff && beginInHandoff == BTStatus::InvalidState
+                      && jobB.done.load() && toreDownAfterAbort && (bool)rebeginAfterAbort;
   if (!rebeginAfterAbort) {
     return false;
   }

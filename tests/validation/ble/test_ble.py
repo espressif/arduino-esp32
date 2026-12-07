@@ -511,6 +511,16 @@ def _phase_reconnect(server, client):
         timeout=30,
     )
     assert int(m_ref.group(2)) == 1, "NimBLE client keepalive was reset across reconnect"
+    m_dfs = client.expect(
+        r"\[CLIENT\] Phase12 disconnectFailSlot firstFail=([01]) busyDuring=([01]) retryOk=([01]) disconnected=([01])",
+        timeout=20,
+    )
+    assert (
+        int(m_dfs.group(1)) == 1
+        and int(m_dfs.group(2)) == 1
+        and int(m_dfs.group(3)) == 1
+        and int(m_dfs.group(4)) == 1
+    ), f"disconnect fail wait-slot ordering broken: {m_dfs.group(0).decode().strip()}"
 
 
 def _phase_blestream(server, client):
