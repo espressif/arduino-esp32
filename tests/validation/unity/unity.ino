@@ -11,6 +11,7 @@
 #include <math.h>
 #include <unity.h>
 #include "stdlib_tests.h"
+#include "color_format_tests.h"
 
 // Workaround for C++ until bundled Unity picks up esp-idf cast fix
 // (Unity*ToPtr returns const void*; C++ rejects implicit conversion to float*/double*).
@@ -445,6 +446,9 @@ void setup() {
   RUN_TEST(test_signed_conversion_all_radices);
   RUN_TEST(test_signed_conversion_invalid_radices);
   RUN_TEST(test_string_signed_minimum_values);
+
+  RUN_TEST(test_color_rgb_to_hsv_red_sector_wraps);
+  RUN_TEST(test_color_rgb_hsv_round_trip_red_sector);
 
   UNITY_END();
 }

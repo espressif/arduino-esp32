@@ -46,6 +46,8 @@ and execute them for pull requests.
 | `test_signed_conversion_all_radices` | Boundary and ordinary values round-trip in every supported base (2 through 16) |
 | `test_signed_conversion_invalid_radices` | Unsupported bases return an empty string in the supplied buffer |
 | `test_string_signed_minimum_values` | Signed-minimum String construction, hexadecimal construction, `concat`, and `+=` |
+| `test_color_rgb_to_hsv_red_sector_wraps` | RGB to HSV hue for red-dominant colors with more blue than green wraps into 213-255 instead of underflowing |
+| `test_color_rgb_hsv_round_trip_red_sector` | Pink and rose colors survive an RGB to HSV to RGB round trip |
 
 ## Not covered
 
