@@ -25,13 +25,13 @@ void tearDown(void) {}
 // ==================== Single-Device Unity Tests ====================
 
 void test_i2s_begin_end(void) {
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO));
   i2s.end();
 }
 
 void test_i2s_sample_rate_8k(void) {
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 8000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO));
 
   int16_t buf[32];
@@ -45,7 +45,7 @@ void test_i2s_sample_rate_8k(void) {
 }
 
 void test_i2s_sample_rate_44k(void) {
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 44100, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO));
 
   int16_t buf[128];
@@ -59,7 +59,7 @@ void test_i2s_sample_rate_44k(void) {
 }
 
 void test_i2s_sample_rate_48k(void) {
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 48000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO));
 
   int16_t buf[128];
@@ -73,7 +73,7 @@ void test_i2s_sample_rate_48k(void) {
 }
 
 void test_i2s_32bit(void) {
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_32BIT, I2S_SLOT_MODE_STEREO));
 
   int32_t buf[32];
@@ -87,7 +87,7 @@ void test_i2s_32bit(void) {
 }
 
 void test_i2s_8bit(void) {
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_8BIT, I2S_SLOT_MODE_STEREO));
 
   int8_t buf[64];
@@ -101,7 +101,7 @@ void test_i2s_8bit(void) {
 }
 
 void test_i2s_mono(void) {
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO));
 
   int16_t buf[32];
@@ -115,7 +115,7 @@ void test_i2s_mono(void) {
 }
 
 void test_i2s_reopen(void) {
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO));
   i2s.end();
 
@@ -126,7 +126,7 @@ void test_i2s_reopen(void) {
 void test_i2s_slave_mode_begin_end(void) {
   // Verify that begin() accepts I2S_ROLE_SLAVE without error.
   // TX-only: no write is attempted since there is no external clock in this phase.
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO, -1, I2S_ROLE_SLAVE));
   i2s.end();
 }
@@ -135,7 +135,7 @@ void test_i2s_mono_aligned_write(void) {
   // Write() must return the full buffer size for sample-aligned 16-bit mono buffers
   // and leave lastError() == 0.  On ESP32 HW v1 the mono workaround is active here;
   // on other targets this is a plain mono write.
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO));
 
   int16_t buf[64];
@@ -152,7 +152,7 @@ void test_i2s_mono_aligned_write(void) {
 void test_i2s_mono_subbyte_write_no_error(void) {
   // write(uint8_t) is not meaningful for 16-bit PCM; it must return 0
   // and must NOT set an error (fix for sub-sample write in HW v1 workaround path).
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO));
 
   size_t written = i2s.write((uint8_t)0);
@@ -165,7 +165,7 @@ void test_i2s_mono_subbyte_write_no_error(void) {
 void test_i2s_configure_tx_after_mono_begin(void) {
   // Calling configureTX() while the ESP32 HW v1 mono workaround is active must
   // re-apply the stereo-forced HW config so that write() still works correctly.
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO));
 
   int16_t buf[32];
@@ -190,7 +190,7 @@ void test_i2s_configure_rx_after_mono_begin(void) {
   // configureRX() must re-apply the HW v1 workaround (stereo HW + mono SW) when
   // called with 16-bit mono parameters.  RX-only (no DOUT) avoids periman
   // conflict when DIN and DOUT share the same GPIO.
-  i2s.setPins(I2S_BCLK, I2S_WS, -1, I2S_DIN);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, -1, TEST_I2S_DATA);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO));
 
   // Rate change: re-triggers workaround application inside configureRX.
@@ -203,7 +203,7 @@ void test_i2s_configure_rx_after_mono_begin(void) {
 
 void test_i2s_configure_rx_slot_mask(void) {
   // configureRX() with explicit slot_mask must succeed and allow slot changes.
-  i2s.setPins(I2S_BCLK, I2S_WS, -1, I2S_DIN);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, -1, TEST_I2S_DATA);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO));
 
   TEST_ASSERT_TRUE(i2s.configureRX(16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO, I2S_RX_TRANSFORM_NONE, I2S_STD_SLOT_RIGHT));
@@ -214,7 +214,7 @@ void test_i2s_configure_rx_slot_mask(void) {
 
 void test_i2s_configure_rx_slot_mask_32bit(void) {
   // Same slot_mask change test at 32-bit (no HW v1 workaround).
-  i2s.setPins(I2S_BCLK, I2S_WS, -1, I2S_DIN);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, -1, TEST_I2S_DATA);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_32BIT, I2S_SLOT_MODE_MONO));
 
   TEST_ASSERT_TRUE(i2s.configureRX(16000, I2S_DATA_BIT_WIDTH_32BIT, I2S_SLOT_MODE_MONO, I2S_RX_TRANSFORM_NONE, I2S_STD_SLOT_RIGHT));
@@ -225,21 +225,21 @@ void test_i2s_configure_rx_slot_mask_32bit(void) {
 
 void test_i2s_stereo_rx_left_slot(void) {
   // Stereo RX with explicit SLOT_LEFT: begin must succeed.
-  i2s.setPins(I2S_BCLK, I2S_WS, -1, I2S_DIN);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, -1, TEST_I2S_DATA);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO, I2S_STD_SLOT_LEFT, I2S_ROLE_MASTER));
   i2s.end();
 }
 
 void test_i2s_stereo_rx_right_slot(void) {
   // Stereo RX with explicit SLOT_RIGHT: begin must succeed.
-  i2s.setPins(I2S_BCLK, I2S_WS, -1, I2S_DIN);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, -1, TEST_I2S_DATA);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO, I2S_STD_SLOT_RIGHT, I2S_ROLE_MASTER));
   i2s.end();
 }
 
 void test_i2s_configure_rx_stereo_slot_change(void) {
   // configureRX can switch stereo slot_mask.
-  i2s.setPins(I2S_BCLK, I2S_WS, -1, I2S_DIN);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, -1, TEST_I2S_DATA);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO));
 
   TEST_ASSERT_TRUE(i2s.configureRX(16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO, I2S_RX_TRANSFORM_NONE, I2S_STD_SLOT_LEFT));
@@ -251,7 +251,7 @@ void test_i2s_configure_rx_stereo_slot_change(void) {
 
 void test_i2s_configure_rx_mono_both_slot(void) {
   // configureRX with mono BOTH: must succeed (valid use case per user discussion).
-  i2s.setPins(I2S_BCLK, I2S_WS, -1, I2S_DIN);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, -1, TEST_I2S_DATA);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO));
 
   TEST_ASSERT_TRUE(i2s.configureRX(16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO, I2S_RX_TRANSFORM_NONE, I2S_STD_SLOT_BOTH));
@@ -262,7 +262,7 @@ void test_i2s_configure_rx_mono_both_slot(void) {
 void test_i2s_configure_rx_default_slot_preserves(void) {
   // Fix 2 regression: configureRX with default slot_mask (-1) must preserve
   // a previously-set slot instead of resetting to LEFT.
-  i2s.setPins(I2S_BCLK, I2S_WS, -1, I2S_DIN);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, -1, TEST_I2S_DATA);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO));
 
   // Set slot to RIGHT explicitly
@@ -280,7 +280,7 @@ void test_i2s_configure_rx_default_slot_preserves(void) {
 void test_i2s_configure_rx_stereo_to_mono_resets_slot(void) {
   // When transitioning from stereo (where slot_mask is forced to BOTH) to mono
   // with default slot_mask, the slot should reset to LEFT (sensible default).
-  i2s.setPins(I2S_BCLK, I2S_WS, -1, I2S_DIN);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, -1, TEST_I2S_DATA);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO));
 
   // Switch to mono with default slot_mask: must succeed (resets to LEFT)
@@ -295,7 +295,7 @@ void test_i2s_configure_rx_stereo_to_mono_resets_slot(void) {
 void test_i2s_configure_rx_reject_wrong_transform_width(void) {
   // Fix 3 regression: I2S_RX_TRANSFORM_16_STEREO_TO_MONO must be rejected
   // when the configured bit width is not 16-bit.
-  i2s.setPins(I2S_BCLK, I2S_WS, -1, I2S_DIN);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, -1, TEST_I2S_DATA);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_32BIT, I2S_SLOT_MODE_STEREO));
 
   // 32-bit + stereo-to-mono-16 transform: must fail
@@ -307,7 +307,7 @@ void test_i2s_configure_rx_reject_wrong_transform_width(void) {
 // ==================== Slot Mask Combination Tests ====================
 
 void test_i2s_mono_left_slot_write(void) {
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO, I2S_STD_SLOT_LEFT));
 
   int16_t buf[64];
@@ -322,7 +322,7 @@ void test_i2s_mono_left_slot_write(void) {
 }
 
 void test_i2s_mono_right_slot_write(void) {
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO, I2S_STD_SLOT_RIGHT));
 
   int16_t buf[64];
@@ -337,7 +337,7 @@ void test_i2s_mono_right_slot_write(void) {
 }
 
 void test_i2s_mono_both_slot_write(void) {
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO, I2S_STD_SLOT_BOTH));
 
   int16_t buf[64];
@@ -353,7 +353,7 @@ void test_i2s_mono_both_slot_write(void) {
 
 void test_i2s_mono_32bit_write(void) {
   // 32-bit mono must NOT trigger the HW v1 workaround (it only applies to 16-bit).
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_32BIT, I2S_SLOT_MODE_MONO));
 
   int32_t buf[32];
@@ -369,7 +369,7 @@ void test_i2s_mono_32bit_write(void) {
 
 void test_i2s_mono_right_subbyte_write_no_error(void) {
   // Sub-sample write with explicit RIGHT slot must also return 0 without error.
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO, I2S_STD_SLOT_RIGHT));
 
   size_t written = i2s.write((uint8_t)0);
@@ -381,7 +381,7 @@ void test_i2s_mono_right_subbyte_write_no_error(void) {
 
 void test_i2s_stereo_left_slot_write(void) {
   // Stereo + SLOT_LEFT: only left-channel data goes to both wire slots.
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO, I2S_STD_SLOT_LEFT));
 
   int16_t buf[128];
@@ -398,7 +398,7 @@ void test_i2s_stereo_left_slot_write(void) {
 
 void test_i2s_stereo_right_slot_write(void) {
   // Stereo + SLOT_RIGHT: only right-channel data goes to both wire slots.
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO, I2S_STD_SLOT_RIGHT));
 
   int16_t buf[128];
@@ -416,7 +416,7 @@ void test_i2s_stereo_right_slot_write(void) {
 void test_i2s_stereo_frame_write(void) {
   // 16-bit stereo: one interleaved frame (left + right int16_t) per write call.
   // This is the pattern used by the Simple_tone example (regression #12668).
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 8000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO));
 
   int16_t frame[2] = {500, 500};
@@ -429,7 +429,7 @@ void test_i2s_stereo_frame_write(void) {
 
 void test_i2s_stereo_tone_loop_frames(void) {
   // Simulate the Simple_tone loop: multiple stereo frames at 8 kHz.
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 8000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO));
 
   int32_t sample = 500;
@@ -458,7 +458,7 @@ static size_t i2s_legacy_byte_pattern_write(I2SClass &bus, int32_t sample) {
 
 void test_i2s_stereo_legacy_byte_pattern_ignored(void) {
   // Regression #12668: byte-by-byte writes must not send PCM for 16-bit stereo.
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 8000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO));
 
   size_t written = i2s_legacy_byte_pattern_write(i2s, 500);
@@ -470,7 +470,7 @@ void test_i2s_stereo_legacy_byte_pattern_ignored(void) {
 
 void test_i2s_stereo_subbyte_write_no_error(void) {
   // write(uint8_t) is not meaningful for 16-bit stereo; ignored without error.
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO));
 
   size_t written = i2s.write((uint8_t)0);
@@ -482,7 +482,7 @@ void test_i2s_stereo_subbyte_write_no_error(void) {
 
 void test_i2s_stereo_subsample_buffer_rejected(void) {
   // Buffer writes smaller than one 16-bit sample are ignored.
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO));
 
   uint8_t byte = 0;
@@ -495,7 +495,7 @@ void test_i2s_stereo_subsample_buffer_rejected(void) {
 
 void test_i2s_stereo_frame_write_after_legacy_pattern(void) {
   // After ignored byte writes, sample-aligned frames must still work.
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 8000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO));
 
   TEST_ASSERT_EQUAL(0, i2s_legacy_byte_pattern_write(i2s, 500));
@@ -510,7 +510,7 @@ void test_i2s_stereo_frame_write_after_legacy_pattern(void) {
 
 void test_i2s_configure_tx_stereo_to_mono(void) {
   // Start stereo, reconfigure to mono — must succeed and write correctly.
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO));
 
   TEST_ASSERT_TRUE(i2s.configureTX(16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO));
@@ -528,7 +528,7 @@ void test_i2s_configure_tx_stereo_to_mono(void) {
 
 void test_i2s_configure_tx_mono_to_stereo(void) {
   // Start mono, reconfigure to stereo — must succeed and write correctly.
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO));
 
   TEST_ASSERT_TRUE(i2s.configureTX(16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO));
@@ -545,7 +545,7 @@ void test_i2s_configure_tx_mono_to_stereo(void) {
 
 void test_i2s_configure_tx_mono_left_to_right(void) {
   // Start mono LEFT, reconfigure to mono RIGHT — both slots must work.
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO, I2S_STD_SLOT_LEFT));
 
   int16_t buf[32];
@@ -569,13 +569,13 @@ void test_i2s_configure_tx_mono_left_to_right(void) {
 #if SOC_I2S_SUPPORTS_TDM
 
 void test_i2s_tdm_begin_end(void) {
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_TDM, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO, I2S_TDM_SLOT0 | I2S_TDM_SLOT1));
   i2s.end();
 }
 
 void test_i2s_tdm_stereo_write(void) {
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_TDM, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO, I2S_TDM_SLOT0 | I2S_TDM_SLOT1));
 
   // Interleaved stereo samples: even index = slot0, odd index = slot1
@@ -590,7 +590,7 @@ void test_i2s_tdm_stereo_write(void) {
 }
 
 void test_i2s_tdm_mono_write(void) {
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_TDM, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO, I2S_TDM_SLOT0));
 
   int16_t buf[32];
@@ -605,7 +605,7 @@ void test_i2s_tdm_mono_write(void) {
 }
 
 void test_i2s_tdm_32bit_write(void) {
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_TDM, 16000, I2S_DATA_BIT_WIDTH_32BIT, I2S_SLOT_MODE_STEREO, I2S_TDM_SLOT0 | I2S_TDM_SLOT1));
 
   int32_t buf[32];
@@ -619,7 +619,7 @@ void test_i2s_tdm_32bit_write(void) {
 }
 
 void test_i2s_tdm_slave_begin_end(void) {
-  i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
   TEST_ASSERT_TRUE(i2s.begin(I2S_MODE_TDM, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO, I2S_TDM_SLOT0 | I2S_TDM_SLOT1, I2S_ROLE_SLAVE));
   i2s.end();
 }
@@ -686,16 +686,36 @@ static void fillRamp(void *buf, int bits, int ch) {
   }
 }
 
+static String readSerialCommand() {
+  String raw = Serial.readStringUntil('\n');
+  String cmd;
+  cmd.reserve(raw.length());
+  for (size_t i = 0; i < raw.length(); i++) {
+    unsigned char c = (unsigned char)raw[i];
+    if (c >= 0x20 && c < 0x7F) {
+      cmd += (char)c;
+    }
+  }
+  cmd.trim();
+  return cmd;
+}
+
 void handleSerialCommands(void) {
+  while (Serial.available()) {
+    (void)Serial.read();
+  }
   Serial.println("[SENDER] TX_READY");
+  Serial.flush();
 
   while (true) {
     if (Serial.available()) {
-      String cmd = Serial.readStringUntil('\n');
-      cmd.trim();
+      String cmd = readSerialCommand();
+      if (cmd.length() == 0) {
+        continue;
+      }
 
       if (cmd == "START_TX") {
-        i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+        i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
         if (!i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO)) {
           Serial.println("[SENDER] TX_FAIL begin failed");
           continue;
@@ -723,7 +743,7 @@ void handleSerialCommands(void) {
         Serial.printf("[SENDER] TX_DONE %u\n", (unsigned)total_written);
 
       } else if (cmd == "START_TX_STEREO_RAMP") {
-        i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+        i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
         if (!i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO)) {
           Serial.println("[SENDER] TX_STEREO_FAIL begin failed");
           continue;
@@ -752,7 +772,7 @@ void handleSerialCommands(void) {
         Serial.printf("[SENDER] TX_STEREO_DONE %u\n", (unsigned)total_written);
 
       } else if (cmd == "START_TX_MONO_RIGHT") {
-        i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+        i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
         if (!i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO, I2S_STD_SLOT_RIGHT)) {
           Serial.println("[SENDER] TX_MONO_RIGHT_FAIL begin failed");
           continue;
@@ -780,7 +800,7 @@ void handleSerialCommands(void) {
         Serial.printf("[SENDER] TX_MONO_RIGHT_DONE %u\n", (unsigned)total_written);
 
       } else if (cmd == "START_TX_LEFT_RAMP") {
-        i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+        i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
         if (!i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_STEREO)) {
           Serial.println("[SENDER] TX_LEFT_FAIL begin failed");
           continue;
@@ -816,7 +836,7 @@ void handleSerialCommands(void) {
           continue;
         }
 
-        i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+        i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
         if (!i2s.begin(I2S_MODE_STD, (uint32_t)rate, (i2s_data_bit_width_t)bits, (i2s_slot_mode_t)ch, (int8_t)slot)) {
           Serial.println("[SENDER] TX_PARAM_FAIL begin failed");
           continue;
@@ -866,10 +886,36 @@ void handleSerialCommands(void) {
         Serial.println("[SENDER] TDM_NOT_SUPPORTED");
 #endif
 
+      } else if (cmd == "QUERY_MAX_LOOPBACK_RATES") {
+#if CONFIG_IDF_TARGET_ESP32S31
+        // The default I2S clock is the 40 MHz XTAL. STD master needs nearly
+        // 2 * rate * 256, and STD slave needs nearly 2 * BCLK * 8.
+        // The 32-bit slave uses 64 BCLKs per frame so it tops out below 48 kHz.
+        Serial.println("[SENDER] MAX_LOOPBACK_RATES 48000 32000");
+#elif CONFIG_IDF_TARGET_ESP32H2
+        // ESP32-H2 I2S uses PLL_F96M (96 MHz). In STD slave mode ESP-IDF enforces
+        // sclk >= 2 * bclk * bclk_div (bclk_div >= 8), so 32-bit (64 BCLKs/frame)
+        // exceeds 96 MHz at 96 kHz (98.304 MHz). Cap at 48 kHz (49.152 MHz).
+        Serial.println("[SENDER] MAX_LOOPBACK_RATES 96000 48000");
+#else
+        Serial.println("[SENDER] MAX_LOOPBACK_RATES 96000 96000");
+#endif
+
+      } else if (cmd == "QUERY_8BIT_STEREO") {
+#if CONFIG_IDF_TARGET_ESP32S2
+        // ESP32-S2 (HW v1) uses 16-bit dual-channel FIFO packing (rx_fifo_mod=0)
+        // with rx_bits_mod=8; when slave RX starts against an active master clock,
+        // L/R slot alignment is 50/50 non-deterministic. 8-bit mono and 16/32-bit
+        // stereo are unaffected and remain covered.
+        Serial.println("[SENDER] 8BIT_STEREO_NO");
+#else
+        Serial.println("[SENDER] 8BIT_STEREO_YES");
+#endif
+
       } else if (cmd == "START_TX_TDM") {
 #if SOC_I2S_SUPPORTS_TDM
         // TDM mono master: single slot (SLOT0), 16-bit, same ramp pattern as START_TX.
-        i2s.setPins(I2S_BCLK, I2S_WS, I2S_DOUT, -1);
+        i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, TEST_I2S_DATA, -1);
         if (!i2s.begin(I2S_MODE_TDM, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO, I2S_TDM_SLOT0)) {
           Serial.println("[SENDER] TX_TDM_FAIL begin failed");
           continue;
