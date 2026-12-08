@@ -19727,6 +19727,141 @@ adafruit_qtpy_esp32s3_n4r2.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_
 adafruit_qtpy_esp32s3_n4r2.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
+
+adafruit_newxie_nine.name=Adafruit Newxie Nine
+adafruit_newxie_nine.vid.0=0x239A
+adafruit_newxie_nine.pid.0=0x8181
+adafruit_newxie_nine.vid.1=0x239A
+adafruit_newxie_nine.pid.1=0x0181
+adafruit_newxie_nine.vid.2=0x239A
+adafruit_newxie_nine.pid.2=0x8182
+adafruit_newxie_nine.upload_port.0.vid=0x239A
+adafruit_newxie_nine.upload_port.0.pid=0x8181
+adafruit_newxie_nine.upload_port.1.vid=0x239A
+adafruit_newxie_nine.upload_port.1.pid=0x0181
+adafruit_newxie_nine.upload_port.2.vid=0x239A
+adafruit_newxie_nine.upload_port.2.pid=0x8182
+
+adafruit_newxie_nine.bootloader.tool=esptool_py
+adafruit_newxie_nine.bootloader.tool.default=esptool_py
+
+adafruit_newxie_nine.upload.tool=esptool_py
+adafruit_newxie_nine.upload.tool.default=esptool_py
+
+adafruit_newxie_nine.upload.maximum_size=2097152
+adafruit_newxie_nine.upload.maximum_data_size=327680
+adafruit_newxie_nine.upload.flags=
+adafruit_newxie_nine.upload.erase_cmd=
+adafruit_newxie_nine.upload.extra_flags=0x210000 "{runtime.platform.path}/variants/{build.variant}/tinyuf2.bin"
+adafruit_newxie_nine.upload.use_1200bps_touch=true
+adafruit_newxie_nine.upload.wait_for_upload_port=true
+
+adafruit_newxie_nine.serial.disableDTR=false
+adafruit_newxie_nine.serial.disableRTS=false
+
+adafruit_newxie_nine.build.tarch=xtensa
+adafruit_newxie_nine.build.bootloader_addr=0x0
+adafruit_newxie_nine.build.target=esp32s3
+adafruit_newxie_nine.build.mcu=esp32s3
+adafruit_newxie_nine.build.core=esp32
+adafruit_newxie_nine.build.variant=adafruit_newxie_nine
+adafruit_newxie_nine.build.board=ADAFRUIT_NEWXIE_NINE
+
+adafruit_newxie_nine.build.usb_mode=0
+adafruit_newxie_nine.build.cdc_on_boot=1
+adafruit_newxie_nine.build.msc_on_boot=0
+adafruit_newxie_nine.build.dfu_on_boot=0
+adafruit_newxie_nine.build.f_cpu=240000000L
+adafruit_newxie_nine.build.flash_size=4MB
+adafruit_newxie_nine.build.flash_freq=80m
+adafruit_newxie_nine.build.flash_mode=dio
+adafruit_newxie_nine.build.boot=qio
+adafruit_newxie_nine.build.partitions=default
+adafruit_newxie_nine.build.custom_partitions=partitions
+adafruit_newxie_nine.build.custom_bootloader=bootloader-tinyuf2
+adafruit_newxie_nine.build.defines=-DBOARD_HAS_PSRAM
+adafruit_newxie_nine.build.loop_core=
+adafruit_newxie_nine.build.event_core=
+adafruit_newxie_nine.build.flash_type=qio
+adafruit_newxie_nine.build.psram_type=qspi
+adafruit_newxie_nine.build.memory_type={build.flash_type}_{build.psram_type}
+
+adafruit_newxie_nine.menu.LoopCore.1=Core 1
+adafruit_newxie_nine.menu.LoopCore.1.build.loop_core=-DARDUINO_RUNNING_CORE=1
+adafruit_newxie_nine.menu.LoopCore.0=Core 0
+adafruit_newxie_nine.menu.LoopCore.0.build.loop_core=-DARDUINO_RUNNING_CORE=0
+
+adafruit_newxie_nine.menu.EventsCore.1=Core 1
+adafruit_newxie_nine.menu.EventsCore.1.build.event_core=-DARDUINO_EVENT_RUNNING_CORE=1
+adafruit_newxie_nine.menu.EventsCore.0=Core 0
+adafruit_newxie_nine.menu.EventsCore.0.build.event_core=-DARDUINO_EVENT_RUNNING_CORE=0
+
+adafruit_newxie_nine.menu.USBMode.default=USB-OTG (TinyUSB)
+adafruit_newxie_nine.menu.USBMode.default.build.usb_mode=0
+adafruit_newxie_nine.menu.USBMode.hwcdc=Hardware CDC and JTAG
+adafruit_newxie_nine.menu.USBMode.hwcdc.build.usb_mode=1
+
+adafruit_newxie_nine.menu.CDCOnBoot.cdc=Enabled
+adafruit_newxie_nine.menu.CDCOnBoot.cdc.build.cdc_on_boot=1
+adafruit_newxie_nine.menu.CDCOnBoot.default=Disabled
+adafruit_newxie_nine.menu.CDCOnBoot.default.build.cdc_on_boot=0
+
+adafruit_newxie_nine.menu.MSCOnBoot.default=Disabled
+adafruit_newxie_nine.menu.MSCOnBoot.default.build.msc_on_boot=0
+adafruit_newxie_nine.menu.MSCOnBoot.msc=Enabled (Requires USB-OTG Mode)
+adafruit_newxie_nine.menu.MSCOnBoot.msc.build.msc_on_boot=1
+
+adafruit_newxie_nine.menu.DFUOnBoot.default=Disabled
+adafruit_newxie_nine.menu.DFUOnBoot.default.build.dfu_on_boot=0
+adafruit_newxie_nine.menu.DFUOnBoot.dfu=Enabled (Requires USB-OTG Mode)
+adafruit_newxie_nine.menu.DFUOnBoot.dfu.build.dfu_on_boot=1
+
+adafruit_newxie_nine.menu.UploadMode.cdc=USB-OTG CDC (TinyUSB)
+adafruit_newxie_nine.menu.UploadMode.cdc.upload.use_1200bps_touch=true
+adafruit_newxie_nine.menu.UploadMode.cdc.upload.wait_for_upload_port=true
+adafruit_newxie_nine.menu.UploadMode.default=UART0 / Hardware CDC
+adafruit_newxie_nine.menu.UploadMode.default.upload.use_1200bps_touch=false
+adafruit_newxie_nine.menu.UploadMode.default.upload.wait_for_upload_port=false
+
+adafruit_newxie_nine.menu.UploadSpeed.921600=921600
+adafruit_newxie_nine.menu.UploadSpeed.921600.upload.speed=921600
+adafruit_newxie_nine.menu.UploadSpeed.115200=115200
+adafruit_newxie_nine.menu.UploadSpeed.115200.upload.speed=115200
+adafruit_newxie_nine.menu.UploadSpeed.256000.windows=256000
+adafruit_newxie_nine.menu.UploadSpeed.256000.upload.speed=256000
+adafruit_newxie_nine.menu.UploadSpeed.230400=230400
+adafruit_newxie_nine.menu.UploadSpeed.230400.upload.speed=230400
+adafruit_newxie_nine.menu.UploadSpeed.460800.linux=460800
+adafruit_newxie_nine.menu.UploadSpeed.460800.macosx=460800
+adafruit_newxie_nine.menu.UploadSpeed.460800.upload.speed=460800
+adafruit_newxie_nine.menu.UploadSpeed.512000.windows=512000
+adafruit_newxie_nine.menu.UploadSpeed.512000.upload.speed=512000
+
+adafruit_newxie_nine.menu.DebugLevel.none=None
+adafruit_newxie_nine.menu.DebugLevel.none.build.code_debug=0
+adafruit_newxie_nine.menu.DebugLevel.error=Error
+adafruit_newxie_nine.menu.DebugLevel.error.build.code_debug=1
+adafruit_newxie_nine.menu.DebugLevel.warn=Warn
+adafruit_newxie_nine.menu.DebugLevel.warn.build.code_debug=2
+adafruit_newxie_nine.menu.DebugLevel.info=Info
+adafruit_newxie_nine.menu.DebugLevel.info.build.code_debug=3
+adafruit_newxie_nine.menu.DebugLevel.debug=Debug
+adafruit_newxie_nine.menu.DebugLevel.debug.build.code_debug=4
+adafruit_newxie_nine.menu.DebugLevel.verbose=Verbose
+adafruit_newxie_nine.menu.DebugLevel.verbose.build.code_debug=5
+
+adafruit_newxie_nine.menu.EraseFlash.none=Disabled
+adafruit_newxie_nine.menu.EraseFlash.all=Enabled
+adafruit_newxie_nine.menu.EraseFlash.all.upload.erase_cmd=-e
+
+# Include TinyUF2 in exported images as well as serial uploads.
+adafruit_newxie_nine.recipe.hooks.objcopy.postobjcopy.3.pattern_args=--chip {build.mcu} merge-bin -o "{build.path}/{build.project_name}.merged.bin" --pad-to-size {build.flash_size} --flash-mode keep --flash-freq keep --flash-size keep {build.bootloader_addr} "{build.path}/{build.project_name}.bootloader.bin" 0x8000 "{build.path}/{build.project_name}.partitions.bin" 0xe000 "{runtime.platform.path}/tools/partitions/boot_app0.bin" 0x10000 "{build.path}/{build.project_name}.bin" {upload.extra_flags}
+adafruit_newxie_nine.recipe.hooks.objcopy.postobjcopy.6.pattern=/bin/cp -f "{build.variant.path}/tinyuf2.bin" "{build.path}/tinyuf2.bin"
+adafruit_newxie_nine.recipe.hooks.objcopy.postobjcopy.6.pattern.windows=cmd /c copy /y "{build.variant.path}\tinyuf2.bin" "{build.path}\tinyuf2.bin"
+adafruit_newxie_nine.recipe.hooks.objcopy.postobjcopy.7.pattern=/usr/bin/env bash -c "echo '0x210000 tinyuf2.bin'>> '{build.path}/flash_args'"
+adafruit_newxie_nine.recipe.hooks.objcopy.postobjcopy.7.pattern.windows=cmd /c echo 0x210000 tinyuf2.bin >> "{build.path}\flash_args"
+
+##############################################################
 # Adafruit ItsyBitsy ESP32
 
 adafruit_itsybitsy_esp32.name=Adafruit ItsyBitsy ESP32
