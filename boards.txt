@@ -19855,6 +19855,9 @@ adafruit_newxie_nine.menu.EraseFlash.none=Disabled
 adafruit_newxie_nine.menu.EraseFlash.all=Enabled
 adafruit_newxie_nine.menu.EraseFlash.all.upload.erase_cmd=-e
 
+# Include TinyUF2 in exported images as well as serial uploads.
+adafruit_newxie_nine.recipe.hooks.objcopy.postobjcopy.3.pattern_args=--chip {build.mcu} merge-bin -o "{build.path}/{build.project_name}.merged.bin" --pad-to-size {build.flash_size} --flash-mode keep --flash-freq keep --flash-size keep {build.bootloader_addr} "{build.path}/{build.project_name}.bootloader.bin" 0x8000 "{build.path}/{build.project_name}.partitions.bin" 0xe000 "{runtime.platform.path}/tools/partitions/boot_app0.bin" 0x10000 "{build.path}/{build.project_name}.bin" {upload.extra_flags}
+
 ##############################################################
 # Adafruit ItsyBitsy ESP32
 
