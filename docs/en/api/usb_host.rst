@@ -2,7 +2,7 @@
 USB Host API
 ############
 
-.. note:: Supported on ESP32-S2, ESP32-S3, ESP32-P4 and ESP32-S31, the targets that have the USB OTG peripheral. Chips with only a native CDC+JTAG peripheral, such as the ESP32-C3, cannot act as a USB host.
+.. note:: Supported on ESP32-S2, ESP32-S3, ESP32-P4, ESP32-S31 and ESP32-H4, the targets that have the USB OTG peripheral. Chips with only a native CDC+JTAG peripheral, such as the ESP32-C3, cannot act as a USB host.
 
 About
 -----

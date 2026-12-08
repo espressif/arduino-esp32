@@ -25,7 +25,9 @@ Same idea as Thread: BLE is the bootstrap when the device has no network credent
 | ESP32-C3 | Wi-Fi (hub)                 | On       | Ethernet (SPI)         |
 | ESP32-C5 | Wi-Fi (hub)                 | On       | Ethernet (SPI)         |
 | ESP32-C6 | Wi-Fi (hub)                 | On       | Thread, Ethernet (SPI) |
+| ESP32-S31 | Wi-Fi (hub)                 | On       | Thread, Ethernet (SPI) |
 | ESP32-H2 | Does not run (no Wi-Fi)     | On       | Thread, Ethernet (SPI) |
+| ESP32-H4 | Does not run (no Wi-Fi)     | On       | Thread, Ethernet (SPI) |
 
 This sketch calls `Matter.selectNetwork(MATTER_NETWORK_WIFI)` and leaves CHIPoBLE **on**. It does not call `WiFi.begin()`.
 

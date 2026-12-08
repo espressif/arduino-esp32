@@ -16,7 +16,9 @@ Use the **generated** pairing codes from `matterWaitUntilReady()` after `Matter.
 | ESP32-C3 | Wi-Fi (hub)            | On       | Ethernet (SPI)         | Required |
 | ESP32-C5 | Wi-Fi (hub)            | On       | Ethernet (SPI)         | Required |
 | ESP32-C6 | Wi-Fi (hub, default)   | On       | Thread, Ethernet (SPI) | Required |
+| ESP32-S31 | Wi-Fi (hub, default)   | On       | Thread, Ethernet (SPI) | Required |
 | ESP32-H2 | Thread (hub)           | On       | Ethernet (SPI)         | Required |
+| ESP32-H4 | Thread (hub)           | On       | Ethernet (SPI)         | Required |
 
 ### Note on Commissioning
 
@@ -33,8 +35,8 @@ To change the path, call `Matter.selectNetwork()` **before** any accessory `begi
 
 - Wi-Fi + CHIPoBLE: [MatterCHIPoBLEWiFi](../../Commissioning/MatterCHIPoBLEWiFi)
 - Wi-Fi on-network (CHIPoBLE off): [MatterOnNetworkWiFi](../../Commissioning/MatterOnNetworkWiFi)
-- Thread + CHIPoBLE (ESP32-C5 / ESP32-C6 / ESP32-H2): [MatterCHIPoBLEThread](../../Commissioning/MatterCHIPoBLEThread)
-- Thread on-network (ESP32-C5 / ESP32-C6 / ESP32-H2): [MatterOnNetworkThread](../../Commissioning/MatterOnNetworkThread)
+- Thread + CHIPoBLE (ESP32-C5 / ESP32-C6 / ESP32-H2 / ESP32-H4 / ESP32-S31): [MatterCHIPoBLEThread](../../Commissioning/MatterCHIPoBLEThread)
+- Thread on-network (ESP32-C5 / ESP32-C6 / ESP32-H2 / ESP32-H4 / ESP32-S31): [MatterOnNetworkThread](../../Commissioning/MatterOnNetworkThread)
 - Ethernet (CHIPoBLE off): [MatterOnNetworkEthernet](../../Commissioning/MatterOnNetworkEthernet)
 
 ## Call order

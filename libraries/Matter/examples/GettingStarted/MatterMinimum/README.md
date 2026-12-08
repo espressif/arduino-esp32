@@ -12,30 +12,32 @@ The smallest Matter sketch: one ``MatterOnOffLight``, an LED GPIO, and ``onChang
 | ESP32-C3 | Wi-Fi (hub)            | On       | Ethernet (SPI)         | Optional |
 | ESP32-C5 | Wi-Fi (hub)            | On       | Ethernet (SPI)         | Optional |
 | ESP32-C6 | Wi-Fi (hub, default)   | On       | Thread, Ethernet (SPI) | Optional |
+| ESP32-S31 | Wi-Fi (hub, default)   | On       | Thread, Ethernet (SPI) | Optional |
 | ESP32-H2 | Thread (hub)           | On       | Ethernet (SPI)         | Optional |
+| ESP32-H4 | Thread (hub)           | On       | Ethernet (SPI)         | Optional |
 
 ### Note on Commissioning
 
 This table is what **this sketch** does. It does not call `Matter.selectNetwork()` or start Ethernet.
 
 - **ESP32 / ESP32-S2:** no CHIPoBLE in the Arduino IDE prebuild. The sketch calls `matterConnectWiFi(WIFI_SSID, WIFI_PASSWORD)`.
-- **ESP32-C6:** prebuild is dual-stack. Without `selectNetwork()` this sketch uses **Wi-Fi + CHIPoBLE**. Thread stays unused.
-- **ESP32-H2:** Thread + CHIPoBLE (no Wi-Fi).
+- **ESP32-C6 / ESP32-S31:** prebuild is dual-stack. Without `selectNetwork()` this sketch uses **Wi-Fi + CHIPoBLE**. Thread stays unused.
+- **ESP32-H2 / ESP32-H4:** Thread + CHIPoBLE (no Wi-Fi).
 - **ESP32-C5:** Wi-Fi + CHIPoBLE by default (Tools → Matter Network → Wi-Fi). Thread is Tools → Matter Network → Thread.
 
 To change the path, call `Matter.selectNetwork()` **before** any accessory `begin()`. On-network: `selectNetwork(net, true)` (CHIPoBLE off). CHIPoBLE: `selectNetwork(net)` (BLE stays on). Do not also call `setBLECommissioningEnabled()`.
 
 - Wi-Fi + CHIPoBLE: [MatterCHIPoBLEWiFi](../../Commissioning/MatterCHIPoBLEWiFi)
 - Wi-Fi on-network (CHIPoBLE off): [MatterOnNetworkWiFi](../../Commissioning/MatterOnNetworkWiFi)
-- Thread + CHIPoBLE (ESP32-C5 / ESP32-C6 / ESP32-H2): [MatterCHIPoBLEThread](../../Commissioning/MatterCHIPoBLEThread)
-- Thread on-network (ESP32-C5 / ESP32-C6 / ESP32-H2): [MatterOnNetworkThread](../../Commissioning/MatterOnNetworkThread)
+- Thread + CHIPoBLE (ESP32-C5 / ESP32-C6 / ESP32-H2 / ESP32-H4 / ESP32-S31): [MatterCHIPoBLEThread](../../Commissioning/MatterCHIPoBLEThread)
+- Thread on-network (ESP32-C5 / ESP32-C6 / ESP32-H2 / ESP32-H4 / ESP32-S31): [MatterOnNetworkThread](../../Commissioning/MatterOnNetworkThread)
 - Ethernet (CHIPoBLE off): [MatterOnNetworkEthernet](../../Commissioning/MatterOnNetworkEthernet)
 
 ## Features
 
 - One On/Off Light endpoint
 - LED follows the Matter On/Off attribute (`LED_BUILTIN`, or GPIO 2)
-- Default network and CHIPoBLE as in the Supported Targets table (ESP32-C6 dual-stack uses Wi-Fi unless you call `selectNetwork()`)
+- Default network and CHIPoBLE as in the Supported Targets table (ESP32-C6 / ESP32-S31 dual-stack uses Wi-Fi unless you call `selectNetwork()`)
 - Commissioning via QR code or manual pairing code from the serial monitor
 - No BOOT button, no `matterSetExampleIdentity()`, no extra prints after CASE
 - Integration with Home Assistant, Apple Home, Amazon Alexa, and Google Home

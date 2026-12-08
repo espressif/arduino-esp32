@@ -89,7 +89,7 @@ Typical pairs:
 - A phone/PC with LE Audio -> `UnicastUSBReceiver` (unicast). The PC records or listens to the USB microphone
 - A PC playing audio -> `UnicastUSBTransmitter` (USB speaker) -> `UnicastUSBReceiver` over LE Audio (unicast). All-USB end-to-end test with two boards and no I2S hardware (point the transmitter at `LE Audio Speaker` instead to use a DAC speaker)
 
-The examples require an LE Audio-capable target (ESP32-S31) and the LC3 codec
+The examples require an LE Audio-capable target (ESP32-S31 or ESP32-H4) and the LC3 codec
 (`esp_audio_codec`). Advertising appearance values are named constants, e.g.
 `BLE_APPEARANCE_AUDIO_SINK_STANDALONE_SPEAKER` and
 `BLE_APPEARANCE_AUDIO_SOURCE_MICROPHONE`, so a sketch does not hard-code the

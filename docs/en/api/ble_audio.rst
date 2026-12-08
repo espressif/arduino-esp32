@@ -34,11 +34,11 @@ automatically.
 Requirements
 ------------
 
-* An LE Audio-capable target: **ESP32-S31** (``esp32s31``). Other targets compile the
-  library out feature by feature and the roles self-skip.
+* An LE Audio-capable target: **ESP32-S31** (``esp32s31``) or **ESP32-H4** (``esp32h4``).
+  Other targets compile the library out feature by feature and the roles self-skip.
 * The LC3 codec (``esp_audio_codec``) for ``BLEAudioPlayer`` / ``BLEAudioRecorder``.
   Transport-only roles (unicast/broadcast setup, control profiles) work without it.
-* A phone/PC with LE Audio (or a second ESP32-S31) as the peer. A BAP ``preset``
+* A phone/PC with LE Audio (or a second ESP32-S31 or ESP32-H4) as the peer. A BAP ``preset``
   (``BLEAudioCodecPreset``) selects codec + QoS; both ends must support it.
 
 How LE Audio works in brief

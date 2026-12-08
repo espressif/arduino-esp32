@@ -8,8 +8,10 @@ The application acts as a CoAP client that sends PUT requests to a lamp device, 
 | SoC | Thread | Button | Status |
 | --- | ------ | ------ | ------ |
 | ESP32-H2 | ✅ | Required | Fully supported |
+| ESP32-H4 | ✅ | Required | Fully supported |
 | ESP32-C6 | ✅ | Required | Fully supported |
 | ESP32-C5 | ✅ | Required | Fully supported |
+| ESP32-S31 | ✅ | Required | Fully supported |
 
 ### Note on Thread Support:
 
@@ -30,7 +32,7 @@ The application acts as a CoAP client that sends PUT requests to a lamp device, 
 
 ## Hardware Requirements
 
-- ESP32 compatible development board with Thread support (ESP32-H2, ESP32-C6, or ESP32-C5)
+- ESP32 compatible development board with Thread support (ESP32-H2, ESP32-H4, ESP32-C6, ESP32-C5, or ESP32-S31)
 - User button (BOOT button or external button)
 - RGB LED for status indication (optional, but recommended)
 - USB cable for Serial communication
@@ -68,7 +70,7 @@ Before uploading the sketch, you can modify the network and CoAP configuration:
 
 1. **First, start the Lamp device** using the coap_lamp example
 2. Open the `coap_switch.ino` sketch in the Arduino IDE.
-3. Select your ESP32 board from the **Tools > Board** menu (ESP32-H2, ESP32-C6, or ESP32-C5).
+3. Select your ESP32 board from the **Tools > Board** menu (ESP32-H2, ESP32-H4, ESP32-C6, ESP32-C5, or ESP32-S31).
 4. Connect your ESP32 board to your computer via USB.
 5. Click the **Upload** button to compile and flash the sketch.
 

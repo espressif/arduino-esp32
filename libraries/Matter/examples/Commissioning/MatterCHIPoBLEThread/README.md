@@ -28,7 +28,9 @@ Do not type a Wi-Fi password into this example. The hub should offer Thread netw
 | ESP32-C3 | Does not run (no Thread)              | On       | Ethernet (SPI)         |
 | ESP32-C5 | Thread (hub; Matter Network → Thread) | On       | Ethernet (SPI)         |
 | ESP32-C6 | Thread (hub)                          | On       | Wi-Fi, Ethernet (SPI)  |
+| ESP32-S31 | Thread (hub)                          | On       | Wi-Fi, Ethernet (SPI)  |
 | ESP32-H2 | Thread (hub)                          | On       | Ethernet (SPI)         |
+| ESP32-H4 | Thread (hub)                          | On       | Ethernet (SPI)         |
 
 This sketch calls `Matter.selectNetwork(MATTER_NETWORK_THREAD)` and leaves CHIPoBLE **on**. The hub sends the Thread dataset. Do not call `OThread.begin()` here.
 

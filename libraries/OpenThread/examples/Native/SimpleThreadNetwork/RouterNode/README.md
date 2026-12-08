@@ -16,8 +16,10 @@ It is the counterpart of [LeaderNode (network former)](https://github.com/espres
 | SoC      | Thread | Status    |
 | -------- | ------ | --------- |
 | ESP32-H2 | yes    | Supported |
+| ESP32-H4 | yes    | Supported |
 | ESP32-C6 | yes    | Supported |
 | ESP32-C5 | yes    | Supported |
+| ESP32-S31 | yes    | Supported |
 
 ## Required IDF features (sdkconfig)
 

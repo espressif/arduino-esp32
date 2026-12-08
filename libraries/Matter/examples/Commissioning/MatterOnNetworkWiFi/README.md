@@ -24,7 +24,9 @@ This is the on-network half of the Wi-Fi pair. The other half is [MatterCHIPoBLE
 | ESP32-C3 | Wi-Fi (SSID in sketch)  | Off      | Ethernet (SPI)         |
 | ESP32-C5 | Wi-Fi (SSID in sketch)  | Off      | Ethernet (SPI)         |
 | ESP32-C6 | Wi-Fi (SSID in sketch)  | Off      | Thread, Ethernet (SPI) |
+| ESP32-S31 | Wi-Fi (SSID in sketch)  | Off      | Thread, Ethernet (SPI) |
 | ESP32-H2 | Does not run (no Wi-Fi) | —        | Thread, Ethernet (SPI) |
+| ESP32-H4 | Does not run (no Wi-Fi) | —        | Thread, Ethernet (SPI) |
 
 This sketch calls `Matter.selectNetwork(MATTER_NETWORK_WIFI, true)` and `WiFi.begin(WIFI_SSID, WIFI_PASSWORD)`. On the Arduino IDE prebuild, ESP32 / ESP32-S2 already have CHIPoBLE off.
 

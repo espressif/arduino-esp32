@@ -238,7 +238,7 @@ Prefer one dominant style per sketch for readability.
 ## Required target support
 
 These examples require an ESP32 target with IEEE 802.15.4 / Thread support, such
-as ESP32-H2, ESP32-C6, or ESP32-C5.
+as ESP32-H2, ESP32-H4, ESP32-C6, ESP32-C5, or ESP32-S31.
 
 Common requirements:
 

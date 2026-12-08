@@ -13,29 +13,31 @@ The application showcases Matter commissioning, device connection to smart home 
 | ESP32-C3 | Wi-Fi (hub)            | On       | Ethernet (SPI)         |
 | ESP32-C5 | Wi-Fi (hub)            | On       | Ethernet (SPI)         |
 | ESP32-C6 | Wi-Fi (hub, default)   | On       | Thread, Ethernet (SPI) |
+| ESP32-S31 | Wi-Fi (hub, default)   | On       | Thread, Ethernet (SPI) |
 | ESP32-H2 | Thread (hub)           | On       | Ethernet (SPI)         |
+| ESP32-H4 | Thread (hub)           | On       | Ethernet (SPI)         |
 
 ### Note on Commissioning
 
 This table is what **this sketch** does. It does not call `Matter.selectNetwork()` or start Ethernet.
 
 - **ESP32 / ESP32-S2:** no CHIPoBLE in the Arduino IDE prebuild. The sketch calls `matterConnectWiFi(WIFI_SSID, WIFI_PASSWORD)`.
-- **ESP32-C6:** prebuild is dual-stack. Without `selectNetwork()` this sketch uses **Wi-Fi + CHIPoBLE**. Thread stays unused.
-- **ESP32-H2:** Thread + CHIPoBLE (no Wi-Fi).
+- **ESP32-C6 / ESP32-S31:** prebuild is dual-stack. Without `selectNetwork()` this sketch uses **Wi-Fi + CHIPoBLE**. Thread stays unused.
+- **ESP32-H2 / ESP32-H4:** Thread + CHIPoBLE (no Wi-Fi).
 - **ESP32-C5:** Wi-Fi + CHIPoBLE by default (Tools → Matter Network → Wi-Fi). Thread is Tools → Matter Network → Thread.
 
 To change the path, call `Matter.selectNetwork()` **before** any accessory `begin()`. On-network: `selectNetwork(net, true)` (CHIPoBLE off). CHIPoBLE: `selectNetwork(net)` (BLE stays on). Do not also call `setBLECommissioningEnabled()`.
 
 - Wi-Fi + CHIPoBLE: [MatterCHIPoBLEWiFi](../MatterCHIPoBLEWiFi)
 - Wi-Fi on-network (CHIPoBLE off): [MatterOnNetworkWiFi](../MatterOnNetworkWiFi)
-- Thread + CHIPoBLE (ESP32-C5 / ESP32-C6 / ESP32-H2): [MatterCHIPoBLEThread](../MatterCHIPoBLEThread)
-- Thread on-network (ESP32-C5 / ESP32-C6 / ESP32-H2): [MatterOnNetworkThread](../MatterOnNetworkThread)
+- Thread + CHIPoBLE (ESP32-C5 / ESP32-C6 / ESP32-H2 / ESP32-H4 / ESP32-S31): [MatterCHIPoBLEThread](../MatterCHIPoBLEThread)
+- Thread on-network (ESP32-C5 / ESP32-C6 / ESP32-H2 / ESP32-H4 / ESP32-S31): [MatterOnNetworkThread](../MatterOnNetworkThread)
 - Ethernet (CHIPoBLE off): [MatterOnNetworkEthernet](../MatterOnNetworkEthernet)
 
 ## Features
 
 - Matter protocol implementation for an on/off light device
-- Default network and CHIPoBLE as in the Supported Targets table (ESP32-C6 dual-stack uses Wi-Fi unless you call `selectNetwork()`)
+- Default network and CHIPoBLE as in the Supported Targets table (ESP32-C6 / ESP32-S31 dual-stack uses Wi-Fi unless you call `selectNetwork()`)
 - Matter commissioning via QR code or manual pairing code
 - Automatic decommissioning after 30 seconds for continuous testing
 - Integration with Home Assistant, Apple Home, Amazon Alexa, and Google Home

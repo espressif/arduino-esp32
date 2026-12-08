@@ -52,7 +52,7 @@ After Unity, `loop()` runs coordinator→end-device switch/light interop when py
 
 ## Requirements
 
-- **Hardware**: Two boards of ESP32-C5, ESP32-C6, ESP32-H2 or ESP32-S31 (802.15.4 radio required)
+- **Hardware**: Two boards of ESP32-C5, ESP32-C6, ESP32-H2, ESP32-H4 or ESP32-S31 (802.15.4 radio required)
 - **Wokwi/QEMU**: Not supported (802.15.4 radio not simulated)
 - **CI Runner**: `two_duts`
 - **SoC Config**: `CONFIG_ZB_ENABLED=y`, `CONFIG_SOC_IEEE802154_SUPPORTED=y`

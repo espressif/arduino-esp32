@@ -18,8 +18,10 @@ It also checks build-time sdkconfig support before applying sleepy-only setup.
 | SoC | Thread | Status |
 | --- | ------ | ------ |
 | ESP32-H2 | ✅ | Fully supported |
+| ESP32-H4 | ✅ | Fully supported |
 | ESP32-C6 | ✅ | Fully supported |
 | ESP32-C5 | ✅ | Fully supported |
+| ESP32-S31 | ✅ | Fully supported |
 
 ## Required IDF features (sdkconfig)
 

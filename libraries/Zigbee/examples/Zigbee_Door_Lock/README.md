@@ -13,8 +13,8 @@ To see if the communication with your Zigbee network works, use the Serial monit
 
 Currently, this example supports the following targets.
 
-| Supported Targets | ESP32-C6 | ESP32-H2 | ESP32-C5 | ESP32-S31 |
-| ----------------- | -------- | -------- | -------- | --------- |
+| Supported Targets | ESP32-C6 | ESP32-H2 | ESP32-H4 | ESP32-C5 | ESP32-S31 |
+| ----------------- | -------- | -------- | -------- | -------- | --------- |
 
 ## Hardware Required
 

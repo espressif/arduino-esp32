@@ -19,8 +19,10 @@ boards as needed — all can control the same lamp.
 | SoC      | Thread | RGB LED  | BOOT Button | Status    |
 | -------- | ------ | -------- | ----------- | --------- |
 | ESP32-H2 | yes    | Optional | `BOOT_PIN`  | Supported |
+| ESP32-H4 | yes    | Optional | `BOOT_PIN`  | Supported |
 | ESP32-C6 | yes    | Optional | `BOOT_PIN`  | Supported |
 | ESP32-C5 | yes    | Optional | `BOOT_PIN`  | Supported |
+| ESP32-S31 | yes    | Optional | `BOOT_PIN`  | Supported |
 
 The sketch defaults `USER_BUTTON` to the board's `BOOT_PIN`. Override
 `USER_BUTTON` at the top of the sketch if your button GPIO differs.

@@ -121,7 +121,7 @@ The ``Matter`` class provides the following key methods:
 * ``isOnline()``: Checks if a controller has an active CASE session with this node. Stays true until CHIP idle-evicts that session, not until the user closes a controller app.
 * ``isWiFiStationEnabled()``: Checks if Wi-Fi Station mode is supported and enabled.
 * ``isWiFiAccessPointEnabled()``: Checks if Wi-Fi AP mode is supported and enabled.
-* ``isThreadEnabled()``: ``CONFIG_ENABLE_MATTER_OVER_THREAD`` (ESP32-C6 / ESP32-S31 / ESP32-H2; ESP32-C5 when **Tools → Matter Network → Thread**). Not "OpenThread is compiled in".
+* ``isThreadEnabled()``: ``CONFIG_ENABLE_MATTER_OVER_THREAD`` (ESP32-C6 / ESP32-S31 / ESP32-H2 / ESP32-H4; ESP32-C5 when **Tools → Matter Network → Thread**). Not "OpenThread is compiled in".
 * ``isBLECommissioningEnabled()``: Checks if BLE commissioning is compiled in **and** still enabled (see ``setBLECommissioningEnabled()``).
 * ``setBLECommissioningEnabled()``: Enables or disables CHIPoBLE. Call before ``Matter.begin()``. Commissioning sketches use ``selectNetwork(net, true)`` instead of this setter. ``false`` is only when you keep the default network and just want BLE off (connect Wi-Fi or Ethernet first). This call only stores the flag; BLE RAM is released after ``Matter.begin()``, not at the setter.
 * ``setBLEMemoryReleaseEnabled()``: After CHIPoBLE commissioning, release BLE RAM (default ``true``). Call before ``Matter.begin()``. Only takes effect when ``CONFIG_ENABLE_CHIPOBLE`` is set and CHIPoBLE commissioning is enabled. No effect when CHIPoBLE is compiled out. Arduino-as-IDF-component builds that keep BLE must also set ``CONFIG_USE_BLE_ONLY_FOR_COMMISSIONING=n``.
@@ -167,6 +167,8 @@ Matter BLE commissioning is **CHIPoBLE**. The Arduino Matter APIs follow ``CONFI
 | ESP32-S31  | Wi-Fi until ``selectNetwork`` | Yes (one NC on endpoint 0)        | Yes       | Yes                       | RGMII EMAC       |
 +------------+-------------------------------+-----------------------------------+-----------+---------------------------+------------------+
 | ESP32-H2   | Thread                        | Yes                               | SPI PHY   | Yes                       | No Wi-Fi         |
++------------+-------------------------------+-----------------------------------+-----------+---------------------------+------------------+
+| ESP32-H4   | Thread                        | Yes                               | SPI PHY   | Yes                       | No Wi-Fi         |
 +------------+-------------------------------+-----------------------------------+-----------+---------------------------+------------------+
 
 ``CONFIG_ENABLE_CHIPOBLE`` is off on original ESP32 and ESP32-S2. Those targets **must not** use CHIPoBLE sketches; ``setBLECommissioningEnabled(true)`` fails. Use `MatterOnNetworkWiFi <https://github.com/espressif/arduino-esp32/tree/master/libraries/Matter/examples/Commissioning/MatterOnNetworkWiFi>`_ (or Ethernet). Example sketches that ``#if !CONFIG_ENABLE_CHIPOBLE`` call ``matterConnectWiFi()`` match this. Ethernet commissioning is always on-network: ``Matter.selectNetwork(MATTER_NETWORK_ETHERNET)`` turns CHIPoBLE off. Wi-Fi and Thread leave CHIPoBLE on when it is compiled in; ``Matter.selectNetwork(net, true)`` turns it off.
@@ -308,13 +310,13 @@ Wi-Fi and Thread each have two commissioning paths. Do not mix them: CHIPoBLE pl
 +------------------------------+-----------+-------------------+--------------------------------------------+-------------------------------------------------------------------------------+
 | ``MatterOnNetworkWiFi``      | Wi-Fi     | Off               | Yes. ``WiFi.begin()``                      | Already on Wi-Fi, or no BLE                                                   |
 +------------------------------+-----------+-------------------+--------------------------------------------+-------------------------------------------------------------------------------+
-| ``MatterCHIPoBLEThread``     | Thread    | On                | No. Hub sends the dataset                  | Factory-fresh Thread node (ESP32-C5 / ESP32-C6 / ESP32-H2 / ESP32-S31)        |
+| ``MatterCHIPoBLEThread``     | Thread    | On                | No. Hub sends the dataset                  | Factory-fresh Thread node (ESP32-C5 / ESP32-C6 / ESP32-H2 / ESP32-H4 / ESP32-S31) |
 +------------------------------+-----------+-------------------+--------------------------------------------+-------------------------------------------------------------------------------+
 | ``MatterOnNetworkThread``    | Thread    | Off               | Yes. Network key after ``Matter.begin()``  | Already on the mesh                                                           |
 +------------------------------+-----------+-------------------+--------------------------------------------+-------------------------------------------------------------------------------+
 | ``MatterOnNetworkEthernet``  | Ethernet  | Off               | EMAC or SPI ``ETH.begin()`` + IPv6 first   | Wired only                                                                    |
 +------------------------------+-----------+-------------------+--------------------------------------------+-------------------------------------------------------------------------------+
-| ``MatterCHIPoBLERelease``    | Default   | On, then reclaimed| No                                         | BLE reclaim demo (Wi-Fi; Thread on ESP32-C5 / ESP32-C6 / ESP32-H2 / ESP32-S31)|
+| ``MatterCHIPoBLERelease``    | Default   | On, then reclaimed| No                                         | BLE reclaim demo (Wi-Fi; Thread on ESP32-C5 / ESP32-C6 / ESP32-H2 / ESP32-H4 / ESP32-S31)|
 +------------------------------+-----------+-------------------+--------------------------------------------+-------------------------------------------------------------------------------+
 | ``MatterEarlyBLERelease``    | Dual      | Dual              | Mode 1 SSID; mode 0 hub                    | Heap demo; see the example README                                             |
 +------------------------------+-----------+-------------------+--------------------------------------------+-------------------------------------------------------------------------------+
@@ -331,9 +333,9 @@ Call ``Matter.selectNetwork()`` **before any accessory** ``begin()``. With no ca
 +------------+----------------------------------------------------------------+------------------+------------------------------------------------------------------+
 | Network    | Supported when                                                 | CHIPoBLE default | Endpoint                                                         |
 +============+================================================================+==================+==================================================================+
-| Wi-Fi      | ``CONFIG_ENABLE_WIFI_STATION`` (not ESP32-H2)                  | Enabled          | 0 (primary)                                                      |
+| Wi-Fi      | ``CONFIG_ENABLE_WIFI_STATION`` (not ESP32-H2 / ESP32-H4)       | Enabled          | 0 (primary)                                                      |
 +------------+----------------------------------------------------------------+------------------+------------------------------------------------------------------+
-| Thread     | ``CONFIG_ENABLE_MATTER_OVER_THREAD`` (C6 / H2; C5 menu Thread) | Enabled          | 0 on the root after Thread is selected                           |
+| Thread     | ``CONFIG_ENABLE_MATTER_OVER_THREAD`` (C6 / S31 / H2 / H4; C5 menu Thread) | Enabled          | 0 on the root after Thread is selected                           |
 +------------+----------------------------------------------------------------+------------------+------------------------------------------------------------------+
 | Ethernet   | ``CONFIG_ETH_ENABLED`` (wire hardware)                         | Disabled         | None (``0xFFFF``). No commissioning cluster                      |
 +------------+----------------------------------------------------------------+------------------+------------------------------------------------------------------+
@@ -355,7 +357,7 @@ Sketch helpers
 
 These are **not** members of ``Matter``. ``#include <Matter.h>`` pulls in ``MatterHelpers.h`` (and ``MatterButton.h``). They print to Serial and may reboot. Do not wait for commissioning in ``loop()``.
 
-* ``matterConnectWiFi(ssid, password)``: Present only when ``CONFIG_ENABLE_CHIPOBLE`` is off. ``MatterHelpers.cpp`` includes ``WiFi.h`` in that build so regular sketches just call the helper. Enables station IPv6 before ``WiFi.begin()`` (Arduino does not do that by default). CHIPoBLE / Thread builds do not include ``WiFi.h`` (no ``WiFiClass`` cost). On-network sketches that start STA with CHIPoBLE compiled in include ``WiFi.h`` and call ``WiFi.begin()`` themselves. Not present on ESP32-H2.
+* ``matterConnectWiFi(ssid, password)``: Present only when ``CONFIG_ENABLE_CHIPOBLE`` is off. ``MatterHelpers.cpp`` includes ``WiFi.h`` in that build so regular sketches just call the helper. Enables station IPv6 before ``WiFi.begin()`` (Arduino does not do that by default). CHIPoBLE / Thread builds do not include ``WiFi.h`` (no ``WiFiClass`` cost). On-network sketches that start STA with CHIPoBLE compiled in include ``WiFi.h`` and call ``WiFi.begin()`` themselves. Not present on ESP32-H2 or ESP32-H4.
 * ``matterSetExampleIdentity(endpointName)``: Call from ``setup()`` before ``Matter.begin()``. Sets vendor ``Espressif`` and product ``<SoC> <endpointName>`` (for example ``ESP32-C6 Color Light``). ProductName is capped at 32 characters.
 * ``matterWaitUntilReady()``: Call from ``setup()`` after ``Matter.begin()``. If the stack never started, prints that ``begin()`` failed and halts (does not return to ``loop()``). Otherwise prints pairing codes if there is no fabric; one-line status every 10 s and once more when CASE is up. Waits up to 5 minutes (default) for CASE. ``timeoutMs`` 0 waits forever (unlike ``Matter.waitForNetwork(0)``, which is a single check). Reboots if still uncommissioned. If commissioned but CASE never arrives, continues.
 * ``matterRestartIfNoFabric()``: Call from ``loop()``. No-op if the stack never started. Reboots if the hub removed the fabric. ``Matter.decommission()`` already factory-resets.
@@ -469,7 +471,7 @@ The Matter library includes a comprehensive set of examples demonstrating variou
 
 * **Matter CHIPoBLE Wi-Fi** - CHIPoBLE on, no SSID in the sketch. The hub sends Wi-Fi credentials. `View Matter CHIPoBLE Wi-Fi code on GitHub <https://github.com/espressif/arduino-esp32/tree/master/libraries/Matter/examples/Commissioning/MatterCHIPoBLEWiFi>`_.
 * **Matter On-Network Wi-Fi** - CHIPoBLE off, ``Matter.selectNetwork(MATTER_NETWORK_WIFI, true)`` then ``WiFi.begin(WIFI_SSID, WIFI_PASSWORD)``. `View Matter On-Network Wi-Fi code on GitHub <https://github.com/espressif/arduino-esp32/tree/master/libraries/Matter/examples/Commissioning/MatterOnNetworkWiFi>`_.
-* **Matter CHIPoBLE Thread** - CHIPoBLE on, no dataset. The hub sends the Thread dataset (ESP32-C5 / ESP32-C6 / ESP32-H2 / ESP32-S31). `View Matter CHIPoBLE Thread code on GitHub <https://github.com/espressif/arduino-esp32/tree/master/libraries/Matter/examples/Commissioning/MatterCHIPoBLEThread>`_.
+* **Matter CHIPoBLE Thread** - CHIPoBLE on, no dataset. The hub sends the Thread dataset (ESP32-C5 / ESP32-C6 / ESP32-H2 / ESP32-H4 / ESP32-S31). `View Matter CHIPoBLE Thread code on GitHub <https://github.com/espressif/arduino-esp32/tree/master/libraries/Matter/examples/Commissioning/MatterCHIPoBLEThread>`_.
 * **Matter On-Network Thread** - CHIPoBLE off, sketch network key after ``Matter.begin()``. `View Matter On-Network Thread code on GitHub <https://github.com/espressif/arduino-esp32/tree/master/libraries/Matter/examples/Commissioning/MatterOnNetworkThread>`_.
 * **Matter On-Network Ethernet** - CHIPoBLE off, EMAC or SPI ``ETH.begin()`` and IPv6 before ``Matter.begin()``. `View Matter On-Network Ethernet code on GitHub <https://github.com/espressif/arduino-esp32/tree/master/libraries/Matter/examples/Commissioning/MatterOnNetworkEthernet>`_.
 * **Matter CHIPoBLE Release** - CHIPoBLE commissioning, then BLE RAM reclaim. Uses ``onBLEMemoryReleased()`` and allocates a demo buffer from ``loop()``. `View Matter CHIPoBLE Release code on GitHub <https://github.com/espressif/arduino-esp32/tree/master/libraries/Matter/examples/Commissioning/MatterCHIPoBLERelease>`_.
@@ -550,7 +552,7 @@ Common Issues
 **Thread connection issues**
   * Verify Thread border router is properly configured.
   * Check that Thread network credentials are correct.
-  * Ensure device supports Thread (ESP32-H2, ESP32-C6, ESP32-S31, or ESP32-C5 with **Tools → Matter Network → Thread**).
+  * Ensure device supports Thread (ESP32-H2, ESP32-H4, ESP32-C6, ESP32-S31, or ESP32-C5 with **Tools → Matter Network → Thread**).
 
 **Device not responding**
   * Check Serial Monitor for error messages (115200 baud).

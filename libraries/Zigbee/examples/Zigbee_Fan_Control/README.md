@@ -6,8 +6,8 @@ This example demonstrates how to use the Zigbee library to create a router devic
 
 Currently, this example supports the following targets.
 
-| Supported Targets | ESP32-C5 | ESP32-C6 | ESP32-H2 | ESP32-S31 |
-| ----------------- | -------- | -------- | -------- | --------- |
+| Supported Targets | ESP32-C5 | ESP32-C6 | ESP32-H2 | ESP32-H4 | ESP32-S31 |
+| ----------------- | -------- | -------- | -------- | -------- | --------- |
 
 ## Fan Control Functions
 
@@ -17,7 +17,7 @@ Currently, this example supports the following targets.
 
 ## Hardware Required
 
-* ESP32-C5, ESP32-C6, ESP32-H2 or ESP32-S31 development board
+* ESP32-C5, ESP32-C6, ESP32-H2, ESP32-H4 or ESP32-S31 development board
 * A USB cable for power supply and programming
 * RGB LED for visual feedback (built-in on most development boards)
 
@@ -81,5 +81,6 @@ Before creating a new issue, be sure to try Troubleshooting and check if the sam
 * ESP32-C5 Datasheet: [Link to datasheet](https://www.espressif.com/sites/default/files/documentation/esp32-c5_datasheet_en.pdf)
 * ESP32-C6 Datasheet: [Link to datasheet](https://www.espressif.com/sites/default/files/documentation/esp32-c6_datasheet_en.pdf)
 * ESP32-H2 Datasheet: [Link to datasheet](https://www.espressif.com/sites/default/files/documentation/esp32-h2_datasheet_en.pdf)
+* ESP32-H4 Datasheet: [Link to datasheet](https://www.espressif.com/sites/default/files/documentation/esp32-h4_datasheet_en.pdf)
 * ESP32-S31 Datasheet: [Link to datasheet](https://www.espressif.com/sites/default/files/documentation/esp32-s31_datasheet_en.pdf)
 * Official ESP-IDF documentation: [ESP-IDF](https://idf.espressif.com)

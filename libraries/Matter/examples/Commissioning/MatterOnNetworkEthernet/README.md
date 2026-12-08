@@ -53,7 +53,9 @@ Internal EMAC on original ESP32 uses `ETH_PHY_MDC` / `ETH_PHY_MDIO` / `ETH_CLK_M
 | ESP32-C3 | Ethernet    | Off      | Wi-Fi            | SPI                         |
 | ESP32-C5 | Ethernet    | Off      | Wi-Fi            | SPI                         |
 | ESP32-C6 | Ethernet    | Off      | Wi-Fi, Thread    | SPI                         |
+| ESP32-S31 | Ethernet    | Off      | Wi-Fi, Thread    | SPI                         |
 | ESP32-H2 | Ethernet    | Off      | Thread           | SPI                         |
+| ESP32-H4 | Ethernet    | Off      | Thread           | SPI                         |
 
 This sketch calls `Matter.selectNetwork(MATTER_NETWORK_ETHERNET)` (CHIPoBLE **off**), then `ETH.begin()`, `enableIPv6()`, and `Matter.waitForNetwork()` before `Matter.begin()`. You still need a PHY.
 

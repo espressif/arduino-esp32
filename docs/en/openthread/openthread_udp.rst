@@ -9,7 +9,7 @@ The ``OThreadUDP`` class is an Arduino ``UDP`` implementation backed
 directly by the native OpenThread ``otUdpSocket`` API. It does **not**
 go through lwIP, so it is the lightest path to send and receive IPv6
 UDP datagrams over the Thread mesh and avoids duplicate IP stacks on
-small SoCs (ESP32-H2, ESP32-C6, ESP32-C5).
+small SoCs (ESP32-H2, ESP32-H4, ESP32-C6, ESP32-C5, ESP32-S31).
 
 For multicast receivers, senders, scopes, and examples see :doc:`Multicast guide <Multicasting>`.
 

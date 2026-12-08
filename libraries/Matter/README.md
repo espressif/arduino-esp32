@@ -318,7 +318,7 @@ Same On/Off Light in all of these. The only difference is how the node gets onto
 | [`MatterCHIPoBLEThread`](examples/Commissioning/MatterCHIPoBLEThread) | Thread | On | No. Hub sends the dataset | Factory-fresh Thread node (ESP32-C5 / ESP32-C6 / ESP32-H2) |
 | [`MatterOnNetworkThread`](examples/Commissioning/MatterOnNetworkThread) | Thread | Off | Yes. Network key after `Matter.begin()` | Already on the mesh |
 | [`MatterOnNetworkEthernet`](examples/Commissioning/MatterOnNetworkEthernet) | Ethernet | Off | EMAC or SPI `ETH.begin()` + IPv6 first | Wired only (no commissioning cluster) |
-| [`MatterCHIPoBLERelease`](examples/Commissioning/MatterCHIPoBLERelease) | Default (Wi-Fi; Thread on ESP32-C5 / ESP32-C6 / ESP32-H2) | On, then reclaimed | No | Same BLE path as the default accessory, plus heap reclaim |
+| [`MatterCHIPoBLERelease`](examples/Commissioning/MatterCHIPoBLERelease) | Default (Wi-Fi; Thread on ESP32-C5 / ESP32-C6 / ESP32-H2 / ESP32-H4 / ESP32-S31) | On, then reclaimed | No | Same BLE path as the default accessory, plus heap reclaim |
 | [`MatterEarlyBLERelease`](examples/Advanced/MatterEarlyBLERelease) | 1: Wi-Fi / 0: default | 1: off at boot / 0: CHIPoBLE then reclaim | 1: sketch SSID / 0: hub over BLE | One On/Off Light; `[heap]` shows internal RAM and PSRAM |
 
 [`MatterOnOffLight`](examples/Lighting/MatterOnOffLight) is the generic accessory demo: CHIPoBLE when compiled in, otherwise sketch Wi-Fi credentials. Use the table above when you care about the commissioning path.
@@ -334,7 +334,9 @@ Register `Matter.onBLEMemoryReleased()` **before** `Matter.begin()` if the sketc
 | ESP32-S3 / ESP32-C3 | Wi-Fi | No | SPI PHY | Yes (NimBLE) | `selectNetwork(MATTER_NETWORK_WIFI)` keeps BLE on; `, true` turns it off. |
 | ESP32-C5 | Wi-Fi (Tools → Matter Network default) | Yes (Matter Network → Thread) | SPI PHY | Yes (NimBLE) | One `esp32c5/` folder; `.wifi.a` / `.thread.a`. |
 | ESP32-C6 | Wi-Fi until `selectNetwork` | Yes (image has both; one NC on endpoint 0) | SPI PHY | Yes (NimBLE) | `selectNetwork(MATTER_NETWORK_THREAD)` puts Thread NC on endpoint 0. Not both. |
+| ESP32-S31 | Wi-Fi until `selectNetwork` | Yes (image has both; one NC on endpoint 0) | SPI PHY | Yes (NimBLE) | `selectNetwork(MATTER_NETWORK_THREAD)` puts Thread NC on endpoint 0. Not both. |
 | ESP32-H2 | Thread | Yes | SPI PHY | Yes (NimBLE) | No Wi-Fi. |
+| ESP32-H4 | Thread | Yes | SPI PHY | Yes (NimBLE) | No Wi-Fi. |
 
 Ethernet is on-network only: `selectNetwork(MATTER_NETWORK_ETHERNET)` turns CHIPoBLE off. SPI PHYs (W5500, DM9051, KSZ8851SNL) work on every Arduino Matter SoC (tested: ESP32 + W5500). Internal RMII EMAC is original ESP32 only. Wi-Fi and Thread leave CHIPoBLE on when compiled in.
 

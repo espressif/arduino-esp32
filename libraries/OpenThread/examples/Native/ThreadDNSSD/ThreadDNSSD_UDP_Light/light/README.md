@@ -18,8 +18,10 @@ It is the counterpart of [switch](../switch/) and [web](../web/).
 | SoC      | Thread | RGB LED  | Status    |
 | -------- | ------ | -------- | --------- |
 | ESP32-H2 | yes    | Required | Supported |
+| ESP32-H4 | yes    | Required | Supported |
 | ESP32-C6 | yes    | Required | Supported |
 | ESP32-C5 | yes    | Required | Supported |
+| ESP32-S31 | yes    | Required | Supported |
 
 ## Required IDF features (sdkconfig)
 

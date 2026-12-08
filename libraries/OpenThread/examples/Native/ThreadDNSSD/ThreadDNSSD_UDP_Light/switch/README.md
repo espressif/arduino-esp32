@@ -14,8 +14,10 @@ It is the counterpart of [light](../light/).
 | SoC      | Thread | BOOT Button | Status    |
 | -------- | ------ | ----------- | --------- |
 | ESP32-H2 | yes    | `BOOT_PIN`  | Supported |
+| ESP32-H4 | yes    | `BOOT_PIN`  | Supported |
 | ESP32-C6 | yes    | `BOOT_PIN`  | Supported |
 | ESP32-C5 | yes    | `BOOT_PIN`  | Supported |
+| ESP32-S31 | yes    | `BOOT_PIN`  | Supported |
 
 Override `USER_BUTTON` at the top of the sketch if your board uses another GPIO.
 

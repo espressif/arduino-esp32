@@ -35,6 +35,7 @@ Do not also call `setBLECommissioningEnabled()`.
 | ESP32 / ESP32-S2 | Sketch Wi-Fi (no CHIPoBLE in the prebuild) | Same |
 | ESP32-S3 / C3 / C5 / C6 | On-network Wi-Fi, BLE free at boot | CHIPoBLE |
 | ESP32-H2 | Halt (no Wi-Fi) — use mode **0** | CHIPoBLE / Thread |
+| ESP32-H4 | Halt (no Wi-Fi) — use mode **0** | CHIPoBLE / Thread |
 
 Arduino IDE: C5 default is **Matter Network → Wi-Fi**. C6 has no Matter Network menu.
 

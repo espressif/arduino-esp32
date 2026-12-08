@@ -191,7 +191,7 @@ The ``OpenThreadCLI`` class provides a Stream-based interface for interacting wi
 OThreadUDP
 **********
 
-The ``OThreadUDP`` class is an Arduino ``UDP``-compatible class that sends and receives IPv6 UDP datagrams directly through the OpenThread ``otUdpSocket`` API, without going through lwIP. It is the lightest path for application-level UDP traffic over a Thread mesh and is particularly well suited to memory-constrained 802.15.4-only SoCs (ESP32-H2).
+The ``OThreadUDP`` class is an Arduino ``UDP``-compatible class that sends and receives IPv6 UDP datagrams directly through the OpenThread ``otUdpSocket`` API, without going through lwIP. It is the lightest path for application-level UDP traffic over a Thread mesh and is particularly well suited to memory-constrained 802.15.4-only SoCs (ESP32-H2, ESP32-H4).
 
 * **Familiar API**: Inherits from Arduino's ``UDP`` base, so ``begin``, ``beginPacket``, ``write``, ``endPacket``, ``parsePacket``, ``read``, ``remoteIP``, ``remotePort`` work like any other Arduino UDP driver.
 * **Native OpenThread**: Uses ``otUdpOpen`` / ``otUdpBind`` / ``otUdpSend`` and exposes one ``otUdpSocket`` per instance.
@@ -263,6 +263,7 @@ Supported Hardware
 The OpenThread library requires ESP32 SoCs with IEEE 802.15.4 radio support:
 
 * **ESP32-H2**: Native Thread support with IEEE 802.15.4 radio.
+* **ESP32-H4**: Native Thread support with IEEE 802.15.4 radio.
 * **ESP32-C6**: Thread support with IEEE 802.15.4 radio (when Thread is enabled).
 * **ESP32-C5**: Thread support with IEEE 802.15.4 radio (when Thread is enabled).
 * **ESP32-S31**: Thread support with IEEE 802.15.4 radio (when Thread is enabled).
@@ -366,7 +367,7 @@ Common Issues
 *************
 
 **Thread network not starting**
-  * Ensure the device has IEEE 802.15.4 radio support (ESP32-H2, ESP32-C6, ESP32-C5, ESP32-S31).
+  * Ensure the device has IEEE 802.15.4 radio support (ESP32-H2, ESP32-H4, ESP32-C6, ESP32-C5, ESP32-S31).
   * Check that Thread is enabled in ESP-IDF configuration (``CONFIG_OPENTHREAD_ENABLED``).
   * Verify that ``OpenThread::begin()`` is called before using Thread functions.
   * Check Serial Monitor for initialization errors.

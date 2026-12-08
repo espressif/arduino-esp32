@@ -13,29 +13,31 @@ The application showcases Matter commissioning, device control via smart home ec
 | ESP32-C3 | Wi-Fi (hub)            | On       | Ethernet (SPI)         | Required |
 | ESP32-C5 | Wi-Fi (hub)            | On       | Ethernet (SPI)         | Required |
 | ESP32-C6 | Wi-Fi (hub, default)   | On       | Thread, Ethernet (SPI) | Required |
+| ESP32-S31 | Wi-Fi (hub, default)   | On       | Thread, Ethernet (SPI) | Required |
 | ESP32-H2 | Thread (hub)           | On       | Ethernet (SPI)         | Required |
+| ESP32-H4 | Thread (hub)           | On       | Ethernet (SPI)         | Required |
 
 ### Note on Commissioning
 
 This table is what **this sketch** does. It does not call `Matter.selectNetwork()` or start Ethernet.
 
 - **ESP32 / ESP32-S2:** no CHIPoBLE in the Arduino IDE prebuild. The sketch connects to Wi-Fi with credentials in the source file.
-- **ESP32-C6:** prebuild is dual-stack. Without `selectNetwork()` this sketch uses **Wi-Fi + CHIPoBLE**. Thread stays unused.
-- **ESP32-H2:** Thread + CHIPoBLE (no Wi-Fi).
+- **ESP32-C6 / ESP32-S31:** prebuild is dual-stack. Without `selectNetwork()` this sketch uses **Wi-Fi + CHIPoBLE**. Thread stays unused.
+- **ESP32-H2 / ESP32-H4:** Thread + CHIPoBLE (no Wi-Fi).
 - **ESP32-C5:** Wi-Fi + CHIPoBLE by default (Tools → Matter Network → Wi-Fi). Thread is Tools → Matter Network → Thread.
 
 To change the path, call `Matter.selectNetwork()` **before** any accessory `begin()`. On-network: `selectNetwork(net, true)` (CHIPoBLE off). CHIPoBLE: `selectNetwork(net)` (BLE stays on). Do not also call `setBLECommissioningEnabled()`.
 
 - Wi-Fi + CHIPoBLE: [MatterCHIPoBLEWiFi](../../Commissioning/MatterCHIPoBLEWiFi)
 - Wi-Fi on-network (CHIPoBLE off): [MatterOnNetworkWiFi](../../Commissioning/MatterOnNetworkWiFi)
-- Thread + CHIPoBLE (ESP32-C5 / ESP32-C6 / ESP32-H2): [MatterCHIPoBLEThread](../../Commissioning/MatterCHIPoBLEThread)
-- Thread on-network (ESP32-C5 / ESP32-C6 / ESP32-H2): [MatterOnNetworkThread](../../Commissioning/MatterOnNetworkThread)
+- Thread + CHIPoBLE (ESP32-C5 / ESP32-C6 / ESP32-H2 / ESP32-H4 / ESP32-S31): [MatterCHIPoBLEThread](../../Commissioning/MatterCHIPoBLEThread)
+- Thread on-network (ESP32-C5 / ESP32-C6 / ESP32-H2 / ESP32-H4 / ESP32-S31): [MatterOnNetworkThread](../../Commissioning/MatterOnNetworkThread)
 - Ethernet (CHIPoBLE off): [MatterOnNetworkEthernet](../../Commissioning/MatterOnNetworkEthernet)
 
 ## Features
 
 - Matter protocol implementation for a water valve device (device type 0x0042, Valve Configuration and Control cluster)
-- Default network and CHIPoBLE as in the Supported Targets table (ESP32-C6 dual-stack uses Wi-Fi unless you call `selectNetwork()`)
+- Default network and CHIPoBLE as in the Supported Targets table (ESP32-C6 / ESP32-S31 dual-stack uses Wi-Fi unless you call `selectNetwork()`)
 - Open (indefinitely or for a set duration, with automatic closing) and close control
 - Automatic countdown of the `RemainingDuration` attribute for timed open operations (handled internally; the sketch does not need a timer to close the valve—only optional polling of `getRemainingDuration()` for logging, as in `loop()`)
 - Valve fault reporting via `setValveFault()` (not demonstrated in this sketch; see the endpoint API reference)

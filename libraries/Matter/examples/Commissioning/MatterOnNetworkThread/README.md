@@ -41,7 +41,9 @@ The sketch commits that key on every boot (it does not skip commit when NVS alre
 | ESP32-C3 | Does not run (no Thread)              | On       | Ethernet (SPI)         |
 | ESP32-C5 | Thread (key; Matter Network → Thread) | Off      | Ethernet (SPI)         |
 | ESP32-C6 | Thread (key in sketch)                | Off      | Wi-Fi, Ethernet (SPI)  |
+| ESP32-S31 | Thread (key in sketch)                | Off      | Wi-Fi, Ethernet (SPI)  |
 | ESP32-H2 | Thread (key in sketch)                | Off      | Ethernet (SPI)         |
+| ESP32-H4 | Thread (key in sketch)                | Off      | Ethernet (SPI)         |
 
 This sketch calls `Matter.selectNetwork(MATTER_NETWORK_THREAD, true)` (CHIPoBLE **off**), then after `Matter.begin()` attaches `OThread` and commits the border-router network key.
 
