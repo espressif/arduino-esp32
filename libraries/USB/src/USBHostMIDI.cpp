@@ -346,10 +346,10 @@ static uint8_t dataBytesForStatus(uint8_t status) {
   }
   switch (status) {
     case MIDI_STATUS_SYSCOM_TIME_CODE_QUARTER_FRAME:
-    case MIDI_STATUS_SYSCOM_SONG_SELECT:           return 1;
-    case MIDI_STATUS_SYSCOM_SONG_POSITION_POINTER: return 2;
-    case MIDI_STATUS_SYSCOM_TUNE_REQUEST:          return 0;
-    default:                                       return 0xFF;
+    case MIDI_STATUS_SYSCOM_SONG_SELECT:             return 1;
+    case MIDI_STATUS_SYSCOM_SONG_POSITION_POINTER:   return 2;
+    case MIDI_STATUS_SYSCOM_TUNE_REQUEST:            return 0;
+    default:                                         return 0xFF;
   }
 }
 

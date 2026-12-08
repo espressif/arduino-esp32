@@ -42,41 +42,28 @@ static const char *midiTypeName(usb_host_midi_type_t type) {
 }
 
 static void printEvent(const usb_host_midi_event_t &ev) {
-  Serial.printf(
-    "cable %u %s", ev.cable, midiTypeName(ev.type)
-  );
+  Serial.printf("cable %u %s", ev.cable, midiTypeName(ev.type));
   if (ev.channel != 0) {
     Serial.printf(" ch %u", ev.channel);
   }
   switch (ev.type) {
     case USB_HOST_MIDI_NOTE_OFF:
     case USB_HOST_MIDI_NOTE_ON:
-    case USB_HOST_MIDI_POLY_PRESSURE:
-      Serial.printf(" data %u %u", ev.data1, ev.data2);
-      break;
-    case USB_HOST_MIDI_CONTROL_CHANGE:
-      Serial.printf(" cc %u = %u", ev.data1, ev.data2);
-      break;
+    case USB_HOST_MIDI_POLY_PRESSURE:    Serial.printf(" data %u %u", ev.data1, ev.data2); break;
+    case USB_HOST_MIDI_CONTROL_CHANGE:   Serial.printf(" cc %u = %u", ev.data1, ev.data2); break;
     case USB_HOST_MIDI_PROGRAM_CHANGE:
     case USB_HOST_MIDI_CHANNEL_PRESSURE:
     case USB_HOST_MIDI_TIME_CODE:
-    case USB_HOST_MIDI_SONG_SELECT:
-      Serial.printf(" data %u", ev.data1);
-      break;
-    case USB_HOST_MIDI_PITCH_BEND:
-      Serial.printf(" bend %d", ev.bend);
-      break;
-    case USB_HOST_MIDI_SONG_POSITION:
-      Serial.printf(" data %u %u", ev.data1, ev.data2);
-      break;
+    case USB_HOST_MIDI_SONG_SELECT:      Serial.printf(" data %u", ev.data1); break;
+    case USB_HOST_MIDI_PITCH_BEND:       Serial.printf(" bend %d", ev.bend); break;
+    case USB_HOST_MIDI_SONG_POSITION:    Serial.printf(" data %u %u", ev.data1, ev.data2); break;
     case USB_HOST_MIDI_SYSEX:
       Serial.printf(" len %u%s", ev.sysex_len, ev.sysex_truncated ? " truncated" : "");
       for (uint8_t i = 0; i < ev.sysex_len; i++) {
         Serial.printf(" %02X", ev.sysex[i]);
       }
       break;
-    default:
-      break;
+    default: break;
   }
   Serial.println();
 }
@@ -99,9 +86,7 @@ void loop() {
   if (USBHostMIDI) {
     if (!announced) {
       announced = true;
-      Serial.printf(
-        "[host] MIDI ready, addr=%u rx cables=%u tx cables=%u\n", USBHostMIDI.devAddr(), USBHostMIDI.rxCables(), USBHostMIDI.txCables()
-      );
+      Serial.printf("[host] MIDI ready, addr=%u rx cables=%u tx cables=%u\n", USBHostMIDI.devAddr(), USBHostMIDI.rxCables(), USBHostMIDI.txCables());
     }
   } else {
     announced = false;

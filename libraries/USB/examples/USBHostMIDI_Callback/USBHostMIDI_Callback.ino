@@ -14,11 +14,9 @@
 #endif
 
 USBHostMIDIClass USBHostMIDI;
- 
+
 static void onMount() {
-  Serial.printf(
-    "[host] mounted addr=%u rx=%u tx=%u\n", USBHostMIDI.devAddr(), USBHostMIDI.rxCables(), USBHostMIDI.txCables()
-  );
+  Serial.printf("[host] mounted addr=%u rx=%u tx=%u\n", USBHostMIDI.devAddr(), USBHostMIDI.rxCables(), USBHostMIDI.txCables());
 }
 
 static void onUnmount() {

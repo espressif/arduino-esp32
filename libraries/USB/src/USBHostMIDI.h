@@ -207,9 +207,9 @@ private:
   static uint8_t channelStatus(uint8_t cin, uint8_t channel);
   static uint8_t clamp7(uint8_t value);
 
-  void * _rx_queue;
-  void * _tx_queue;
-  void * _life_queue;
+  void *_rx_queue;
+  void *_tx_queue;
+  void *_life_queue;
   USBHostMIDIEventCb _on_event;
   USBHostMIDINotifyCb _on_mount;
   USBHostMIDINotifyCb _on_unmount;
