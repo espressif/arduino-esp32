@@ -124,6 +124,9 @@ formatShortAddress	KEYWORD2
 isEpReady	KEYWORD2
 setVersion	KEYWORD2
 setHardwareVersion	KEYWORD2
+setStackVersion	KEYWORD2
+setDateCode	KEYWORD2
+setSWBuildID	KEYWORD2
 getEndpoint	KEYWORD2
 printBoundDevices	KEYWORD2
 getBoundDevices	KEYWORD2

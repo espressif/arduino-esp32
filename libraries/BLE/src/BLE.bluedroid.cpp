@@ -148,6 +148,11 @@ void BLEClass::Impl::gapCallback(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_pa
   if (auto hook = impl->loadHook(impl->securityGapHook)) {
     hook(event, param);
   }
+#if BLE_GATT_SERVER_SUPPORTED
+  if (auto hook = impl->loadHook(impl->serverPostSecurityGapHook)) {
+    hook(event, param);
+  }
+#endif
 #endif
 
   if (auto custom = impl->loadHook(impl->customGapHandler)) {
@@ -765,6 +770,10 @@ void bluedroidServerPostEnd() {
   {
     BLELockGuard lock(srv->mtx);
     srv->pendingNotifies.clear();
+#if BLE_SMP_SUPPORTED
+    srv->smpConnStates.clear();
+    srv->pendingRestoredSubscribes.clear();
+#endif
   }
   srv->releaseGattTree();
 }
@@ -785,6 +794,9 @@ BLEServer BLEClass::createServer() {
   // Install dispatch before app registration: Bluedroid may deliver the
   // registration event as soon as esp_ble_gatts_app_register() succeeds.
   _impl->storeHook(_impl->serverGapHook, BLEServer::Impl::handleGAP);
+#if BLE_SMP_SUPPORTED
+  _impl->storeHook(_impl->serverPostSecurityGapHook, BLEServer::Impl::handlePostSecurityGAP);
+#endif
   _impl->storeHook(_impl->serverGattsHook, BLEServer::Impl::handleGATTS);
   if (!slot) {
     auto fresh = std::make_shared<BLEServer::Impl>();

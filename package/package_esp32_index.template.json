@@ -84,7 +84,7 @@
             {
               "packager": "esp32",
               "name": "esptool_py",
-              "version": "5.3.1"
+              "version": "5.7.0"
             },
             {
               "packager": "esp32",
@@ -472,56 +472,56 @@
         },
         {
           "name": "esptool_py",
-          "version": "5.3.1",
+          "version": "5.7.0",
           "systems": [
             {
               "host": "aarch64-linux-gnu",
-              "url": "https://github.com/espressif/esptool/releases/download/v5.3.1/esptool-v5.3.1-linux-aarch64.tar.gz",
-              "archiveFileName": "esptool-v5.3.1-linux-aarch64.tar.gz",
-              "checksum": "SHA-256:dd2613cdc8e73d1200a3daff2025ff51daa5bbdb3a352fe35d6b7377891aecc8",
-              "size": "76237915"
+              "url": "https://github.com/espressif/esptool/releases/download/v5.7.0/esptool-v5.7.0-linux-aarch64.tar.gz",
+              "archiveFileName": "esptool-v5.7.0-linux-aarch64.tar.gz",
+              "checksum": "SHA-256:fdfca2b662987d76c0c22acee8ef0f07cb57e2e3a54d374cf17409bc14778e07",
+              "size": "72447283"
             },
             {
               "host": "x86_64-pc-linux-gnu",
-              "url": "https://github.com/espressif/esptool/releases/download/v5.3.1/esptool-v5.3.1-linux-amd64.tar.gz",
-              "archiveFileName": "esptool-v5.3.1-linux-amd64.tar.gz",
-              "checksum": "SHA-256:e9cc641f8e4a0b644b52836d7a6b59f3c6d3261213c5ccc41f8f3c3035d06aa4",
-              "size": "83577947"
+              "url": "https://github.com/espressif/esptool/releases/download/v5.7.0/esptool-v5.7.0-linux-amd64.tar.gz",
+              "archiveFileName": "esptool-v5.7.0-linux-amd64.tar.gz",
+              "checksum": "SHA-256:f35ac7ab299b1fcdcf2a583ef447705dcc2409c48ecf34178bb30587253b042b",
+              "size": "79452781"
             },
             {
               "host": "arm-linux-gnueabihf",
-              "url": "https://github.com/espressif/esptool/releases/download/v5.3.1/esptool-v5.3.1-linux-armv7.tar.gz",
-              "archiveFileName": "esptool-v5.3.1-linux-armv7.tar.gz",
-              "checksum": "SHA-256:54a2f902acf47dd4542c1ed6958eb9442fe818a16a7ecfaeaab57b872e7e8460",
-              "size": "67605580"
+              "url": "https://github.com/espressif/esptool/releases/download/v5.7.0/esptool-v5.7.0-linux-armv7.tar.gz",
+              "archiveFileName": "esptool-v5.7.0-linux-armv7.tar.gz",
+              "checksum": "SHA-256:1028dc5b24040c3d9147d6a2f99b3a5a07f5108bd945c963f208a91decd04270",
+              "size": "65445756"
             },
             {
               "host": "x86_64-apple-darwin",
-              "url": "https://github.com/espressif/esptool/releases/download/v5.3.1/esptool-v5.3.1-macos-amd64.tar.gz",
-              "archiveFileName": "esptool-v5.3.1-macos-amd64.tar.gz",
-              "checksum": "SHA-256:f8ec4fcaf7d79845a0e8ad60b24be9f584d8fe03f341b5ad4ec0df0ec855e670",
-              "size": "64293599"
+              "url": "https://github.com/espressif/esptool/releases/download/v5.7.0/esptool-v5.7.0-macos-amd64.tar.gz",
+              "archiveFileName": "esptool-v5.7.0-macos-amd64.tar.gz",
+              "checksum": "SHA-256:a4774eb68d458e8159e3035fd0c4a18542b7fca5bd06482cf258b33f587a77a9",
+              "size": "62205477"
             },
             {
               "host": "arm64-apple-darwin",
-              "url": "https://github.com/espressif/esptool/releases/download/v5.3.1/esptool-v5.3.1-macos-arm64.tar.gz",
-              "archiveFileName": "esptool-v5.3.1-macos-arm64.tar.gz",
-              "checksum": "SHA-256:f63f7203d88cfe4c17aea34d6cf82769458ce204e49a05816c6384c2d299e6ca",
-              "size": "61218014"
+              "url": "https://github.com/espressif/esptool/releases/download/v5.7.0/esptool-v5.7.0-macos-arm64.tar.gz",
+              "archiveFileName": "esptool-v5.7.0-macos-arm64.tar.gz",
+              "checksum": "SHA-256:91ed98320f1f591ba9c2895bf3b85bdda1a64542447fc314547dbd67cd43623c",
+              "size": "62882130"
             },
             {
               "host": "x86_64-mingw32",
-              "url": "https://github.com/espressif/esptool/releases/download/v5.3.1/esptool-v5.3.1-windows-amd64.zip",
-              "archiveFileName": "esptool-v5.3.1-windows-amd64.zip",
-              "checksum": "SHA-256:2b4a73c45db27426685896f64ce3e557f63a64f43cc100cb65c0cc3486af96d3",
-              "size": "63962426"
+              "url": "https://github.com/espressif/esptool/releases/download/v5.7.0/esptool-v5.7.0-windows-amd64.zip",
+              "archiveFileName": "esptool-v5.7.0-windows-amd64.zip",
+              "checksum": "SHA-256:c97911246149141eab535b3a6dd5367cd3c16ba17098bce27ac6af780708c9e9",
+              "size": "64863105"
             },
             {
               "host": "i686-mingw32",
-              "url": "https://github.com/espressif/esptool/releases/download/v5.3.1/esptool-v5.3.1-windows-amd64.zip",
-              "archiveFileName": "esptool-v5.3.1-windows-amd64.zip",
-              "checksum": "SHA-256:2b4a73c45db27426685896f64ce3e557f63a64f43cc100cb65c0cc3486af96d3",
-              "size": "63962426"
+              "url": "https://github.com/espressif/esptool/releases/download/v5.7.0/esptool-v5.7.0-windows-amd64.zip",
+              "archiveFileName": "esptool-v5.7.0-windows-amd64.zip",
+              "checksum": "SHA-256:c97911246149141eab535b3a6dd5367cd3c16ba17098bce27ac6af780708c9e9",
+              "size": "64863105"
             }
           ]
         },

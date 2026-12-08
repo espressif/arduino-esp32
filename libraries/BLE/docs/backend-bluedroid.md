@@ -36,10 +36,10 @@ Bluedroid.
 
 Native events reach the shared handlers as follows:
 
-- **GAP.** `BLEClass::Impl::gapCallback` dispatches to advertising, scan, GATT, security, and any
-  custom user handler, and signals local-privacy completion. When LE Audio is
-  instantiated it also forwards every host GAP event to the engine; ISO events
-  reach the raw transport through that engine bridge.
+- **GAP.** `BLEClass::Impl::gapCallback` dispatches to advertising, scan, GATT, security,
+  post-security server (`serverPostSecurityGapHook`), and any custom user handler, and signals
+  local-privacy completion. When LE Audio is instantiated it also forwards every host GAP event to
+  the engine; ISO events reach the raw transport through that engine bridge.
 - **GATTS.** `BLEClass::Impl::gattsCallback` forwards to `BLEServer::Impl::handleGATTS`
   (registration, connect/disconnect, read/write, prepared writes, MTU).
 - **GATTC.** `BLEClass::Impl::gattcCallback` forwards to `BLEClient::Impl` (open/close, search,
@@ -77,8 +77,8 @@ Bluedroid has no `L2CAP` pair yet; `l2cap/BLEL2CAPImpl.h` stays available for a 
 ## Two-layer Impl model here
 
 Bluedroid keeps minimal stack-specific state: the attribute `Impl`s (`BLEService`,
-`BLECharacteristic`, `BLEDescriptor`) and the remote `Impl`s are thin derivations of their shared
-`*ImplCommon` bases — they exist so the backend contract has a concrete per-type `Impl`.
+`BLECharacteristic`, `BLEDescriptor`) and the remote service/descriptor `Impl`s are thin derivations of their shared
+`*ImplCommon` bases (`BLERemoteCharacteristic::Impl` adds only a `notifyRegistered` flag so idempotent or post-reconnect `unsubscribe()` does not call `esp_ble_gattc_unregister_for_notify` without a matching registration) — they exist so the backend contract has a concrete per-type `Impl`.
 `BLEClass::Impl`, `BLEServer::Impl`, `BLEClient::Impl`, `BLEScan::Impl`, and `BLEAdvertising::Impl`
 inherit their `*ImplCommon` bases and add Bluedroid `gatts_if`/`gattc_if`, app id, prepared-write
 buffers, timers, and `BLESync` objects. Access is always cast-free `impl.member`.
@@ -188,3 +188,18 @@ buffers, timers, and `BLESync` objects. Access is always cast-free `impl.member`
   arrives before the peer indication confirm, so submitted notifications are consumed first;
   an in-flight indication is the fallback. Reservations that have not been handed to the stack
   must not consume a CONF.
+- **Remote notify registration tracking (`notifyRegistered`).** `BLERemoteCharacteristic::Impl` tracks whether `esp_ble_gattc_register_for_notify()` is active on the current connection (cleared on failed `REG_FOR_NOTIFY_EVT` and disconnect) so idempotent or post-reconnect `unsubscribe()` calls skip `esp_ble_gattc_unregister_for_notify()` instead of triggering a spurious `BTA_GATTC_DeregisterForNotifications` failure.
+- **Bonded CCCD persistence (`"ble_cccd"` NVS namespace).** Bluedroid persists SMP bonding keys in
+  `bt_config.conf` but has no host-stack store for GATTS `0x2902` CCCD values. `BLEServer` persists
+  non-zero CCCD subscriptions per canonical peer identity (`<nvs.h>` blob of `(attrHandle, subVal)`
+  pairs, opened `NVS_READONLY` first so empty sessions never allocate a namespace). Fresh pairing /
+  re-pairing is distinguished from LTK re-encryption by tracking `ESP_GAP_BLE_KEY_EVT` per active
+  GATTS `connId` (`SmpConnState`, erased atomically on `ESP_GATTS_DISCONNECT_EVT` so neither OTA
+  nor `pid_key.static_addr` leaks across disconnects, and ignoring client-role GAP events with no
+  matching GATTS connection) before `ESP_GAP_BLE_AUTH_CMPL_EVT`: key exchange on a live server link
+  persists that link's subscriptions (replacing any prior bond's record), whereas LTK re-encryption
+  loads the persisted blob, populates `subscribers` in `serverGapHook` before `securityGapHook`,
+  and dispatches `onSubscribe` in `serverPostSecurityGapHook` so
+  `onIdentity` → `onAuthenticationComplete` → `onSubscribe` matches NimBLE. `deleteBond()`,
+  `deleteAllBonds()`, and orphan pruning keep `"ble_cccd"` synchronized with Bluedroid's bond list
+  (including RPA resolution via `SMP_Encrypt`).
