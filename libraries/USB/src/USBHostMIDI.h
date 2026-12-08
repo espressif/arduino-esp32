@@ -169,7 +169,7 @@ public:
   /** Raw MIDI bytes on a cable, already including status and any F0/F7. */
   bool send(uint8_t cable, const uint8_t *data, size_t len);
 
-  /** Rebuild a received event and queue it (MIDI thru). */
+  /** Rebuild a received event and queue it (MIDI through). */
   bool send(const usb_host_midi_event_t &event);
 
   /** @internal TinyUSB mount / unmount / RX, and the host worker TX flush. */

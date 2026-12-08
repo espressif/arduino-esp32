@@ -332,7 +332,7 @@ Received bytes are parsed on the TinyUSB worker into ``usb_host_midi_event_t`` a
 
 ``pitchBend()`` accepts a signed value (−8192..8191), an unsigned 14-bit value (0..16383) or a ``double`` in −1.0..1.0. Channel arguments are 1–16. ``sysEx()`` takes the payload without ``F0`` / ``F7`` and adds them, up to 254 payload bytes.
 
-A received SysEx message is stored in ``event.sysex``, including ``F0`` and ``F7``, capped at ``USB_HOST_MIDI_SYSEX_MAX`` (48) bytes. ``sysex_truncated`` is set when the device sent more than that, and the last stored byte is ``F7``. ``send(event)`` rebuilds a received event, which is what a thru sketch uses.
+A received SysEx message is stored in ``event.sysex``, including ``F0`` and ``F7``, capped at ``USB_HOST_MIDI_SYSEX_MAX`` (48) bytes. ``sysex_truncated`` is set when the device sent more than that, and the last stored byte is ``F7``. ``send(event)`` rebuilds a received event, which is what a through sketch uses.
 
 ``overflowed()`` stays set after a received message was dropped because the queue (24 events) was full. Real-time messages (clock, start, stop) are delivered even when they arrive in the middle of a SysEx.
 

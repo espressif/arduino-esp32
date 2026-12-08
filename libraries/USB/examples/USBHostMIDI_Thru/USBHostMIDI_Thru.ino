@@ -1,5 +1,5 @@
 /*
- * USB Host MIDI thru, plus a small UART command console for the transmit path.
+ * USB Host MIDI through, plus a small UART command console for the transmit path.
  *
  * Every message read from the device is sent back out on the same cable.
  * Lines typed on Serial send MIDI to the device:
@@ -146,7 +146,7 @@ static void pollSerial() {
 void setup() {
   Serial.begin(115200);
   delay(800);
-  Serial.println(F("USB host MIDI thru. Received messages are sent back."));
+  Serial.println(F("USB host MIDI through. Received messages are sent back."));
   Serial.println(F("TX from this console: on <note> <vel> [ch]"));
 
   if (!USBHost.begin()) {
@@ -160,9 +160,9 @@ void loop() {
 
   usb_host_midi_event_t ev;
   while (USBHostMIDI.read(ev)) {
-    Serial.printf("thru cable %u type %u ch %u\n", ev.cable, (unsigned)ev.type, ev.channel);
+    Serial.printf("through cable %u type %u ch %u\n", ev.cable, (unsigned)ev.type, ev.channel);
     if (!USBHostMIDI.send(ev)) {
-      Serial.println(F("thru queue failed"));
+      Serial.println(F("through queue failed"));
     }
   }
 }

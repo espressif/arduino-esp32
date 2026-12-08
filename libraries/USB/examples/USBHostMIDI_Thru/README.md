@@ -1,10 +1,10 @@
-# USB Host MIDI thru
+# USB Host MIDI through
 
 Forwards every received message back to the device on the same cable, and accepts transmit commands from the Serial monitor. Host wiring is the same as [USBHostMIDI_Monitor](../USBHostMIDI_Monitor/README.md).
 
 ## Checking both directions
 
-* **Device to host.** Run `MidiMusicBox` on the second board and press BOOT. This sketch prints `thru ...` and sends the note back. A keyboard does the same: the note returns to the keyboard's MIDI OUT.
+* **Device to host.** Run `MidiMusicBox` on the second board and press BOOT. This sketch prints `through ...` and sends the note back. A keyboard does the same: the note returns to the keyboard's MIDI OUT.
 * **Host to device.** Flash `libraries/USB/examples/MIDI/ReceiveMidi` on the second board and type a command here. `ReceiveMidi` prints the USB MIDI packet it got.
 
 ```
