@@ -605,6 +605,8 @@ private:
   // this singleton's private state (_impl, _deviceName) directly -- no friend needed.
   Impl *_impl;
   bool setStreamEndHooks(void (*preHook)(), void (*postHook)());
+  void endImpl(bool releaseMemory, bool isDeferred, uint32_t deferredToken);
+  static void endWorkerTask(void *arg);
 
   mutable portMUX_TYPE _stateMux = portMUX_INITIALIZER_UNLOCKED;
   bool _initialized = false;

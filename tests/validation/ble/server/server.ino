@@ -143,6 +143,13 @@ bool phase17Done = false;
 bool phase18Started = false;  // phase 18 is event-driven; no single "done" marker
 bool phase19Done = false;
 bool phase20Done = false;
+// Phase 20 refresh is driven by the client's live scan, not by a fixed delay:
+// the scan window is short and a wall-clock guess can land outside it.
+bool phase20RefreshGo = false;
+bool phase20RefreshAgain = false;
+bool phase20RefreshDone = false;
+bool phase20OszGo = false;
+bool phase20OszClientReady = false;
 bool phase21Done = false;
 bool phase22Done = false;
 bool phase23Done = false;
@@ -381,6 +388,16 @@ void checkSerial() {
         phase13Continue = true;
       } else if (buf == "PHASE10_MITM_GO") {
         phase10MitmGo = true;
+      } else if (buf == "PHASE20_REFRESH_GO") {
+        phase20RefreshGo = true;
+      } else if (buf == "PHASE20_REFRESH_AGAIN") {
+        phase20RefreshAgain = true;
+      } else if (buf == "PHASE20_REFRESH_DONE") {
+        phase20RefreshDone = true;
+      } else if (buf == "PHASE20_OSZ_GO") {
+        phase20OszGo = true;
+      } else if (buf == "PHASE20_OSZ_READY") {
+        phase20OszClientReady = true;
       } else if (buf == "PHASE33_CONTINUE") {
         phase33Continue = true;
       } else if (buf == "PHASE35_CCCD_GO") {
@@ -467,6 +484,159 @@ static bool phase1DeferredEndCycle(const String &rebeginName, bool injectWorkerF
   return started && completed.load(std::memory_order_acquire) && beginDuring == static_cast<int>(BTStatus::InvalidState) && recovered;
 }
 
+struct EndCallJob {
+  bool releaseMemory = false;
+  std::atomic<bool> done{false};
+};
+
+static void endCallTask(void *arg) {
+  auto *job = static_cast<EndCallJob *>(arg);
+  BLE.end(job->releaseMemory);
+  job->done.store(true, std::memory_order_release);
+  vTaskDelete(nullptr);
+}
+
+static BTStatus rebeginWithSettle(const String &name) {
+  BTStatus s = BTStatus::Fail;
+  unsigned long deadline = millis() + 5000;
+  while (millis() < deadline) {
+    s = BLE.begin(name);
+    if (s) {
+      break;
+    }
+    delay(20);
+  }
+  return s;
+}
+
+static bool phase1EndRaceChecks(const String &baseName) {
+  static EndCallJob jobA;
+  static EndCallJob jobB;
+
+  // 1) A user-thread BLE.end() waiting on an in-progress BLE.end() that aborts
+  //    in pre-end must keep ending=true across abortEnd() (blocking a racing
+  //    BLE.begin() with InvalidState) and retry teardown once woken.
+  jobA.releaseMemory = false;
+  jobA.done.store(false, std::memory_order_relaxed);
+  jobB.releaseMemory = false;
+  jobB.done.store(false, std::memory_order_relaxed);
+  BLEHooks.lifecycle.preEndEntered.store(false, std::memory_order_relaxed);
+  BLEHooks.lifecycle.endWaiterEntered.store(false, std::memory_order_relaxed);
+  BLEHooks.lifecycle.holdEndWaiter.store(true, std::memory_order_release);
+  BLEHooks.lifecycle.holdPreEnd.store(true, std::memory_order_release);
+  BLEHooks.lifecycle.preEndAbortFailures.store(1, std::memory_order_release);
+
+  bool startedA = xTaskCreate(endCallTask, "end-abort-a", 4096, &jobA, 1, nullptr) == pdPASS;
+  unsigned long deadline = millis() + 5000;
+  while (startedA && !BLEHooks.lifecycle.preEndEntered.load(std::memory_order_acquire) && millis() < deadline) {
+    delay(1);
+  }
+  bool startedB =
+    startedA && BLEHooks.lifecycle.preEndEntered.load(std::memory_order_acquire) && xTaskCreate(endCallTask, "end-waiter-b", 4096, &jobB, 1, nullptr) == pdPASS;
+  deadline = millis() + 5000;
+  while (startedB && !BLEHooks.lifecycle.endWaiterEntered.load(std::memory_order_acquire) && millis() < deadline) {
+    delay(1);
+  }
+  bool waiterReachedA = BLEHooks.lifecycle.endWaiterEntered.load(std::memory_order_acquire);
+  BLEHooks.lifecycle.holdPreEnd.store(false, std::memory_order_release);
+  deadline = millis() + 5000;
+  while (startedA && !jobA.done.load(std::memory_order_acquire) && millis() < deadline) {
+    delay(1);
+  }
+  bool stillEndingInHandoff = BLE.isEnding();
+  BTStatus beginInHandoff = BLE.begin(baseName + "_handoff");
+  BLEHooks.lifecycle.holdEndWaiter.store(false, std::memory_order_release);
+  deadline = millis() + 8000;
+  while (startedB && !jobB.done.load(std::memory_order_acquire) && millis() < deadline) {
+    delay(1);
+  }
+  BLEHooks.lifecycle.preEndAbortFailures.store(0, std::memory_order_relaxed);
+  bool toreDownAfterAbort = !BLE.isInitialized() && !BLE.isEnding();
+  BTStatus rebeginAfterAbort = rebeginWithSettle(baseName + "_retry");
+  bool abortRetryOk = startedA && startedB && waiterReachedA && jobA.done.load() && stillEndingInHandoff && beginInHandoff == BTStatus::InvalidState
+                      && jobB.done.load() && toreDownAfterAbort && (bool)rebeginAfterAbort;
+  if (!rebeginAfterAbort) {
+    return false;
+  }
+
+  // 2) A woken waiter bound to an older sessionEpoch must NOT tear down a new
+  //    BLE.begin() session started before the waiter re-checks lifecycle state.
+  jobA.releaseMemory = false;
+  jobA.done.store(false, std::memory_order_relaxed);
+  jobB.releaseMemory = false;
+  jobB.done.store(false, std::memory_order_relaxed);
+  BLEHooks.lifecycle.preEndEntered.store(false, std::memory_order_relaxed);
+  BLEHooks.lifecycle.endWaiterEntered.store(false, std::memory_order_relaxed);
+  BLEHooks.lifecycle.holdPreEnd.store(true, std::memory_order_release);
+  BLEHooks.lifecycle.holdEndWaiter.store(true, std::memory_order_release);
+
+  startedA = xTaskCreate(endCallTask, "end-epoch-a", 4096, &jobA, 1, nullptr) == pdPASS;
+  deadline = millis() + 5000;
+  while (startedA && !BLEHooks.lifecycle.preEndEntered.load(std::memory_order_acquire) && millis() < deadline) {
+    delay(1);
+  }
+  startedB =
+    startedA && BLEHooks.lifecycle.preEndEntered.load(std::memory_order_acquire) && xTaskCreate(endCallTask, "end-epoch-b", 4096, &jobB, 1, nullptr) == pdPASS;
+  deadline = millis() + 5000;
+  while (startedB && !BLEHooks.lifecycle.endWaiterEntered.load(std::memory_order_acquire) && millis() < deadline) {
+    delay(1);
+  }
+  bool waiterReachedB = BLEHooks.lifecycle.endWaiterEntered.load(std::memory_order_acquire);
+  BLEHooks.lifecycle.holdPreEnd.store(false, std::memory_order_release);
+  deadline = millis() + 8000;
+  while (startedA && !jobA.done.load(std::memory_order_acquire) && millis() < deadline) {
+    delay(1);
+  }
+  BTStatus newEpochBegin = rebeginWithSettle(baseName + "_epoch");
+  BLEHooks.lifecycle.holdEndWaiter.store(false, std::memory_order_release);
+  deadline = millis() + 5000;
+  while (startedB && !jobB.done.load(std::memory_order_acquire) && millis() < deadline) {
+    delay(1);
+  }
+  bool epochGuardOk = startedA && startedB && waiterReachedB && jobA.done.load() && jobB.done.load() && (bool)newEpochBegin && BLE.isInitialized();
+  if (!BLE.isInitialized() && !rebeginWithSettle(baseName + "_epoch_recover")) {
+    return false;
+  }
+
+  // 3) A deferred endWorkerTask outraced by user-thread BLE.end() + BLE.begin()
+  //    must observe the mismatched deferredEndToken and leave the new session up.
+  std::atomic<bool> scanDone{false};
+  BLEHooks.lifecycle.deferredWorkerEntered.store(false, std::memory_order_relaxed);
+  BLEHooks.lifecycle.deferredWorkerExited.store(false, std::memory_order_relaxed);
+  BLEHooks.lifecycle.holdDeferredEndWorker.store(true, std::memory_order_release);
+  BLEScan scan = BLE.getScan();
+  scan.resetCallbacks();
+  scan.onComplete([&](BLEScan::Results &) {
+    scan.resetCallbacks();
+    BLE.end(false);
+    scanDone.store(true, std::memory_order_release);
+  });
+  BTStatus scanStarted = scan.start(200);
+  deadline = millis() + 5000;
+  while (scanStarted && (!scanDone.load(std::memory_order_acquire) || !BLEHooks.lifecycle.deferredWorkerEntered.load(std::memory_order_acquire))
+         && millis() < deadline) {
+    delay(1);
+  }
+  bool workerHeld = BLEHooks.lifecycle.deferredWorkerEntered.load(std::memory_order_acquire);
+  scan.resetCallbacks();
+  BLE.end(false);
+  BTStatus stealBegin = rebeginWithSettle(baseName + "_steal");
+  BLEHooks.lifecycle.holdDeferredEndWorker.store(false, std::memory_order_release);
+  deadline = millis() + 5000;
+  while (workerHeld && !BLEHooks.lifecycle.deferredWorkerExited.load(std::memory_order_acquire) && millis() < deadline) {
+    delay(1);
+  }
+  bool workerTokenOk =
+    scanStarted && scanDone.load() && workerHeld && BLEHooks.lifecycle.deferredWorkerExited.load() && (bool)stealBegin && BLE.isInitialized();
+  delay(20);
+
+  Serial.printf(
+    "[SERVER] Phase1 endRaces abortRetry=%d epochGuard=%d workerToken=%d heap=%d\n", (int)abortRetryOk, (int)epochGuardOk, (int)workerTokenOk,
+    (int)heap_caps_check_integrity_all(true)
+  );
+  return abortRetryOk && epochGuardOk && workerTokenOk;
+}
+
 // ========================= Phase 1 — Basic Lifecycle =========================
 
 bool phase_basic() {
@@ -523,6 +693,9 @@ bool phase_basic() {
     (int)(bool)afterIdleTrue, (int)idleAndAbortOk, (int)heap_caps_check_integrity_all(true)
   );
   if (!deferredDuring || !deferredFailSpawn || !afterIdleTrue || !idleAndAbortOk) {
+    return false;
+  }
+  if (!phase1EndRaceChecks(serverName + "_races")) {
     return false;
   }
 
@@ -2102,7 +2275,14 @@ void loop() {
 
     BTStatus s = adv.start();
     Serial.printf("[SERVER] Phase20 advReady ok=%d isAdv=%d\n", (int)(bool)s, (int)adv.isAdvertising());
-    delay(5000);
+    // The initial advertisement is on air. The client starts its scan and tells
+    // us when it has the initial primary and scan response; only then do we
+    // swap in the refreshed payload, so both versions fall inside one scan.
+    unsigned long gateMs = millis();
+    while (!phase20RefreshGo && millis() - gateMs < 20000) {
+      checkSerial();
+      delay(10);
+    }
     BLEAdvertisementData refreshed;
     refreshed.setFlags(BLEAdvFlag::GeneralDisc | BLEAdvFlag::BrEdrNotSupported);
     refreshed.setAppearance(0x0340);
@@ -2120,8 +2300,29 @@ void loop() {
     adv.setScanResponseData(refreshedSr);
     BTStatus refreshStatus = adv.start();
     Serial.printf("[SERVER] Phase20 primaryRefresh ok=%d\n", (int)(bool)refreshStatus);
-    // Must outlast the client's active scan (+ optional scan-response retry).
-    delay(9000);
+    // The client runs one scan window and asks for the same refreshed payload
+    // again only when that window did not deliver a fresh scan response. The
+    // assertion is about the cache replacing a fresh scan response, so a lost
+    // SCAN_RSP must not be reported as a cache defect.
+    gateMs = millis();
+    while (!phase20RefreshAgain && !phase20RefreshDone && millis() - gateMs < 10000) {
+      checkSerial();
+      delay(10);
+    }
+    if (phase20RefreshAgain) {
+      BTStatus refreshAgainStatus = adv.start();
+      Serial.printf("[SERVER] Phase20 refreshAgain ok=%d\n", (int)(bool)refreshAgainStatus);
+    }
+    gateMs = millis();
+    while (!phase20RefreshDone && millis() - gateMs < 10000) {
+      checkSerial();
+      delay(10);
+    }
+    gateMs = millis();
+    while (!phase20OszGo && millis() - gateMs < 20000) {
+      checkSerial();
+      delay(10);
+    }
     // Intentionally do NOT call adv.stop() here: calling adv.start() while
     // already advertising must stop and restart advertising with the updated
     // OSZ_ advertisement and scan-response payloads on both backends.
@@ -2163,6 +2364,11 @@ void loop() {
 
     BTStatus os = adv.start();
     Serial.printf("[SERVER] Phase20 malformedAdv ok=%d isAdv=%d\n", (int)(bool)os, (int)adv.isAdvertising());
+    // Tell the client the OSZ_ payload is on air before it starts scanning.
+    while (!phase20OszClientReady) {
+      checkSerial();
+      delay(10);
+    }
     // Client may still be finishing the ADV_ retry; keep this window wide.
     delay(12000);
     adv.stop();
@@ -4651,7 +4857,10 @@ void loop() {
     size_t heapBeforeRelease = heap_caps_get_free_size(MALLOC_CAP_8BIT);
     Serial.printf("[SERVER] Heap before release: %u\n", (unsigned)heapBeforeRelease);
 
-    BLE.end(true);
+    // Exercise nested BLE.end(true) invoked on endTask during BLE.end(false):
+    // must still latch endReleaseMemory and permanently release controller RAM.
+    BLEHooks.lifecycle.injectNestedEndReleaseMemory.store(true, std::memory_order_release);
+    BLE.end(false);
 
     delay(500);
     size_t heapAfterRelease = heap_caps_get_free_size(MALLOC_CAP_8BIT);

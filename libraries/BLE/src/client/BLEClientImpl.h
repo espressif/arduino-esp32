@@ -53,6 +53,7 @@ struct BLEClientImplCommon : std::enable_shared_from_this<BLEClient::Impl> {
   SemaphoreHandle_t mtx = mtxOwner->get();
   BLESync connectSync{"connectSync"};
   BLESync disconnectSync{"disconnectSync"};
+  std::atomic<bool> disconnectWaiting{false};
   BLESync discoverSync{"discoverSync"};
   BLESync mtuSync{"mtuSync"};
 

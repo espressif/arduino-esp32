@@ -344,6 +344,7 @@ BTStatus BLEClient::cancelConnect() {
 
 BTStatus BLEClient::disconnect() {
   BLE_CHECK_IMPL(BTStatus::InvalidState);
+  bool wait = !nimbleIsHostTask();
   uint16_t handle;
   {
     BLELockGuard lock(impl.mtx);
@@ -352,26 +353,47 @@ BTStatus BLEClient::disconnect() {
       return BTStatus::NotConnected;
     }
     handle = impl.connHandle;
-  }
-  bool wait = !nimbleIsHostTask();
-  if (wait) {
-    impl.disconnectSync.take();
-  }
-  int rc = ble_gap_terminate(handle, BLE_ERR_REM_USER_CONN_TERM);
-  if (rc == BLE_HS_ENOTCONN) {
-    // The stack has no such connection, so no DISCONNECT event can arrive to
-    // release the wait or dispatch onDisconnect; do not wait for one.
     if (wait) {
-      impl.disconnectSync.give(BTStatus::NotConnected);
+      bool expected = false;
+      if (!impl.disconnectWaiting.compare_exchange_strong(expected, true)) {
+        log_w("Client: disconnect - another disconnect wait is in progress");
+        return BTStatus::Busy;
+      }
+      // Arm inside mtx while `connected` is still true so an in-flight
+      // BLE_GAP_EVENT_DISCONNECT (which clears `connected` under mtx and gives
+      // disconnectSync after dispatchDisconnect) is guaranteed to signal us.
+      impl.disconnectSync.take();
     }
-    log_w("Client: ble_gap_terminate ENOTCONN (no disconnect event will arrive)");
-    return BTStatus::NotConnected;
   }
-  if (rc == BLE_HS_EALREADY) {
-    log_d("Client: disconnect already in progress");
+  int rc = 0;
+#if BLE_VALIDATION_HOOKS
+  if (BLEValidationHooks::consumeFailure(BLEHooks.client.disconnectTerminateFailures)) {
+    rc = BLE_HS_EBUSY;
+  } else
+#endif
+  {
+    rc = ble_gap_terminate(handle, BLE_ERR_REM_USER_CONN_TERM);
+  }
+  if (rc == BLE_HS_ENOTCONN || rc == BLE_HS_EALREADY) {
+    if (!wait) {
+      return (rc == BLE_HS_ENOTCONN) ? BTStatus::NotConnected : BTStatus::OK;
+    }
+    // ble_gap_conn_broken() removes the connection from ble_hs_conns under
+    // ble_hs_lock() before dispatching BLE_GAP_EVENT_DISCONNECT. Because
+    // `connected` was still true when disconnectSync.take() ran above, that
+    // DISCONNECT event is either in flight or has just signaled disconnectSync;
+    // wait below so disconnect() never returns before onDisconnect runs.
+    log_d("Client: disconnect already completing (rc=%d)", rc);
   } else if (rc != 0) {
     if (wait) {
       impl.disconnectSync.give(BTStatus::Fail);
+#if BLE_VALIDATION_HOOKS
+      if (BLEHooks.client.holdDisconnectFailSlotRelease.load(std::memory_order_acquire)) {
+        BLEHooks.client.disconnectFailHoldEntered.store(true, std::memory_order_release);
+        BLEValidationHooks::holdWhile(BLEHooks.client.holdDisconnectFailSlotRelease);
+      }
+#endif
+      impl.disconnectWaiting.store(false, std::memory_order_release);
     }
     log_e("Client: ble_gap_terminate rc=%d", rc);
     return BTStatus::Fail;
@@ -380,7 +402,9 @@ BTStatus BLEClient::disconnect() {
     // Wait unconditionally: the DISCONNECT handler may already have cleared
     // `connected` before we could re-read it, and disconnect() must not
     // return before onDisconnect has been dispatched.
-    return impl.disconnectSync.wait(5000);
+    BTStatus waited = impl.disconnectSync.wait(5000);
+    impl.disconnectWaiting.store(false, std::memory_order_release);
+    return waited;
   }
   return BTStatus::OK;
 }
