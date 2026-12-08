@@ -318,10 +318,8 @@ void ZigbeeColorDimmableLight::zbAttributeSet(const ezb_zcl_set_attr_value_messa
 
 bool ZigbeeColorDimmableLight::setAttributePersistent(ZigbeeColorLightAttribute attribute, bool persistent) {
   switch (attribute) {
-    case ZIGBEE_COLOR_LIGHT_ON_OFF:
-      return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_ON_OFF, EZB_ZCL_ATTR_ON_OFF_ON_OFF_ID, persistent);
-    case ZIGBEE_COLOR_LIGHT_LEVEL:
-      return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_LEVEL, EZB_ZCL_ATTR_LEVEL_CURRENT_LEVEL_ID, persistent);
+    case ZIGBEE_COLOR_LIGHT_ON_OFF: return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_ON_OFF, EZB_ZCL_ATTR_ON_OFF_ON_OFF_ID, persistent);
+    case ZIGBEE_COLOR_LIGHT_LEVEL:  return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_LEVEL, EZB_ZCL_ATTR_LEVEL_CURRENT_LEVEL_ID, persistent);
     case ZIGBEE_COLOR_LIGHT_CURRENT_X:
       return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_COLOR_CONTROL, EZB_ZCL_ATTR_COLOR_CONTROL_CURRENT_X_ID, persistent);
     case ZIGBEE_COLOR_LIGHT_CURRENT_Y:

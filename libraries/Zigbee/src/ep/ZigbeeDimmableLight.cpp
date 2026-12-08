@@ -83,11 +83,9 @@ void ZigbeeDimmableLight::zbAttributeSet(const ezb_zcl_set_attr_value_message_t 
 
 bool ZigbeeDimmableLight::setAttributePersistent(ZigbeeDimmableLightAttribute attribute, bool persistent) {
   switch (attribute) {
-    case ZIGBEE_DIMMABLE_LIGHT_ON_OFF:
-      return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_ON_OFF, EZB_ZCL_ATTR_ON_OFF_ON_OFF_ID, persistent);
-    case ZIGBEE_DIMMABLE_LIGHT_LEVEL:
-      return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_LEVEL, EZB_ZCL_ATTR_LEVEL_CURRENT_LEVEL_ID, persistent);
-    default: log_e("Unknown dimmable light attribute"); return false;
+    case ZIGBEE_DIMMABLE_LIGHT_ON_OFF: return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_ON_OFF, EZB_ZCL_ATTR_ON_OFF_ON_OFF_ID, persistent);
+    case ZIGBEE_DIMMABLE_LIGHT_LEVEL:  return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_LEVEL, EZB_ZCL_ATTR_LEVEL_CURRENT_LEVEL_ID, persistent);
+    default:                           log_e("Unknown dimmable light attribute"); return false;
   }
 }
 

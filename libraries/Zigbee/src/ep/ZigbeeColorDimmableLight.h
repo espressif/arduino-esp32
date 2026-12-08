@@ -67,15 +67,15 @@ using ZigbeeColorLightTempCallback = void (*)(bool state, uint8_t level, uint16_
  * @brief Color light attributes that can be stored across reboots.
  */
 enum ZigbeeColorLightAttribute {
-  ZIGBEE_COLOR_LIGHT_ON_OFF,                /**< On/Off state. */
-  ZIGBEE_COLOR_LIGHT_LEVEL,                 /**< Current level. */
-  ZIGBEE_COLOR_LIGHT_CURRENT_X,             /**< Current X color point. */
-  ZIGBEE_COLOR_LIGHT_CURRENT_Y,             /**< Current Y color point. */
-  ZIGBEE_COLOR_LIGHT_COLOR_MODE,            /**< Active color mode. */
-  ZIGBEE_COLOR_LIGHT_ENHANCED_COLOR_MODE,   /**< Enhanced color mode. */
-  ZIGBEE_COLOR_LIGHT_HUE,                   /**< Current hue. */
-  ZIGBEE_COLOR_LIGHT_SATURATION,            /**< Current saturation. */
-  ZIGBEE_COLOR_LIGHT_COLOR_TEMPERATURE,     /**< Color temperature in mireds. */
+  ZIGBEE_COLOR_LIGHT_ON_OFF,              /**< On/Off state. */
+  ZIGBEE_COLOR_LIGHT_LEVEL,               /**< Current level. */
+  ZIGBEE_COLOR_LIGHT_CURRENT_X,           /**< Current X color point. */
+  ZIGBEE_COLOR_LIGHT_CURRENT_Y,           /**< Current Y color point. */
+  ZIGBEE_COLOR_LIGHT_COLOR_MODE,          /**< Active color mode. */
+  ZIGBEE_COLOR_LIGHT_ENHANCED_COLOR_MODE, /**< Enhanced color mode. */
+  ZIGBEE_COLOR_LIGHT_HUE,                 /**< Current hue. */
+  ZIGBEE_COLOR_LIGHT_SATURATION,          /**< Current saturation. */
+  ZIGBEE_COLOR_LIGHT_COLOR_TEMPERATURE,   /**< Color temperature in mireds. */
 };
 
 /**

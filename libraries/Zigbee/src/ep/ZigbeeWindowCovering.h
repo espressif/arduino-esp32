@@ -26,10 +26,10 @@
  * @brief Window covering attributes that can be stored across reboots.
  */
 enum ZigbeeWindowCoveringAttribute {
-  ZIGBEE_WINDOW_LIFT_POSITION,    /**< Current lift position. */
-  ZIGBEE_WINDOW_TILT_POSITION,    /**< Current tilt position. */
-  ZIGBEE_WINDOW_LIFT_PERCENTAGE,  /**< Current lift percentage. */
-  ZIGBEE_WINDOW_TILT_PERCENTAGE,  /**< Current tilt percentage. */
+  ZIGBEE_WINDOW_LIFT_POSITION,   /**< Current lift position. */
+  ZIGBEE_WINDOW_TILT_POSITION,   /**< Current tilt position. */
+  ZIGBEE_WINDOW_LIFT_PERCENTAGE, /**< Current lift percentage. */
+  ZIGBEE_WINDOW_TILT_PERCENTAGE, /**< Current tilt percentage. */
 };
 
 /**
