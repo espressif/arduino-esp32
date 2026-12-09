@@ -152,8 +152,8 @@ void setup() {
   // Keep the PIN users in NVS, so they survive a reboot
   zbDoorLock.setUserStorage(true);
 
-  // Keep the last LockState in the Zigbee NVS dataset, so it survives a reboot (needs esp-zigbee-lib 2.0.5+)
-  zbDoorLock.setAttributePersistent(EZB_ZCL_CLUSTER_ID_DOOR_LOCK, EZB_ZCL_ATTR_DOOR_LOCK_LOCK_STATE_ID);
+  // Optional: keep the last LockState across reboot
+  zbDoorLock.setAttributePersistent(ZIGBEE_DOOR_LOCK_STATE);
 
   // Add endpoints to Zigbee Core
   Zigbee.addEndpoint(&zbDoorLock);

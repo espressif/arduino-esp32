@@ -6,7 +6,7 @@
 #   idf.py build
 
 set(min_supported_idf_version "5.3.0")
-set(max_supported_idf_version "6.1.99")
+set(max_supported_idf_version "6.2.99")
 set(idf_version "${IDF_VERSION_MAJOR}.${IDF_VERSION_MINOR}.${IDF_VERSION_PATCH}")
 
 if ("${idf_version}" AND NOT "$ENV{ARDUINO_SKIP_IDF_VERSION_CHECK}")
@@ -295,6 +295,7 @@ set(ARDUINO_LIBRARY_USB_SRCS
   libraries/USB/src/USBHostHIDReportMapDump.cpp
   libraries/USB/src/USBHostMSC.cpp
   libraries/USB/src/USBHostSerial.cpp
+  libraries/USB/src/USBHostMIDI.cpp
   libraries/USB/src/USBMSCFS.cpp
   libraries/USB/src/USBHIDKeyboard.cpp
   libraries/USB/src/keyboardLayout/KeyboardLayout_da_DK.cpp

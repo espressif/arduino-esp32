@@ -558,16 +558,21 @@ static BTStatus subscribeWithCccd(
   }
 
   log_d("RemoteCharacteristic %s: subscribe cccd=0x%04x (connId=%u)", impl->uuid.toString().c_str(), cccdVal, client->connId.load());
-  esp_err_t err;
+  esp_err_t err = ESP_OK;
   {
     BLELockGuard lock(client->mtx);
     if (!remoteTargetConnectedLocked(target, client)) {
       return BTStatus::InvalidState;
     }
     impl->onNotifyCb = std::move(callback);
-    esp_bd_addr_t bda;
-    BLEAddressUtil::toNative(client->peerAddress, bda);
-    err = esp_ble_gattc_register_for_notify(client->gattcIf, bda, impl->handle);
+    if (!impl->notifyRegistered) {
+      esp_bd_addr_t bda;
+      BLEAddressUtil::toNative(client->peerAddress, bda);
+      err = esp_ble_gattc_register_for_notify(client->gattcIf, bda, impl->handle);
+      if (err == ESP_OK) {
+        impl->notifyRegistered = true;
+      }
+    }
   }
 
   if (err != ESP_OK) {
@@ -581,9 +586,14 @@ static BTStatus subscribeWithCccd(
   if (BLEHooks.remote.injectCccdWriteFail.exchange(false, std::memory_order_acq_rel)) {
     BLELockGuard clearLock(client->mtx);
     impl->onNotifyCb = nullptr;
-    esp_bd_addr_t bdaClear;
-    BLEAddressUtil::toNative(client->peerAddress, bdaClear);
-    esp_ble_gattc_unregister_for_notify(client->gattcIf, bdaClear, impl->handle);
+    if (impl->notifyRegistered) {
+      impl->notifyRegistered = false;
+      if (remoteTargetConnectedLocked(target, client)) {
+        esp_bd_addr_t bdaClear;
+        BLEAddressUtil::toNative(client->peerAddress, bdaClear);
+        esp_ble_gattc_unregister_for_notify(client->gattcIf, bdaClear, impl->handle);
+      }
+    }
     return BTStatus::Fail;
   }
 #endif
@@ -591,9 +601,14 @@ static BTStatus subscribeWithCccd(
   if (st != BTStatus::OK) {
     BLELockGuard clearLock(client->mtx);
     impl->onNotifyCb = nullptr;
-    esp_bd_addr_t bdaClear;
-    BLEAddressUtil::toNative(client->peerAddress, bdaClear);
-    esp_ble_gattc_unregister_for_notify(client->gattcIf, bdaClear, impl->handle);
+    if (impl->notifyRegistered) {
+      impl->notifyRegistered = false;
+      if (remoteTargetConnectedLocked(target, client)) {
+        esp_bd_addr_t bdaClear;
+        BLEAddressUtil::toNative(client->peerAddress, bdaClear);
+        esp_ble_gattc_unregister_for_notify(client->gattcIf, bdaClear, impl->handle);
+      }
+    }
   }
   return st;
 }
@@ -640,9 +655,12 @@ BTStatus BLERemoteCharacteristic::unsubscribe() {
       return BTStatus::InvalidState;
     }
     _impl->onNotifyCb = nullptr;
-    esp_bd_addr_t bda;
-    BLEAddressUtil::toNative(client->peerAddress, bda);
-    esp_ble_gattc_unregister_for_notify(client->gattcIf, bda, _impl->handle);
+    if (_impl->notifyRegistered) {
+      _impl->notifyRegistered = false;
+      esp_bd_addr_t bda;
+      BLEAddressUtil::toNative(client->peerAddress, bda);
+      esp_ble_gattc_unregister_for_notify(client->gattcIf, bda, _impl->handle);
+    }
   }
 
   // Write 0x0000 to CCCD

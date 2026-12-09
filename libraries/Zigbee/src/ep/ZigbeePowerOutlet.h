@@ -22,28 +22,60 @@
 
 #include "ZigbeeEP.h"
 
+/**
+ * @brief Power outlet attribute that can be stored across reboots.
+ */
+enum ZigbeePowerOutletAttribute {
+  ZIGBEE_OUTLET_ON_OFF, /**< On/Off state. */
+};
+
+/**
+ * @brief Smart power outlet endpoint for remote on/off control (Zigbee HA).
+ */
 class ZigbeePowerOutlet : public ZigbeeEP {
 public:
+  /**
+   * @brief Create a Zigbee power outlet endpoint.
+   * @param endpoint Endpoint number (1-254).
+   */
   ZigbeePowerOutlet(uint8_t endpoint);
   ~ZigbeePowerOutlet() {}
 
-  // Use to set a cb function to be called on outlet change
+  /**
+   * @brief Set a callback invoked when the power outlet state changes.
+   * @param callback Function called with the new power state (true = on).
+   */
   void onPowerOutletChange(void (*callback)(bool)) {
     _on_state_change = callback;
   }
-  // Use to restore outlet state
-  void restoreState() {
-    stateChanged();
-  }
-  // Use to control outlet state
+  /**
+   * @brief Restore the power outlet state and trigger any registered callbacks.
+   */
+  void restoreState();
+  /**
+   * @brief Set the power outlet state (on or off).
+   * @param state true to turn on, false to turn off.
+   * @return true if successful.
+   */
   bool setState(bool state);
-  // Use to get outlet state
+  /**
+   * @brief Get the current power outlet state.
+   * @return true if on, false if off.
+   */
   bool getPowerOutletState() {
     return _current_state;
   }
+  using ZigbeeEP::setAttributePersistent;
+  /**
+   * @brief Store the outlet on/off attribute across reboots.
+   *
+   * Call before `Zigbee.begin()`. Call `restoreState()` after `Zigbee.begin()` to apply it.
+   */
+  bool setAttributePersistent(ZigbeePowerOutletAttribute attribute, bool persistent = true);
 
 private:
   void zbAttributeSet(const ezb_zcl_set_attr_value_message_t *message) override;
+  void restorePersistedState() override;
   //callback function to be called on outlet change
   void (*_on_state_change)(bool);
   void stateChanged();

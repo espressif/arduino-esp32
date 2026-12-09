@@ -60,6 +60,9 @@ static const uint8_t T11 = 17;
 static const uint8_t T12 = 18;
 static const uint8_t T13 = 19;
 
+static const uint8_t DAC1 = 4;
+static const uint8_t DAC2 = 5;
+
 /* ESP32-S31 EV Function board specific definitions */
 //ETH
 #define ETH_PHY_TYPE    ETH_PHY_YT8531DC

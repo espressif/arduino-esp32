@@ -30,25 +30,35 @@
  * definitions below carry implementation notes only.
  */
 
-// Keep the codec off the host's core so decoding never delays ISO timing.
+// Choose the core for the LC3 codec task.
+//
+// Two constraints, in priority order:
+//  1. Never share with loopTask. The codec runs at BLE_AUDIO_CODEC_PRIO (15)
+//     versus loopTask's 1, so sharing lets a busy codec starve the sketch's
+//     delay()/serial. Observed on esp32h4 (NimBLE host on core 0,
+//     ARDUINO_RUNNING_CORE 1): the 44.1 kHz LC3 round never returned from
+//     delay(15000), while 16 kHz -- less work per tick -- passed.
+//  2. Prefer a core away from the host so decoding does not delay ISO timing.
+//
+// With two cores those conflict when host and sketch sit on different cores;
+// there is no third core, so constraint 1 wins and the codec shares with the
+// host. The NimBLE host task runs above the codec, so it is not starved in turn.
 BaseType_t bleAudioCodecCore() {
-#if BLE_HOST_PINNED_TO_CORE_DEFINED
-#if BLE_HOST_PINNED_CORE == 0
-  if (portNUM_PROCESSORS > 1) {
-    return 1;
+  if (portNUM_PROCESSORS <= 1) {
+    /* Single core: the codec shares the host/sketch core by construction, so a
+     * slow PCM sink/source can delay ISO timing or starve loopTask. */
+    static bool warned = false;
+    if (!warned) {
+      warned = true;
+      ESP_LOGW("BLEAudio", "codec task shares the host core (single-core target): keep PCM callbacks fast");
+    }
+    return 0;
   }
-  /* Single core: the codec shares the host core by construction, so a slow
-   * PCM sink/source can delay ISO timing. Said once; the sink/source budget
-   * in BLEAudioPCM.h is load-bearing here. */
-  static bool warned = false;
-  if (!warned) {
-    warned = true;
-    ESP_LOGW("BLEAudio", "codec task shares the host core (single-core target): keep PCM callbacks fast");
-  }
-  return 0;
-#else
-  return 0;
-#endif
+#if defined(ARDUINO_RUNNING_CORE)
+  /* The only core that is not loopTask's. */
+  return (ARDUINO_RUNNING_CORE == 0) ? 1 : 0;
+#elif BLE_HOST_PINNED_TO_CORE_DEFINED
+  return (BLE_HOST_PINNED_CORE == 0) ? 1 : 0;
 #else
   return tskNO_AFFINITY;
 #endif

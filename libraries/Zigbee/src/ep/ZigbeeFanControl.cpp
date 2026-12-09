@@ -77,6 +77,28 @@ void ZigbeeFanControl::zbAttributeSet(const ezb_zcl_set_attr_value_message_t *me
   }
 }
 
+bool ZigbeeFanControl::setAttributePersistent(ZigbeeFanControlAttribute attribute, bool persistent) {
+  if (attribute != ZIGBEE_FAN_MODE) {
+    log_e("Unknown fan attribute");
+    return false;
+  }
+  return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_FAN_CONTROL, EZB_ZCL_ATTR_FAN_CONTROL_FAN_MODE_ID, persistent);
+}
+
+void ZigbeeFanControl::restorePersistedState() {
+  uint8_t mode = FAN_MODE_OFF;
+  if (!getClusterAttribute(EZB_ZCL_CLUSTER_ID_FAN_CONTROL, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_FAN_CONTROL_FAN_MODE_ID, &mode, sizeof(mode))) {
+    return;
+  }
+  if (mode > FAN_MODE_SMART) {
+    return;
+  }
+  _current_fan_mode = (ZigbeeFanMode)mode;
+  if (_on_fan_mode_change) {
+    fanModeChanged();
+  }
+}
+
 void ZigbeeFanControl::fanModeChanged() {
   if (_on_fan_mode_change) {
     _on_fan_mode_change(_current_fan_mode);

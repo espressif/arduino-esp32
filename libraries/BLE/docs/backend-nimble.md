@@ -76,7 +76,7 @@ always cast-free `impl.member`.
 - **CCCD discovery** on `subscribe()`/`unsubscribe()` resolves `0x2902` via `getDescriptor(0x2902)` within the characteristic's bounded handle range rather than assuming `valHandle + 1`.
 - **Service Changed invalidation** caches and delivers the peer's real four-byte 0x2A05 range, but conservatively detaches the full discovered remote tree before the callback because remote handles do not retain enough range metadata for partial invalidation. The sketch must rediscover before reusing remote handles.
 - **Service removal while connected.** `ble_gatts_reset()` returns `BLE_HS_EBUSY` while GAP is active or a peer is connected; `bleServerRemoveService` falls back to `ble_gatts_svc_set_visibility(startHandle, 0)` + `ble_svc_gatt_changed(startHandle, endHandle)` so runtime removal and Service Changed (`0x2A05`) match Bluedroid.
-- **Audio-owned GATT table.** Between `audio.begin()` and `audio.start()`, the
+- **Audio-owned GATT table.** Between `BLE.begin()` and `audio.begin()`, the
   classic server records its latest service tree through `BLEGattDatabase`.
   The coordinator publishes that tree once immediately before the audio
   engine's single commit, so repeated pre-commit staging cannot duplicate
@@ -137,9 +137,14 @@ always cast-free `impl.member`.
   keepalive without the dying handler wiping it.
 - **L2CAP `write()`** splits payloads larger than `peer_coc_mtu` into MTU-sized SDUs and
   application-task calls may block between chunks on `COC_TX_UNSTALLED` (NimBLE itself does not
-  segment oversized SDUs). Calls from host callbacks return `Busy` before any send when the buffer
-  is larger than one SDU (a retry would otherwise resend a prefix) or when more credits are needed. RX flatten uses a fixed 256-byte stack threshold; larger SDUs spill to the
-  heap. Channel MTU is independent of that threshold (caller-configured: 128, 256, 512, …).
+  segment oversized SDUs). Once the final SDU has been accepted by `ble_l2cap_send` (including
+  `BLE_HS_ESTALLED`), `write()` completes with `OK` immediately while `txStalled` keeps the next
+  write parked before NimBLE's single-SDU TX slot until `COC_TX_UNSTALLED`, preventing both
+  `BLE_HS_EBUSY` races and false `Timeout` retries of already-accepted SDUs. Calls from host
+  callbacks return `Busy` before any send when the buffer is larger than one SDU (a retry would
+  otherwise resend a prefix) or when `txStalled` is active / more credits are needed. RX flatten
+  uses a fixed 256-byte stack threshold; larger SDUs spill to the heap. Channel MTU is independent
+  of that threshold (caller-configured: 128, 256, 512, …).
 - **L2CAP channel operations** from application tasks use a tracked host-queue event while an
   operation is queued or in flight. The host task therefore owns all native channel-pointer
   dereferences, ordered with `COC_DISCONNECTED`; one operation mutex covers each complete public

@@ -16,8 +16,9 @@ extern "C" {
 #include <stdint.h>
 #include <stdbool.h>
 
-bool dacWrite(uint8_t pin, uint8_t value);
+bool dacWrite(uint8_t pin, uint16_t value);
 bool dacDisable(uint8_t pin);
+void dacWriteResolution(uint8_t bits);
 
 #ifdef __cplusplus
 }

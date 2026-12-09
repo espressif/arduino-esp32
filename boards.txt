@@ -19727,6 +19727,138 @@ adafruit_qtpy_esp32s3_n4r2.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_
 adafruit_qtpy_esp32s3_n4r2.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
+
+adafruit_newxie_nine.name=Adafruit Newxie Nine
+adafruit_newxie_nine.vid.0=0x239A
+adafruit_newxie_nine.pid.0=0x8181
+adafruit_newxie_nine.vid.1=0x239A
+adafruit_newxie_nine.pid.1=0x0181
+adafruit_newxie_nine.vid.2=0x239A
+adafruit_newxie_nine.pid.2=0x8182
+adafruit_newxie_nine.upload_port.0.vid=0x239A
+adafruit_newxie_nine.upload_port.0.pid=0x8181
+adafruit_newxie_nine.upload_port.1.vid=0x239A
+adafruit_newxie_nine.upload_port.1.pid=0x0181
+adafruit_newxie_nine.upload_port.2.vid=0x239A
+adafruit_newxie_nine.upload_port.2.pid=0x8182
+
+adafruit_newxie_nine.bootloader.tool=esptool_py
+adafruit_newxie_nine.bootloader.tool.default=esptool_py
+
+adafruit_newxie_nine.upload.tool=esptool_py
+adafruit_newxie_nine.upload.tool.default=esptool_py
+
+adafruit_newxie_nine.upload.maximum_size=2097152
+adafruit_newxie_nine.upload.maximum_data_size=327680
+adafruit_newxie_nine.upload.flags=
+adafruit_newxie_nine.upload.erase_cmd=
+adafruit_newxie_nine.upload.extra_flags=0x210000 "{runtime.platform.path}/variants/{build.variant}/tinyuf2.bin"
+adafruit_newxie_nine.upload.use_1200bps_touch=true
+adafruit_newxie_nine.upload.wait_for_upload_port=true
+
+adafruit_newxie_nine.serial.disableDTR=false
+adafruit_newxie_nine.serial.disableRTS=false
+
+adafruit_newxie_nine.build.tarch=xtensa
+adafruit_newxie_nine.build.bootloader_addr=0x0
+adafruit_newxie_nine.build.target=esp32s3
+adafruit_newxie_nine.build.mcu=esp32s3
+adafruit_newxie_nine.build.core=esp32
+adafruit_newxie_nine.build.variant=adafruit_newxie_nine
+adafruit_newxie_nine.build.board=ADAFRUIT_NEWXIE_NINE
+
+adafruit_newxie_nine.build.usb_mode=0
+adafruit_newxie_nine.build.cdc_on_boot=1
+adafruit_newxie_nine.build.msc_on_boot=0
+adafruit_newxie_nine.build.dfu_on_boot=0
+adafruit_newxie_nine.build.f_cpu=240000000L
+adafruit_newxie_nine.build.flash_size=4MB
+adafruit_newxie_nine.build.flash_freq=80m
+adafruit_newxie_nine.build.flash_mode=dio
+adafruit_newxie_nine.build.boot=qio
+adafruit_newxie_nine.build.partitions=default
+adafruit_newxie_nine.build.custom_partitions=partitions
+adafruit_newxie_nine.build.custom_bootloader=bootloader-tinyuf2
+adafruit_newxie_nine.build.defines=-DBOARD_HAS_PSRAM
+adafruit_newxie_nine.build.loop_core=
+adafruit_newxie_nine.build.event_core=
+adafruit_newxie_nine.build.flash_type=qio
+adafruit_newxie_nine.build.psram_type=qspi
+adafruit_newxie_nine.build.memory_type={build.flash_type}_{build.psram_type}
+
+adafruit_newxie_nine.menu.LoopCore.1=Core 1
+adafruit_newxie_nine.menu.LoopCore.1.build.loop_core=-DARDUINO_RUNNING_CORE=1
+adafruit_newxie_nine.menu.LoopCore.0=Core 0
+adafruit_newxie_nine.menu.LoopCore.0.build.loop_core=-DARDUINO_RUNNING_CORE=0
+
+adafruit_newxie_nine.menu.EventsCore.1=Core 1
+adafruit_newxie_nine.menu.EventsCore.1.build.event_core=-DARDUINO_EVENT_RUNNING_CORE=1
+adafruit_newxie_nine.menu.EventsCore.0=Core 0
+adafruit_newxie_nine.menu.EventsCore.0.build.event_core=-DARDUINO_EVENT_RUNNING_CORE=0
+
+adafruit_newxie_nine.menu.USBMode.default=USB-OTG (TinyUSB)
+adafruit_newxie_nine.menu.USBMode.default.build.usb_mode=0
+adafruit_newxie_nine.menu.USBMode.hwcdc=Hardware CDC and JTAG
+adafruit_newxie_nine.menu.USBMode.hwcdc.build.usb_mode=1
+
+adafruit_newxie_nine.menu.CDCOnBoot.cdc=Enabled
+adafruit_newxie_nine.menu.CDCOnBoot.cdc.build.cdc_on_boot=1
+adafruit_newxie_nine.menu.CDCOnBoot.default=Disabled
+adafruit_newxie_nine.menu.CDCOnBoot.default.build.cdc_on_boot=0
+
+adafruit_newxie_nine.menu.MSCOnBoot.default=Disabled
+adafruit_newxie_nine.menu.MSCOnBoot.default.build.msc_on_boot=0
+adafruit_newxie_nine.menu.MSCOnBoot.msc=Enabled (Requires USB-OTG Mode)
+adafruit_newxie_nine.menu.MSCOnBoot.msc.build.msc_on_boot=1
+
+adafruit_newxie_nine.menu.DFUOnBoot.default=Disabled
+adafruit_newxie_nine.menu.DFUOnBoot.default.build.dfu_on_boot=0
+adafruit_newxie_nine.menu.DFUOnBoot.dfu=Enabled (Requires USB-OTG Mode)
+adafruit_newxie_nine.menu.DFUOnBoot.dfu.build.dfu_on_boot=1
+
+adafruit_newxie_nine.menu.UploadMode.cdc=USB-OTG CDC (TinyUSB)
+adafruit_newxie_nine.menu.UploadMode.cdc.upload.use_1200bps_touch=true
+adafruit_newxie_nine.menu.UploadMode.cdc.upload.wait_for_upload_port=true
+adafruit_newxie_nine.menu.UploadMode.default=UART0 / Hardware CDC
+adafruit_newxie_nine.menu.UploadMode.default.upload.use_1200bps_touch=false
+adafruit_newxie_nine.menu.UploadMode.default.upload.wait_for_upload_port=false
+
+adafruit_newxie_nine.menu.UploadSpeed.921600=921600
+adafruit_newxie_nine.menu.UploadSpeed.921600.upload.speed=921600
+adafruit_newxie_nine.menu.UploadSpeed.115200=115200
+adafruit_newxie_nine.menu.UploadSpeed.115200.upload.speed=115200
+adafruit_newxie_nine.menu.UploadSpeed.256000.windows=256000
+adafruit_newxie_nine.menu.UploadSpeed.256000.upload.speed=256000
+adafruit_newxie_nine.menu.UploadSpeed.230400.windows.upload.speed=256000
+adafruit_newxie_nine.menu.UploadSpeed.230400=230400
+adafruit_newxie_nine.menu.UploadSpeed.230400.upload.speed=230400
+adafruit_newxie_nine.menu.UploadSpeed.460800.linux=460800
+adafruit_newxie_nine.menu.UploadSpeed.460800.macosx=460800
+adafruit_newxie_nine.menu.UploadSpeed.460800.upload.speed=460800
+adafruit_newxie_nine.menu.UploadSpeed.512000.windows=512000
+adafruit_newxie_nine.menu.UploadSpeed.512000.upload.speed=512000
+
+adafruit_newxie_nine.menu.DebugLevel.none=None
+adafruit_newxie_nine.menu.DebugLevel.none.build.code_debug=0
+adafruit_newxie_nine.menu.DebugLevel.error=Error
+adafruit_newxie_nine.menu.DebugLevel.error.build.code_debug=1
+adafruit_newxie_nine.menu.DebugLevel.warn=Warn
+adafruit_newxie_nine.menu.DebugLevel.warn.build.code_debug=2
+adafruit_newxie_nine.menu.DebugLevel.info=Info
+adafruit_newxie_nine.menu.DebugLevel.info.build.code_debug=3
+adafruit_newxie_nine.menu.DebugLevel.debug=Debug
+adafruit_newxie_nine.menu.DebugLevel.debug.build.code_debug=4
+adafruit_newxie_nine.menu.DebugLevel.verbose=Verbose
+adafruit_newxie_nine.menu.DebugLevel.verbose.build.code_debug=5
+
+adafruit_newxie_nine.menu.EraseFlash.none=Disabled
+adafruit_newxie_nine.menu.EraseFlash.all=Enabled
+adafruit_newxie_nine.menu.EraseFlash.all.upload.erase_cmd=-e
+
+# Include TinyUF2 in exported images as well as serial uploads.
+adafruit_newxie_nine.recipe.hooks.objcopy.postobjcopy.3.pattern_args=--chip {build.mcu} merge-bin -o "{build.path}/{build.project_name}.merged.bin" --pad-to-size {build.flash_size} --flash-mode keep --flash-freq keep --flash-size keep {build.bootloader_addr} "{build.path}/{build.project_name}.bootloader.bin" 0x8000 "{build.path}/{build.project_name}.partitions.bin" 0xe000 "{runtime.platform.path}/tools/partitions/boot_app0.bin" 0x10000 "{build.path}/{build.project_name}.bin" {upload.extra_flags}
+
+##############################################################
 # Adafruit ItsyBitsy ESP32
 
 adafruit_itsybitsy_esp32.name=Adafruit ItsyBitsy ESP32
@@ -25724,10 +25856,10 @@ m5stack_cores3.menu.PartitionScheme.custom.build.partitions=
 m5stack_cores3.menu.PartitionScheme.custom.upload.maximum_size=16777216
 
 m5stack_cores3.menu.PartitionScheme.factory_4apps=16MB+Factory (4x 3MB APP/2MB SPIFFS)
-m5stack_cores3.menu.PartitionScheme.factory_4apps.build.custom_partitions=m5stack_partitions_16MB_factory_4_apps
+m5stack_cores3.menu.PartitionScheme.factory_4apps.build.partitions=m5stack_partitions_16MB_factory_4_apps
 m5stack_cores3.menu.PartitionScheme.factory_4apps.upload.maximum_size=3145728
 m5stack_cores3.menu.PartitionScheme.factory_6apps=16MB+Factory (6x 2MB APP/2MB SPIFFS)
-m5stack_cores3.menu.PartitionScheme.factory_6apps.build.custom_partitions=m5stack_partitions_16MB_factory_6_apps
+m5stack_cores3.menu.PartitionScheme.factory_6apps.build.partitions=m5stack_partitions_16MB_factory_6_apps
 m5stack_cores3.menu.PartitionScheme.factory_6apps.upload.maximum_size=2097152
 
 m5stack_cores3.menu.CPUFreq.240=240MHz (WiFi)
@@ -47045,10 +47177,10 @@ Geekble_Nano_ESP32S3.menu.PartitionScheme.rainmaker_4MB=RainMaker 4MB No OTA
 Geekble_Nano_ESP32S3.menu.PartitionScheme.rainmaker_4MB.build.partitions=rainmaker_4MB_no_ota
 Geekble_Nano_ESP32S3.menu.PartitionScheme.rainmaker_4MB.upload.maximum_size=4038656
 Geekble_Nano_ESP32S3.menu.PartitionScheme.otanofs=OTA no FS (2MB APP with OTA)
-Geekble_Nano_ESP32S3.menu.PartitionScheme.otanofs.build.custom_partitions=ota_nofs_4MB
+Geekble_Nano_ESP32S3.menu.PartitionScheme.otanofs.build.partitions=ota_nofs_4MB
 Geekble_Nano_ESP32S3.menu.PartitionScheme.otanofs.upload.maximum_size=2031616
 Geekble_Nano_ESP32S3.menu.PartitionScheme.all_app=Max APP (4MB APP no OTA)
-Geekble_Nano_ESP32S3.menu.PartitionScheme.all_app.build.custom_partitions=max_app_4MB
+Geekble_Nano_ESP32S3.menu.PartitionScheme.all_app.build.partitions=max_app_4MB
 Geekble_Nano_ESP32S3.menu.PartitionScheme.all_app.upload.maximum_size=4063232
 Geekble_Nano_ESP32S3.menu.PartitionScheme.custom=Custom
 Geekble_Nano_ESP32S3.menu.PartitionScheme.custom.build.partitions=
@@ -47263,6 +47395,124 @@ waveshare_p4_poe_eth.menu.EraseFlash.all.upload.erase_cmd=-e
 
 ##############################################################
 
+waveshare_esp32_p4_wifi6_db_poe_eth.name=Waveshare ESP32-P4-WIFI6-DB-POE-ETH
+
+waveshare_esp32_p4_wifi6_db_poe_eth.bootloader.tool=esptool_py
+waveshare_esp32_p4_wifi6_db_poe_eth.bootloader.tool.default=esptool_py
+
+waveshare_esp32_p4_wifi6_db_poe_eth.upload.tool=esptool_py
+waveshare_esp32_p4_wifi6_db_poe_eth.upload.tool.default=esptool_py
+waveshare_esp32_p4_wifi6_db_poe_eth.upload.tool.network=esp_ota
+waveshare_esp32_p4_wifi6_db_poe_eth.upload.maximum_size=13107200
+waveshare_esp32_p4_wifi6_db_poe_eth.upload.maximum_data_size=327680
+waveshare_esp32_p4_wifi6_db_poe_eth.upload.flags=
+waveshare_esp32_p4_wifi6_db_poe_eth.upload.erase_cmd=
+waveshare_esp32_p4_wifi6_db_poe_eth.upload.extra_flags=
+waveshare_esp32_p4_wifi6_db_poe_eth.upload.use_1200bps_touch=false
+waveshare_esp32_p4_wifi6_db_poe_eth.upload.wait_for_upload_port=false
+
+waveshare_esp32_p4_wifi6_db_poe_eth.serial.disableDTR=false
+waveshare_esp32_p4_wifi6_db_poe_eth.serial.disableRTS=false
+
+waveshare_esp32_p4_wifi6_db_poe_eth.build.tarch=riscv32
+waveshare_esp32_p4_wifi6_db_poe_eth.build.target=esp
+waveshare_esp32_p4_wifi6_db_poe_eth.build.mcu=esp32p4
+waveshare_esp32_p4_wifi6_db_poe_eth.build.core=esp32
+waveshare_esp32_p4_wifi6_db_poe_eth.build.variant=waveshare_esp32_p4_wifi6_db_poe_eth
+waveshare_esp32_p4_wifi6_db_poe_eth.build.chip_variant=esp32p4
+waveshare_esp32_p4_wifi6_db_poe_eth.build.board=WAVESHARE_ESP32P4_WIFI6_DB_POE_ETH
+waveshare_esp32_p4_wifi6_db_poe_eth.build.bootloader_addr=0x2000
+waveshare_esp32_p4_wifi6_db_poe_eth.build.usb_mode=0
+waveshare_esp32_p4_wifi6_db_poe_eth.build.cdc_on_boot=0
+waveshare_esp32_p4_wifi6_db_poe_eth.build.msc_on_boot=0
+waveshare_esp32_p4_wifi6_db_poe_eth.build.dfu_on_boot=0
+waveshare_esp32_p4_wifi6_db_poe_eth.build.f_cpu=400000000L
+waveshare_esp32_p4_wifi6_db_poe_eth.build.flash_size=32MB
+waveshare_esp32_p4_wifi6_db_poe_eth.build.flash_freq=80m
+waveshare_esp32_p4_wifi6_db_poe_eth.build.img_freq=80m
+waveshare_esp32_p4_wifi6_db_poe_eth.build.flash_mode=dio
+waveshare_esp32_p4_wifi6_db_poe_eth.build.boot=qio
+waveshare_esp32_p4_wifi6_db_poe_eth.build.partitions=default_32MB
+waveshare_esp32_p4_wifi6_db_poe_eth.build.defines=-DBOARD_HAS_PSRAM
+
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.JTAGAdapter.default=Disabled
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.JTAGAdapter.default.build.copy_jtag_files=0
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.JTAGAdapter.builtin=Integrated USB JTAG
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.JTAGAdapter.builtin.build.openocdscript=esp32p4-builtin.cfg
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.JTAGAdapter.builtin.build.copy_jtag_files=1
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.JTAGAdapter.external=FTDI Adapter
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.JTAGAdapter.external.build.openocdscript=esp32p4-ftdi.cfg
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.JTAGAdapter.external.build.copy_jtag_files=1
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.JTAGAdapter.bridge=ESP USB Bridge
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.JTAGAdapter.bridge.build.openocdscript=esp32p4-bridge.cfg
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.JTAGAdapter.bridge.build.copy_jtag_files=1
+
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.USBMode.default=USB-OTG (TinyUSB)
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.USBMode.default.build.usb_mode=0
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.USBMode.hwcdc=Hardware CDC and JTAG
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.USBMode.hwcdc.build.usb_mode=1
+
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.CDCOnBoot.default=Disabled
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.CDCOnBoot.default.build.cdc_on_boot=0
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.CDCOnBoot.cdc=Enabled
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.CDCOnBoot.cdc.build.cdc_on_boot=1
+
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.MSCOnBoot.default=Disabled
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.MSCOnBoot.default.build.msc_on_boot=0
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.MSCOnBoot.msc=Enabled (Requires USB-OTG Mode)
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.MSCOnBoot.msc.build.msc_on_boot=1
+
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.DFUOnBoot.default=Disabled
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.DFUOnBoot.default.build.dfu_on_boot=0
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.DFUOnBoot.dfu=Enabled (Requires USB-OTG Mode)
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.DFUOnBoot.dfu.build.dfu_on_boot=1
+
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.UploadMode.default=UART0 / Hardware CDC
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.UploadMode.default.upload.use_1200bps_touch=false
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.UploadMode.default.upload.wait_for_upload_port=false
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.UploadMode.cdc=USB-OTG CDC (TinyUSB)
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.UploadMode.cdc.upload.use_1200bps_touch=true
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.UploadMode.cdc.upload.wait_for_upload_port=true
+
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.PartitionScheme.default=32M Flash (13MB APP/6.75MB SPIFFS)
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.PartitionScheme.default.build.partitions=default_32MB
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.PartitionScheme.default.upload.maximum_size=13107200
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.PartitionScheme.fat=32M Flash (4.8MB APP/22MB FATFS)
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.PartitionScheme.fat.build.partitions=large_fat_32MB
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.PartitionScheme.fat.upload.maximum_size=4718592
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.PartitionScheme.littlefs=32M Flash (4.8MB APP/22MB LittleFS)
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.PartitionScheme.littlefs.build.partitions=large_littlefs_32MB
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.PartitionScheme.littlefs.upload.maximum_size=4718592
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.PartitionScheme.custom=Custom
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.PartitionScheme.custom.build.partitions=
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.PartitionScheme.custom.upload.maximum_size=33554432
+
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.UploadSpeed.921600=921600
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.UploadSpeed.921600.upload.speed=921600
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.UploadSpeed.460800=460800
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.UploadSpeed.460800.upload.speed=460800
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.UploadSpeed.115200=115200
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.UploadSpeed.115200.upload.speed=115200
+
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.DebugLevel.none=None
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.DebugLevel.none.build.code_debug=0
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.DebugLevel.error=Error
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.DebugLevel.error.build.code_debug=1
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.DebugLevel.warn=Warn
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.DebugLevel.warn.build.code_debug=2
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.DebugLevel.info=Info
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.DebugLevel.info.build.code_debug=3
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.DebugLevel.debug=Debug
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.DebugLevel.debug.build.code_debug=4
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.DebugLevel.verbose=Verbose
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.DebugLevel.verbose.build.code_debug=5
+
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.EraseFlash.none=Disabled
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.EraseFlash.all=Enabled
+waveshare_esp32_p4_wifi6_db_poe_eth.menu.EraseFlash.all.upload.erase_cmd=-e
+
+##############################################################
+
 waveshare_esp32_s3_zero.name=Waveshare ESP32-S3-Zero
 waveshare_esp32_s3_zero.vid.0=0x303a
 waveshare_esp32_s3_zero.pid.0=0x822B
@@ -47400,10 +47650,10 @@ waveshare_esp32_s3_zero.menu.PartitionScheme.rainmaker_4MB=RainMaker 4MB No OTA
 waveshare_esp32_s3_zero.menu.PartitionScheme.rainmaker_4MB.build.partitions=rainmaker_4MB_no_ota
 waveshare_esp32_s3_zero.menu.PartitionScheme.rainmaker_4MB.upload.maximum_size=4038656
 waveshare_esp32_s3_zero.menu.PartitionScheme.otanofs=OTA no FS (2MB APP with OTA)
-waveshare_esp32_s3_zero.menu.PartitionScheme.otanofs.build.custom_partitions=ota_nofs_4MB
+waveshare_esp32_s3_zero.menu.PartitionScheme.otanofs.build.partitions=ota_nofs_4MB
 waveshare_esp32_s3_zero.menu.PartitionScheme.otanofs.upload.maximum_size=2031616
 waveshare_esp32_s3_zero.menu.PartitionScheme.all_app=Max APP (4MB APP no OTA)
-waveshare_esp32_s3_zero.menu.PartitionScheme.all_app.build.custom_partitions=max_app_4MB
+waveshare_esp32_s3_zero.menu.PartitionScheme.all_app.build.partitions=max_app_4MB
 waveshare_esp32_s3_zero.menu.PartitionScheme.all_app.upload.maximum_size=4063232
 waveshare_esp32_s3_zero.menu.PartitionScheme.custom=Custom
 waveshare_esp32_s3_zero.menu.PartitionScheme.custom.build.partitions=
@@ -48209,6 +48459,414 @@ waveshare_esp32_s3_touch_amoled_18.menu.EraseFlash.all.upload.erase_cmd=-e
 
 ##############################################################
 
+waveshare_esp32_s3_touch_amoled_175.name=Waveshare ESP32-S3-Touch-AMOLED-1.75
+waveshare_esp32_s3_touch_amoled_175.vid.0=0x303a
+waveshare_esp32_s3_touch_amoled_175.pid.0=0x828D
+waveshare_esp32_s3_touch_amoled_175.upload_port.0.vid=0x303a
+waveshare_esp32_s3_touch_amoled_175.upload_port.0.pid=0x828D
+
+waveshare_esp32_s3_touch_amoled_175.bootloader.tool=esptool_py
+waveshare_esp32_s3_touch_amoled_175.bootloader.tool.default=esptool_py
+
+waveshare_esp32_s3_touch_amoled_175.upload.tool=esptool_py
+waveshare_esp32_s3_touch_amoled_175.upload.tool.default=esptool_py
+waveshare_esp32_s3_touch_amoled_175.upload.tool.network=esp_ota
+
+waveshare_esp32_s3_touch_amoled_175.upload.maximum_size=1310720
+
+waveshare_esp32_s3_touch_amoled_175.upload.maximum_data_size=327680
+waveshare_esp32_s3_touch_amoled_175.upload.flags=
+waveshare_esp32_s3_touch_amoled_175.upload.erase_cmd=
+waveshare_esp32_s3_touch_amoled_175.upload.extra_flags=
+waveshare_esp32_s3_touch_amoled_175.upload.use_1200bps_touch=false
+waveshare_esp32_s3_touch_amoled_175.upload.wait_for_upload_port=false
+
+waveshare_esp32_s3_touch_amoled_175.serial.disableDTR=false
+waveshare_esp32_s3_touch_amoled_175.serial.disableRTS=false
+
+waveshare_esp32_s3_touch_amoled_175.build.tarch=xtensa
+waveshare_esp32_s3_touch_amoled_175.build.bootloader_addr=0x0
+waveshare_esp32_s3_touch_amoled_175.build.target=esp32s3
+waveshare_esp32_s3_touch_amoled_175.build.mcu=esp32s3
+waveshare_esp32_s3_touch_amoled_175.build.core=esp32
+waveshare_esp32_s3_touch_amoled_175.build.variant=waveshare_esp32_s3_touch_amoled_175
+waveshare_esp32_s3_touch_amoled_175.build.board=WAVESHARE_ESP32_S3_TOUCH_AMOLED_175
+
+waveshare_esp32_s3_touch_amoled_175.build.usb_mode=1
+waveshare_esp32_s3_touch_amoled_175.build.cdc_on_boot=0
+waveshare_esp32_s3_touch_amoled_175.build.msc_on_boot=0
+waveshare_esp32_s3_touch_amoled_175.build.dfu_on_boot=0
+waveshare_esp32_s3_touch_amoled_175.build.f_cpu=240000000L
+waveshare_esp32_s3_touch_amoled_175.build.flash_size=16MB
+
+waveshare_esp32_s3_touch_amoled_175.build.flash_freq=80m
+waveshare_esp32_s3_touch_amoled_175.build.flash_mode=dio
+waveshare_esp32_s3_touch_amoled_175.build.boot=qio
+waveshare_esp32_s3_touch_amoled_175.build.boot_freq=80m
+waveshare_esp32_s3_touch_amoled_175.build.partitions=default
+waveshare_esp32_s3_touch_amoled_175.build.defines=-DBOARD_HAS_PSRAM
+waveshare_esp32_s3_touch_amoled_175.build.loop_core=
+waveshare_esp32_s3_touch_amoled_175.build.event_core=
+waveshare_esp32_s3_touch_amoled_175.build.psram_type=opi
+waveshare_esp32_s3_touch_amoled_175.build.memory_type={build.boot}_{build.psram_type}
+
+waveshare_esp32_s3_touch_amoled_175.menu.PSRAM.enabled=Enabled
+waveshare_esp32_s3_touch_amoled_175.menu.PSRAM.enabled.build.defines=-DBOARD_HAS_PSRAM
+waveshare_esp32_s3_touch_amoled_175.menu.PSRAM.enabled.build.psram_type=opi
+waveshare_esp32_s3_touch_amoled_175.menu.PSRAM.disabled=Disabled
+waveshare_esp32_s3_touch_amoled_175.menu.PSRAM.disabled.build.defines=
+waveshare_esp32_s3_touch_amoled_175.menu.PSRAM.disabled.build.psram_type=qspi
+
+waveshare_esp32_s3_touch_amoled_175.menu.FlashMode.qio=QIO 80MHz
+waveshare_esp32_s3_touch_amoled_175.menu.FlashMode.qio.build.flash_mode=dio
+waveshare_esp32_s3_touch_amoled_175.menu.FlashMode.qio.build.boot=qio
+waveshare_esp32_s3_touch_amoled_175.menu.FlashMode.qio.build.boot_freq=80m
+waveshare_esp32_s3_touch_amoled_175.menu.FlashMode.qio.build.flash_freq=80m
+waveshare_esp32_s3_touch_amoled_175.menu.FlashMode.qio120=QIO 120MHz
+waveshare_esp32_s3_touch_amoled_175.menu.FlashMode.qio120.build.flash_mode=dio
+waveshare_esp32_s3_touch_amoled_175.menu.FlashMode.qio120.build.boot=qio
+waveshare_esp32_s3_touch_amoled_175.menu.FlashMode.qio120.build.boot_freq=120m
+waveshare_esp32_s3_touch_amoled_175.menu.FlashMode.qio120.build.flash_freq=80m
+
+waveshare_esp32_s3_touch_amoled_175.menu.LoopCore.1=Core 1
+waveshare_esp32_s3_touch_amoled_175.menu.LoopCore.1.build.loop_core=-DARDUINO_RUNNING_CORE=1
+waveshare_esp32_s3_touch_amoled_175.menu.LoopCore.0=Core 0
+waveshare_esp32_s3_touch_amoled_175.menu.LoopCore.0.build.loop_core=-DARDUINO_RUNNING_CORE=0
+
+waveshare_esp32_s3_touch_amoled_175.menu.EventsCore.1=Core 1
+waveshare_esp32_s3_touch_amoled_175.menu.EventsCore.1.build.event_core=-DARDUINO_EVENT_RUNNING_CORE=1
+waveshare_esp32_s3_touch_amoled_175.menu.EventsCore.0=Core 0
+waveshare_esp32_s3_touch_amoled_175.menu.EventsCore.0.build.event_core=-DARDUINO_EVENT_RUNNING_CORE=0
+
+waveshare_esp32_s3_touch_amoled_175.menu.USBMode.hwcdc=Hardware CDC and JTAG
+waveshare_esp32_s3_touch_amoled_175.menu.USBMode.hwcdc.build.usb_mode=1
+waveshare_esp32_s3_touch_amoled_175.menu.USBMode.default=USB-OTG (TinyUSB)
+waveshare_esp32_s3_touch_amoled_175.menu.USBMode.default.build.usb_mode=0
+
+waveshare_esp32_s3_touch_amoled_175.menu.CDCOnBoot.default=Disabled
+waveshare_esp32_s3_touch_amoled_175.menu.CDCOnBoot.default.build.cdc_on_boot=0
+waveshare_esp32_s3_touch_amoled_175.menu.CDCOnBoot.cdc=Enabled
+waveshare_esp32_s3_touch_amoled_175.menu.CDCOnBoot.cdc.build.cdc_on_boot=1
+
+waveshare_esp32_s3_touch_amoled_175.menu.MSCOnBoot.default=Disabled
+waveshare_esp32_s3_touch_amoled_175.menu.MSCOnBoot.default.build.msc_on_boot=0
+waveshare_esp32_s3_touch_amoled_175.menu.MSCOnBoot.msc=Enabled (Requires USB-OTG Mode)
+waveshare_esp32_s3_touch_amoled_175.menu.MSCOnBoot.msc.build.msc_on_boot=1
+
+waveshare_esp32_s3_touch_amoled_175.menu.DFUOnBoot.default=Disabled
+waveshare_esp32_s3_touch_amoled_175.menu.DFUOnBoot.default.build.dfu_on_boot=0
+waveshare_esp32_s3_touch_amoled_175.menu.DFUOnBoot.dfu=Enabled (Requires USB-OTG Mode)
+waveshare_esp32_s3_touch_amoled_175.menu.DFUOnBoot.dfu.build.dfu_on_boot=1
+
+waveshare_esp32_s3_touch_amoled_175.menu.UploadMode.default=UART0 / Hardware CDC
+waveshare_esp32_s3_touch_amoled_175.menu.UploadMode.default.upload.use_1200bps_touch=false
+waveshare_esp32_s3_touch_amoled_175.menu.UploadMode.default.upload.wait_for_upload_port=false
+waveshare_esp32_s3_touch_amoled_175.menu.UploadMode.cdc=USB-OTG CDC (TinyUSB)
+waveshare_esp32_s3_touch_amoled_175.menu.UploadMode.cdc.upload.use_1200bps_touch=true
+waveshare_esp32_s3_touch_amoled_175.menu.UploadMode.cdc.upload.wait_for_upload_port=true
+
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.app3M_fat9M_16MB=16M Flash (3MB APP/9.9MB FATFS)
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.app3M_fat9M_16MB.build.partitions=app3M_fat9M_16MB
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.app3M_fat9M_16MB.upload.maximum_size=3145728
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.default=Default 4MB with spiffs (1.2MB APP/1.5MB SPIFFS)
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.default.build.partitions=default
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.defaultffat=Default 4MB with ffat (1.2MB APP/1.5MB FATFS)
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.defaultffat.build.partitions=default_ffat
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.no_ota=No OTA (2MB APP/2MB SPIFFS)
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.no_ota.build.partitions=no_ota
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.no_ota.upload.maximum_size=2097152
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.noota_3g=No OTA (1MB APP/3MB SPIFFS)
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.noota_3g.build.partitions=noota_3g
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.noota_3g.upload.maximum_size=1048576
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.noota_ffat=No OTA (2MB APP/2MB FATFS)
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.noota_ffat.build.partitions=noota_ffat
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.noota_ffat.upload.maximum_size=2097152
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.noota_3gffat=No OTA (1MB APP/3MB FATFS)
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.noota_3gffat.build.partitions=noota_3gffat
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.noota_3gffat.upload.maximum_size=1048576
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.huge_app=Huge APP (3MB No OTA/1MB SPIFFS)
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.huge_app.build.partitions=huge_app
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.huge_app.upload.maximum_size=3145728
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.min_spiffs=Minimal SPIFFS (1.9MB APP with OTA/128KB SPIFFS)
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.min_spiffs.build.partitions=min_spiffs
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.min_spiffs.upload.maximum_size=1966080
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.matter=Matter 4MB with spiffs
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.matter.build.partitions=matter
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.matter.upload.maximum_size=3145728
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.matter_8MB=Matter 8MB with spiffs
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.matter_8MB.build.partitions=matter_8MB
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.matter_8MB.upload.maximum_size=3407872
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.rainmaker=RainMaker 4MB
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.rainmaker.build.partitions=rainmaker
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.rainmaker.upload.maximum_size=1966080
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.rainmaker_8MB=RainMaker 8MB
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.rainmaker_8MB.build.partitions=rainmaker_8MB
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.rainmaker_8MB.upload.maximum_size=4096000
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.fatflash=16M Flash (2MB APP/12.5MB FATFS)
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.fatflash.build.partitions=ffat
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.fatflash.upload.maximum_size=2097152
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.otanofs=OTA no FS (2MB APP with OTA)
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.otanofs.build.custom_partitions=partitions_otanofs_4MB
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.otanofs.upload.maximum_size=2031616
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.all_app=Max APP (4MB APP no OTA)
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.all_app.build.custom_partitions=partitions_all_app_4MB
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.all_app.upload.maximum_size=4128768
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.custom=Custom
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.custom.build.partitions=
+waveshare_esp32_s3_touch_amoled_175.menu.PartitionScheme.custom.upload.maximum_size=16777216
+
+waveshare_esp32_s3_touch_amoled_175.menu.CPUFreq.240=240MHz (WiFi)
+waveshare_esp32_s3_touch_amoled_175.menu.CPUFreq.240.build.f_cpu=240000000L
+waveshare_esp32_s3_touch_amoled_175.menu.CPUFreq.160=160MHz (WiFi)
+waveshare_esp32_s3_touch_amoled_175.menu.CPUFreq.160.build.f_cpu=160000000L
+waveshare_esp32_s3_touch_amoled_175.menu.CPUFreq.80=80MHz (WiFi)
+waveshare_esp32_s3_touch_amoled_175.menu.CPUFreq.80.build.f_cpu=80000000L
+waveshare_esp32_s3_touch_amoled_175.menu.CPUFreq.40=40MHz
+waveshare_esp32_s3_touch_amoled_175.menu.CPUFreq.40.build.f_cpu=40000000L
+waveshare_esp32_s3_touch_amoled_175.menu.CPUFreq.20=20MHz
+waveshare_esp32_s3_touch_amoled_175.menu.CPUFreq.20.build.f_cpu=20000000L
+waveshare_esp32_s3_touch_amoled_175.menu.CPUFreq.10=10MHz
+waveshare_esp32_s3_touch_amoled_175.menu.CPUFreq.10.build.f_cpu=10000000L
+
+waveshare_esp32_s3_touch_amoled_175.menu.UploadSpeed.921600=921600
+waveshare_esp32_s3_touch_amoled_175.menu.UploadSpeed.921600.upload.speed=921600
+waveshare_esp32_s3_touch_amoled_175.menu.UploadSpeed.115200=115200
+waveshare_esp32_s3_touch_amoled_175.menu.UploadSpeed.115200.upload.speed=115200
+waveshare_esp32_s3_touch_amoled_175.menu.UploadSpeed.256000.windows=256000
+waveshare_esp32_s3_touch_amoled_175.menu.UploadSpeed.256000.upload.speed=256000
+waveshare_esp32_s3_touch_amoled_175.menu.UploadSpeed.230400.windows.upload.speed=256000
+waveshare_esp32_s3_touch_amoled_175.menu.UploadSpeed.230400=230400
+waveshare_esp32_s3_touch_amoled_175.menu.UploadSpeed.230400.upload.speed=230400
+waveshare_esp32_s3_touch_amoled_175.menu.UploadSpeed.460800.linux=460800
+waveshare_esp32_s3_touch_amoled_175.menu.UploadSpeed.460800.macosx=460800
+waveshare_esp32_s3_touch_amoled_175.menu.UploadSpeed.460800.upload.speed=460800
+waveshare_esp32_s3_touch_amoled_175.menu.UploadSpeed.512000.windows=512000
+waveshare_esp32_s3_touch_amoled_175.menu.UploadSpeed.512000.upload.speed=512000
+
+waveshare_esp32_s3_touch_amoled_175.menu.DebugLevel.none=None
+waveshare_esp32_s3_touch_amoled_175.menu.DebugLevel.none.build.code_debug=0
+waveshare_esp32_s3_touch_amoled_175.menu.DebugLevel.error=Error
+waveshare_esp32_s3_touch_amoled_175.menu.DebugLevel.error.build.code_debug=1
+waveshare_esp32_s3_touch_amoled_175.menu.DebugLevel.warn=Warn
+waveshare_esp32_s3_touch_amoled_175.menu.DebugLevel.warn.build.code_debug=2
+waveshare_esp32_s3_touch_amoled_175.menu.DebugLevel.info=Info
+waveshare_esp32_s3_touch_amoled_175.menu.DebugLevel.info.build.code_debug=3
+waveshare_esp32_s3_touch_amoled_175.menu.DebugLevel.debug=Debug
+waveshare_esp32_s3_touch_amoled_175.menu.DebugLevel.debug.build.code_debug=4
+waveshare_esp32_s3_touch_amoled_175.menu.DebugLevel.verbose=Verbose
+waveshare_esp32_s3_touch_amoled_175.menu.DebugLevel.verbose.build.code_debug=5
+
+waveshare_esp32_s3_touch_amoled_175.menu.EraseFlash.none=Disabled
+waveshare_esp32_s3_touch_amoled_175.menu.EraseFlash.all=Enabled
+waveshare_esp32_s3_touch_amoled_175.menu.EraseFlash.all.upload.erase_cmd=-e
+
+##############################################################
+
+waveshare_esp32_s3_touch_amoled_175c.name=Waveshare ESP32-S3-Touch-AMOLED-1.75C
+
+waveshare_esp32_s3_touch_amoled_175c.bootloader.tool=esptool_py
+waveshare_esp32_s3_touch_amoled_175c.bootloader.tool.default=esptool_py
+
+waveshare_esp32_s3_touch_amoled_175c.upload.tool=esptool_py
+waveshare_esp32_s3_touch_amoled_175c.upload.tool.default=esptool_py
+waveshare_esp32_s3_touch_amoled_175c.upload.tool.network=esp_ota
+
+waveshare_esp32_s3_touch_amoled_175c.upload.maximum_size=1310720
+
+waveshare_esp32_s3_touch_amoled_175c.upload.maximum_data_size=327680
+waveshare_esp32_s3_touch_amoled_175c.upload.flags=
+waveshare_esp32_s3_touch_amoled_175c.upload.erase_cmd=
+waveshare_esp32_s3_touch_amoled_175c.upload.extra_flags=
+waveshare_esp32_s3_touch_amoled_175c.upload.use_1200bps_touch=false
+waveshare_esp32_s3_touch_amoled_175c.upload.wait_for_upload_port=false
+
+waveshare_esp32_s3_touch_amoled_175c.serial.disableDTR=false
+waveshare_esp32_s3_touch_amoled_175c.serial.disableRTS=false
+
+waveshare_esp32_s3_touch_amoled_175c.build.tarch=xtensa
+waveshare_esp32_s3_touch_amoled_175c.build.bootloader_addr=0x0
+waveshare_esp32_s3_touch_amoled_175c.build.target=esp32s3
+waveshare_esp32_s3_touch_amoled_175c.build.mcu=esp32s3
+waveshare_esp32_s3_touch_amoled_175c.build.core=esp32
+waveshare_esp32_s3_touch_amoled_175c.build.variant=waveshare_esp32_s3_touch_amoled_175c
+waveshare_esp32_s3_touch_amoled_175c.build.board=WAVESHARE_ESP32_S3_TOUCH_AMOLED_175C
+
+waveshare_esp32_s3_touch_amoled_175c.build.usb_mode=1
+waveshare_esp32_s3_touch_amoled_175c.build.cdc_on_boot=0
+waveshare_esp32_s3_touch_amoled_175c.build.msc_on_boot=0
+waveshare_esp32_s3_touch_amoled_175c.build.dfu_on_boot=0
+waveshare_esp32_s3_touch_amoled_175c.build.f_cpu=240000000L
+waveshare_esp32_s3_touch_amoled_175c.build.flash_size=32MB
+
+waveshare_esp32_s3_touch_amoled_175c.build.flash_freq=80m
+waveshare_esp32_s3_touch_amoled_175c.build.flash_mode=dio
+waveshare_esp32_s3_touch_amoled_175c.build.boot=qio
+waveshare_esp32_s3_touch_amoled_175c.build.boot_freq=80m
+waveshare_esp32_s3_touch_amoled_175c.build.partitions=default
+waveshare_esp32_s3_touch_amoled_175c.build.defines=-DBOARD_HAS_PSRAM
+waveshare_esp32_s3_touch_amoled_175c.build.loop_core=
+waveshare_esp32_s3_touch_amoled_175c.build.event_core=
+waveshare_esp32_s3_touch_amoled_175c.build.psram_type=opi
+waveshare_esp32_s3_touch_amoled_175c.build.memory_type={build.boot}_{build.psram_type}
+
+waveshare_esp32_s3_touch_amoled_175c.menu.PSRAM.enabled=Enabled
+waveshare_esp32_s3_touch_amoled_175c.menu.PSRAM.enabled.build.defines=-DBOARD_HAS_PSRAM
+waveshare_esp32_s3_touch_amoled_175c.menu.PSRAM.enabled.build.psram_type=opi
+waveshare_esp32_s3_touch_amoled_175c.menu.PSRAM.disabled=Disabled
+waveshare_esp32_s3_touch_amoled_175c.menu.PSRAM.disabled.build.defines=
+waveshare_esp32_s3_touch_amoled_175c.menu.PSRAM.disabled.build.psram_type=qspi
+
+waveshare_esp32_s3_touch_amoled_175c.menu.FlashMode.qio=QIO 80MHz
+waveshare_esp32_s3_touch_amoled_175c.menu.FlashMode.qio.build.flash_mode=dio
+waveshare_esp32_s3_touch_amoled_175c.menu.FlashMode.qio.build.boot=qio
+waveshare_esp32_s3_touch_amoled_175c.menu.FlashMode.qio.build.boot_freq=80m
+waveshare_esp32_s3_touch_amoled_175c.menu.FlashMode.qio.build.flash_freq=80m
+waveshare_esp32_s3_touch_amoled_175c.menu.FlashMode.qio120=QIO 120MHz
+waveshare_esp32_s3_touch_amoled_175c.menu.FlashMode.qio120.build.flash_mode=dio
+waveshare_esp32_s3_touch_amoled_175c.menu.FlashMode.qio120.build.boot=qio
+waveshare_esp32_s3_touch_amoled_175c.menu.FlashMode.qio120.build.boot_freq=120m
+waveshare_esp32_s3_touch_amoled_175c.menu.FlashMode.qio120.build.flash_freq=80m
+
+waveshare_esp32_s3_touch_amoled_175c.menu.LoopCore.1=Core 1
+waveshare_esp32_s3_touch_amoled_175c.menu.LoopCore.1.build.loop_core=-DARDUINO_RUNNING_CORE=1
+waveshare_esp32_s3_touch_amoled_175c.menu.LoopCore.0=Core 0
+waveshare_esp32_s3_touch_amoled_175c.menu.LoopCore.0.build.loop_core=-DARDUINO_RUNNING_CORE=0
+
+waveshare_esp32_s3_touch_amoled_175c.menu.EventsCore.1=Core 1
+waveshare_esp32_s3_touch_amoled_175c.menu.EventsCore.1.build.event_core=-DARDUINO_EVENT_RUNNING_CORE=1
+waveshare_esp32_s3_touch_amoled_175c.menu.EventsCore.0=Core 0
+waveshare_esp32_s3_touch_amoled_175c.menu.EventsCore.0.build.event_core=-DARDUINO_EVENT_RUNNING_CORE=0
+
+waveshare_esp32_s3_touch_amoled_175c.menu.USBMode.hwcdc=Hardware CDC and JTAG
+waveshare_esp32_s3_touch_amoled_175c.menu.USBMode.hwcdc.build.usb_mode=1
+waveshare_esp32_s3_touch_amoled_175c.menu.USBMode.default=USB-OTG (TinyUSB)
+waveshare_esp32_s3_touch_amoled_175c.menu.USBMode.default.build.usb_mode=0
+
+waveshare_esp32_s3_touch_amoled_175c.menu.CDCOnBoot.default=Disabled
+waveshare_esp32_s3_touch_amoled_175c.menu.CDCOnBoot.default.build.cdc_on_boot=0
+waveshare_esp32_s3_touch_amoled_175c.menu.CDCOnBoot.cdc=Enabled
+waveshare_esp32_s3_touch_amoled_175c.menu.CDCOnBoot.cdc.build.cdc_on_boot=1
+
+waveshare_esp32_s3_touch_amoled_175c.menu.MSCOnBoot.default=Disabled
+waveshare_esp32_s3_touch_amoled_175c.menu.MSCOnBoot.default.build.msc_on_boot=0
+waveshare_esp32_s3_touch_amoled_175c.menu.MSCOnBoot.msc=Enabled (Requires USB-OTG Mode)
+waveshare_esp32_s3_touch_amoled_175c.menu.MSCOnBoot.msc.build.msc_on_boot=1
+
+waveshare_esp32_s3_touch_amoled_175c.menu.DFUOnBoot.default=Disabled
+waveshare_esp32_s3_touch_amoled_175c.menu.DFUOnBoot.default.build.dfu_on_boot=0
+waveshare_esp32_s3_touch_amoled_175c.menu.DFUOnBoot.dfu=Enabled (Requires USB-OTG Mode)
+waveshare_esp32_s3_touch_amoled_175c.menu.DFUOnBoot.dfu.build.dfu_on_boot=1
+
+waveshare_esp32_s3_touch_amoled_175c.menu.UploadMode.default=UART0 / Hardware CDC
+waveshare_esp32_s3_touch_amoled_175c.menu.UploadMode.default.upload.use_1200bps_touch=false
+waveshare_esp32_s3_touch_amoled_175c.menu.UploadMode.default.upload.wait_for_upload_port=false
+waveshare_esp32_s3_touch_amoled_175c.menu.UploadMode.cdc=USB-OTG CDC (TinyUSB)
+waveshare_esp32_s3_touch_amoled_175c.menu.UploadMode.cdc.upload.use_1200bps_touch=true
+waveshare_esp32_s3_touch_amoled_175c.menu.UploadMode.cdc.upload.wait_for_upload_port=true
+
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.default_32MB=Default 32MB with spiffs (12.5MB APP/6.75MB SPIFFS)
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.default_32MB.build.partitions=default_32MB
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.default_32MB.upload.maximum_size=13107200
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.max_app_32MB=Max APP 32MB (31.4 MB)
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.max_app_32MB.build.partitions=max_app_32MB
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.max_app_32MB.upload.maximum_size=33423360
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.app3M_fat9M_16MB=16M Flash (3MB APP/9.9MB FATFS)
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.app3M_fat9M_16MB.build.partitions=app3M_fat9M_16MB
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.app3M_fat9M_16MB.upload.maximum_size=3145728
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.default=Default 4MB with spiffs (1.2MB APP/1.5MB SPIFFS)
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.default.build.partitions=default
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.defaultffat=Default 4MB with ffat (1.2MB APP/1.5MB FATFS)
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.defaultffat.build.partitions=default_ffat
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.no_ota=No OTA (2MB APP/2MB SPIFFS)
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.no_ota.build.partitions=no_ota
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.no_ota.upload.maximum_size=2097152
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.noota_3g=No OTA (1MB APP/3MB SPIFFS)
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.noota_3g.build.partitions=noota_3g
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.noota_3g.upload.maximum_size=1048576
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.noota_ffat=No OTA (2MB APP/2MB FATFS)
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.noota_ffat.build.partitions=noota_ffat
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.noota_ffat.upload.maximum_size=2097152
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.noota_3gffat=No OTA (1MB APP/3MB FATFS)
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.noota_3gffat.build.partitions=noota_3gffat
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.noota_3gffat.upload.maximum_size=1048576
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.huge_app=Huge APP (3MB No OTA/1MB SPIFFS)
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.huge_app.build.partitions=huge_app
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.huge_app.upload.maximum_size=3145728
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.min_spiffs=Minimal SPIFFS (1.9MB APP with OTA/128KB SPIFFS)
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.min_spiffs.build.partitions=min_spiffs
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.min_spiffs.upload.maximum_size=1966080
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.matter=Matter 4MB with spiffs
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.matter.build.partitions=matter
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.matter.upload.maximum_size=3145728
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.matter_8MB=Matter 8MB with spiffs
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.matter_8MB.build.partitions=matter_8MB
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.matter_8MB.upload.maximum_size=3407872
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.rainmaker=RainMaker 4MB
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.rainmaker.build.partitions=rainmaker
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.rainmaker.upload.maximum_size=1966080
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.rainmaker_8MB=RainMaker 8MB
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.rainmaker_8MB.build.partitions=rainmaker_8MB
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.rainmaker_8MB.upload.maximum_size=4096000
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.fatflash=16M Flash (2MB APP/12.5MB FATFS)
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.fatflash.build.partitions=ffat
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.fatflash.upload.maximum_size=2097152
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.otanofs=OTA no FS (2MB APP with OTA)
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.otanofs.build.custom_partitions=partitions_otanofs_4MB
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.otanofs.upload.maximum_size=2031616
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.all_app=Max APP (4MB APP no OTA)
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.all_app.build.custom_partitions=partitions_all_app_4MB
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.all_app.upload.maximum_size=4128768
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.custom=Custom
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.custom.build.partitions=
+waveshare_esp32_s3_touch_amoled_175c.menu.PartitionScheme.custom.upload.maximum_size=33554432
+
+waveshare_esp32_s3_touch_amoled_175c.menu.CPUFreq.240=240MHz (WiFi)
+waveshare_esp32_s3_touch_amoled_175c.menu.CPUFreq.240.build.f_cpu=240000000L
+waveshare_esp32_s3_touch_amoled_175c.menu.CPUFreq.160=160MHz (WiFi)
+waveshare_esp32_s3_touch_amoled_175c.menu.CPUFreq.160.build.f_cpu=160000000L
+waveshare_esp32_s3_touch_amoled_175c.menu.CPUFreq.80=80MHz (WiFi)
+waveshare_esp32_s3_touch_amoled_175c.menu.CPUFreq.80.build.f_cpu=80000000L
+waveshare_esp32_s3_touch_amoled_175c.menu.CPUFreq.40=40MHz
+waveshare_esp32_s3_touch_amoled_175c.menu.CPUFreq.40.build.f_cpu=40000000L
+waveshare_esp32_s3_touch_amoled_175c.menu.CPUFreq.20=20MHz
+waveshare_esp32_s3_touch_amoled_175c.menu.CPUFreq.20.build.f_cpu=20000000L
+waveshare_esp32_s3_touch_amoled_175c.menu.CPUFreq.10=10MHz
+waveshare_esp32_s3_touch_amoled_175c.menu.CPUFreq.10.build.f_cpu=10000000L
+
+waveshare_esp32_s3_touch_amoled_175c.menu.UploadSpeed.921600=921600
+waveshare_esp32_s3_touch_amoled_175c.menu.UploadSpeed.921600.upload.speed=921600
+waveshare_esp32_s3_touch_amoled_175c.menu.UploadSpeed.115200=115200
+waveshare_esp32_s3_touch_amoled_175c.menu.UploadSpeed.115200.upload.speed=115200
+waveshare_esp32_s3_touch_amoled_175c.menu.UploadSpeed.256000.windows=256000
+waveshare_esp32_s3_touch_amoled_175c.menu.UploadSpeed.256000.upload.speed=256000
+waveshare_esp32_s3_touch_amoled_175c.menu.UploadSpeed.230400.windows.upload.speed=256000
+waveshare_esp32_s3_touch_amoled_175c.menu.UploadSpeed.230400=230400
+waveshare_esp32_s3_touch_amoled_175c.menu.UploadSpeed.230400.upload.speed=230400
+waveshare_esp32_s3_touch_amoled_175c.menu.UploadSpeed.460800.linux=460800
+waveshare_esp32_s3_touch_amoled_175c.menu.UploadSpeed.460800.macosx=460800
+waveshare_esp32_s3_touch_amoled_175c.menu.UploadSpeed.460800.upload.speed=460800
+waveshare_esp32_s3_touch_amoled_175c.menu.UploadSpeed.512000.windows=512000
+waveshare_esp32_s3_touch_amoled_175c.menu.UploadSpeed.512000.upload.speed=512000
+
+waveshare_esp32_s3_touch_amoled_175c.menu.DebugLevel.none=None
+waveshare_esp32_s3_touch_amoled_175c.menu.DebugLevel.none.build.code_debug=0
+waveshare_esp32_s3_touch_amoled_175c.menu.DebugLevel.error=Error
+waveshare_esp32_s3_touch_amoled_175c.menu.DebugLevel.error.build.code_debug=1
+waveshare_esp32_s3_touch_amoled_175c.menu.DebugLevel.warn=Warn
+waveshare_esp32_s3_touch_amoled_175c.menu.DebugLevel.warn.build.code_debug=2
+waveshare_esp32_s3_touch_amoled_175c.menu.DebugLevel.info=Info
+waveshare_esp32_s3_touch_amoled_175c.menu.DebugLevel.info.build.code_debug=3
+waveshare_esp32_s3_touch_amoled_175c.menu.DebugLevel.debug=Debug
+waveshare_esp32_s3_touch_amoled_175c.menu.DebugLevel.debug.build.code_debug=4
+waveshare_esp32_s3_touch_amoled_175c.menu.DebugLevel.verbose=Verbose
+waveshare_esp32_s3_touch_amoled_175c.menu.DebugLevel.verbose.build.code_debug=5
+
+waveshare_esp32_s3_touch_amoled_175c.menu.EraseFlash.none=Disabled
+waveshare_esp32_s3_touch_amoled_175c.menu.EraseFlash.all=Enabled
+waveshare_esp32_s3_touch_amoled_175c.menu.EraseFlash.all.upload.erase_cmd=-e
+
+##############################################################
+
 waveshare_esp32_s3_touch_amoled_206.name=Waveshare ESP32-S3-Touch-AMOLED-2.06
 
 waveshare_esp32_s3_touch_amoled_206.bootloader.tool=esptool_py
@@ -48313,8 +48971,9 @@ waveshare_esp32_s3_touch_amoled_206.menu.UploadMode.cdc.upload.wait_for_upload_p
 
 waveshare_esp32_s3_touch_amoled_206.menu.PartitionScheme.default_32MB=Default 32MB with spiffs (12.5MB APP/6.75MB SPIFFS)
 waveshare_esp32_s3_touch_amoled_206.menu.PartitionScheme.default_32MB.build.partitions=default_32MB
+waveshare_esp32_s3_touch_amoled_206.menu.PartitionScheme.default_32MB.upload.maximum_size=13107200
 waveshare_esp32_s3_touch_amoled_206.menu.PartitionScheme.max_app_32MB=Max APP 32MB (31.4 MB)
-waveshare_esp32_s3_touch_amoled_206.menu.PartitionScheme.max_app_32MB.build.custom_partitions=max_app_32MB
+waveshare_esp32_s3_touch_amoled_206.menu.PartitionScheme.max_app_32MB.build.partitions=max_app_32MB
 waveshare_esp32_s3_touch_amoled_206.menu.PartitionScheme.max_app_32MB.upload.maximum_size=33423360
 waveshare_esp32_s3_touch_amoled_206.menu.PartitionScheme.app3M_fat9M_16MB=16M Flash (3MB APP/9.9MB FATFS)
 waveshare_esp32_s3_touch_amoled_206.menu.PartitionScheme.app3M_fat9M_16MB.build.partitions=app3M_fat9M_16MB
@@ -56944,7 +57603,7 @@ pcbcupid_cypher.menu.EraseFlash.all.upload.erase_cmd=-e
 pcbcupid_s3_lucid.name=Pcbcupid GLYPH S3 Lucid
 
 pcbcupid_s3_lucid.vid.0=0x303A
-pcbcupid_s3_lucid.pid.0=0x83F4
+pcbcupid_s3_lucid.pid.0=0x8401
 
 pcbcupid_s3_lucid.bootloader.tool=esptool_py
 pcbcupid_s3_lucid.bootloader.tool.default=esptool_py
@@ -56953,7 +57612,7 @@ pcbcupid_s3_lucid.upload.tool=esptool_py
 pcbcupid_s3_lucid.upload.tool.default=esptool_py
 pcbcupid_s3_lucid.upload.tool.network=esp_ota
 
-pcbcupid_s3_lucid.upload.maximum_size=1310720
+pcbcupid_s3_lucid.upload.maximum_size=3342336
 pcbcupid_s3_lucid.upload.maximum_data_size=327680
 pcbcupid_s3_lucid.upload.flags=
 pcbcupid_s3_lucid.upload.extra_flags=
@@ -56976,14 +57635,14 @@ pcbcupid_s3_lucid.build.cdc_on_boot=1
 pcbcupid_s3_lucid.build.msc_on_boot=0
 pcbcupid_s3_lucid.build.dfu_on_boot=0
 pcbcupid_s3_lucid.build.f_cpu=240000000L
-pcbcupid_s3_lucid.build.flash_size=4MB
+pcbcupid_s3_lucid.build.flash_size=8MB
 pcbcupid_s3_lucid.build.flash_freq=80m
 pcbcupid_s3_lucid.build.flash_mode=dio
 pcbcupid_s3_lucid.build.boot=qio
 pcbcupid_s3_lucid.build.boot_freq=80m
-pcbcupid_s3_lucid.build.partitions=default
-pcbcupid_s3_lucid.build.defines=-DBOARD_HAS_PSRAM
-pcbcupid_s3_lucid.build.memory_type={build.boot}_{build.psram_type}
+pcbcupid_s3_lucid.build.partitions=default_8MB
+pcbcupid_s3_lucid.build.defines=
+pcbcupid_s3_lucid.build.memory_type={build.boot}_qspi
 pcbcupid_s3_lucid.build.loop_core=
 pcbcupid_s3_lucid.build.event_core=
 
@@ -56998,13 +57657,6 @@ pcbcupid_s3_lucid.menu.JTAGAdapter.external.build.copy_jtag_files=1
 pcbcupid_s3_lucid.menu.JTAGAdapter.bridge=ESP USB Bridge
 pcbcupid_s3_lucid.menu.JTAGAdapter.bridge.build.openocdscript=esp32s3-bridge.cfg
 pcbcupid_s3_lucid.menu.JTAGAdapter.bridge.build.copy_jtag_files=1
-
-pcbcupid_s3_lucid.menu.PSRAM.enabled=QSPI PSRAM
-pcbcupid_s3_lucid.menu.PSRAM.enabled.build.defines=-DBOARD_HAS_PSRAM
-pcbcupid_s3_lucid.menu.PSRAM.enabled.build.psram_type=qspi
-pcbcupid_s3_lucid.menu.PSRAM.disabled=Disabled
-pcbcupid_s3_lucid.menu.PSRAM.disabled.build.defines=
-pcbcupid_s3_lucid.menu.PSRAM.disabled.build.psram_type=qspi
 
 pcbcupid_s3_lucid.menu.USBMode.hwcdc=Hardware CDC and JTAG
 pcbcupid_s3_lucid.menu.USBMode.hwcdc.build.usb_mode=1
@@ -57043,9 +57695,9 @@ pcbcupid_s3_lucid.menu.EventsCore.1.build.event_core=-DARDUINO_EVENT_RUNNING_COR
 pcbcupid_s3_lucid.menu.EventsCore.0=Core 0
 pcbcupid_s3_lucid.menu.EventsCore.0.build.event_core=-DARDUINO_EVENT_RUNNING_CORE=0
 
-pcbcupid_s3_lucid.menu.PartitionScheme.default=Default 4MB (1.2MB APP/1.5MB OTA/1MB SPIFFS)
-pcbcupid_s3_lucid.menu.PartitionScheme.default.build.partitions=default
-pcbcupid_s3_lucid.menu.PartitionScheme.default.upload.maximum_size=1310720
+pcbcupid_s3_lucid.menu.PartitionScheme.default_8MB=Default 8MB (3.2MB APP x2/1.5MB SPIFFS)
+pcbcupid_s3_lucid.menu.PartitionScheme.default_8MB.build.partitions=default_8MB
+pcbcupid_s3_lucid.menu.PartitionScheme.default_8MB.upload.maximum_size=3342336
 pcbcupid_s3_lucid.menu.PartitionScheme.huge_app=Huge APP (3MB No OTA/1MB SPIFFS)
 pcbcupid_s3_lucid.menu.PartitionScheme.huge_app.build.partitions=huge_app
 pcbcupid_s3_lucid.menu.PartitionScheme.huge_app.upload.maximum_size=3145728
@@ -57080,8 +57732,8 @@ pcbcupid_s3_lucid.menu.FlashFreq.80.build.flash_freq=80m
 pcbcupid_s3_lucid.menu.FlashFreq.40=40MHz
 pcbcupid_s3_lucid.menu.FlashFreq.40.build.flash_freq=40m
 
-pcbcupid_s3_lucid.menu.FlashSize.4M=4MB (32Mb)
-pcbcupid_s3_lucid.menu.FlashSize.4M.build.flash_size=4MB
+pcbcupid_s3_lucid.menu.FlashSize.8M=8MB (64Mb)
+pcbcupid_s3_lucid.menu.FlashSize.8M.build.flash_size=8MB
 
 pcbcupid_s3_lucid.menu.UploadSpeed.921600=921600
 pcbcupid_s3_lucid.menu.UploadSpeed.921600.upload.speed=921600
@@ -57115,6 +57767,175 @@ pcbcupid_s3_lucid.menu.EraseFlash.none=Disabled
 pcbcupid_s3_lucid.menu.EraseFlash.none.upload.erase_cmd=
 pcbcupid_s3_lucid.menu.EraseFlash.all=Enabled
 pcbcupid_s3_lucid.menu.EraseFlash.all.upload.erase_cmd=-e
+
+##############################################################
+
+# Pcbcupid GLYPH S3 MD
+pcbcupid_s3_motor_driver.name=Pcbcupid GLYPH S3 MD
+
+pcbcupid_s3_motor_driver.vid.0=0x303A
+pcbcupid_s3_motor_driver.pid.0=0x8405
+
+pcbcupid_s3_motor_driver.bootloader.tool=esptool_py
+pcbcupid_s3_motor_driver.bootloader.tool.default=esptool_py
+
+pcbcupid_s3_motor_driver.upload.tool=esptool_py
+pcbcupid_s3_motor_driver.upload.tool.default=esptool_py
+pcbcupid_s3_motor_driver.upload.tool.network=esp_ota
+
+pcbcupid_s3_motor_driver.upload.maximum_size=3342336
+pcbcupid_s3_motor_driver.upload.maximum_data_size=327680
+pcbcupid_s3_motor_driver.upload.flags=
+pcbcupid_s3_motor_driver.upload.extra_flags=
+pcbcupid_s3_motor_driver.upload.erase_cmd=
+pcbcupid_s3_motor_driver.upload.use_1200bps_touch=false
+pcbcupid_s3_motor_driver.upload.wait_for_upload_port=false
+
+pcbcupid_s3_motor_driver.serial.disableDTR=false
+pcbcupid_s3_motor_driver.serial.disableRTS=false
+
+pcbcupid_s3_motor_driver.build.tarch=xtensa
+pcbcupid_s3_motor_driver.build.target=esp32s3
+pcbcupid_s3_motor_driver.build.mcu=esp32s3
+pcbcupid_s3_motor_driver.build.core=esp32
+pcbcupid_s3_motor_driver.build.variant=pcbcupid_s3_motor_driver
+pcbcupid_s3_motor_driver.build.board=PCBCUPID_GLYPH_S3_MD
+pcbcupid_s3_motor_driver.build.bootloader_addr=0x0
+pcbcupid_s3_motor_driver.build.usb_mode=1
+pcbcupid_s3_motor_driver.build.cdc_on_boot=1
+pcbcupid_s3_motor_driver.build.msc_on_boot=0
+pcbcupid_s3_motor_driver.build.dfu_on_boot=0
+pcbcupid_s3_motor_driver.build.f_cpu=240000000L
+pcbcupid_s3_motor_driver.build.flash_size=8MB
+pcbcupid_s3_motor_driver.build.flash_freq=80m
+pcbcupid_s3_motor_driver.build.flash_mode=dio
+pcbcupid_s3_motor_driver.build.boot=qio
+pcbcupid_s3_motor_driver.build.boot_freq=80m
+pcbcupid_s3_motor_driver.build.partitions=default_8MB
+pcbcupid_s3_motor_driver.build.defines=
+pcbcupid_s3_motor_driver.build.psram_type=qspi
+pcbcupid_s3_motor_driver.build.memory_type={build.boot}_{build.psram_type}
+pcbcupid_s3_motor_driver.build.loop_core=
+pcbcupid_s3_motor_driver.build.event_core=
+
+pcbcupid_s3_motor_driver.menu.JTAGAdapter.default=Disabled
+pcbcupid_s3_motor_driver.menu.JTAGAdapter.default.build.copy_jtag_files=0
+pcbcupid_s3_motor_driver.menu.JTAGAdapter.builtin=Integrated USB JTAG
+pcbcupid_s3_motor_driver.menu.JTAGAdapter.builtin.build.openocdscript=esp32s3-builtin.cfg
+pcbcupid_s3_motor_driver.menu.JTAGAdapter.builtin.build.copy_jtag_files=1
+pcbcupid_s3_motor_driver.menu.JTAGAdapter.external=FTDI Adapter
+pcbcupid_s3_motor_driver.menu.JTAGAdapter.external.build.openocdscript=esp32s3-ftdi.cfg
+pcbcupid_s3_motor_driver.menu.JTAGAdapter.external.build.copy_jtag_files=1
+pcbcupid_s3_motor_driver.menu.JTAGAdapter.bridge=ESP USB Bridge
+pcbcupid_s3_motor_driver.menu.JTAGAdapter.bridge.build.openocdscript=esp32s3-bridge.cfg
+pcbcupid_s3_motor_driver.menu.JTAGAdapter.bridge.build.copy_jtag_files=1
+
+pcbcupid_s3_motor_driver.menu.USBMode.hwcdc=Hardware CDC and JTAG
+pcbcupid_s3_motor_driver.menu.USBMode.hwcdc.build.usb_mode=1
+pcbcupid_s3_motor_driver.menu.USBMode.otg=USB-OTG (TinyUSB)
+pcbcupid_s3_motor_driver.menu.USBMode.otg.build.usb_mode=0
+
+pcbcupid_s3_motor_driver.menu.UploadMode.default=UART0 / Hardware CDC
+pcbcupid_s3_motor_driver.menu.UploadMode.default.upload.use_1200bps_touch=false
+pcbcupid_s3_motor_driver.menu.UploadMode.default.upload.wait_for_upload_port=false
+pcbcupid_s3_motor_driver.menu.UploadMode.cdc=USB-OTG CDC (TinyUSB)
+pcbcupid_s3_motor_driver.menu.UploadMode.cdc.upload.use_1200bps_touch=true
+pcbcupid_s3_motor_driver.menu.UploadMode.cdc.upload.wait_for_upload_port=true
+
+pcbcupid_s3_motor_driver.menu.CDCOnBoot.default=Enabled
+pcbcupid_s3_motor_driver.menu.CDCOnBoot.default.build.cdc_on_boot=1
+pcbcupid_s3_motor_driver.menu.CDCOnBoot.cdc=Disabled
+pcbcupid_s3_motor_driver.menu.CDCOnBoot.cdc.build.cdc_on_boot=0
+
+pcbcupid_s3_motor_driver.menu.MSCOnBoot.default=Disabled
+pcbcupid_s3_motor_driver.menu.MSCOnBoot.default.build.msc_on_boot=0
+pcbcupid_s3_motor_driver.menu.MSCOnBoot.msc=Enabled (Requires USB-OTG Mode)
+pcbcupid_s3_motor_driver.menu.MSCOnBoot.msc.build.msc_on_boot=1
+
+pcbcupid_s3_motor_driver.menu.DFUOnBoot.default=Disabled
+pcbcupid_s3_motor_driver.menu.DFUOnBoot.default.build.dfu_on_boot=0
+pcbcupid_s3_motor_driver.menu.DFUOnBoot.dfu=Enabled (Requires USB-OTG Mode)
+pcbcupid_s3_motor_driver.menu.DFUOnBoot.dfu.build.dfu_on_boot=1
+
+pcbcupid_s3_motor_driver.menu.LoopCore.1=Core 1
+pcbcupid_s3_motor_driver.menu.LoopCore.1.build.loop_core=-DARDUINO_RUNNING_CORE=1
+pcbcupid_s3_motor_driver.menu.LoopCore.0=Core 0
+pcbcupid_s3_motor_driver.menu.LoopCore.0.build.loop_core=-DARDUINO_RUNNING_CORE=0
+
+pcbcupid_s3_motor_driver.menu.EventsCore.1=Core 1
+pcbcupid_s3_motor_driver.menu.EventsCore.1.build.event_core=-DARDUINO_EVENT_RUNNING_CORE=1
+pcbcupid_s3_motor_driver.menu.EventsCore.0=Core 0
+pcbcupid_s3_motor_driver.menu.EventsCore.0.build.event_core=-DARDUINO_EVENT_RUNNING_CORE=0
+
+pcbcupid_s3_motor_driver.menu.PartitionScheme.default_8MB=Default 8MB (3.2MB APP x2/1.5MB SPIFFS)
+pcbcupid_s3_motor_driver.menu.PartitionScheme.default_8MB.build.partitions=default_8MB
+pcbcupid_s3_motor_driver.menu.PartitionScheme.default_8MB.upload.maximum_size=3342336
+pcbcupid_s3_motor_driver.menu.PartitionScheme.huge_app=Huge APP (3MB No OTA/1MB SPIFFS)
+pcbcupid_s3_motor_driver.menu.PartitionScheme.huge_app.build.partitions=huge_app
+pcbcupid_s3_motor_driver.menu.PartitionScheme.huge_app.upload.maximum_size=3145728
+pcbcupid_s3_motor_driver.menu.PartitionScheme.min_spiffs=Minimal SPIFFS (1.9MB APP with OTA/128KB SPIFFS)
+pcbcupid_s3_motor_driver.menu.PartitionScheme.min_spiffs.build.partitions=min_spiffs
+pcbcupid_s3_motor_driver.menu.PartitionScheme.min_spiffs.upload.maximum_size=1966080
+
+pcbcupid_s3_motor_driver.menu.CPUFreq.240=240MHz (WiFi)
+pcbcupid_s3_motor_driver.menu.CPUFreq.240.build.f_cpu=240000000L
+pcbcupid_s3_motor_driver.menu.CPUFreq.160=160MHz (WiFi)
+pcbcupid_s3_motor_driver.menu.CPUFreq.160.build.f_cpu=160000000L
+pcbcupid_s3_motor_driver.menu.CPUFreq.80=80MHz (WiFi)
+pcbcupid_s3_motor_driver.menu.CPUFreq.80.build.f_cpu=80000000L
+pcbcupid_s3_motor_driver.menu.CPUFreq.40=40MHz
+pcbcupid_s3_motor_driver.menu.CPUFreq.40.build.f_cpu=40000000L
+pcbcupid_s3_motor_driver.menu.CPUFreq.20=20MHz
+pcbcupid_s3_motor_driver.menu.CPUFreq.20.build.f_cpu=20000000L
+pcbcupid_s3_motor_driver.menu.CPUFreq.10=10MHz
+pcbcupid_s3_motor_driver.menu.CPUFreq.10.build.f_cpu=10000000L
+
+pcbcupid_s3_motor_driver.menu.FlashMode.qio=QIO 80MHz
+pcbcupid_s3_motor_driver.menu.FlashMode.qio.build.flash_mode=dio
+pcbcupid_s3_motor_driver.menu.FlashMode.qio.build.boot=qio
+pcbcupid_s3_motor_driver.menu.FlashMode.qio.build.boot_freq=80m
+pcbcupid_s3_motor_driver.menu.FlashMode.qio.build.flash_freq=80m
+pcbcupid_s3_motor_driver.menu.FlashMode.dio=DIO 80MHz
+pcbcupid_s3_motor_driver.menu.FlashMode.dio.build.flash_mode=dio
+pcbcupid_s3_motor_driver.menu.FlashMode.dio.build.boot=dio
+pcbcupid_s3_motor_driver.menu.FlashMode.dio.build.boot_freq=80m
+pcbcupid_s3_motor_driver.menu.FlashMode.dio.build.flash_freq=80m
+
+pcbcupid_s3_motor_driver.menu.FlashSize.8M=8MB (64Mb)
+pcbcupid_s3_motor_driver.menu.FlashSize.8M.build.flash_size=8MB
+
+pcbcupid_s3_motor_driver.menu.UploadSpeed.921600=921600
+pcbcupid_s3_motor_driver.menu.UploadSpeed.921600.upload.speed=921600
+pcbcupid_s3_motor_driver.menu.UploadSpeed.115200=115200
+pcbcupid_s3_motor_driver.menu.UploadSpeed.115200.upload.speed=115200
+pcbcupid_s3_motor_driver.menu.UploadSpeed.256000.windows=256000
+pcbcupid_s3_motor_driver.menu.UploadSpeed.256000.upload.speed=256000
+pcbcupid_s3_motor_driver.menu.UploadSpeed.230400=230400
+pcbcupid_s3_motor_driver.menu.UploadSpeed.230400.upload.speed=230400
+pcbcupid_s3_motor_driver.menu.UploadSpeed.230400.windows.upload.speed=256000
+pcbcupid_s3_motor_driver.menu.UploadSpeed.460800.linux=460800
+pcbcupid_s3_motor_driver.menu.UploadSpeed.460800.macosx=460800
+pcbcupid_s3_motor_driver.menu.UploadSpeed.460800.upload.speed=460800
+pcbcupid_s3_motor_driver.menu.UploadSpeed.512000.windows=512000
+pcbcupid_s3_motor_driver.menu.UploadSpeed.512000.upload.speed=512000
+
+pcbcupid_s3_motor_driver.menu.DebugLevel.none=None
+pcbcupid_s3_motor_driver.menu.DebugLevel.none.build.code_debug=0
+pcbcupid_s3_motor_driver.menu.DebugLevel.error=Error
+pcbcupid_s3_motor_driver.menu.DebugLevel.error.build.code_debug=1
+pcbcupid_s3_motor_driver.menu.DebugLevel.warn=Warn
+pcbcupid_s3_motor_driver.menu.DebugLevel.warn.build.code_debug=2
+pcbcupid_s3_motor_driver.menu.DebugLevel.info=Info
+pcbcupid_s3_motor_driver.menu.DebugLevel.info.build.code_debug=3
+pcbcupid_s3_motor_driver.menu.DebugLevel.debug=Debug
+pcbcupid_s3_motor_driver.menu.DebugLevel.debug.build.code_debug=4
+pcbcupid_s3_motor_driver.menu.DebugLevel.verbose=Verbose
+pcbcupid_s3_motor_driver.menu.DebugLevel.verbose.build.code_debug=5
+
+pcbcupid_s3_motor_driver.menu.EraseFlash.none=Disabled
+pcbcupid_s3_motor_driver.menu.EraseFlash.none.upload.erase_cmd=
+pcbcupid_s3_motor_driver.menu.EraseFlash.all=Enabled
+pcbcupid_s3_motor_driver.menu.EraseFlash.all.upload.erase_cmd=-e
 
 ##############################################################
 
