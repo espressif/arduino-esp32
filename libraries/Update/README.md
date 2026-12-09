@@ -166,10 +166,10 @@ Starts an update operation.
 
 **Parameters:**
 - `size`: Size of the update in bytes (including signature if using signed updates)
-- `command`: Update type (U_FLASH, U_SPIFFS, U_FATFS, U_LITTLEFS)
+- `command`: Update type (U_FLASH, U_FLASHFS, U_SPIFFS, U_FATFS, U_LITTLEFS)
 - `ledPin`: Optional LED pin to indicate progress
 - `ledOn`: LED on state (LOW or HIGH)
-- `label`: Optional partition label
+- `label`: Optional partition label for file system updates; ignored for `U_FLASH`. `U_SPIFFS`, `U_FATFS` and `U_LITTLEFS` look for a partition of their own subtype, `U_FLASHFS` for a SPIFFS, then FAT, then LittleFS one. `NULL` selects the first partition found; a label that names none of them fails with `UPDATE_ERROR_NO_PARTITION`
 
 **Returns:** `true` on success, `false` on failure
 
