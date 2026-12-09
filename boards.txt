@@ -14245,6 +14245,7 @@ dfrobot_beetle_esp32.menu.EraseFlash.all=Enabled
 dfrobot_beetle_esp32.menu.EraseFlash.all.upload.erase_cmd=-e
 
 ##############################################################
+
 dfrobot_beetle_esp32c3.name=DFRobot Beetle ESP32-C3
 
 dfrobot_beetle_esp32c3.bootloader.tool=esptool_py
@@ -14332,7 +14333,6 @@ dfrobot_beetle_esp32c3.menu.CPUFreq.20=20MHz
 dfrobot_beetle_esp32c3.menu.CPUFreq.20.build.f_cpu=20000000L
 dfrobot_beetle_esp32c3.menu.CPUFreq.10=10MHz
 dfrobot_beetle_esp32c3.menu.CPUFreq.10.build.f_cpu=10000000L
-
 
 dfrobot_beetle_esp32c3.menu.UploadSpeed.921600=921600
 dfrobot_beetle_esp32c3.menu.UploadSpeed.921600.upload.speed=921600
@@ -14477,7 +14477,6 @@ dfrobot_beetle_esp32c6.menu.CPUFreq.20.build.f_cpu=20000000L
 dfrobot_beetle_esp32c6.menu.CPUFreq.10=10MHz
 dfrobot_beetle_esp32c6.menu.CPUFreq.10.build.f_cpu=10000000L
 
-
 dfrobot_beetle_esp32c6.menu.UploadSpeed.921600=921600
 dfrobot_beetle_esp32c6.menu.UploadSpeed.921600.upload.speed=921600
 dfrobot_beetle_esp32c6.menu.UploadSpeed.115200=115200
@@ -14553,7 +14552,6 @@ dfrobot_edge101.build.defines=
 dfrobot_edge101.build.loop_core=
 dfrobot_edge101.build.event_core=
 
-
 dfrobot_edge101.menu.PartitionScheme.app3M_fat9M_16MB=16M Flash (3MB APP/9MB FATFS)
 dfrobot_edge101.menu.PartitionScheme.app3M_fat9M_16MB.build.partitions=app3M_fat9M_16MB
 dfrobot_edge101.menu.PartitionScheme.app3M_fat9M_16MB.upload.maximum_size=3145728
@@ -14619,7 +14617,6 @@ dfrobot_edge101.menu.CPUFreq.13=13MHz (26MHz XTAL)
 dfrobot_edge101.menu.CPUFreq.13.build.f_cpu=13000000L
 dfrobot_edge101.menu.CPUFreq.10=10MHz (40MHz XTAL)
 dfrobot_edge101.menu.CPUFreq.10.build.f_cpu=10000000L
-
 
 dfrobot_edge101.menu.UploadSpeed.921600=921600
 dfrobot_edge101.menu.UploadSpeed.921600.upload.speed=921600
@@ -14711,7 +14708,6 @@ dfrobot_esp32s3_ai_cam.build.event_core=
 dfrobot_esp32s3_ai_cam.build.flash_type=qio
 dfrobot_esp32s3_ai_cam.build.psram_type=opi
 dfrobot_esp32s3_ai_cam.build.memory_type={build.flash_type}_{build.psram_type}
-
 
 dfrobot_esp32s3_ai_cam.menu.LoopCore.1=Core 1
 dfrobot_esp32s3_ai_cam.menu.LoopCore.1.build.loop_core=-DARDUINO_RUNNING_CORE=1
@@ -14858,8 +14854,6 @@ dfrobot_firebeetle2_esp32e.build.defines=
 dfrobot_firebeetle2_esp32e.build.loop_core=
 dfrobot_firebeetle2_esp32e.build.event_core=
 
-
-
 # Flash Size selects FireBeetle 2 ESP32-E module: 4MB (DFR0654) or 16MB+PSRAM N16R2 (DFR1139/UE)
 dfrobot_firebeetle2_esp32e.menu.FlashSize.4M=4MB (no PSRAM)
 dfrobot_firebeetle2_esp32e.menu.FlashSize.4M.build.flash_size=4MB
@@ -14941,7 +14935,6 @@ dfrobot_firebeetle2_esp32e.menu.CPUFreq.13.build.f_cpu=13000000L
 dfrobot_firebeetle2_esp32e.menu.CPUFreq.10=10MHz (40MHz XTAL)
 dfrobot_firebeetle2_esp32e.menu.CPUFreq.10.build.f_cpu=10000000L
 
-
 dfrobot_firebeetle2_esp32e.menu.UploadSpeed.921600=921600
 dfrobot_firebeetle2_esp32e.menu.UploadSpeed.921600.upload.speed=921600
 dfrobot_firebeetle2_esp32e.menu.UploadSpeed.115200=115200
@@ -14986,9 +14979,6 @@ dfrobot_firebeetle2_esp32e.menu.EraseFlash.all.upload.erase_cmd=-e
 
 ##############################################################
 
-
-##############################################################
-
 dfrobot_firebeetle2_esp32s3.name=DFRobot Firebeetle 2 ESP32-S3
 
 dfrobot_firebeetle2_esp32s3.bootloader.tool=esptool_py
@@ -15005,7 +14995,6 @@ dfrobot_firebeetle2_esp32s3.upload.erase_cmd=
 dfrobot_firebeetle2_esp32s3.upload.extra_flags=
 dfrobot_firebeetle2_esp32s3.upload.use_1200bps_touch=false
 dfrobot_firebeetle2_esp32s3.upload.wait_for_upload_port=false
-
 
 dfrobot_firebeetle2_esp32s3.serial.disableDTR=false
 dfrobot_firebeetle2_esp32s3.serial.disableRTS=false
@@ -15036,9 +15025,6 @@ dfrobot_firebeetle2_esp32s3.build.event_core=
 dfrobot_firebeetle2_esp32s3.build.flash_type=qio
 dfrobot_firebeetle2_esp32s3.build.psram_type=opi
 dfrobot_firebeetle2_esp32s3.build.memory_type={build.flash_type}_{build.psram_type}
-
-
-
 
 dfrobot_firebeetle2_esp32s3.menu.LoopCore.1=Core 1
 dfrobot_firebeetle2_esp32s3.menu.LoopCore.1.build.loop_core=-DARDUINO_RUNNING_CORE=1
@@ -15076,7 +15062,6 @@ dfrobot_firebeetle2_esp32s3.menu.UploadMode.default.upload.wait_for_upload_port=
 dfrobot_firebeetle2_esp32s3.menu.UploadMode.cdc=USB-OTG CDC (TinyUSB)
 dfrobot_firebeetle2_esp32s3.menu.UploadMode.cdc.upload.use_1200bps_touch=true
 dfrobot_firebeetle2_esp32s3.menu.UploadMode.cdc.upload.wait_for_upload_port=true
-
 
 # Flash Size selects FireBeetle 2 ESP32-S3 module: N16R8 (DFR0975) or N4 (DFR1145)
 dfrobot_firebeetle2_esp32s3.menu.FlashSize.16M=16MB with OPI PSRAM (N16R8)
@@ -15194,9 +15179,6 @@ dfrobot_firebeetle2_esp32s3.menu.EraseFlash.all.upload.erase_cmd=-e
 
 ##############################################################
 
-
-##############################################################
-
 # DFRobot FireBeetle 2 ESP32-C5 / C5-U (same pins & 4MB flash; antenna differs only)
 
 dfrobot_firebeetle2_esp32c5.name=DFRobot FireBeetle 2 ESP32-C5
@@ -15250,7 +15232,6 @@ dfrobot_firebeetle2_esp32c5.menu.JTAGAdapter.external.build.copy_jtag_files=1
 dfrobot_firebeetle2_esp32c5.menu.JTAGAdapter.bridge=ESP USB Bridge
 dfrobot_firebeetle2_esp32c5.menu.JTAGAdapter.bridge.build.openocdscript=esp32c5-bridge.cfg
 dfrobot_firebeetle2_esp32c5.menu.JTAGAdapter.bridge.build.copy_jtag_files=1
-
 
 dfrobot_firebeetle2_esp32c5.menu.CDCOnBoot.default=Disabled
 dfrobot_firebeetle2_esp32c5.menu.CDCOnBoot.default.build.cdc_on_boot=0
@@ -15310,7 +15291,6 @@ dfrobot_firebeetle2_esp32c5.menu.CPUFreq.20.build.f_cpu=20000000L
 dfrobot_firebeetle2_esp32c5.menu.CPUFreq.10=10MHz
 dfrobot_firebeetle2_esp32c5.menu.CPUFreq.10.build.f_cpu=10000000L
 
-
 dfrobot_firebeetle2_esp32c5.menu.UploadSpeed.921600=921600
 dfrobot_firebeetle2_esp32c5.menu.UploadSpeed.921600.upload.speed=921600
 dfrobot_firebeetle2_esp32c5.menu.UploadSpeed.115200=115200
@@ -15368,8 +15348,6 @@ dfrobot_firebeetle2_esp32c5.menu.MatterNetwork.wifi.build.matter_libs=-lespressi
 dfrobot_firebeetle2_esp32c5.menu.MatterNetwork.thread=Thread
 dfrobot_firebeetle2_esp32c5.menu.MatterNetwork.thread.build.matter_mode=-DARDUINO_MATTER_NETWORK_THREAD
 dfrobot_firebeetle2_esp32c5.menu.MatterNetwork.thread.build.matter_libs=-lespressif__esp_matter.thread
-
-##############################################################
 
 ##############################################################
 
@@ -15481,7 +15459,6 @@ dfrobot_firebeetle2_esp32c6.menu.CPUFreq.20=20MHz
 dfrobot_firebeetle2_esp32c6.menu.CPUFreq.20.build.f_cpu=20000000L
 dfrobot_firebeetle2_esp32c6.menu.CPUFreq.10=10MHz
 dfrobot_firebeetle2_esp32c6.menu.CPUFreq.10.build.f_cpu=10000000L
-
 
 dfrobot_firebeetle2_esp32c6.menu.UploadSpeed.921600=921600
 dfrobot_firebeetle2_esp32c6.menu.UploadSpeed.921600.upload.speed=921600
@@ -15708,7 +15685,6 @@ dfrobot_romeo_esp32s3.build.core=esp32
 dfrobot_romeo_esp32s3.build.variant=dfrobot_romeo_esp32s3
 dfrobot_romeo_esp32s3.build.board=DFROBOT_ROMEO_ESP32S3
 
-
 dfrobot_romeo_esp32s3.build.usb_mode=1
 dfrobot_romeo_esp32s3.build.cdc_on_boot=0
 dfrobot_romeo_esp32s3.build.msc_on_boot=0
@@ -15726,7 +15702,6 @@ dfrobot_romeo_esp32s3.build.event_core=
 dfrobot_romeo_esp32s3.build.flash_type=qio
 dfrobot_romeo_esp32s3.build.psram_type=opi
 dfrobot_romeo_esp32s3.build.memory_type={build.flash_type}_{build.psram_type}
-
 
 dfrobot_romeo_esp32s3.menu.LoopCore.1=Core 1
 dfrobot_romeo_esp32s3.menu.LoopCore.1.build.loop_core=-DARDUINO_RUNNING_CORE=1
@@ -15747,7 +15722,6 @@ dfrobot_romeo_esp32s3.menu.CDCOnBoot.cdc=Enabled
 dfrobot_romeo_esp32s3.menu.CDCOnBoot.cdc.build.cdc_on_boot=1
 dfrobot_romeo_esp32s3.menu.CDCOnBoot.default=Disabled
 dfrobot_romeo_esp32s3.menu.CDCOnBoot.default.build.cdc_on_boot=0
-
 
 dfrobot_romeo_esp32s3.menu.MSCOnBoot.default=Disabled
 dfrobot_romeo_esp32s3.menu.MSCOnBoot.default.build.msc_on_boot=0
@@ -15931,7 +15905,6 @@ dfrobot_romeo_mini_esp32c3.menu.CPUFreq.20.build.f_cpu=20000000L
 dfrobot_romeo_mini_esp32c3.menu.CPUFreq.10=10MHz
 dfrobot_romeo_mini_esp32c3.menu.CPUFreq.10.build.f_cpu=10000000L
 
-
 dfrobot_romeo_mini_esp32c3.menu.UploadSpeed.921600=921600
 dfrobot_romeo_mini_esp32c3.menu.UploadSpeed.921600.upload.speed=921600
 dfrobot_romeo_mini_esp32c3.menu.UploadSpeed.115200=115200
@@ -15965,6 +15938,7 @@ dfrobot_romeo_mini_esp32c3.menu.EraseFlash.all=Enabled
 dfrobot_romeo_mini_esp32c3.menu.EraseFlash.all.upload.erase_cmd=-e
 
 ##############################################################
+
 dfrobot_lorawan_esp32s3.name=DFRobot LoRaWAN ESP32-S3
 #dfrobot_lorawan_esp32s3.vid.0=0x303a
 #dfrobot_lorawan_esp32s3.pid.0=0x1001
@@ -16013,7 +15987,6 @@ dfrobot_lorawan_esp32s3.build.psram_type=qspi
 dfrobot_lorawan_esp32s3.build.flash_type=qio
 dfrobot_lorawan_esp32s3.build.memory_type={build.flash_type}_{build.psram_type}
 dfrobot_lorawan_esp32s3.build.region=
-
 
 dfrobot_lorawan_esp32s3.menu.LoopCore.1=Core 1
 dfrobot_lorawan_esp32s3.menu.LoopCore.1.build.loop_core=-DARDUINO_RUNNING_CORE=1
@@ -16084,7 +16057,6 @@ dfrobot_lorawan_esp32s3.menu.PartitionScheme.rainmaker.upload.maximum_size=19660
 dfrobot_lorawan_esp32s3.menu.PartitionScheme.rainmaker_4MB=RainMaker 4MB No OTA
 dfrobot_lorawan_esp32s3.menu.PartitionScheme.rainmaker_4MB.build.partitions=rainmaker_4MB_no_ota
 dfrobot_lorawan_esp32s3.menu.PartitionScheme.rainmaker_4MB.upload.maximum_size=4038656
-
 
 dfrobot_lorawan_esp32s3.menu.CPUFreq.240=240MHz (WiFi)
 dfrobot_lorawan_esp32s3.menu.CPUFreq.240.build.f_cpu=240000000L
