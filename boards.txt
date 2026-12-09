@@ -67207,7 +67207,7 @@ schematik_ssk1_esp32s3.menu.PartitionScheme.huge_app.build.partitions=huge_app
 schematik_ssk1_esp32s3.menu.PartitionScheme.huge_app.upload.maximum_size=3145728
 schematik_ssk1_esp32s3.menu.PartitionScheme.custom=Custom
 schematik_ssk1_esp32s3.menu.PartitionScheme.custom.build.partitions=
-schematik_ssk1_esp32s3.menu.PartitionScheme.custom.upload.maximum_size=16777216
+schematik_ssk1_esp32s3.menu.PartitionScheme.custom.upload.maximum_size=8388608
 
 schematik_ssk1_esp32s3.menu.DebugLevel.none=None
 schematik_ssk1_esp32s3.menu.DebugLevel.none.build.code_debug=0
@@ -67316,4 +67316,3 @@ schematik_micro.menu.DebugLevel.verbose.build.code_debug=5
 schematik_micro.menu.EraseFlash.none=Disabled
 schematik_micro.menu.EraseFlash.all=Enabled
 schematik_micro.menu.EraseFlash.all.upload.erase_cmd=-e
-

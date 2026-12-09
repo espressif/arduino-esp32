@@ -10,11 +10,11 @@
 #define USB_PID 0x1001
 
 // SK6812 MINI addressable RGB LED on GPIO13 is the built-in LED.
-// digitalWrite(LED_BUILTIN, ...) switches it white/off; use rgbLedWrite(RGB_BUILTIN, r, g, b) for colours.
+// digitalWrite(LED_BUILTIN, ...) switches it white/off; use rgbLedWrite(RGB_BUILTIN, r, g, b) for colors.
 #define PIN_RGB_LED 13
 static const uint8_t LED_BUILTIN = SOC_GPIO_PIN_COUNT + PIN_RGB_LED;
-#define BUILTIN_LED LED_BUILTIN  // backward compatibility
-#define LED_BUILTIN LED_BUILTIN  // allow testing #ifdef LED_BUILTIN
+#define BUILTIN_LED    LED_BUILTIN  // backward compatibility
+#define LED_BUILTIN    LED_BUILTIN  // allow testing #ifdef LED_BUILTIN
 #define RGB_BUILTIN    LED_BUILTIN
 #define RGB_BRIGHTNESS 64
 
