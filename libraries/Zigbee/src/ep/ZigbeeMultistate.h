@@ -123,6 +123,14 @@ enum zigbee_multistate_clusters {
 };
 
 /**
+ * @brief Multistate attributes that can be stored across reboots.
+ */
+enum ZigbeeMultistateAttribute {
+  ZIGBEE_MULTISTATE_INPUT,  /**< Multistate Input PresentValue. */
+  ZIGBEE_MULTISTATE_OUTPUT, /**< Multistate Output PresentValue. */
+};
+
+/**
  * @brief Multistate input/output endpoint for discrete states (Zigbee HA).
  *
  * Multistate Input (MI) reports sensor states (fan speed, HVAC mode, occupancy).
@@ -257,9 +265,18 @@ public:
    * @return true if successful.
    */
   bool reportMultistateOutput();
+  using ZigbeeEP::setAttributePersistent;
+  /**
+   * @brief Store the PresentValue of a multistate cluster across reboots.
+   *
+   * Call after `addMultistateInput()` or `addMultistateOutput()` and before `Zigbee.begin()`.
+   * Call `restoreState()` after `Zigbee.begin()` to apply a multistate output.
+   */
+  bool setAttributePersistent(ZigbeeMultistateAttribute attribute, bool persistent = true);
 
 private:
   void zbAttributeSet(const ezb_zcl_set_attr_value_message_t *message) override;
+  void restorePersistedState() override;
 
   void (*_on_multistate_output_change)(uint16_t state);
   void multistateOutputChanged();

@@ -152,6 +152,36 @@ Gets the endpoint number assigned to this device.
 
 This function will return the endpoint number (1-254).
 
+Attribute Persistence
+*********************
+
+setAttributePersistent
+^^^^^^^^^^^^^^^^^^^^^^
+
+Stores one local attribute in the Zigbee NVS dataset. Call it after the attribute exists and before ``Zigbee.begin()``. The bit has to be set again on every boot, before the device is registered. The next local write is stored and the stack loads it during ``Zigbee.begin()``.
+
+Endpoint classes provide a named overload (``ZIGBEE_LIGHT_ON_OFF``, ``ANALOG_INPUT``, and so on). Use this form for an attribute that has no name on the class, such as a manufacturer-specific attribute.
+
+.. code-block:: arduino
+
+    bool setAttributePersistent(uint16_t cluster_id, uint16_t attr_id, bool persistent = true, uint8_t cluster_role = EZB_ZCL_CLUSTER_SERVER);
+
+* ``cluster_id`` - Cluster containing the attribute
+* ``attr_id`` - Attribute to store
+* ``persistent`` - ``true`` to store, ``false`` to stop storing
+* ``cluster_role`` - Cluster role (default server)
+
+This function will return ``true`` if the attribute was updated, ``false`` otherwise.
+
+restoreState
+^^^^^^^^^^^^
+
+Copies stored attributes into the endpoint and runs its output callback. Call after ``Zigbee.begin()`` when this endpoint drives a local output. Measured values, such as temperature, are not stored. An endpoint with no local output can skip this.
+
+.. code-block:: arduino
+
+    void restoreState();
+
 Binding Management
 ******************
 
