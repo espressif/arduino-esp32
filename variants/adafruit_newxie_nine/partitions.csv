@@ -1,0 +1,7 @@
+# Adafruit Newxie Nine: 2 MiB application, TinyUF2, and 1728 KiB FAT storage.
+# Name, Type, SubType, Offset, Size, Flags
+nvs,data,nvs,0x9000,20K,
+otadata,data,ota,0xe000,8K,
+ota_0,app,ota_0,0x10000,2048K,
+uf2,app,factory,0x210000,256K,
+ffat,data,fat,0x250000,1728K,
