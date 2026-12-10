@@ -15,6 +15,7 @@ Single-device Unity test for ADC, LEDC (PWM), and SigmaDelta peripherals.
 | `test_adc_continuous_invalid_arguments` | Invalid `analogContinuous` arguments leave an existing oneshot pin claimed |
 | `test_adc_continuous_keeps_other_oneshot` | `analogContinuous` on one pin returns false and leaves both oneshot pins claimed when another pin on the same unit is still oneshot |
 | `test_adc_continuous_oneshot_continuous` | Oneshot of a pin outside the continuous setup is refused until `analogContinuousDeinit`. `analogDetach` before continuous again. Oneshot of the only continuous pin takes it over |
+| `test_adc_oneshot_after_external_pin_clear` | Oneshot still works after another peripheral clears the last continuous pin and leaves the result buffer |
 | `test_adc_continuous_recover_after_config_failure` | A failed continuous init can be retried without a separate deinit (`SOC_ADC_ATTEN_NUM > 1` only) |
 | `test_ledc_attach_detach` | `ledcAttach` / `ledcDetach` |
 | `test_ledc_write_duty` | `ledcWrite` / `ledcWriteChannel` at 0 / 128 / 255 / 256 and overflow clamp |

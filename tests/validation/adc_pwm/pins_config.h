@@ -19,12 +19,12 @@
 #define SIGMADELTA_PIN 13
 #elif CONFIG_IDF_TARGET_ESP32S2
 #define ADC_PIN        A0
-#define ADC_PIN2       A15 /* GPIO16, same ADC unit, always safe */
+#define ADC_PIN2       A1 /* GPIO2, ADC1 */
 #define LEDC_PIN       4
 #define SIGMADELTA_PIN 5
 #elif CONFIG_IDF_TARGET_ESP32S3
 #define ADC_PIN        A0
-#define ADC_PIN2       A14 /* GPIO15, same ADC unit, always safe */
+#define ADC_PIN2       A1 /* GPIO2, ADC1 */
 #define LEDC_PIN       4
 #define SIGMADELTA_PIN 5
 #elif CONFIG_IDF_TARGET_ESP32C3
@@ -54,7 +54,7 @@
 #define SIGMADELTA_PIN 7
 #elif CONFIG_IDF_TARGET_ESP32S31
 #define ADC_PIN        A0 /* GPIO42, ADC1 */
-#define ADC_PIN2       A1 /* GPIO43, ADC1. ADC2 would not share the oneshot unit. */
+#define ADC_PIN2       A1 /* GPIO43, ADC1 */
 #define LEDC_PIN       38 /* Default SPI pins; this sketch does not use SPI. */
 #define SIGMADELTA_PIN 39
 #elif CONFIG_IDF_TARGET_ESP32H4

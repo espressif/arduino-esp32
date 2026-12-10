@@ -244,6 +244,35 @@ void test_adc_continuous_oneshot_continuous(void) {
   TEST_ASSERT_TRUE(analogContinuousDeinit());
 }
 
+void test_adc_oneshot_after_external_pin_clear(void) {
+  const uint8_t pins[] = {(uint8_t)ADC_PIN};
+
+  adc_continuous_done = false;
+#if !CONFIG_IDF_TARGET_ESP32S31
+  analogContinuousSetWidth(12);
+  analogContinuousSetAtten(ADC_11db);
+#endif
+  TEST_ASSERT_TRUE(analogContinuous(pins, 1, 6, 20000, adcContinuousISR));
+  TEST_ASSERT_TRUE(analogContinuousStart());
+  TEST_ASSERT_TRUE(analogContinuousStop());
+
+  // Clearing the last continuous pin detaches the driver and leaves the
+  // result buffer. A later oneshot read must still work.
+  TEST_ASSERT_TRUE(perimanClearPinBus(ADC_PIN));
+  TEST_ASSERT_EQUAL(ESP32_BUS_TYPE_INIT, perimanGetPinBusType(ADC_PIN));
+
+  int32_t mv = analogReadMilliVolts(ADC_PIN2);
+#if CONFIG_IDF_TARGET_ESP32S31
+  TEST_ASSERT_GREATER_OR_EQUAL_INT32(-2000, mv);
+  TEST_ASSERT_LESS_OR_EQUAL_INT32(2000, mv);
+#else
+  TEST_ASSERT_GREATER_OR_EQUAL_INT32(0, mv);
+  TEST_ASSERT_LESS_OR_EQUAL_INT32(3300, mv);
+#endif
+  TEST_ASSERT_EQUAL(ESP32_BUS_TYPE_ADC_ONESHOT, perimanGetPinBusType(ADC_PIN2));
+  TEST_ASSERT_TRUE(analogDetach(ADC_PIN2));
+}
+
 #if SOC_ADC_ATTEN_NUM > 1
 void test_adc_continuous_recover_after_config_failure(void) {
   const uint8_t pins[] = {(uint8_t)ADC_PIN};
@@ -417,6 +446,7 @@ void setup() {
   RUN_TEST(test_adc_continuous_recover_after_config_failure);
 #endif
   RUN_TEST(test_adc_continuous_oneshot_continuous);
+  RUN_TEST(test_adc_oneshot_after_external_pin_clear);
 #endif
 
 #if SOC_LEDC_SUPPORTED

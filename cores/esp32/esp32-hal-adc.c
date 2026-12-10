@@ -968,26 +968,24 @@ static bool adcReleaseContinuousForOneshot(uint8_t pin, adc_unit_t adc_unit) {
     return true;
   }
 
-  bool pin_is_continuous = false;
   bool other_continuous = false;
   for (uint8_t channel = 0; channel < SOC_ADC_CHANNEL_NUM(ADC_UNIT_1); channel++) {
     int io_pin;
     if (adc_oneshot_channel_to_io(ADC_UNIT_1, channel, &io_pin) != ESP_OK) {
       continue;
     }
-    if (perimanGetPinBusType(io_pin) != ESP32_BUS_TYPE_ADC_CONT) {
+    if (perimanGetPinBusType(io_pin) != ESP32_BUS_TYPE_ADC_CONT || (uint8_t)io_pin == pin) {
       continue;
     }
-    if ((uint8_t)io_pin == pin) {
-      pin_is_continuous = true;
-    } else {
-      other_continuous = true;
-    }
+    other_continuous = true;
+    break;
   }
 
-  // Same rule as analogContinuous(): take over the old mode only when every
-  // pin it owns is part of this request. A oneshot read requests one pin.
-  if (other_continuous || !pin_is_continuous) {
+  // A oneshot read can take over continuous mode only when this pin is the
+  // only one it owns. Any other continuous pin must be released by the caller.
+  // No marked pins means another peripheral already detached the driver and
+  // left the result buffer behind, so fall through and drop that bookkeeping.
+  if (other_continuous) {
     log_e(
       "ADC%d continuous is still active on other pin(s). Call analogContinuousStop() and analogContinuousDeinit() before oneshot on pin %u.",
       adc_unit + 1, pin
