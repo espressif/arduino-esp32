@@ -43,13 +43,13 @@ Only the features implemented by the Zigbee stack are available:
 * LockState attribute (reported to the network), LockType and ActuatorEnabled attributes
 * PIN code users managed by the coordinator (SetPINCode, GetPINCode, ClearPINCode, ClearAllPINCodes, SetUserStatus, GetUserStatus), for example with the Home Assistant "Set lock user code" action.
   The users are stored in NVS with `setUserStorage(true)` and restored after a reboot.
-* The last LockState is kept after a reboot as a Zigbee persistent attribute (`setAttributePersistent()`, see the Zigbee_Attribute_Storage example). `restoreLockState()` reads it back.
+* The last LockState is kept after a reboot when the sketch calls `setAttributePersistent(ZIGBEE_DOOR_LOCK_STATE)` before `Zigbee.begin()`. `restoreLockState()` reads it back.
 * Operation event notifications (`reportOperationEvent()`), shown by ZHA as lock events (keypad / manual / RF source and the user)
 * Simulated keypad: type a PIN code in the Serial Monitor to lock/unlock with it
 
 Schedules, RFID users, user types and event masks are not supported yet.
 
-The PIN code features need the Zigbee libraries built with the esp-zigbee changes for the Door Lock PIN commands. The persistent attribute needs esp-zigbee-lib 2.0.5 or newer.
+The PIN code features need the Zigbee libraries built with the esp-zigbee changes for the Door Lock PIN commands.
 A long press of the BOOT button also removes the stored PIN users, the PIN codes are stored in NVS as plain text.
 
 ## Managing PIN codes in Home Assistant (ZHA)

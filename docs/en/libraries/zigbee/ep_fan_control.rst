@@ -109,6 +109,29 @@ Gets the current fan mode sequence.
 
 This function will return current fan mode sequence.
 
+setAttributePersistent
+^^^^^^^^^^^^^^^^^^^^^^
+
+Stores the fan mode across reboots. Call before ``Zigbee.begin()``.
+
+.. code-block:: arduino
+
+    bool setAttributePersistent(ZigbeeFanControlAttribute attribute, bool persistent = true);
+
+* ``attribute`` - ``ZIGBEE_FAN_MODE``
+* ``persistent`` - ``true`` to store, ``false`` to stop storing
+
+This function will return ``true`` if successful, ``false`` otherwise.
+
+restoreState
+^^^^^^^^^^^^
+
+Copies the stored fan mode into the endpoint and runs the fan callback if one is set. Call after ``Zigbee.begin()``.
+
+.. code-block:: arduino
+
+    void restoreState();
+
 Event Handling
 **************
 

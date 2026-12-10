@@ -256,6 +256,29 @@ Manually reports the current analog output value.
 
 This function will return ``true`` if successful, ``false`` otherwise.
 
+setAttributePersistent
+^^^^^^^^^^^^^^^^^^^^^^
+
+Stores the PresentValue of an analog cluster across reboots. Call after ``addAnalogInput()`` or ``addAnalogOutput()`` and before ``Zigbee.begin()``. A value that changes often, such as a sensor reading, writes NVS on every update.
+
+.. code-block:: arduino
+
+    bool setAttributePersistent(zigbee_analog_clusters cluster, bool persistent = true);
+
+* ``cluster`` - ``ANALOG_INPUT`` or ``ANALOG_OUTPUT``
+* ``persistent`` - ``true`` to store, ``false`` to stop storing
+
+This function will return ``true`` if successful, ``false`` otherwise.
+
+restoreState
+^^^^^^^^^^^^
+
+Copies a stored analog output into the endpoint and runs its callback if one is set. Call after ``Zigbee.begin()``. An analog input is read with ``getAnalogInput()``.
+
+.. code-block:: arduino
+
+    void restoreState();
+
 Event Handling
 **************
 
