@@ -117,11 +117,9 @@ ZigbeeEP::ZigbeeEP(uint8_t endpoint) {
   _is_bound = false;
   _use_manual_binding = false;
   _allow_multiple_binding = false;
-  if (!lock) {
-    lock = xSemaphoreCreateBinary();
-    if (lock == NULL) {
-      log_e("Semaphore creation failed");
-    }
+  lock = xSemaphoreCreateBinary();
+  if (lock == NULL) {
+    log_e("Semaphore creation failed");
   }
 }
 

@@ -702,7 +702,7 @@ protected:
   bool _allow_multiple_binding;
   bool _use_manual_binding;
   std::list<zb_device_params_t *> _bound_devices;
-  SemaphoreHandle_t lock;
+  SemaphoreHandle_t lock = nullptr;
   zb_power_source_t _power_source;
   uint8_t _time_status;
 
