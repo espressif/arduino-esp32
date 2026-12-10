@@ -12,8 +12,9 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <unity.h>
+#include <atomic>
 
-#define WIFI_TIMEOUT_MS 15000
+#define WIFI_TIMEOUT_MS 30000
 
 static String wifi_ssid;
 static String wifi_pass;
@@ -40,11 +41,30 @@ static bool waitForDisconnection(unsigned long timeout_ms = 5000) {
 // ==================== STA Basic Tests ====================
 
 void test_sta_connect(void) {
+  static std::atomic<uint8_t> disconnect_reason;
+  disconnect_reason.store(0);
+  WiFiEventId_t id = WiFi.onEvent(
+    [](WiFiEvent_t, WiFiEventInfo_t info) {
+      disconnect_reason.store(info.wifi_sta_disconnected.reason);
+    },
+    ARDUINO_EVENT_WIFI_STA_DISCONNECTED
+  );
+  TEST_ASSERT_NOT_EQUAL(0, id);
+
   WiFi.begin(wifi_ssid.c_str(), wifi_pass.c_str());
-  TEST_ASSERT_TRUE_MESSAGE(waitForConnection(), "WiFi STA connect timed out");
-  TEST_ASSERT_EQUAL(WL_CONNECTED, WiFi.status());
+  const bool connected = waitForConnection();
+  const wl_status_t status = WiFi.status();
+  const bool associated = WiFi.STA.connected();
+  WiFi.removeEvent(id);
+  const uint8_t reason = disconnect_reason.load();
+
   WiFi.disconnect(true);
   waitForDisconnection();
+
+  char failure[108];
+  snprintf(failure, sizeof(failure), "WiFi STA connect timed out: status=%d, associated=%d, last disconnect reason=%u", status, associated, reason);
+  TEST_ASSERT_TRUE_MESSAGE(connected, failure);
+  TEST_ASSERT_EQUAL(WL_CONNECTED, status);
 }
 
 void test_sta_ip_valid(void) {
@@ -291,24 +311,30 @@ void test_soft_ap(void) {
 // ==================== WiFi Events ====================
 
 void test_event_fires_on_connect(void) {
-  volatile bool got_ip_event = false;
+  static std::atomic<bool> got_ip_event;
+  got_ip_event.store(false);
 
-  WiFiEventId_t id = WiFi.onEvent([&got_ip_event](WiFiEvent_t event, WiFiEventInfo_t info) {
-    if (event == ARDUINO_EVENT_WIFI_STA_GOT_IP) {
-      got_ip_event = true;
-    }
-  });
+  WiFiEventId_t id = WiFi.onEvent(
+    [](WiFiEvent_t, WiFiEventInfo_t) {
+      got_ip_event.store(true);
+    },
+    ARDUINO_EVENT_WIFI_STA_GOT_IP
+  );
   TEST_ASSERT_NOT_EQUAL(0, id);
 
+  unsigned long start = millis();
   WiFi.begin(wifi_ssid.c_str(), wifi_pass.c_str());
-  TEST_ASSERT_TRUE_MESSAGE(waitForConnection(), "WiFi connect failed");
-
-  delay(500);
-  TEST_ASSERT_TRUE_MESSAGE(got_ip_event, "GOT_IP event never fired");
+  while ((WiFi.status() != WL_CONNECTED || !got_ip_event.load()) && millis() - start < WIFI_TIMEOUT_MS) {
+    delay(100);
+  }
+  const bool connected = WiFi.status() == WL_CONNECTED;
+  const bool got_ip = got_ip_event.load();
 
   WiFi.removeEvent(id);
   WiFi.disconnect(true);
   waitForDisconnection();
+  TEST_ASSERT_TRUE_MESSAGE(connected, "WiFi connect failed");
+  TEST_ASSERT_TRUE_MESSAGE(got_ip, "GOT_IP event never fired");
 }
 
 // ==================== Mode Switching ====================

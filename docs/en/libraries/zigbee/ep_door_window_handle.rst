@@ -122,6 +122,29 @@ Checks if the device is currently enrolled in the IAS Zone.
 
 This function returns ``true`` if the device is enrolled, ``false`` otherwise. Use this method to check the enrollment status after calling ``requestIASZoneEnroll()`` or ``restoreIASZoneEnroll()``.
 
+setAttributePersistent
+^^^^^^^^^^^^^^^^^^^^^^
+
+Stores the door/window zone status across reboots. Call before ``Zigbee.begin()``. Zone state, CIE address, and zone id are already stored by the class.
+
+.. code-block:: arduino
+
+    bool setAttributePersistent(ZigbeeDoorWindowAttribute attribute, bool persistent = true);
+
+* ``attribute`` - ``ZIGBEE_DOOR_WINDOW_ZONE_STATUS``
+* ``persistent`` - ``true`` to store, ``false`` to stop storing
+
+This function will return ``true`` if successful, ``false`` otherwise.
+
+restoreState
+^^^^^^^^^^^^
+
+Copies the stored zone status into the endpoint. Call after ``Zigbee.begin()``. Enrollment is restored separately with ``restoreIASZoneEnroll()``.
+
+.. code-block:: arduino
+
+    void restoreState();
+
 Example
 -------
 

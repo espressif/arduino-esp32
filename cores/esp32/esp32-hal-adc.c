@@ -583,6 +583,16 @@ esp_err_t __analogContinuousInit(adc_channel_t *channel, uint8_t channel_num, ad
 }
 
 bool analogContinuous(const uint8_t pins[], size_t pins_count, uint32_t conversions_per_pin, uint32_t sampling_freq_hz, void (*userFunc)(void)) {
+  if (pins == NULL || pins_count == 0 || pins_count > SOC_ADC_PATT_LEN_MAX || conversions_per_pin == 0) {
+    log_e("Invalid ADC continuous pins or conversion count");
+    return false;
+  }
+  // Check before multiplying to prevent overflow and before changing pin ownership.
+  if (conversions_per_pin > 4092 / pins_count / SOC_ADC_DIGI_RESULT_BYTES) {
+    log_e("Buffers are too big. Please set lower conversions per pin.");
+    return false;
+  }
+
   adc_channel_t channel[pins_count];
   adc_unit_t adc_unit = ADC_UNIT_1;
   esp_err_t err = ESP_OK;
@@ -608,19 +618,6 @@ bool analogContinuous(const uint8_t pins[], size_t pins_count, uint32_t conversi
   //Check sampling frequency
   if ((sampling_freq_hz < SOC_ADC_SAMPLE_FREQ_THRES_LOW) || (sampling_freq_hz > SOC_ADC_SAMPLE_FREQ_THRES_HIGH)) {
     log_e("Sampling frequency is out of range. Supported sampling frequencies are %d - %d", SOC_ADC_SAMPLE_FREQ_THRES_LOW, SOC_ADC_SAMPLE_FREQ_THRES_HIGH);
-    return false;
-  }
-
-  // Release pins from any prior bus (e.g. ADC oneshot from analogRead) via periman before continuous init.
-  perimanSetBusDeinit(ESP32_BUS_TYPE_ADC_CONT, adcContinuousDetachBus);
-  for (int j = 0; j < pins_count; j++) {
-    if (!perimanClearPinBus(pins[j])) {
-      return false;
-    }
-  }
-
-  if (adc_handle[adc_unit].adc_oneshot_handle != NULL) {
-    log_e("ADC%d oneshot is still active on other pin(s). Release those pins first.", adc_unit + 1);
     return false;
   }
 
@@ -656,11 +653,29 @@ bool analogContinuous(const uint8_t pins[], size_t pins_count, uint32_t conversi
     return false;
   }
 
+  // A pin may have been detached by another peripheral since the last initialization.
+  if (adc_result != NULL && !analogContinuousDeinit()) {
+    return false;
+  }
+
+  // Release pins from any prior bus (e.g. ADC oneshot from analogRead) via periman before continuous init.
+  perimanSetBusDeinit(ESP32_BUS_TYPE_ADC_CONT, adcContinuousDetachBus);
+  for (int j = 0; j < pins_count; j++) {
+    if (!perimanClearPinBus(pins[j])) {
+      return false;
+    }
+  }
+
+  if (adc_handle[adc_unit].adc_oneshot_handle != NULL) {
+    log_e("ADC%d oneshot is still active on other pin(s). Release those pins first.", adc_unit + 1);
+    return false;
+  }
+
   //Initialize continuous handle and pins
   err = __analogContinuousInit(channel, sizeof(channel) / sizeof(adc_channel_t), adc_unit, sampling_freq_hz);
   if (err != ESP_OK) {
     log_e("Analog initialization failed!");
-    return false;
+    goto fail;
   }
 
   //Setup callbacks for complete event
@@ -672,16 +687,14 @@ bool analogContinuous(const uint8_t pins[], size_t pins_count, uint32_t conversi
   err = adc_continuous_register_event_callbacks(adc_handle[adc_unit].adc_continuous_handle, &cbs, &adc_handle[adc_unit].adc_interrupt_handle);
   if (err != ESP_OK) {
     log_e("adc_continuous_register_event_callbacks failed!");
-    adcContinuousDetachBus((void *)(adc_unit + 1));
-    return false;
+    goto fail;
   }
 
   //Allocate and prepare result structure for adc readings
   adc_result = calloc(pins_count, sizeof(adc_continuous_result_t));
   if (adc_result == NULL) {
-    log_e("Failed to allocate ADC result buffer!");
-    adcContinuousDetachBus((void *)(adc_unit + 1));
-    return false;
+    log_e("Failed to allocate ADC continuous result buffer");
+    goto fail;
   }
   for (int k = 0; k < pins_count; k++) {
     adc_result[k].pin = pins[k];
@@ -714,24 +727,24 @@ bool analogContinuous(const uint8_t pins[], size_t pins_count, uint32_t conversi
     } else if (err != ESP_OK) {
       log_e("adc_cali_create_scheme_x failed!");
       adc_handle[adc_unit].adc_cali_handle = NULL;
-      adcContinuousDetachBus((void *)(adc_unit + 1));
-      free(adc_result);
-      adc_result = NULL;
-      return false;
+      goto fail;
     }
   }
 
   for (int k = 0; k < pins_count; k++) {
     if (!perimanSetPinBus(pins[k], ESP32_BUS_TYPE_ADC_CONT, (void *)(adc_unit + 1), adc_unit, channel[k])) {
       log_e("perimanSetPinBus to ADC Continuous failed!");
-      adcContinuousDetachBus((void *)(adc_unit + 1));
-      free(adc_result);
-      adc_result = NULL;
-      return false;
+      goto fail;
     }
   }
 
   return true;
+
+fail:
+  if (!analogContinuousDeinit()) {
+    log_e("Failed to roll back ADC continuous initialization");
+  }
+  return false;
 }
 
 bool analogContinuousRead(adc_continuous_result_t **buffer, uint32_t timeout_ms) {
@@ -874,7 +887,7 @@ bool analogContinuousStop() {
 }
 
 bool analogContinuousDeinit() {
-  if (adc_handle[ADC_UNIT_1].adc_continuous_handle == NULL) {
+  if (adc_handle[ADC_UNIT_1].adc_continuous_handle == NULL && adc_result == NULL) {
     log_i("ADC Continuous was not initialized");
     return true;
   }
@@ -883,12 +896,19 @@ bool analogContinuousDeinit() {
   // This will trigger adcContinuousDetachBus() callback which cleans up the ADC driver
   for (uint8_t channel = 0; channel < SOC_ADC_CHANNEL_NUM(ADC_UNIT_1); channel++) {
     int io_pin;
-    adc_oneshot_channel_to_io(ADC_UNIT_1, channel, &io_pin);
+    if (adc_oneshot_channel_to_io(ADC_UNIT_1, channel, &io_pin) != ESP_OK) {
+      continue;
+    }
     if (perimanGetPinBusType(io_pin) == ESP32_BUS_TYPE_ADC_CONT) {
       if (!perimanClearPinBus(io_pin)) {
         return false;
       }
     }
+  }
+
+  // Initialization can fail before any pin is registered with the peripheral manager.
+  if (!adcContinuousDetachBus((void *)(ADC_UNIT_1 + 1))) {
+    return false;
   }
 
   // Free the result buffer (callback doesn't do this)
@@ -897,6 +917,7 @@ bool analogContinuousDeinit() {
     adc_result = NULL;
   }
 
+  used_adc_channels = 0;
   return true;
 }
 

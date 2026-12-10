@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-c5-devkitc-1", "id": "esp32" },
+    { "type": "wokwi-ds1307", "id": "rtc1", "left": 210 }
+  ],
+  "connections": [
+    ["esp32:TX", "$serialMonitor:RX", "", []],
+    ["esp32:RX", "$serialMonitor:TX", "", []],
+    ["esp32:0", "rtc1:SDA", "green", []],
+    ["esp32:1", "rtc1:SCL", "blue", []],
+    ["esp32:5V", "rtc1:5V", "red", []],
+    ["esp32:GND.1", "rtc1:GND", "black", []]
+  ]
+}

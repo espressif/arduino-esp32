@@ -36,6 +36,14 @@ public:
   struct Lifecycle {
     std::atomic<int> endWorkerStartFailures{0};
     std::atomic<int> preEndAbortFailures{0};
+    std::atomic<bool> holdDeferredEndWorker{false};
+    std::atomic<bool> deferredWorkerEntered{false};
+    std::atomic<bool> deferredWorkerExited{false};
+    std::atomic<bool> holdPreEnd{false};
+    std::atomic<bool> preEndEntered{false};
+    std::atomic<bool> holdEndWaiter{false};
+    std::atomic<bool> endWaiterEntered{false};
+    std::atomic<bool> injectNestedEndReleaseMemory{false};
   } lifecycle;
 
   struct Stream {
@@ -108,6 +116,9 @@ public:
     // treated as failed, proving connect() still succeeds when the MTU
     // exchange cannot be started (peer-first worst case).
     std::atomic<bool> injectMtuSendFailure{false};
+    std::atomic<int> disconnectTerminateFailures{0};
+    std::atomic<bool> holdDisconnectFailSlotRelease{false};
+    std::atomic<bool> disconnectFailHoldEntered{false};
   } client;
 
   struct Security {

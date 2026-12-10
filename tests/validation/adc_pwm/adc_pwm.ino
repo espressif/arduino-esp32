@@ -10,6 +10,7 @@
 
 #if SOC_ADC_SUPPORTED
 #include "esp_adc/adc_continuous.h"
+#include "esp32-hal-periman.h"
 #endif
 
 #define LEDC_FREQ 5000
@@ -118,6 +119,41 @@ void test_adc_continuous(void) {
   TEST_ASSERT_TRUE(analogContinuousStop());
   TEST_ASSERT_TRUE(analogContinuousDeinit());
 }
+
+void test_adc_continuous_invalid_arguments(void) {
+  const uint8_t pins[] = {(uint8_t)ADC_PIN};
+
+  // Invalid requests must not release an existing oneshot pin or allocate the DMA driver.
+  analogReadMilliVolts(ADC_PIN);
+  TEST_ASSERT_EQUAL(ESP32_BUS_TYPE_ADC_ONESHOT, perimanGetPinBusType(ADC_PIN));
+  TEST_ASSERT_FALSE(analogContinuous(nullptr, 1, 6, 20000, adcContinuousISR));
+  TEST_ASSERT_FALSE(analogContinuous(pins, 0, 6, 20000, adcContinuousISR));
+  TEST_ASSERT_FALSE(analogContinuous(pins, 1, 0, 20000, adcContinuousISR));
+  TEST_ASSERT_FALSE(analogContinuous(pins, 1, 0x80000001U, 20000, adcContinuousISR));
+  TEST_ASSERT_EQUAL(ESP32_BUS_TYPE_ADC_ONESHOT, perimanGetPinBusType(ADC_PIN));
+
+  TEST_ASSERT_TRUE(analogContinuous(pins, 1, 6, 20000, adcContinuousISR));
+  TEST_ASSERT_TRUE(analogContinuousDeinit());
+}
+
+#if SOC_ADC_ATTEN_NUM > 1
+void test_adc_continuous_recover_after_config_failure(void) {
+  const uint8_t pins[] = {(uint8_t)ADC_PIN};
+
+  // ESP-IDF rejects the invalid attenuation after allocating the continuous handle.
+  analogContinuousSetAtten(ADC_ATTENDB_MAX);
+  bool initialized = analogContinuous(pins, 1, 6, 20000, adcContinuousISR);
+  analogContinuousSetAtten(ADC_11db);
+  TEST_ASSERT_FALSE(initialized);
+
+  // The failed initialization must not require a separate deinit before retrying.
+  TEST_ASSERT_TRUE(analogContinuous(pins, 1, 6, 20000, adcContinuousISR));
+  TEST_ASSERT_TRUE(analogContinuousStart());
+  TEST_ASSERT_TRUE(analogContinuousStop());
+  TEST_ASSERT_TRUE(analogContinuousDeinit());
+  TEST_ASSERT_TRUE(analogContinuousDeinit());
+}
+#endif
 
 #endif  // SOC_ADC_SUPPORTED
 
@@ -267,6 +303,10 @@ void setup() {
   RUN_TEST(test_adc_attenuation);
 #endif
   RUN_TEST(test_adc_continuous);
+  RUN_TEST(test_adc_continuous_invalid_arguments);
+#if SOC_ADC_ATTEN_NUM > 1
+  RUN_TEST(test_adc_continuous_recover_after_config_failure);
+#endif
 #endif
 
 #if SOC_LEDC_SUPPORTED

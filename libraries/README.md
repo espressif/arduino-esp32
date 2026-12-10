@@ -98,7 +98,7 @@ arduino-esp32 includes libraries for Arduino compatibility along with some objec
   Sketch Update using ESP32 OTA functionality
 
 ### USB
-  Universal Serial Bus driver (device only)
+  Universal Serial Bus driver (device, and TinyUSB host: CDC serial, HID, MSC, MIDI)
 
 ### WebServer
   A simple HTTP daemon

@@ -190,6 +190,28 @@ void ZigbeeAnalog::zbAttributeSet(const ezb_zcl_set_attr_value_message_t *messag
   }
 }
 
+bool ZigbeeAnalog::setAttributePersistent(zigbee_analog_clusters cluster, bool persistent) {
+  switch (cluster) {
+    case ANALOG_INPUT:  return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_ANALOG_INPUT, EZB_ZCL_ATTR_ANALOG_INPUT_PRESENT_VALUE_ID, persistent);
+    case ANALOG_OUTPUT: return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_ANALOG_OUTPUT, EZB_ZCL_ATTR_ANALOG_OUTPUT_PRESENT_VALUE_ID, persistent);
+    default:            log_e("Unknown analog attribute"); return false;
+  }
+}
+
+void ZigbeeAnalog::restorePersistedState() {
+  if ((_analog_clusters & ANALOG_OUTPUT) == 0) {
+    return;
+  }
+  float state = 0;
+  if (!getClusterAttribute(EZB_ZCL_CLUSTER_ID_ANALOG_OUTPUT, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_ANALOG_OUTPUT_PRESENT_VALUE_ID, &state, sizeof(state))) {
+    return;
+  }
+  _output_state = state;
+  if (_on_analog_output_change) {
+    analogOutputChanged();
+  }
+}
+
 void ZigbeeAnalog::analogOutputChanged() {
   if (_on_analog_output_change) {
     _on_analog_output_change(_output_state);
