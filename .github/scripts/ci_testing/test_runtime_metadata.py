@@ -24,6 +24,18 @@ def compare_ahead(base):
     return {"status": "ahead", "merge_base_commit": {"sha": base}}
 
 
+def workflow_jobs(*jobs):
+    return [{"jobs": list(jobs)}]
+
+
+def build_job(chip="esp32c3", test_type="validation", conclusion="success", status="completed"):
+    return {
+        "name": f"Build ({chip}, {test_type}) / Build {test_type} tests for {chip}",
+        "status": status,
+        "conclusion": conclusion,
+    }
+
+
 def pr(*, state="open", head=FIRMWARE, base=BASE, base_ref="master", head_repo=FORK, base_repo=REPO):
     return {
         "state": state,
@@ -69,7 +81,7 @@ class TestRuntimeMetadata(unittest.TestCase):
         }
 
     def test_schedule_pins_to_the_build_not_the_downstream_ref(self):
-        api = Mock(return_value=compare_ahead(FIRMWARE))
+        api = Mock(side_effect=[compare_ahead(FIRMWARE), workflow_jobs(build_job())])
         info, _ = resolve(
             workflow_run("schedule", head_repository=REPO, head_branch="master"), self.workflow_run_env, api
         )
@@ -77,7 +89,36 @@ class TestRuntimeMetadata(unittest.TestCase):
         self.assertEqual(info["harness_sha"], FIRMWARE)
         self.assertEqual(info["status_sha"], FIRMWARE)
         self.assertTrue(info["publish_results"])
-        api.assert_called_once_with(f"repos/{REPOSITORY}/compare/{FIRMWARE}...master")
+        api.assert_any_call(f"repos/{REPOSITORY}/compare/{FIRMWARE}...master")
+        api.assert_called_with(f"repos/{REPOSITORY}/actions/runs/456/jobs?per_page=100", paginate=True)
+
+    def test_workflow_run_uses_build_jobs_conclusion_not_non_build_jobs(self):
+        event = workflow_run("schedule", head_repository=REPO, head_branch="master")
+        event["workflow_run"]["conclusion"] = "failure"
+        jobs = workflow_jobs(
+            {"name": "Generate matrix", "status": "completed", "conclusion": "success"},
+            build_job("esp32c3", "validation", "success"),
+            {"name": "Merge tests ccache", "status": "completed", "conclusion": "failure"},
+        )
+        info, _ = resolve(event, self.workflow_run_env, Mock(side_effect=[compare_ahead(FIRMWARE), jobs]))
+        self.assertEqual(info["conclusion"], "success")
+
+    def test_workflow_run_reports_failed_build_job_conclusion(self):
+        event = workflow_run("schedule", head_repository=REPO, head_branch="master")
+        event["workflow_run"]["conclusion"] = "failure"
+        jobs = workflow_jobs(
+            build_job("esp32c3", "validation", "success"),
+            build_job("esp32s31", "validation", "failure"),
+        )
+        info, _ = resolve(event, self.workflow_run_env, Mock(side_effect=[compare_ahead(FIRMWARE), jobs]))
+        self.assertEqual(info["conclusion"], "failure")
+
+    def test_workflow_run_reports_matrix_generation_failure_when_no_build_jobs_exist(self):
+        event = workflow_run("schedule", head_repository=REPO, head_branch="master")
+        event["workflow_run"]["conclusion"] = "failure"
+        jobs = workflow_jobs({"name": "Generate matrix", "status": "completed", "conclusion": "failure"})
+        info, _ = resolve(event, self.workflow_run_env, Mock(side_effect=[compare_ahead(FIRMWARE), jobs]))
+        self.assertEqual(info["conclusion"], "failure")
 
     def test_schedule_rejects_non_default_branch(self):
         event = workflow_run("schedule", head_repository=REPO, head_branch="candidate")
@@ -120,11 +161,12 @@ class TestRuntimeMetadata(unittest.TestCase):
         # Ignore an association from a different target repo and find the
         # correct fork through a later page of the all-state PR lookup.
         event = workflow_run(linked=[pr(base_repo=FORK)])
-        api = Mock(side_effect=[[[], [candidate]], candidate, compare_ahead(BASE)])
+        api = Mock(side_effect=[[[], [candidate]], candidate, compare_ahead(BASE), workflow_jobs(build_job())])
         info, publisher_event = resolve(event, self.workflow_run_env, api)
         api.assert_any_call(PR_QUERY, paginate=True)
         api.assert_any_call(PR_DETAILS)
-        api.assert_called_with(f"repos/{REPOSITORY}/compare/{BASE}...master")
+        api.assert_any_call(f"repos/{REPOSITORY}/compare/{BASE}...master")
+        api.assert_called_with(f"repos/{REPOSITORY}/actions/runs/456/jobs?per_page=100", paginate=True)
         self.assertEqual(info["firmware_sha"], FIRMWARE)
         self.assertEqual(info["harness_sha"], BASE)
         self.assertEqual(info["status_sha"], FIRMWARE)
@@ -137,7 +179,7 @@ class TestRuntimeMetadata(unittest.TestCase):
     def test_linked_pr_uses_the_recorded_base_when_branch_advances(self):
         candidate = pr(head_repo=REPO)
         event = workflow_run(head_repository=REPO, linked=[candidate])
-        api = Mock(side_effect=[pr(base=NEW_HEAD, head_repo=REPO), compare_ahead(BASE)])
+        api = Mock(side_effect=[pr(base=NEW_HEAD, head_repo=REPO), compare_ahead(BASE), workflow_jobs(build_job())])
         info, _ = resolve(event, self.workflow_run_env, api)
         api.assert_any_call(PR_DETAILS)
         self.assertEqual(info["harness_sha"], BASE)

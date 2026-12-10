@@ -46,12 +46,44 @@ def requirements_met(config, sdkconfig, chip):
     ) and (not alternatives or any(matches(req) for req in alternatives))
 
 
-# Hardware (chip, tag) runner pairs that do not exist in the lab yet.
-# Keeping them here avoids duplicating `platforms.hardware.<chip>: false`
-# across multiple ci.yml files and makes it easy to check whether each entry
-# is still used by tests or matched by an online runner.
+# Hardware (chip, tag) runner pairs that do not exist in the lab.
+# CI tests (`test_missing_hw_runner_pairs_are_not_used`) evaluate `requires`
+# first and fail if any eligible test's ci.yml enables one of these pairs
+# without disabling `platforms.hardware.<chip>: false` or `targets.<chip>: false`.
+# Runtime scheduling and reconciliation also evaluate `requires` first and then
+# exclude these pairs as a safeguard; `gen_hw_jobs.py` warns if one comes online.
 MISSING_HW_RUNNER_PAIRS = {
+    ("esp32h2", "wifi_router"),
+    ("esp32p4", "two_duts"),
+    ("esp32p4", "wifi_router"),
     ("esp32s31", "wifi_router"),
+    ("esp32c3", "psram"),
+    ("esp32c6", "psram"),
+    ("esp32h2", "psram"),
+    ("esp32s3", "psram"),
+    ("esp32", "octal_psram"),
+    ("esp32c3", "octal_psram"),
+    ("esp32c5", "octal_psram"),
+    ("esp32c6", "octal_psram"),
+    ("esp32h2", "octal_psram"),
+    ("esp32p4", "octal_psram"),
+    ("esp32s2", "octal_psram"),
+    ("esp32s31", "octal_psram"),
+    ("esp32c3", "eth_ip101"),
+    ("esp32c5", "eth_ip101"),
+    ("esp32c6", "eth_ip101"),
+    ("esp32h2", "eth_ip101"),
+    ("esp32s2", "eth_ip101"),
+    ("esp32s3", "eth_ip101"),
+    ("esp32s31", "eth_ip101"),
+    ("esp32", "eth_yt8531"),
+    ("esp32c3", "eth_yt8531"),
+    ("esp32c5", "eth_yt8531"),
+    ("esp32c6", "eth_yt8531"),
+    ("esp32h2", "eth_yt8531"),
+    ("esp32p4", "eth_yt8531"),
+    ("esp32s2", "eth_yt8531"),
+    ("esp32s3", "eth_yt8531"),
 }
 
 

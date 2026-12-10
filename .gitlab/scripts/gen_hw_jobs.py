@@ -69,7 +69,6 @@ def discover_groups(chips, types, binaries, missing, dry_run):
                 if (
                     config.get("targets", {}).get(chip) is False
                     or not platform_allowed(config, "hardware", chip)
-                    or missing_hw_runner(config, chip)
                 ):
                     continue
                 if not dry_run:
@@ -97,6 +96,8 @@ def discover_groups(chips, types, binaries, missing, dry_run):
                         break
                     if not buildable:
                         continue
+                if missing_hw_runner(config, chip):
+                    continue
                 tags = tuple(runner_tags(config, chip))
                 groups[(chip, test_type, tags)].append(f"tests/{test_type}/{sketch}")
     return groups

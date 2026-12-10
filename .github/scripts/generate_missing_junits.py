@@ -68,33 +68,47 @@ def required_runs(tests, builds, matrix, firmware_sha):
                     if (
                         config.get("targets", {}).get(chip) is False
                         or not platform_allowed(config, platform, chip)
-                        or (platform == "hardware" and missing_hw_runner(config, chip))
                     ):
                         continue
                     if config.get("multi_device") and platform != "hardware":
                         continue
                     options = fqbn_options(config, chip)
                     base_ok = not sdkconfig or requirements_met(config, sdkconfig, chip)
+                    fqbn_texts = [
+                        build_sdkconfigs(build, sketch, config, index, len(options))
+                        if sdkconfig
+                        else []
+                        for index in range(len(options))
+                    ]
+                    any_built = any(fqbn_texts)
                     for index, option in enumerate(options):
                         # Judge each FQBN on the configuration it actually built.
                         # sdkconfig.base only describes the SDK default, so an
                         # FQBN that turns a required option on (PSRAM, USB mode,
                         # an OTA layout) would be dropped by a base-only check,
                         # while one that turns it off would be wrongly kept.
-                        # Ineligible configurations are still reported, as an
-                        # explicit skip, so a configuration that never runs does
-                        # not disappear from the table.
-                        texts = (
-                            build_sdkconfigs(build, sketch, config, index, len(options))
-                            if sdkconfig
-                            else []
+                        # When the whole sketch is skipped at base (no FQBN built),
+                        # report it as an explicit skip; if at least one FQBN
+                        # built, a missing/mismatched FQBN must fail as missing
+                        # rather than falling back to sdkconfig.base.
+                        texts = fqbn_texts[index]
+                        built = bool(sdkconfig) and config_built(
+                            build, sketch, config, index, len(options), chip
                         )
-                        if texts:
+                        if built and texts:
                             unmet = not all(
                                 requirements_met(config, text, chip) for text in texts
                             )
-                        else:
+                        elif not texts and not any_built:
                             unmet = not base_ok
+                        else:
+                            unmet = False
+                        if (
+                            platform == "hardware"
+                            and not unmet
+                            and missing_hw_runner(config, chip)
+                        ):
+                            continue
                         tags = (
                             runner_tags(config, chip) if platform == "hardware" else []
                         )
@@ -119,10 +133,7 @@ def required_runs(tests, builds, matrix, firmware_sha):
                             "index": index,
                             "tags": tags,
                             "xml": f"{sketch}{index if len(options) > 1 else ''}.xml",
-                            "built": bool(sdkconfig)
-                            and config_built(
-                                build, sketch, config, index, len(options), chip
-                            ),
+                            "built": built,
                             "ineligible": unmet,
                         }
 

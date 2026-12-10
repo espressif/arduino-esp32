@@ -816,21 +816,100 @@ else:
     assert "build1.tmp" in calls[0]
 
 
-def test_missing_hw_runner_pairs_are_used_and_excluded(tmp_path):
-    used_pairs = {
-        (chip, tag)
+# Hardware capabilities that are definitively absent on each SoC so `ci_testing`
+# can evaluate `requires` / `requires_any` before checking `MISSING_HW_RUNNER_PAIRS`
+# without downloaded `sdkconfig.base` files. Any unknown Kconfig defaults to
+# potentially satisfied so missing-runner checks fail safe.
+KNOWN_UNSUPPORTED_CONFIGS = {
+    "esp32h2": {
+        "CONFIG_SOC_WIFI_SUPPORTED=y",
+        "CONFIG_ESP_HOSTED_ENABLED=y",
+        "CONFIG_BT_CLASSIC_ENABLED=y",
+        "CONFIG_BT_SPP_ENABLED=y",
+    },
+    "esp32p4": {
+        "CONFIG_SOC_WIFI_SUPPORTED=y",
+        "CONFIG_SOC_BLE_SUPPORTED=y",
+        "CONFIG_BT_CLASSIC_ENABLED=y",
+        "CONFIG_BT_SPP_ENABLED=y",
+        "CONFIG_SOC_IEEE802154_SUPPORTED=y",
+        "CONFIG_OPENTHREAD_ENABLED=y",
+        "CONFIG_ZB_ENABLED=y",
+    },
+    "esp32s31": {
+        "CONFIG_SOC_WIFI_SUPPORTED=y",
+        "CONFIG_BT_CLASSIC_ENABLED=y",
+        "CONFIG_BT_SPP_ENABLED=y",
+    },
+}
+
+
+def _could_meet_requires(config, chip):
+    unsupported = KNOWN_UNSUPPORTED_CONFIGS.get(chip, set())
+    required = [req.strip() for req in config.get("requires", []) if req.strip()]
+    if any(req in unsupported for req in required):
+        return False
+    alternatives = [
+        req.strip() for req in config.get("requires_any", []) if req.strip()
+    ]
+    if alternatives and all(req in unsupported for req in alternatives):
+        return False
+    return True
+
+
+def test_missing_hw_runner_pairs_are_not_used():
+    violations = [
+        (test_type, sketch, chip, tag)
         for test_type in ("validation", "performance")
-        for _sketch, config in discover_tests(ROOT / "tests", test_type)
-        for chip, _tag in MISSING_HW_RUNNER_PAIRS
+        for sketch, config in discover_tests(ROOT / "tests", test_type)
+        for chip, tag in MISSING_HW_RUNNER_PAIRS
         if config.get("targets", {}).get(chip) is not False
         and platform_allowed(config, "hardware", chip)
-        for tag in runner_tags(config, chip)
-    }
-    assert MISSING_HW_RUNNER_PAIRS <= used_pairs
+        and _could_meet_requires(config, chip)
+        and tag in runner_tags(config, chip)
+    ]
+    assert not violations, (
+        "Tests enable hardware (chip, tag) pairs with no lab runner: "
+        f"{violations}"
+    )
 
-    chips = sorted({chip for chip, _ in MISSING_HW_RUNNER_PAIRS})
+
+def test_missing_hw_runner_pairs_preserve_ineligible_runs(tmp_path):
+    tests, builds = tmp_path / "tests", tmp_path / "builds"
+    folder = tests / "validation/native_only"
+    folder.mkdir(parents=True)
+    (folder / "native_only.ino").touch()
+    (folder / "ci.yml").write_text(
+        "tags:\n  - two_duts\nrequires:\n  - CONFIG_SOC_BLE_SUPPORTED=y\n"
+    )
+    build = builds / "test-build-info-esp32p4-validation"
+    build.mkdir(parents=True)
+    (build / "firmware-sha").write_text("a" * 40)
+    (build / "sdkconfig.base").write_text("CONFIG_SOC_BLE_SUPPORTED=n\n")
+    matrix = {
+        "event": "pull_request",
+        "firmware_sha": "a" * 40,
+        "harness_sha": "a" * 40,
+        "run_id": "1",
+        "conclusion": "success",
+        "hw_tests_enabled": True,
+        "hw_targets": ["esp32p4"],
+        "hw_types": ["validation"],
+    }
+    runs = list(required_runs(tests, builds, matrix, "a" * 40))
+    assert len(runs) == 1
+    assert runs[0]["ineligible"] is True
+
+
+def test_missing_hw_runner_pairs_are_excluded(tmp_path, monkeypatch):
+    import runtime_test_config
+
+    sample_pairs = {("esp32c3", "wifi_router")}
+    monkeypatch.setattr(runtime_test_config, "MISSING_HW_RUNNER_PAIRS", sample_pairs)
+
+    chips = sorted({chip for chip, _ in sample_pairs})
     groups = discover_groups(chips, ["validation", "performance"], None, set(), True)
-    for chip, tag in MISSING_HW_RUNNER_PAIRS:
+    for chip, tag in sample_pairs:
         assert not any(
             group_chip == chip and tag in tags
             for group_chip, _type, tags in groups
@@ -847,7 +926,7 @@ def test_missing_hw_runner_pairs_are_used_and_excluded(tmp_path):
         "hw_types": ["validation"],
     }
     runs = list(required_runs(ROOT / "tests", tmp_path, matrix, "a" * 40))
-    for chip, tag in MISSING_HW_RUNNER_PAIRS:
+    for chip, tag in sample_pairs:
         assert not any(
             run["chip"] == chip and tag in run["tags"] for run in runs
         )

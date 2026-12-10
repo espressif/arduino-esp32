@@ -148,7 +148,6 @@ jobs:
           pattern: ccache_tests_*
           path: ccache_chunks
           merge-multiple: false
-          if-no-files-found: warn
 
       - name: Merge job caches
         id: merge

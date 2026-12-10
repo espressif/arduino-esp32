@@ -64,6 +64,45 @@ def verify_harness_on_branch(harness_sha: str, ref: str, get=api) -> None:
         raise MetadataError("Harness SHA is not on the verified repository branch")
 
 
+def build_conclusion(run_id: int, fallback: str, get=api) -> str:
+    """Resolve the build-matrix conclusion without conflating cache/QEMU jobs."""
+    pages = get(f"repos/{REPOSITORY}/actions/runs/{run_id}/jobs?per_page=100", paginate=True)
+    if not isinstance(pages, list) or not all(
+        isinstance(page, dict) and isinstance(page.get("jobs"), list) for page in pages
+    ):
+        raise MetadataError("Unexpected response from the workflow jobs API")
+    jobs = [job for page in pages for job in page["jobs"]]
+    build_jobs = [
+        job
+        for job in jobs
+        if re.fullmatch(r"Build \(.+\) / Build .+ tests for .+", job.get("name", ""))
+    ]
+    if not build_jobs:
+        gen_matrix = next((job for job in jobs if job.get("name") == "Generate matrix"), None)
+        if gen_matrix and gen_matrix.get("conclusion") not in {None, "success"}:
+            return gen_matrix["conclusion"]
+        return fallback
+    conclusions = [
+        (job.get("conclusion") or "failure") if job.get("status") == "completed" else "failure"
+        for job in build_jobs
+    ]
+    if all(conclusion == "success" for conclusion in conclusions):
+        return "success"
+    for bad in (
+        "failure",
+        "timed_out",
+        "startup_failure",
+        "action_required",
+        "cancelled",
+        "stale",
+        "neutral",
+        "skipped",
+    ):
+        if bad in conclusions:
+            return bad
+    return fallback
+
+
 def resolve_pr(run: dict, repository_id: int, get=api) -> tuple[dict, str, str]:
     """Return the verified PR, its trusted base SHA, and any reason to skip."""
     head_branch = branch(run["head_branch"])
@@ -166,11 +205,12 @@ def resolve(event: dict, env: dict, get=api) -> tuple[dict, dict]:
     else:
         raise MetadataError("Unsupported runtime workflow event")
 
-    if conclusion not in BUILD_CONCLUSIONS:
-        raise MetadataError("Invalid build conclusion")
     gitlab_ref = "" if skip_reason else branch(pr["base"]["ref"]) if pr else ref
     if not preview and not skip_reason:
         verify_harness_on_branch(harness_sha, gitlab_ref, get=get)
+        conclusion = build_conclusion(run_id, conclusion, get=get)
+    if conclusion not in BUILD_CONCLUSIONS:
+        raise MetadataError("Invalid build conclusion")
     labels = {label["name"] for label in pr["labels"]} if pr and not skip_reason else set()
     action = "closed" if skip_reason == "pr_closed" else ""
     metadata = {

@@ -120,7 +120,6 @@ jobs:
           pattern: test-results-qemu-*
           merge-multiple: true
           path: artifacts/results/qemu
-          if-no-files-found: warn
 
       - name: Upload parent artifacts
         if: ${{ !cancelled() && steps.source.outcome == 'success' }}
@@ -338,7 +337,6 @@ jobs:
         with:
           name: runtime-harness
           path: ${{ runner.temp }}/runtime-harness
-          if-no-files-found: error
 
       - name: Extract the harness
         run: tar -xzf "$RUNNER_TEMP/runtime-harness/runtime-harness.tar.gz"
@@ -388,7 +386,6 @@ jobs:
           run-id: ${{ needs.get-artifacts.outputs.run_id }}
           name: test-bin-${{ matrix.chip }}-${{ matrix.type }}
           path: ~/.arduino/tests/${{ matrix.chip }}
-          if-no-files-found: error
 
       - name: Run tests
         env:

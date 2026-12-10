@@ -87,23 +87,31 @@ def test_current_catalog_excludes_deleted_tests_and_counts_fqbns(paths):
         ("smoke1.xml", True),
     ]
     assert len({r["key"] for r in runs}) == 2
-    # Judged on the built config: when neither the default nor the build meets
-    # `requires`, the configuration is reported as an explicit skip rather than
-    # dropped, so it cannot vanish from the table.
+    # Judged on the built config: when smoke1 builds with an unmet config it is
+    # reported as an explicit skip, while an unbuilt sibling FQBN (smoke0)
+    # cannot use sdkconfig.base to hide a missing build artifact.
     (target / "sdkconfig.base").write_text("CONFIG_WIFI=n\n")
     (target / "smoke/build1.tmp/sdkconfig").write_text(
         'CONFIG_WIFI=n\nCONFIG_IDF_TARGET="esp32c3"\n'
     )
     runs = list(required_runs(tests, builds, MATRIX, SHA))
-    assert [(r["xml"], r["ineligible"]) for r in runs] == [
-        ("smoke0.xml", True),
-        ("smoke1.xml", True),
+    assert [(r["xml"], r["built"], r["ineligible"]) for r in runs] == [
+        ("smoke0.xml", False, False),
+        ("smoke1.xml", True, True),
+    ]
+    # When the whole sketch is skipped at base (neither FQBN built), both are
+    # reported as ineligible.
+    (target / "smoke/build1.tmp/sdkconfig").unlink()
+    runs = list(required_runs(tests, builds, MATRIX, SHA))
+    assert [(r["xml"], r["built"], r["ineligible"]) for r in runs] == [
+        ("smoke0.xml", False, True),
+        ("smoke1.xml", False, True),
     ]
 
 
 def test_fqbn_requirement_is_judged_on_the_built_config(paths):
     """An FQBN can enable an option the SDK default lacks (e.g. PSRAM=opi)."""
-    tests, builds, _ = paths
+    tests, builds, artifacts = paths
     (tests / "validation/smoke/ci.yml").write_text(
         'requires: ["CONFIG_SPIRAM=y"]\nfqbn:\n  esp32c3:\n    - "PSRAM=disabled"\n    - "PSRAM=opi"\n'
     )
@@ -123,6 +131,16 @@ def test_fqbn_requirement_is_judged_on_the_built_config(paths):
         ("smoke0.xml", True),
         ("smoke1.xml", False),
     ], runs
+
+    # If the PSRAM-enabling FQBN fails to build, it must report a missing build
+    # artifact rather than falling back to sdkconfig.base and looking skipped.
+    (target / "smoke/build1.tmp/sdkconfig").unlink()
+    collection(paths)
+    coverage = reconcile(tests, builds, artifacts, MATRIX, {}, NOW)
+    assert [(r["xml"], r["status"], r["message"]) for r in coverage["runs"]] == [
+        ("smoke0.xml", "ineligible", "Requirements not met for this configuration"),
+        ("smoke1.xml", "error", "Build artifact missing or mismatched"),
+    ]
 
 
 @pytest.mark.parametrize(

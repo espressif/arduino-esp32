@@ -36,7 +36,6 @@ jobs:
           run-id: ${{ env.WOKWI_RUN_ID }}
           name: parent-artifacts
           path: artifacts/parent-artifacts
-          if-no-files-found: error
 
       - name: Read runtime provenance
         id: info
@@ -89,7 +88,6 @@ jobs:
           run-id: ${{ env.WOKWI_RUN_ID }}
           name: runtime-harness
           path: ${{ runner.temp }}/runtime-harness
-          if-no-files-found: error
 
       - name: Extract the harness
         if: steps.info.outputs.skip != 'true'
@@ -113,7 +111,6 @@ jobs:
           run-id: ${{ env.WOKWI_RUN_ID }}
           pattern: test-results-*
           path: artifacts
-          if-no-files-found: warn
 
       - name: Download configuration build metadata
         if: steps.info.outputs.skip != 'true'
@@ -123,7 +120,6 @@ jobs:
           run-id: ${{ steps.info.outputs.run_id }}
           pattern: test-build-info-*
           path: builds
-          if-no-files-found: warn
 
       - name: Reconcile required configurations with current attempts
         id: coverage

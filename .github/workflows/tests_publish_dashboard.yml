@@ -23,13 +23,13 @@ jobs:
     steps:
       - name: Download scheduled run report
         id: report
+        continue-on-error: true
         uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
           github-token: ${{ github.token }}
           run-id: ${{ github.event.workflow_run.id }}
           name: production-runtime-report
           path: report
-          if-no-files-found: warn
 
       - name: Check report for publication
         id: check
@@ -73,6 +73,7 @@ jobs:
             color=green
             state=passing
           fi
+          mkdir -p pages/runtime-test-results
           {
             echo "publish=true"
             echo "color=$color"
