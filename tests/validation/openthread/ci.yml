@@ -1,7 +1,7 @@
 tags:
   - two_duts
 
-fqbn_append: PartitionScheme=huge_app,OThreadMode=ot_rcp
+fqbn_append: PartitionScheme=huge_app
 
 multi_device:
   device0: leader
@@ -11,7 +11,7 @@ platforms:
   wokwi: false
   qemu: false
 
-# No two_duts runners using ESP-Hosted
+# This suite needs native IEEE 802.15.4 on both DUTs, not an ESP-Hosted radio.
 requires:
   - CONFIG_OPENTHREAD_ENABLED=y
   - CONFIG_SOC_IEEE802154_SUPPORTED=y
