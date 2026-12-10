@@ -1,0 +1,17 @@
+{
+  "version": 1,
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-s31-function-coreboard-1", "id": "esp32" },
+    { "type": "wokwi-pushbutton", "id": "btn1", "left": 210, "attrs": { "bounce": "0" } },
+    { "type": "wokwi-led", "id": "led1", "left": 210, "top": 100 }
+  ],
+  "connections": [
+    ["esp32:TX0", "$serialMonitor:RX", "", []],
+    ["esp32:RX0", "$serialMonitor:TX", "", []],
+    ["esp32:42", "btn1:1.l", "blue", []],
+    ["esp32:GND.1", "btn1:2.r", "black", []],
+    ["esp32:4", "led1:A", "green", []],
+    ["esp32:GND.1", "led1:C", "black", []]
+  ]
+}

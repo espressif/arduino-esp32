@@ -10,6 +10,8 @@
 
 #if CONFIG_IDF_TARGET_ESP32P4
 #define BTN 2
+#elif CONFIG_IDF_TARGET_ESP32S31
+#define BTN 42  // GPIO10 is not exposed on the S31 Wokwi board.
 #elif CONFIG_IDF_TARGET_ESP32 || CONFIG_IDF_TARGET_ESP32S2 || CONFIG_IDF_TARGET_ESP32S3
 #define BTN 14
 #else
