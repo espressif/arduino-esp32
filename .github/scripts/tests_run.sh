@@ -231,6 +231,15 @@ function run_multi_device_test {
             # Check if the build is for the correct target
             sdkconfig_path="$build_dir/sdkconfig"
             if [ -f "$sdkconfig_path" ]; then
+                # Skip a configuration whose real build does not satisfy the
+                # sketch's `requires`; reporting judges the same file, so it
+                # shows up as an explicit skip instead of failing the job.
+                local has_requirements
+                has_requirements=$("${SCRIPTS_DIR_CONFIG}/sketch_utils.sh" check_requirements "$test_dir" "$sdkconfig_path")
+                if [ "$has_requirements" == "0" ]; then
+                    printf "\033[93mSkipping configuration %s of %s: requirements not met for %s\033[0m\n" "$fqbn_idx" "$test_name" "$device"
+                    continue 2
+                fi
                 compiled_target=$(grep -E "CONFIG_IDF_TARGET=" "$sdkconfig_path" | cut -d'"' -f2)
                 if [ "$compiled_target" != "$device_target" ]; then
                     printf "\033[91mError: Device %s compiled for %s, expected %s\033[0m\n" "$device" "$compiled_target" "$device_target"
@@ -415,6 +424,15 @@ function run_test {
         sdkconfig_path="$build_dir/sdkconfig"
         if [ ! -s "$sdkconfig_path" ] || [ ! -s "$build_dir/$sketchname.ino.merged.bin" ]; then
             printf "\033[93mSkipping %s configuration %s: build not found in %s\033[0m\n" "$sketchname" "$i" "$build_dir"
+            continue
+        fi
+        # Skip a configuration whose real build does not satisfy the sketch's
+        # `requires`. Reporting judges the same file, so the configuration shows
+        # up as an explicit skip instead of running and failing the job.
+        local has_requirements
+        has_requirements=$("${SCRIPTS_DIR_CONFIG}/sketch_utils.sh" check_requirements "$sketchdir" "$sdkconfig_path")
+        if [ "$has_requirements" == "0" ]; then
+            printf "\033[93mSkipping %s configuration %s: requirements not met\033[0m\n" "$sketchname" "$i"
             continue
         fi
         local compiled_target

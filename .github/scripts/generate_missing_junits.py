@@ -78,20 +78,20 @@ def required_runs(tests, builds, matrix, firmware_sha):
                         # FQBN that turns a required option on (PSRAM, USB mode,
                         # an OTA layout) would be dropped by a base-only check,
                         # while one that turns it off would be wrongly kept.
-                        # A configuration with no build has no sdkconfig yet; it
-                        # keeps the base verdict so it is still reported.
+                        # Ineligible configurations are still reported, as an
+                        # explicit skip, so a configuration that never runs does
+                        # not disappear from the table.
                         texts = (
                             build_sdkconfigs(build, sketch, config, index, len(options))
                             if sdkconfig
                             else []
                         )
                         if texts:
-                            if not all(
+                            unmet = not all(
                                 requirements_met(config, text, chip) for text in texts
-                            ):
-                                continue
-                        elif not base_ok:
-                            continue
+                            )
+                        else:
+                            unmet = not base_ok
                         tags = (
                             runner_tags(config, chip) if platform == "hardware" else []
                         )
@@ -120,6 +120,7 @@ def required_runs(tests, builds, matrix, firmware_sha):
                             and config_built(
                                 build, sketch, config, index, len(options), chip
                             ),
+                            "ineligible": unmet,
                         }
 
 
@@ -311,7 +312,15 @@ def reconcile(tests, builds, artifacts, matrix, previous, now):
                         first = attempt
                         run["counts"] = {key: first[key] for key in run["counts"]}
 
-        if not run["built"]:
+        if run.get("ineligible"):
+            # The configuration does not meet the sketch's `requires`: the
+            # runner skips it, so any attempt recorded against it is stale.
+            # Report it as an explicit skip so it stays visible in the table.
+            status, message = (
+                "ineligible",
+                "Requirements not met for this configuration",
+            )
+        elif not run["built"]:
             message = "Build artifact missing or mismatched"
         elif run["attempts"]:
             counts = run["counts"]
@@ -349,11 +358,13 @@ def reconcile(tests, builds, artifacts, matrix, previous, now):
                 "timestamp": result_time,
                 "sha": matrix["firmware_sha"],
             }
-        elif status != "failed" and previous_pass:
+        elif status not in {"failed", "ineligible"} and previous_pass:
             # Keep the last pass only for outcomes that did not run the tests
             # (missing artifact, unavailable runner). A real failure clears it,
             # so a later no_runner cannot fall back to the grace window and be
-            # reported as maintenance instead of failed.
+            # reported as maintenance instead of failed. An ineligible
+            # configuration did not run either, but its cached pass is not
+            # evidence for a configuration that is now skipped.
             result["last_passes"][run["key"]] = previous_pass
         if typ == "performance" and status == "passed":
             performance[paths[0].parent].append(run)
@@ -403,7 +414,9 @@ def main():
     for run in result["runs"]:
         if run["status"] != "passed":
             write_status_xml(
-                args.output_junit_dir, run, skipped=run["status"] == "maintenance"
+                args.output_junit_dir,
+                run,
+                skipped=run["status"] in {"maintenance", "ineligible"},
             )
     for index, error in enumerate(result["errors"]):
         write_status_xml(

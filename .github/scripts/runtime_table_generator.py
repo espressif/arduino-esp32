@@ -14,6 +14,7 @@ SYMBOL = {
     "failed": ":x:",
     "error": ":fire:",
     "maintenance": ":warning:",
+    "ineligible": ":fast_forward:",
 }
 
 
@@ -45,17 +46,25 @@ def aggregate_performance(reports):
 
 
 def cell(runs):
-    if not runs:
-        return "—"
-    passed = sum(r["status"] == "passed" for r in runs)
+    # An ineligible configuration is deliberately not run, so it must not count
+    # against the ratio. It only becomes the cell state when nothing ran at all.
+    considered = [r for r in runs if r["status"] != "ineligible"]
+    if not considered:
+        messages = sorted({r["message"] for r in runs if r["message"]})
+        detail = f" — {'; '.join(messages)}" if messages else ""
+        return f"0/0 {SYMBOL['ineligible']}{detail}"
+    passed = sum(r["status"] == "passed" for r in considered)
     state = next(
         state
         for state in ("error", "failed", "maintenance", "passed")
-        if any(r["status"] == state for r in runs)
+        if any(r["status"] == state for r in considered)
     )
-    messages = sorted({r["message"] for r in runs if r["message"]})
+    messages = sorted({r["message"] for r in considered if r["message"]})
     detail = f" — {'; '.join(messages)}" if messages else ""
-    return f"{passed}/{len(runs)} {SYMBOL[state]}{detail}"
+    skipped = len(runs) - len(considered)
+    if skipped:
+        detail += f"; {skipped} configuration(s) skipped: requirements not met"
+    return f"{passed}/{len(considered)} {SYMBOL[state]}{detail}"
 
 
 def render(coverage, info):
@@ -68,12 +77,24 @@ def render(coverage, info):
             "",
         ]
     else:
+        required = [r for r in coverage["runs"] if r["status"] != "ineligible"]
+        if required:
+            lines += [
+                ":white_check_mark: **All required runtime configurations passed.**",
+                "",
+            ]
+    skipped = [run for run in coverage["runs"] if run["status"] == "ineligible"]
+    if skipped:
         lines += [
-            ":white_check_mark: **All required runtime configurations passed.**",
+            f":fast_forward: **{len(skipped)} configuration(s) skipped:** the built "
+            "configuration does not meet the sketch's `requires`.",
             "",
         ]
-    total = len(coverage["runs"])
-    fresh = sum(run["status"] == "passed" for run in coverage["runs"])
+    # Ineligible configurations are deliberately not run, so they are excluded
+    # from the fresh count rather than counted as failures.
+    required = [run for run in coverage["runs"] if run["status"] != "ineligible"]
+    total = len(required)
+    fresh = sum(run["status"] == "passed" for run in required)
     lines += [
         f"Fresh configurations: **{fresh}/{total}**. Each configuration may run multiple test cases.",
         "",

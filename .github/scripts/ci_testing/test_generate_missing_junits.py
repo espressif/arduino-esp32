@@ -88,12 +88,17 @@ def test_current_catalog_excludes_deleted_tests_and_counts_fqbns(paths):
     ]
     assert len({r["key"] for r in runs}) == 2
     # Judged on the built config: when neither the default nor the build meets
-    # `requires`, the test is not reported at all.
+    # `requires`, the configuration is reported as an explicit skip rather than
+    # dropped, so it cannot vanish from the table.
     (target / "sdkconfig.base").write_text("CONFIG_WIFI=n\n")
     (target / "smoke/build1.tmp/sdkconfig").write_text(
         'CONFIG_WIFI=n\nCONFIG_IDF_TARGET="esp32c3"\n'
     )
-    assert list(required_runs(tests, builds, MATRIX, SHA)) == []
+    runs = list(required_runs(tests, builds, MATRIX, SHA))
+    assert [(r["xml"], r["ineligible"]) for r in runs] == [
+        ("smoke0.xml", True),
+        ("smoke1.xml", True),
+    ]
 
 
 def test_fqbn_requirement_is_judged_on_the_built_config(paths):
@@ -112,9 +117,12 @@ def test_fqbn_requirement_is_judged_on_the_built_config(paths):
             built + 'CONFIG_IDF_TARGET="esp32c3"\n'
         )
     runs = list(required_runs(tests, builds, MATRIX, SHA))
-    # The configuration whose build meets `requires` must survive the filter;
-    # dropping it would silently retire a test the FQBN enables.
-    assert [r["xml"] for r in runs] == ["smoke1.xml"], runs
+    # The eligible configuration still runs; the other is reported as an
+    # explicit skip instead of disappearing from the table.
+    assert [(r["xml"], r["ineligible"]) for r in runs] == [
+        ("smoke0.xml", True),
+        ("smoke1.xml", False),
+    ], runs
 
 
 @pytest.mark.parametrize(
