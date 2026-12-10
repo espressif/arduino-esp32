@@ -32,6 +32,7 @@ int8_t gpioNumberToDigitalPin(int8_t gpioNumber);
 #define analogReadComparator(pin) analogReadComparator(digitalPinToGPIONumber(pin))
 #endif
 #define analogReadMilliVolts(pin)                 analogReadMilliVolts(digitalPinToGPIONumber(pin))
+#define analogDetach(pin)                         analogDetach(digitalPinToGPIONumber(pin))
 #define analogSetPinAttenuation(pin, attenuation) analogSetPinAttenuation(digitalPinToGPIONumber(pin), attenuation)
 
 // cores/esp32/esp32-hal-dac.h

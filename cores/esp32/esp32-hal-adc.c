@@ -273,8 +273,16 @@ void __analogSetWidth(uint8_t bits) {
 }
 #endif
 
+static bool adcReleaseContinuousForOneshot(uint8_t pin, adc_unit_t adc_unit);
+
 esp_err_t __analogInit(uint8_t pin, adc_channel_t channel, adc_unit_t adc_unit) {
   esp_err_t err = ESP_OK;
+  // Oneshot and continuous cannot share an ADC unit. Take over continuous only
+  // when this pin is the only one it owns. Any other continuous pin must be
+  // released by the caller first.
+  if (!adcReleaseContinuousForOneshot(pin, adc_unit)) {
+    return ESP_FAIL;
+  }
   if (adc_handle[adc_unit].adc_oneshot_handle == NULL) {
     adc_oneshot_unit_init_cfg_t init_config1 = {
       .unit_id = adc_unit,
@@ -455,6 +463,22 @@ int32_t __analogReadMilliVolts(uint8_t pin) {
   return value;
 }
 
+bool __analogDetach(uint8_t pin) {
+  adc_channel_t channel;
+  adc_unit_t adc_unit;
+
+  if (adc_oneshot_io_to_channel(pin, &adc_unit, &channel) != ESP_OK) {
+    log_e("Pin %u is not ADC pin!", pin);
+    return false;
+  }
+  if (perimanGetPinBusType(pin) != ESP32_BUS_TYPE_ADC_ONESHOT) {
+    log_e("pin %u is not attached to ADC oneshot", pin);
+    return false;
+  }
+  return perimanClearPinBus(pin);
+}
+
+extern bool analogDetach(uint8_t pin) __attribute__((weak, alias("__analogDetach")));
 extern uint16_t analogRead(uint8_t pin) __attribute__((weak, alias("__analogRead")));
 #if CONFIG_IDF_TARGET_ESP32S31
 extern uint32_t analogReadComparator(uint8_t pin) __attribute__((weak, alias("__analogReadComparator")));
@@ -660,15 +684,32 @@ bool analogContinuous(const uint8_t pins[], size_t pins_count, uint32_t conversi
 
   // Release pins from any prior bus (e.g. ADC oneshot from analogRead) via periman before continuous init.
   perimanSetBusDeinit(ESP32_BUS_TYPE_ADC_CONT, adcContinuousDetachBus);
+  if (adc_handle[adc_unit].adc_oneshot_handle != NULL) {
+    for (uint8_t oneshot_channel = 0; oneshot_channel < SOC_ADC_CHANNEL_NUM(adc_unit); oneshot_channel++) {
+      int io_pin;
+      if (adc_oneshot_channel_to_io(adc_unit, oneshot_channel, &io_pin) != ESP_OK) {
+        continue;
+      }
+      if (perimanGetPinBusType(io_pin) != ESP32_BUS_TYPE_ADC_ONESHOT) {
+        continue;
+      }
+      bool requested = false;
+      for (size_t pin_index = 0; pin_index < pins_count; pin_index++) {
+        if (pins[pin_index] == (uint8_t)io_pin) {
+          requested = true;
+          break;
+        }
+      }
+      if (!requested) {
+        log_e("ADC%d oneshot is still active on other pin(s). Call analogDetach() on those pins first.", adc_unit + 1);
+        return false;
+      }
+    }
+  }
   for (int j = 0; j < pins_count; j++) {
     if (!perimanClearPinBus(pins[j])) {
       return false;
     }
-  }
-
-  if (adc_handle[adc_unit].adc_oneshot_handle != NULL) {
-    log_e("ADC%d oneshot is still active on other pin(s). Release those pins first.", adc_unit + 1);
-    return false;
   }
 
   //Initialize continuous handle and pins
@@ -719,11 +760,14 @@ bool analogContinuous(const uint8_t pins[], size_t pins_count, uint32_t conversi
     };
     err = adc_cali_create_scheme_line_fitting(&cali_config, &adc_handle[adc_unit].adc_cali_handle);
 #else
-    log_e("ADC Calibration scheme is not supported!");
-    goto fail;
+    err = ESP_ERR_NOT_SUPPORTED;
 #endif
-    if (err != ESP_OK) {
+    if (err == ESP_ERR_NOT_SUPPORTED) {
+      log_w("ADC calibration is not supported or eFuse bits are not burnt; continuing without mV calibration");
+      adc_handle[adc_unit].adc_cali_handle = NULL;
+    } else if (err != ESP_OK) {
       log_e("adc_cali_create_scheme_x failed!");
+      adc_handle[adc_unit].adc_cali_handle = NULL;
       goto fail;
     }
   }
@@ -791,6 +835,8 @@ bool analogContinuousRead(adc_continuous_result_t **buffer, uint32_t timeout_ms)
       /* Check the channel number validation, the data is invalid if the channel num exceed the maximum channel */
       if (chan_num >= SOC_ADC_CHANNEL_NUM(0)) {
         log_e("Invalid data [%" PRIu32 "_%" PRIu32 "]", chan_num, data);
+        free(adc_read);
+        adc_read = NULL;
         *buffer = NULL;
         return false;
       }
@@ -802,13 +848,15 @@ bool analogContinuousRead(adc_continuous_result_t **buffer, uint32_t timeout_ms)
       for (int j = 0; j < used_adc_channels; j++) {
         if (adc_result[j].channel == chan_num) {
 #if CONFIG_IDF_TARGET_ESP32S31
-          int mv = 0;
-          esp_err_t cali_err = halAdcRawToVoltage(adc_handle[ADC_UNIT_1].adc_cali_handle, (adc_channel_t)adc_result[j].channel, (int)data, &mv);
           read_raw[j] = data;
           read_count[j] += 1;
-          if (cali_err == ESP_OK) {
-            read_mv[j] += mv;
-            read_mv_count[j] += 1;
+          if (adc_handle[ADC_UNIT_1].adc_cali_handle != NULL) {
+            int mv = 0;
+            esp_err_t cali_err = halAdcRawToVoltage(adc_handle[ADC_UNIT_1].adc_cali_handle, (adc_channel_t)adc_result[j].channel, (int)data, &mv);
+            if (cali_err == ESP_OK) {
+              read_mv[j] += mv;
+              read_mv_count[j] += 1;
+            }
           }
 #else
           read_raw[j] += data;
@@ -826,12 +874,20 @@ bool analogContinuousRead(adc_continuous_result_t **buffer, uint32_t timeout_ms)
         if (read_mv_count[j] != 0) {
           adc_result[j].avg_read_mvolts = (int)(read_mv[j] / (int32_t)read_mv_count[j]);
         } else {
-          log_e("ADC calibration failed");
+          if (adc_handle[ADC_UNIT_1].adc_cali_handle != NULL) {
+            log_e("ADC calibration failed");
+          }
           adc_result[j].avg_read_mvolts = 0;
         }
 #else
         adc_result[j].avg_read_raw = read_raw[j] / read_count[j];
-        adc_cali_raw_to_voltage(adc_handle[ADC_UNIT_1].adc_cali_handle, adc_result[j].avg_read_raw, &adc_result[j].avg_read_mvolts);
+        if (adc_handle[ADC_UNIT_1].adc_cali_handle != NULL) {
+          if (adc_cali_raw_to_voltage(adc_handle[ADC_UNIT_1].adc_cali_handle, adc_result[j].avg_read_raw, &adc_result[j].avg_read_mvolts) != ESP_OK) {
+            adc_result[j].avg_read_mvolts = 0;
+          }
+        } else {
+          adc_result[j].avg_read_mvolts = 0;
+        }
 #endif
       } else {
         log_w("No data read for pin %u", adc_result[j].pin);
@@ -904,6 +960,49 @@ bool analogContinuousDeinit() {
 
   used_adc_channels = 0;
   return true;
+}
+
+static bool adcReleaseContinuousForOneshot(uint8_t pin, adc_unit_t adc_unit) {
+  // Continuous mode is ADC1 only. Another unit can stay in oneshot.
+  if (adc_unit != ADC_UNIT_1 || (adc_handle[ADC_UNIT_1].adc_continuous_handle == NULL && adc_result == NULL)) {
+    return true;
+  }
+
+  bool other_continuous = false;
+  for (uint8_t channel = 0; channel < SOC_ADC_CHANNEL_NUM(ADC_UNIT_1); channel++) {
+    int io_pin;
+    if (adc_oneshot_channel_to_io(ADC_UNIT_1, channel, &io_pin) != ESP_OK) {
+      continue;
+    }
+    if (perimanGetPinBusType(io_pin) != ESP32_BUS_TYPE_ADC_CONT || (uint8_t)io_pin == pin) {
+      continue;
+    }
+    other_continuous = true;
+    break;
+  }
+
+  // A oneshot read can take over continuous mode only when this pin is the
+  // only one it owns. Any other continuous pin must be released by the caller.
+  // No marked pins means another peripheral already detached the driver and
+  // left the result buffer behind, so fall through and drop that bookkeeping.
+  if (other_continuous) {
+    log_e(
+      "ADC%d continuous is still active on other pin(s). Call analogContinuousStop() and analogContinuousDeinit() before oneshot on pin %u.",
+      adc_unit + 1, pin
+    );
+    return false;
+  }
+
+  if (adc_handle[ADC_UNIT_1].adc_continuous_handle != NULL) {
+    // Already stopped is a valid state here. A running driver must be stopped
+    // before deinit, which rejects fsm != INIT.
+    esp_err_t err = adc_continuous_stop(adc_handle[ADC_UNIT_1].adc_continuous_handle);
+    if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
+      log_e("adc_continuous_stop failed with error: %d", err);
+      return false;
+    }
+  }
+  return analogContinuousDeinit();
 }
 
 void analogContinuousSetAtten(adc_attenuation_t attenuation) {
