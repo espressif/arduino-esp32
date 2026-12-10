@@ -12,6 +12,7 @@ from pathlib import Path
 from xml.etree import ElementTree as ET
 
 from runtime_test_config import (
+    build_sdkconfigs,
     config_built,
     discover_tests,
     fqbn_options,
@@ -69,10 +70,28 @@ def required_runs(tests, builds, matrix, firmware_sha):
                         continue
                     if config.get("multi_device") and platform != "hardware":
                         continue
-                    if sdkconfig and not requirements_met(config, sdkconfig, chip):
-                        continue
                     options = fqbn_options(config, chip)
+                    base_ok = not sdkconfig or requirements_met(config, sdkconfig, chip)
                     for index, option in enumerate(options):
+                        # Judge each FQBN on the configuration it actually built.
+                        # sdkconfig.base only describes the SDK default, so an
+                        # FQBN that turns a required option on (PSRAM, USB mode,
+                        # an OTA layout) would be dropped by a base-only check,
+                        # while one that turns it off would be wrongly kept.
+                        # A configuration with no build has no sdkconfig yet; it
+                        # keeps the base verdict so it is still reported.
+                        texts = (
+                            build_sdkconfigs(build, sketch, config, index, len(options))
+                            if sdkconfig
+                            else []
+                        )
+                        if texts:
+                            if not all(
+                                requirements_met(config, text, chip) for text in texts
+                            ):
+                                continue
+                        elif not base_ok:
+                            continue
                         tags = (
                             runner_tags(config, chip) if platform == "hardware" else []
                         )

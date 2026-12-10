@@ -41,7 +41,10 @@ def paths(tmp_path):
     (folder / "ci.yml").write_text('requires: ["CONFIG_(WIFI|ETH)=y"]\n')
     build = builds / "test-build-info-esp32c3-validation"
     (build / "smoke/build.tmp").mkdir(parents=True)
-    (build / "smoke/build.tmp/sdkconfig").write_text('CONFIG_IDF_TARGET="esp32c3"\n')
+    # A real build's sdkconfig is the SDK default plus the FQBN's own options.
+    (build / "smoke/build.tmp/sdkconfig").write_text(
+        'CONFIG_WIFI=y\nCONFIG_IDF_TARGET="esp32c3"\n'
+    )
     (build / "firmware-sha").write_text(SHA)
     (build / "sdkconfig.base").write_text("CONFIG_WIFI=y\n")
     (artifacts / "test-results-hw").mkdir(parents=True)
@@ -84,8 +87,34 @@ def test_current_catalog_excludes_deleted_tests_and_counts_fqbns(paths):
         ("smoke1.xml", True),
     ]
     assert len({r["key"] for r in runs}) == 2
+    # Judged on the built config: when neither the default nor the build meets
+    # `requires`, the test is not reported at all.
     (target / "sdkconfig.base").write_text("CONFIG_WIFI=n\n")
+    (target / "smoke/build1.tmp/sdkconfig").write_text(
+        'CONFIG_WIFI=n\nCONFIG_IDF_TARGET="esp32c3"\n'
+    )
     assert list(required_runs(tests, builds, MATRIX, SHA)) == []
+
+
+def test_fqbn_requirement_is_judged_on_the_built_config(paths):
+    """An FQBN can enable an option the SDK default lacks (e.g. PSRAM=opi)."""
+    tests, builds, _ = paths
+    (tests / "validation/smoke/ci.yml").write_text(
+        'requires: ["CONFIG_SPIRAM=y"]\nfqbn:\n  esp32c3:\n    - "PSRAM=disabled"\n    - "PSRAM=opi"\n'
+    )
+    target = builds / "test-build-info-esp32c3-validation"
+    (target / "smoke/build.tmp").rename(target / "smoke/build0.tmp")
+    (target / "smoke/build1.tmp").mkdir(parents=True)
+    # The SDK default has no PSRAM, but one FQBN turns it on.
+    (target / "sdkconfig.base").write_text("CONFIG_SPIRAM=n\n")
+    for index, built in enumerate(("CONFIG_SPIRAM=n\n", "CONFIG_SPIRAM=y\n")):
+        (target / f"smoke/build{index}.tmp/sdkconfig").write_text(
+            built + 'CONFIG_IDF_TARGET="esp32c3"\n'
+        )
+    runs = list(required_runs(tests, builds, MATRIX, SHA))
+    # The configuration whose build meets `requires` must survive the filter;
+    # dropping it would silently retire a test the FQBN enables.
+    assert [r["xml"] for r in runs] == ["smoke1.xml"], runs
 
 
 @pytest.mark.parametrize(

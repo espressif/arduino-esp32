@@ -15,6 +15,7 @@ from gitlab_api import GitLabAPI, GitLabError
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / ".github/scripts"))
 from runtime_test_config import (  # noqa: E402
+    build_sdkconfigs,
     config_built,
     discover_tests,
     fqbn_options,
@@ -70,15 +71,27 @@ def discover_groups(chips, types, binaries, missing, dry_run):
                 if not dry_run:
                     pair = binaries / chip / test_type
                     base = pair / "sdkconfig.base"
-                    if not base.is_file() or not requirements_met(
-                        config, base.read_text(), chip
-                    ):
+                    if not base.is_file():
                         continue
                     count = len(fqbn_options(config, chip))
-                    if not any(
-                        config_built(pair, sketch, config, idx, count, chip)
-                        for idx in range(count)
-                    ):
+                    # Judge each FQBN on the configuration it actually built.
+                    # sdkconfig.base is only the SDK default for the target, so
+                    # a base-only check drops configurations whose FQBN enables
+                    # a required option (PSRAM, USB mode, an OTA layout) and
+                    # keeps ones that disable it. At least one FQBN must have
+                    # been built and meet `requires`.
+                    buildable = False
+                    for idx in range(count):
+                        texts = build_sdkconfigs(pair, sketch, config, idx, count)
+                        if not texts or not all(
+                            requirements_met(config, text, chip) for text in texts
+                        ):
+                            continue
+                        if not config_built(pair, sketch, config, idx, count, chip):
+                            continue
+                        buildable = True
+                        break
+                    if not buildable:
                         continue
                 tags = tuple(runner_tags(config, chip))
                 groups[(chip, test_type, tags)].append(f"tests/{test_type}/{sketch}")

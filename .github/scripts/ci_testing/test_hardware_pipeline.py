@@ -233,6 +233,17 @@ def test_gitlab_orchestration_jobs_use_brno_runners_and_build_metadata():
         parent["generate-hw-tests"]["script"]
     )
 
+    # Provenance contract: the build must check out the commit it records as
+    # `firmware-sha`, otherwise every artifact looks mismatched. A PR's default
+    # checkout is the merge ref, whose `rev-parse HEAD` would never equal the
+    # run's head_sha, so the checkout ref has to be the PR head explicitly.
+    build_yml = (ROOT / ".github/workflows/tests_build.yml").read_text()
+    assert (
+        "FIRMWARE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}"
+        in build_yml
+    )
+    assert "ref: ${{ env.FIRMWARE_SHA }}" in build_yml
+
     templates = yaml.safe_load(
         (ROOT / ".gitlab/workflows/hw_test_template.yml").read_text()
     )

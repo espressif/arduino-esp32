@@ -70,6 +70,23 @@ def build_paths(sketch, config, index, count):
     }
 
 
+def build_sdkconfigs(directory, sketch, config, index, count):
+    """Return the sdkconfig text of every DUT built for one FQBN ([] if unbuilt).
+
+    An FQBN can add or remove Kconfig options (PSRAM, USB mode, OTA slot
+    layout), so a build's real configuration can differ from the SDK's
+    per-target default in `sdkconfig.base`. Callers judge `requires` against
+    these instead of the default whenever the build exists.
+    """
+    texts = []
+    for _device, path in build_paths(sketch, config, index, count).items():
+        sdk = directory / path / "sdkconfig"
+        if not sdk.is_file():
+            return []
+        texts.append(sdk.read_text())
+    return texts
+
+
 def config_built(directory, sketch, config, index, count, chip, binaries=False):
     for device, path in build_paths(sketch, config, index, count).items():
         build = directory / path
