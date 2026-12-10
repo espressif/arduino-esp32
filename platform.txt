@@ -27,6 +27,9 @@ tools.gen_insights_pkg.cmd.windows="{runtime.platform.path}\tools\gen_insights_p
 tools.zb_ota_image.cmd=python3 "{runtime.platform.path}/tools/zb_ota_image.py"
 tools.zb_ota_image.cmd.windows="{runtime.platform.path}\tools\zb_ota_image.exe"
 
+tools.build_lp_image.cmd=python3 "{runtime.platform.path}/tools/build_lp_image.py"
+tools.build_lp_image.cmd.windows="{runtime.platform.path}\tools\build_lp_image.exe"
+
 tools.configure_link_libs.cmd=/usr/bin/env bash "{runtime.platform.path}/tools/configure_link_libs.sh"
 tools.configure_link_libs.cmd.windows="{runtime.platform.path}\tools\configure_link_libs.cmd"
 
@@ -54,7 +57,7 @@ compiler.warning_flags.all=-Wall -Wextra
 compiler.common_werror_flags=-Werror=return-type
 
 # Compile Flags
-compiler.cpreprocessor.flags="@{compiler.sdk.path}/flags/defines" "-I{build.source.path}" -iprefix "{compiler.sdk.path}/include/" "@{compiler.sdk.path}/flags/includes" "-I{compiler.sdk.path}/{build.memory_type}/include"
+compiler.cpreprocessor.flags="@{compiler.sdk.path}/flags/defines" "-I{build.source.path}" "-I{build.path}" -iprefix "{compiler.sdk.path}/include/" "@{compiler.sdk.path}/flags/includes" "-I{compiler.sdk.path}/{build.memory_type}/include"
 compiler.c.flags=-MMD -c "@{compiler.sdk.path}/flags/c_flags" {compiler.warning_flags} {compiler.optimization_flags} {compiler.common_werror_flags}
 compiler.cpp.flags=-MMD -c "@{compiler.sdk.path}/flags/cpp_flags" {compiler.warning_flags} {compiler.optimization_flags} {compiler.common_werror_flags}
 compiler.S.flags=-MMD -c -x assembler-with-cpp "@{compiler.sdk.path}/flags/S_flags" {compiler.warning_flags} {compiler.optimization_flags}
@@ -160,6 +163,11 @@ recipe.hooks.core.postbuild.1.pattern.windows=cmd /c type nul > "{file_opts.path
 # Copy sdkconfig to build folder
 recipe.hooks.prebuild.8.pattern=/usr/bin/env bash -c "cp -f "{compiler.sdk.path}"/sdkconfig "{build.path}"/sdkconfig"
 recipe.hooks.prebuild.8.pattern.windows=cmd /c COPY /y "{compiler.sdk.path}\sdkconfig" "{build.path}\sdkconfig"
+
+# LP-core image. Compiles sketch-root arduino_ulp_lp_code.h when that file exists.
+# Linux and macOS use python3 on the script. Windows uses the signed exe built by build_py_tools.
+recipe.hooks.prebuild.9.pattern={tools.build_lp_image.cmd} --gcc "{compiler.path}{compiler.c.cmd}" --source "{build.source.path}/arduino_ulp_lp_code.h" --out "{build.path}" --chip {build.chip_variant}
+recipe.hooks.prebuild.9.pattern.windows={tools.build_lp_image.cmd} --gcc "{compiler.path}{compiler.c.cmd}" --source "{build.source.path}\arduino_ulp_lp_code.h" --out "{build.path}" --chip {build.chip_variant}
 
 # Refresh link_libs.txt before link (Matter -lbt swap when libraries/Matter is staged).
 recipe.hooks.linking.prelink.1.pattern={tools.configure_link_libs.cmd} "{build.path}" "{compiler.sdk.path}"
