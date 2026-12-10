@@ -660,15 +660,32 @@ bool analogContinuous(const uint8_t pins[], size_t pins_count, uint32_t conversi
 
   // Release pins from any prior bus (e.g. ADC oneshot from analogRead) via periman before continuous init.
   perimanSetBusDeinit(ESP32_BUS_TYPE_ADC_CONT, adcContinuousDetachBus);
+  if (adc_handle[adc_unit].adc_oneshot_handle != NULL) {
+    for (uint8_t oneshot_channel = 0; oneshot_channel < SOC_ADC_CHANNEL_NUM(adc_unit); oneshot_channel++) {
+      int io_pin;
+      if (adc_oneshot_channel_to_io(adc_unit, oneshot_channel, &io_pin) != ESP_OK) {
+        continue;
+      }
+      if (perimanGetPinBusType(io_pin) != ESP32_BUS_TYPE_ADC_ONESHOT) {
+        continue;
+      }
+      bool requested = false;
+      for (size_t pin_index = 0; pin_index < pins_count; pin_index++) {
+        if (pins[pin_index] == (uint8_t)io_pin) {
+          requested = true;
+          break;
+        }
+      }
+      if (!requested) {
+        log_e("ADC%d oneshot is still active on other pin(s). Release those pins first.", adc_unit + 1);
+        return false;
+      }
+    }
+  }
   for (int j = 0; j < pins_count; j++) {
     if (!perimanClearPinBus(pins[j])) {
       return false;
     }
-  }
-
-  if (adc_handle[adc_unit].adc_oneshot_handle != NULL) {
-    log_e("ADC%d oneshot is still active on other pin(s). Release those pins first.", adc_unit + 1);
-    return false;
   }
 
   //Initialize continuous handle and pins
