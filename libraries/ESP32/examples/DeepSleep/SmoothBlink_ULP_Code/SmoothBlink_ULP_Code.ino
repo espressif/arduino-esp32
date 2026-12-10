@@ -1,14 +1,33 @@
 /*
-  This example smothly blinks GPIO_2 using different frequencies changed after Deep Sleep Time
-  The PWM and control of blink frequency is done by ULP exclusively
-  This is an example about how to program the ULP using Arduino
-  It also demonstrates use of RTM MEMORY to persist data and states
+  This example smoothly blinks GPIO 2. The FSM ULP does the PWM and the fade.
+  After each deep sleep the main CPU changes the fade time kept in RTC slow memory.
+  ESP32, ESP32-S2, and ESP32-S3 each use their own FSM header. The branch test
+  below is the one instruction those headers do not share.
 */
 
 #include <Arduino.h>
+#if CONFIG_IDF_TARGET_ESP32
+#define ULP_FSM_TARGET_ESP32 1
 #include "esp32/ulp.h"
+#elif CONFIG_IDF_TARGET_ESP32S2
+#define ULP_FSM_TARGET_ESP32S2 1
+#include "esp32s2/ulp.h"
+#elif CONFIG_IDF_TARGET_ESP32S3
+#define ULP_FSM_TARGET_ESP32S3 1
+#include "esp32s3/ulp.h"
+#else
+#error "SmoothBlink_ULP_Code requires the FSM ULP on ESP32, ESP32-S2, or ESP32-S3"
+#endif
 #include "driver/rtc_io.h"
 #include "soc/rtc_io_reg.h"
+
+// ESP32 compares R0 >= imm (M_BGE). S2 and S3 compare R0 > imm (M_BG).
+// Every use here is "R0 >= 1", which is "R0 > 0" on S2/S3.
+#if defined(ULP_FSM_TARGET_ESP32)
+#define M_BRANCH_R0_GE1(label) M_BGE(label, 1)
+#else
+#define M_BRANCH_R0_GE1(label) M_BG(label, 0)
+#endif
 
 // RTC Memory used for ULP internal variable and Sketch interfacing
 #define RTC_dutyMeter 0
@@ -53,82 +72,83 @@ void ulp_setup() {
     INC_DUTY,
   };
 
-  // Define ULP program
+  // Each comment is the C statement for that instruction.
+  // Branches test R0. M_BL(label, n) is "if (R0 < n) goto label".
+  // M_BRANCH_R0_GE1(label) is "if (R0 >= 1) goto label". M_BX(label) is "goto label".
   const ulp_insn_t ulp_prog[] = {
-    // Initial Value setup
-    I_MOVI(R0, 0),                // R0 = 0
-    I_ST(R0, R0, RTC_dutyMeter),  // RTC_SLOW_MEM[RTC_dutyMeter] = 0
-    I_MOVI(R1, 1),                // R1 = 1
-    I_ST(R1, R0, RTC_dir),        // RTC_SLOW_MEM[RTC_dir] = 1
+    // duty = 0; direction = 1;
+    I_MOVI(R0, 0),                // R0 = 0;
+    I_ST(R0, R0, RTC_dutyMeter),  // RTC_SLOW_MEM[RTC_dutyMeter] = 0;
+    I_MOVI(R1, 1),                // R1 = 1;
+    I_ST(R1, R0, RTC_dir),        // RTC_SLOW_MEM[RTC_dir] = 1;
 
-    M_LABEL(INIFINITE_LOOP),  // while(1) {
+    M_LABEL(INIFINITE_LOOP),  // while (1) {
 
-    // run certain PWM Duty for about (RTC_fadeDelay x 100) microseconds
-    I_MOVI(R3, 0),                //   R3 = 0
-    I_LD(R3, R3, RTC_fadeDelay),  //   R3 = RTC_SLOW_MEM[RTC_fadeDelay]
-    M_LABEL(RUN_PWM),             //   do {  // repeat RTC_fadeDelay times:
+    // R3 = fadeDelay; repeat the PWM burst that many times.
+    I_MOVI(R3, 0),                //   R3 = 0;
+    I_LD(R3, R3, RTC_fadeDelay),  //   R3 = RTC_SLOW_MEM[RTC_fadeDelay];
+    M_LABEL(RUN_PWM),             //   do {
 
-    // execute about 10KHz PWM on GPIO2 using as duty cycle = RTC_SLOW_MEM[RTC_dutyMeter]
-    I_MOVI(R0, 0),                                                 //     R0 = 0
-    I_LD(R0, R0, RTC_dutyMeter),                                   //     R0 = RTC_SLOW_MEM[RTC_dutyMeter]
-    M_BL(NEXT_PWM_CYCLE, 1),                                       //     if (R0 > 0) turn on LED
-    I_WR_REG(RTC_GPIO_OUT_W1TS_REG, MeterPWMBit, MeterPWMBit, 1),  // W1TS set bit to clear GPIO - GPIO2 on
-    M_LABEL(PWM_ON),                                               //     while (R0 > 0) // repeat RTC_dutyMeter times:
-    M_BL(NEXT_PWM_CYCLE, 1),                                       //     {
-    //I_DELAY(8),                 //       // 8 is about 1 microsecond based on 8MHz
-    I_SUBI(R0, R0, 1),                                             //       R0 = R0 - 1
-    M_BX(PWM_ON),                                                  //     }
-    M_LABEL(NEXT_PWM_CYCLE),                                       //     // toggle GPIO_2
-    I_MOVI(R0, 0),                                                 //     R0 = 0
-    I_LD(R0, R0, RTC_dutyMeter),                                   //     R0 = RTC_SLOW_MEM[RTC_dutyMeter]
-    I_MOVI(R1, 100),                                               //     R1 = 100
-    I_SUBR(R0, R1, R0),                                            //     R0 = 100 - dutyMeter
-    M_BL(END_PWM_CYCLE, 1),                                        //     if (R0 > 0) turn off LED
-    I_WR_REG(RTC_GPIO_OUT_W1TC_REG, MeterPWMBit, MeterPWMBit, 1),  // W1TC set bit to clear GPIO - GPIO2 off
-    M_LABEL(PWM_OFF),                                              //     while (R0 > 0)  // repeat (100 - RTC_dutyMeter) times:
-    M_BL(END_PWM_CYCLE, 1),                                        //     {
-    //I_DELAY(8),                 //       // 8 is about 1us: ULP fetch+execution time
-    I_SUBI(R0, R0, 1),       //       R0 = R0 - 1
-    M_BX(PWM_OFF),           //     }
+    // if (duty < 1) skip the on-time; else GPIO2 = 1 and wait duty counts.
+    I_MOVI(R0, 0),                                                 //     R0 = 0;
+    I_LD(R0, R0, RTC_dutyMeter),                                   //     R0 = RTC_SLOW_MEM[RTC_dutyMeter];
+    M_BL(NEXT_PWM_CYCLE, 1),                                       //     if (R0 < 1) goto NEXT_PWM_CYCLE;
+    I_WR_REG(RTC_GPIO_OUT_W1TS_REG, MeterPWMBit, MeterPWMBit, 1),  //     GPIO2 = 1;
+    M_LABEL(PWM_ON),                                               //     do {
+    M_BL(NEXT_PWM_CYCLE, 1),                                       //       if (R0 < 1) goto NEXT_PWM_CYCLE;
+    //I_DELAY(8),                                                  //       // 8 is about 1 microsecond based on 8MHz
+    I_SUBI(R0, R0, 1),                                             //       R0 = R0 - 1;
+    M_BX(PWM_ON),                                                  //       goto PWM_ON;
+    M_LABEL(NEXT_PWM_CYCLE),                                       //     // off-time = 100 - duty
+    I_MOVI(R0, 0),                                                 //     R0 = 0;
+    I_LD(R0, R0, RTC_dutyMeter),                                   //     R0 = RTC_SLOW_MEM[RTC_dutyMeter];
+    I_MOVI(R1, 100),                                               //     R1 = 100;
+    I_SUBR(R0, R1, R0),                                            //     R0 = 100 - duty;
+    M_BL(END_PWM_CYCLE, 1),                                        //     if (R0 < 1) goto END_PWM_CYCLE;
+    I_WR_REG(RTC_GPIO_OUT_W1TC_REG, MeterPWMBit, MeterPWMBit, 1),  //     GPIO2 = 0;
+    M_LABEL(PWM_OFF),                                              //     do {
+    M_BL(END_PWM_CYCLE, 1),                                        //       if (R0 < 1) goto END_PWM_CYCLE;
+    //I_DELAY(8),                                                  //       // 8 is about 1us: ULP fetch+execution time
+    I_SUBI(R0, R0, 1),       //       R0 = R0 - 1;
+    M_BX(PWM_OFF),           //       goto PWM_OFF;
     M_LABEL(END_PWM_CYCLE),  //
 
-    I_SUBI(R3, R3, 1),  //     R3 = R3 - 1  // RTC_fadeDelay
-    I_MOVR(R0, R3),     //     R0 = R3      // only R0 can be used to compare and branch
-    M_BGE(RUN_PWM, 1),  //   } while (R3 > 0)  // ESP32 repeatinf RTC_fadeDelay times
+    I_SUBI(R3, R3, 1),         //     R3 = R3 - 1;
+    I_MOVR(R0, R3),            //     R0 = R3;
+    M_BRANCH_R0_GE1(RUN_PWM),  //   } while (R3 >= 1);
 
-    // increase/decrease DutyMeter to apply Fade In/Out loop
-    I_MOVI(R1, 0),                //   R1 = 0
-    I_LD(R1, R1, RTC_dutyMeter),  //   R1 = RTC_SLOW_MEM[RTC_dutyMeter]
-    I_MOVI(R0, 0),                //   R0 = 0
-    I_LD(R0, R0, RTC_dir),        //   R0 = RTC_SLOW_MEM[RTC_dir]
+    // R1 = duty; R0 = direction;
+    I_MOVI(R1, 0),                //   R1 = 0;
+    I_LD(R1, R1, RTC_dutyMeter),  //   R1 = RTC_SLOW_MEM[RTC_dutyMeter];
+    I_MOVI(R0, 0),                //   R0 = 0;
+    I_LD(R0, R0, RTC_dir),        //   R0 = RTC_SLOW_MEM[RTC_dir];
 
-    M_BGE(POSITIVE_DIR, 1),  //   if(dir == 0) { // decrease duty by 2
-    // Dir is 0, means decrease Duty by 2
-    I_MOVR(R0, R1),               //     R0 = Duty
-    M_BGE(DEC_DUTY, 1),           //     if (duty == 0) { // change direction and increase duty
-    I_MOVI(R3, 0),                //       R3 = 0
-    I_MOVI(R2, 1),                //       R2 = 1
-    I_ST(R2, R3, RTC_dir),        //       RTC_SLOW_MEM[RTC_dir] = 1   // increasing direction
-    M_BX(INC_DUTY),               //       goto "increase Duty"
-    M_LABEL(DEC_DUTY),            //     } "decrease Duty":
-    I_SUBI(R0, R0, 2),            //     Duty -= 2
-    I_MOVI(R2, 0),                //     R2 = 0
-    I_ST(R0, R2, RTC_dutyMeter),  //     RTC_SLOW_MEM[RTC_dutyMeter] += 2
-    M_BX(INIFINITE_LOOP),         // }
+    M_BRANCH_R0_GE1(POSITIVE_DIR),  //   if (direction >= 1) goto POSITIVE_DIR;
+    // direction is 0: lower the duty, or reverse when it is already 0.
+    I_MOVR(R0, R1),               //     R0 = duty;
+    M_BRANCH_R0_GE1(DEC_DUTY),    //     if (duty >= 1) goto DEC_DUTY;
+    I_MOVI(R3, 0),                //       R3 = 0;
+    I_MOVI(R2, 1),                //       R2 = 1;
+    I_ST(R2, R3, RTC_dir),        //       RTC_SLOW_MEM[RTC_dir] = 1;
+    M_BX(INC_DUTY),               //       goto INC_DUTY;
+    M_LABEL(DEC_DUTY),            //     DEC_DUTY:
+    I_SUBI(R0, R0, 2),            //     duty = duty - 2;
+    I_MOVI(R2, 0),                //     R2 = 0;
+    I_ST(R0, R2, RTC_dutyMeter),  //     RTC_SLOW_MEM[RTC_dutyMeter] = duty;
+    M_BX(INIFINITE_LOOP),         //     goto INIFINITE_LOOP;
 
-    M_LABEL(POSITIVE_DIR),  //   else { // dir == 1 // increase duty by 2
-    // Dir is 1, means increase Duty by 2
-    I_MOVR(R0, R1),               //     R0 = Duty
-    M_BL(INC_DUTY, 100),          //     if (duty == 100) { // change direction and decrease duty
-    I_MOVI(R2, 0),                //       R2 = 0
-    I_ST(R2, R2, RTC_dir),        //       RTC_SLOW_MEM[RTC_dir] = 0  // decreasing direction
-    M_BX(DEC_DUTY),               //       goto "decrease Duty"
-    M_LABEL(INC_DUTY),            //     } "increase Duty":
-    I_ADDI(R0, R0, 2),            //     Duty += 2
-    I_MOVI(R2, 0),                //     R2 = 0
-    I_ST(R0, R2, RTC_dutyMeter),  //     RTC_SLOW_MEM[RTC_dutyMeter] -= 2
-                                  //   } // if (dir == 0)
-    M_BX(INIFINITE_LOOP),         // } // while(1)
+    M_LABEL(POSITIVE_DIR),  //   POSITIVE_DIR:  // direction is 1
+    // Raise the duty, or reverse when it has reached 100.
+    I_MOVR(R0, R1),               //     R0 = duty;
+    M_BL(INC_DUTY, 100),          //     if (duty < 100) goto INC_DUTY;
+    I_MOVI(R2, 0),                //       R2 = 0;
+    I_ST(R2, R2, RTC_dir),        //       RTC_SLOW_MEM[RTC_dir] = 0;
+    M_BX(DEC_DUTY),               //       goto DEC_DUTY;
+    M_LABEL(INC_DUTY),            //     INC_DUTY:
+    I_ADDI(R0, R0, 2),            //     duty = duty + 2;
+    I_MOVI(R2, 0),                //     R2 = 0;
+    I_ST(R0, R2, RTC_dutyMeter),  //     RTC_SLOW_MEM[RTC_dutyMeter] = duty;
+    M_BX(INIFINITE_LOOP),         //   goto INIFINITE_LOOP;
   };
   // Run ULP program
   size_t size = sizeof(ulp_prog) / sizeof(ulp_insn_t);
