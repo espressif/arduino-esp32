@@ -180,7 +180,10 @@ def _run_i2s_loopback(sender, receiver):
             eff_rate = min(rate, max_32bit_rate if width == 32 else max_narrow_rate)
             for ch, ch_name in modes:
                 if width == 8 and ch == 2 and not supports_8bit_stereo:
-                    LOGGER.info(f"Phase {phase}: {ch_name} {eff_rate}Hz/{width}-bit — skipped (target 8-bit stereo L/R non-deterministic in slave RX)")
+                    LOGGER.info(
+                        f"Phase {phase}: {ch_name} {eff_rate}Hz/{width}-bit — "
+                        "skipped (target 8-bit stereo L/R non-deterministic in slave RX)"
+                    )
                     phase += 1
                     continue
                 name = f"Phase {phase}: {ch_name} {eff_rate}Hz/{width}-bit"

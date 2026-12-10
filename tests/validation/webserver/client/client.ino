@@ -1534,8 +1534,7 @@ static bool connectToTestAP() {
   WiFi.removeEvent(event);
   if (WiFi.STA.status() != WL_CONNECTED) {
     Serial.printf(
-      "[CLIENT] WiFi setup failed: started=%d status=%d associated=%d reason=%u\n", started, WiFi.STA.status(), WiFi.STA.connected(),
-      disconnect_reason.load()
+      "[CLIENT] WiFi setup failed: started=%d status=%d associated=%d reason=%u\n", started, WiFi.STA.status(), WiFi.STA.connected(), disconnect_reason.load()
     );
     return false;
   }
