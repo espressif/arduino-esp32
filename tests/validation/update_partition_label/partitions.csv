@@ -1,0 +1,13 @@
+# Name,   Type, SubType, Offset,  Size, Flags
+# FAT and LittleFS come before SPIFFS so that U_FLASHFS without a label has to skip them.
+# Every partition from fat_a to other is erased and written by the test.
+nvs,data,nvs,0x9000,0x5000,
+factory,app,factory,0x10000,0x1F0000,
+fat_a,data,fat,0x200000,0x2000,
+fat_b,data,fat,0x202000,0x2000,
+littlefs_a,data,littlefs,0x204000,0x2000,
+littlefs_b,data,littlefs,0x206000,0x2000,
+spiffs_a,data,spiffs,0x208000,0x2000,
+spiffs_b,data,spiffs,0x20A000,0x2000,
+other,data,undefined,0x20C000,0x2000,
+coredump,data,coredump,0x20E000,0x10000,

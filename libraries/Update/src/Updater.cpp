@@ -201,8 +201,6 @@ bool UpdateClass::installSignature(UpdaterVerifyClass *sign) {
 #endif /* UPDATE_SIGN */
 
 bool UpdateClass::begin(size_t size, int command, int ledPin, uint8_t ledOn, const char *label) {
-  (void)label;
-
   if (_size > 0) {
     log_w("already running");
     return false;
@@ -268,33 +266,33 @@ bool UpdateClass::begin(size_t size, int command, int ledPin, uint8_t ledOn, con
     }
     log_d("OTA Partition: %s", _partition->label);
   } else if (command == U_SPIFFS) {
-    _partition = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_SPIFFS, NULL);
+    _partition = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_SPIFFS, label);
     if (!_partition) {
       _error = UPDATE_ERROR_NO_PARTITION;
       return false;
     }
     log_d("SPIFFS Partition: %s", _partition->label);
   } else if (command == U_FATFS) {
-    _partition = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_FAT, NULL);
+    _partition = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_FAT, label);
     if (!_partition) {
       _error = UPDATE_ERROR_NO_PARTITION;
       return false;
     }
     log_d("FATFS Partition: %s", _partition->label);
   } else if (command == U_LITTLEFS) {
-    _partition = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_LITTLEFS, NULL);
+    _partition = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_LITTLEFS, label);
     if (!_partition) {
       _error = UPDATE_ERROR_NO_PARTITION;
       return false;
     }
     log_d("LittleFS Partition: %s", _partition->label);
   } else if (command == U_FLASHFS) {
-    _partition = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_SPIFFS, NULL);
+    _partition = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_SPIFFS, label);
     if (!_partition) {
-      _partition = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_FAT, NULL);
+      _partition = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_FAT, label);
     }
     if (!_partition) {
-      _partition = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_LITTLEFS, NULL);
+      _partition = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_LITTLEFS, label);
     }
     if (!_partition) {
       _error = UPDATE_ERROR_NO_PARTITION;
