@@ -210,10 +210,10 @@ function mock_upload_twice_cli {
     currcli_fqbn=$(echo "$fqbn" | cut -d':' -f1-3)
 
     mock_upload_log_step "$tool" 1 2 "compile + upload (full flash, no flasher cache yet)"
-    "$cli" compile --fqbn "$currcli_fqbn" --board-options "$curroptions" \
+    run_with_timeout 480 "$cli" compile --fqbn "$currcli_fqbn" --board-options "$curroptions" \
         --build-path "$build_dir" -p "$port" --upload "$sketch" || return 1
     mock_upload_log_step "$tool" 2 2 "upload only (fast reflash via flasher --diff-with)"
-    "$cli" upload --fqbn "$currcli_fqbn" --board-options "$curroptions" \
+    run_with_timeout 480 "$cli" upload --fqbn "$currcli_fqbn" --board-options "$curroptions" \
         --input-dir "$build_dir" -p "$port" "$sketch" || return 1
 }
 
@@ -251,13 +251,13 @@ function _mock_upload_run_headless {
         echo "    sketch (staged): $sketch" >&2
         echo "    build.path (pref): $build_path_pref" >&2
     fi
-    if ! run_with_timeout 900 "$runner" "${args[@]}"; then
+    if ! run_with_timeout 480 "$runner" "${args[@]}"; then
         _dump_arduino_app_log
         return 1
     fi
     if [ "$count" -ge 2 ]; then
         mock_upload_log_step "$tool_label" 2 "$count" "compile + upload again (fast reflash via flasher --diff-with)"
-        if ! run_with_timeout 900 "$runner" "${args[@]}"; then
+        if ! run_with_timeout 480 "$runner" "${args[@]}"; then
             _dump_arduino_app_log
             return 1
         fi

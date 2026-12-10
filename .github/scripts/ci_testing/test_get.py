@@ -327,3 +327,23 @@ def test_locked_stdio_isatty_is_false() -> None:
     locked = get._LockedStdio(io.StringIO())
     assert locked.isatty() is False
 
+
+def test_download_file_sets_timeout_and_retries_network_error(tmp_path: Path, monkeypatch) -> None:
+    from urllib.error import URLError
+
+    calls: list[dict] = []
+
+    def fake_urlopen(url, **kwargs):
+        calls.append({"url": url, **kwargs})
+        if len(calls) == 1:
+            raise URLError("timed out")
+        return io.BytesIO(b"payload")
+
+    monkeypatch.setattr(get, "urlopen", fake_urlopen)
+    monkeypatch.setattr(get.time, "sleep", lambda _s: None)
+    dest = tmp_path / "tool.tar.gz"
+    get.download_file("https://example.invalid/tool.tar.gz", str(dest))
+    assert dest.read_bytes() == b"payload"
+    assert len(calls) == 2
+    assert all(call["timeout"] == 60 for call in calls)
+

@@ -8,7 +8,7 @@ _HEADLESS_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SCRIPTS_DIR="${SCRIPTS_DIR:-$_HEADLESS_LIB_DIR}"
 
 function run_with_timeout {
-    local seconds="$1" pid elapsed rc
+    local seconds="$1" pid elapsed rc i
     shift
     "$@" &
     pid=$!
@@ -16,7 +16,14 @@ function run_with_timeout {
     while kill -0 "$pid" 2>/dev/null; do
         if [ "$elapsed" -ge "$seconds" ]; then
             echo "ERROR: timed out after ${seconds}s" >&2
+            command -v pkill >/dev/null 2>&1 && pkill -TERM -P "$pid" 2>/dev/null || true
             kill "$pid" 2>/dev/null || true
+            for i in 1 2 3 4 5; do
+                kill -0 "$pid" 2>/dev/null || break
+                sleep 1
+            done
+            command -v pkill >/dev/null 2>&1 && pkill -KILL -P "$pid" 2>/dev/null || true
+            kill -KILL "$pid" 2>/dev/null || true
             wait "$pid" 2>/dev/null || true
             return 124
         fi

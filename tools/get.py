@@ -37,14 +37,18 @@ except ImportError:
 start_time = -1
 
 if sys.version_info[0] == 3:
+    from http.client import HTTPException
+    from urllib.error import URLError
     from urllib.request import urlretrieve
     from urllib.request import urlopen
 
     unicode = lambda s: str(s)  # noqa: E731
 else:
     # Not Python 3 - today, it is most likely to be Python 2
+    from httplib import HTTPException
     from urllib import urlretrieve
     from urllib import urlopen
+    from urllib2 import URLError
 
 if "Windows" in platform.system():
     import requests
@@ -499,19 +503,29 @@ def download_file(url, filename):
     ctx = ssl.create_default_context()
     ctx.check_hostname = False
     ctx.verify_mode = ssl.CERT_NONE
-    with contextlib.closing(urlopen(url, context=ctx)) as fp:
-        block_size = 1024 * 8
-        block = fp.read(block_size)
-        if block:
-            with open(filename, "wb") as out_file:
-                out_file.write(block)
-                while True:
-                    block = fp.read(block_size)
-                    if not block:
-                        break
-                    out_file.write(block)
-        else:
-            raise Exception("Non-existing file or connection error")
+    attempts = 3
+    for attempt in range(1, attempts + 1):
+        try:
+            with contextlib.closing(urlopen(url, timeout=60, context=ctx)) as fp:
+                block_size = 1024 * 8
+                block = fp.read(block_size)
+                if block:
+                    with open(filename, "wb") as out_file:
+                        out_file.write(block)
+                        while True:
+                            block = fp.read(block_size)
+                            if not block:
+                                break
+                            out_file.write(block)
+                    return
+                raise Exception("Non-existing file or connection error")
+        except (URLError, HTTPException, OSError) as exc:
+            if os.path.isfile(filename):
+                os.remove(filename)
+            if attempt == attempts:
+                raise
+            log("Download error ({0}), retrying ({1}/{2})...".format(exc, attempt, attempts - 1))
+            time.sleep(2 * attempt)
 
 
 def get_tool(tool, force_download, force_extract, skip_verify=False):
@@ -562,7 +576,7 @@ def _get_tool(
                 ctx.verify_mode = ssl.CERT_NONE
                 urlretrieve(url, local_path, report_progress, context=ctx)
             elif "Windows" in sys_name:
-                r = requests.get(url)
+                r = requests.get(url, timeout=60)
                 with open(local_path, "wb") as f:
                     f.write(r.content)
             else:
