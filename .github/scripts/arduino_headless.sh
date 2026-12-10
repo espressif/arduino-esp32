@@ -8,23 +8,42 @@ _HEADLESS_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SCRIPTS_DIR="${SCRIPTS_DIR:-$_HEADLESS_LIB_DIR}"
 
 function run_with_timeout {
-    local seconds="$1" pid elapsed rc
+    local seconds="$1" pid elapsed rc i winpid="" stat="" monitor_was_on=0
+    case $- in *m*) monitor_was_on=1 ;; esac
     shift
-    "$@" &
+    set -m 2>/dev/null || true
+    "$@" </dev/null &
     pid=$!
+    [ "$monitor_was_on" -eq 0 ] && set +m
     elapsed=0
     while kill -0 "$pid" 2>/dev/null; do
         if [ "$elapsed" -ge "$seconds" ]; then
             echo "ERROR: timed out after ${seconds}s" >&2
-            kill "$pid" 2>/dev/null || true
+            if [ -r "/proc/$pid/winpid" ] && command -v taskkill.exe >/dev/null 2>&1; then
+                winpid="$(cat "/proc/$pid/winpid" 2>/dev/null || true)"
+                [ -n "$winpid" ] && taskkill.exe //F //T //PID "$winpid" >/dev/null 2>&1 || true
+                kill -KILL -"$pid" 2>/dev/null || kill -KILL "$pid" 2>/dev/null || true
+            else
+                kill -TERM -"$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
+                for i in 1 2 3 4 5; do
+                    if stat="$(ps -o stat= -p "$pid" 2>/dev/null)"; then
+                        stat="${stat//[[:space:]]/}"
+                        case "$stat" in "" | Z*) break ;; esac
+                    elif ! kill -0 "$pid" 2>/dev/null; then
+                        break
+                    fi
+                    sleep 1
+                done
+                kill -KILL -"$pid" 2>/dev/null || kill -KILL "$pid" 2>/dev/null || true
+            fi
             wait "$pid" 2>/dev/null || true
             return 124
         fi
         sleep 1
         elapsed=$((elapsed + 1))
     done
-    wait "$pid"
-    rc=$?
+    rc=0
+    wait "$pid" || rc=$?
     return "$rc"
 }
 
