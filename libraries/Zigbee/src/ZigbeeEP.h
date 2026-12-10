@@ -703,6 +703,7 @@ protected:
   bool _use_manual_binding;
   std::list<zb_device_params_t *> _bound_devices;
   SemaphoreHandle_t lock = nullptr;
+  StaticSemaphore_t _lock_storage;
   zb_power_source_t _power_source;
   uint8_t _time_status;
 

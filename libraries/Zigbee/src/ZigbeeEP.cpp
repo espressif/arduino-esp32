@@ -117,10 +117,7 @@ ZigbeeEP::ZigbeeEP(uint8_t endpoint) {
   _is_bound = false;
   _use_manual_binding = false;
   _allow_multiple_binding = false;
-  lock = xSemaphoreCreateBinary();
-  if (lock == NULL) {
-    log_e("Semaphore creation failed");
-  }
+  lock = xSemaphoreCreateBinaryStatic(&_lock_storage);
 }
 
 bool ZigbeeEP::setAttributePersistent(uint16_t cluster_id, uint16_t attr_id, bool persistent, uint8_t cluster_role) {
