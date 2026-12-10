@@ -16,6 +16,7 @@ from runtime_test_config import (
     config_built,
     discover_tests,
     fqbn_options,
+    missing_hw_runner,
     platform_allowed,
     requirements_met,
     runner_tags,
@@ -64,9 +65,11 @@ def required_runs(tests, builds, matrix, firmware_sha):
                         and sketch not in wokwi_sketches
                     ):
                         continue
-                    if config.get("targets", {}).get(
-                        chip
-                    ) is False or not platform_allowed(config, platform, chip):
+                    if (
+                        config.get("targets", {}).get(chip) is False
+                        or not platform_allowed(config, platform, chip)
+                        or (platform == "hardware" and missing_hw_runner(config, chip))
+                    ):
                         continue
                     if config.get("multi_device") and platform != "hardware":
                         continue

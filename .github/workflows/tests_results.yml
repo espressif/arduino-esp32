@@ -167,7 +167,7 @@ jobs:
           {
             # Keep large matrices in the downloadable report.
             printf '### Runtime test coverage\n\n'
-            jq -r '"\([.runs[] | select(.status == "passed")] | length)/\(.runs | length) configurations passed on the first attempt."' report/test_results.json
+            jq -r '([.runs[] | select(.status != "ineligible")] as $req | "\([$req[] | select(.status == "passed")] | length)/\($req | length) configurations passed on the first attempt.")' report/test_results.json
             jq -r 'if .degraded then "\nDegraded coverage: runner maintenance." else "" end' report/test_results.json
           } >> "$GITHUB_STEP_SUMMARY"
 

@@ -46,6 +46,8 @@ def aggregate_performance(reports):
 
 
 def cell(runs):
+    if not runs:
+        return "—"
     # An ineligible configuration is deliberately not run, so it must not count
     # against the ratio. It only becomes the cell state when nothing ran at all.
     considered = [r for r in runs if r["status"] != "ineligible"]
@@ -59,11 +61,11 @@ def cell(runs):
         for state in ("error", "failed", "maintenance", "passed")
         if any(r["status"] == state for r in considered)
     )
-    messages = sorted({r["message"] for r in considered if r["message"]})
-    detail = f" — {'; '.join(messages)}" if messages else ""
+    notes = sorted({r["message"] for r in considered if r["message"]})
     skipped = len(runs) - len(considered)
     if skipped:
-        detail += f"; {skipped} configuration(s) skipped: requirements not met"
+        notes.append(f"{skipped} configuration(s) skipped: requirements not met")
+    detail = f" — {'; '.join(notes)}" if notes else ""
     return f"{passed}/{len(considered)} {SYMBOL[state]}{detail}"
 
 

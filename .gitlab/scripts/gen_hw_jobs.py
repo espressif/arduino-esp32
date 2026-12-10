@@ -15,10 +15,12 @@ from gitlab_api import GitLabAPI, GitLabError
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT / ".github/scripts"))
 from runtime_test_config import (  # noqa: E402
+    MISSING_HW_RUNNER_PAIRS,
     build_sdkconfigs,
     config_built,
     discover_tests,
     fqbn_options,
+    missing_hw_runner,
     platform_allowed,
     requirements_met,
     runner_tags,
@@ -64,8 +66,10 @@ def discover_groups(chips, types, binaries, missing, dry_run):
             for chip in chips:
                 if f"{chip}:{test_type}" in missing:
                     continue
-                if config.get("targets", {}).get(chip) is False or not platform_allowed(
-                    config, "hardware", chip
+                if (
+                    config.get("targets", {}).get(chip) is False
+                    or not platform_allowed(config, "hardware", chip)
+                    or missing_hw_runner(config, chip)
                 ):
                     continue
                 if not dry_run:
@@ -220,6 +224,12 @@ def main():
                 os.environ["CI_PROJECT_ID"],
                 os.environ.get("CI_COMMIT_REF_PROTECTED") == "true",
             )
+            for chip, tag in sorted(MISSING_HW_RUNNER_PAIRS):
+                if chip in args.chips and any({chip, tag} <= runner for runner in runners):
+                    print(
+                        f"NOTE: Runner pair ({chip}, {tag}) is now online; consider removing it from MISSING_HW_RUNNER_PAIRS",
+                        file=sys.stderr,
+                    )
         else:
             runners = []
     except (GitLabError, KeyError) as exc:

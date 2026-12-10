@@ -14,6 +14,12 @@ from collect_hw_results import collect  # noqa: E402
 from gen_hw_jobs import discover_groups, online_runner_tags, plan_jobs  # noqa: E402
 from generate_missing_junits import required_runs  # noqa: E402
 from gitlab_api import GitLabAPI, GitLabError  # noqa: E402
+from runtime_test_config import (  # noqa: E402
+    MISSING_HW_RUNNER_PAIRS,
+    discover_tests,
+    platform_allowed,
+    runner_tags,
+)
 
 
 @pytest.mark.parametrize("preceding", [30, 101])
@@ -713,3 +719,135 @@ def test_native_beta_matrix_limits_c5_and_keeps_s31_hil_enabled(tmp_path, beta):
     else:
         assert matrix["wokwi_sketches"] == {"esp32c5": ["hello_world"]}
         assert "esp32s31" not in matrix["wokwi_targets"]
+
+
+def test_tests_build_requires_completion_marker_before_reusing_binaries():
+    build_yml = (ROOT / ".github/workflows/tests_build.yml").read_text()
+    assert '-f "$binary_dir/build-complete"' in build_yml
+    assert "if: success() && steps.check-build.outputs.enabled == 'true'" in build_yml
+    assert "~/.arduino/tests/${{ inputs.chip }}/build-complete" in build_yml
+
+
+def test_discover_groups_judges_requires_on_built_fqbn_sdkconfig(tmp_path):
+    pair = tmp_path / "esp32/validation"
+    pair.mkdir(parents=True)
+    # wifi has 2 FQBNs on esp32 (PSRAM=enabled and PSRAM=disabled), and psram
+    # requires CONFIG_SPIRAM=y. Build psram with CONFIG_SPIRAM=n on its single
+    # config so discover_groups drops it, while wifi keeps PSRAM=enabled.
+    (pair / "sdkconfig.base").write_text(
+        'CONFIG_IDF_TARGET="esp32"\nCONFIG_SOC_WIFI_SUPPORTED=y\nCONFIG_SPIRAM=y\n'
+    )
+    psram_build = pair / "psram/build.tmp"
+    psram_build.mkdir(parents=True)
+    (psram_build / "sdkconfig").write_text('CONFIG_IDF_TARGET="esp32"\nCONFIG_SPIRAM=n\n')
+
+    for idx, wifi_cfg in enumerate(
+        ("CONFIG_SOC_WIFI_SUPPORTED=n\n", "CONFIG_SOC_WIFI_SUPPORTED=y\n")
+    ):
+        wifi_build = pair / f"wifi/build{idx}.tmp"
+        wifi_build.mkdir(parents=True)
+        (wifi_build / "sdkconfig").write_text(wifi_cfg + 'CONFIG_IDF_TARGET="esp32"\n')
+
+    groups = discover_groups(["esp32"], ["validation"], tmp_path, set(), False)
+    assert "tests/validation/psram" not in groups.get(("esp32", "validation", ("esp32", "psram")), [])
+    assert "tests/validation/wifi" in groups[("esp32", "validation", ("esp32", "wifi_router"))]
+
+
+def test_tests_run_skips_ineligible_fqbn_without_running_pytest(tmp_path):
+    scripts = tmp_path / ".github/scripts"
+    scripts.parent.mkdir()
+    scripts.symlink_to(ROOT / ".github/scripts", target_is_directory=True)
+    test_dir = tmp_path / "tests/validation/hil_sample"
+    test_dir.mkdir(parents=True)
+    (test_dir / "hil_sample.ino").touch()
+    (test_dir / "ci.yml").write_text(
+        'requires: ["CONFIG_SPIRAM=y"]\nfqbn:\n  esp32c3:\n    - "PSRAM=disabled"\n    - "PSRAM=opi"\n'
+    )
+    binaries_root = tmp_path / ".arduino/tests"
+    for idx, spiram in enumerate(("CONFIG_SPIRAM=n\n", "CONFIG_SPIRAM=y\n")):
+        build = binaries_root / f"esp32c3/hil_sample/build{idx}.tmp"
+        build.mkdir(parents=True)
+        (build / "sdkconfig").write_text(spiram + 'CONFIG_IDF_TARGET="esp32c3"\n')
+        (build / "hil_sample.ino.merged.bin").write_bytes(b"test")
+
+    fake_bin = tmp_path / "bin"
+    fake_bin.mkdir()
+    (fake_bin / "yq").write_text(
+        """#!/usr/bin/env python3
+import sys, yaml
+from pathlib import Path
+args = sys.argv[1:]
+if args == ["--version"]:
+    print("mikefarah/yq")
+    sys.exit(0)
+expr, path = args[1], Path(args[2])
+data = yaml.safe_load(path.read_text()) or {}
+if expr == ".fqbn.esp32c3 | length":
+    print(len(data.get("fqbn", {}).get("esp32c3", [])))
+elif expr.startswith(".fqbn.esp32c3 | sort | .["):
+    idx = int(expr.split(".[")[1].rstrip("]"))
+    print(sorted(data["fqbn"]["esp32c3"])[idx])
+elif expr == ".requires[]":
+    for item in data.get("requires", []):
+        print(item)
+else:
+    print("null")
+"""
+    )
+    (fake_bin / "yq").chmod(0o755)
+    (fake_bin / "pytest").write_text(
+        '#!/usr/bin/env bash\nprintf "pytest %s\\n" "$*" >>"$HOME/calls"\n'
+    )
+    (fake_bin / "pytest").chmod(0o755)
+
+    env = dict(os.environ, HOME=str(tmp_path), PATH=f"{fake_bin}:{os.environ['PATH']}")
+    env.pop("ARDUINO_TEST_BINARIES_ROOT", None)
+    proc = subprocess.run(
+        ["bash", scripts / "tests_run.sh", "-s", "hil_sample", "-t", "esp32c3", "--no-retry"],
+        cwd=tmp_path,
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    assert "Skipping hil_sample configuration 0: requirements not met" in proc.stdout
+    calls = (tmp_path / "calls").read_text().splitlines()
+    assert len(calls) == 1
+    assert "build1.tmp" in calls[0]
+
+
+def test_missing_hw_runner_pairs_are_used_and_excluded(tmp_path):
+    used_pairs = {
+        (chip, tag)
+        for test_type in ("validation", "performance")
+        for _sketch, config in discover_tests(ROOT / "tests", test_type)
+        for chip, _tag in MISSING_HW_RUNNER_PAIRS
+        if config.get("targets", {}).get(chip) is not False
+        and platform_allowed(config, "hardware", chip)
+        for tag in runner_tags(config, chip)
+    }
+    assert MISSING_HW_RUNNER_PAIRS <= used_pairs
+
+    chips = sorted({chip for chip, _ in MISSING_HW_RUNNER_PAIRS})
+    groups = discover_groups(chips, ["validation", "performance"], None, set(), True)
+    for chip, tag in MISSING_HW_RUNNER_PAIRS:
+        assert not any(
+            group_chip == chip and tag in tags
+            for group_chip, _type, tags in groups
+        )
+
+    matrix = {
+        "event": "pull_request",
+        "firmware_sha": "a" * 40,
+        "harness_sha": "a" * 40,
+        "run_id": "1",
+        "conclusion": "success",
+        "hw_tests_enabled": True,
+        "hw_targets": chips,
+        "hw_types": ["validation"],
+    }
+    runs = list(required_runs(ROOT / "tests", tmp_path, matrix, "a" * 40))
+    for chip, tag in MISSING_HW_RUNNER_PAIRS:
+        assert not any(
+            run["chip"] == chip and tag in run["tags"] for run in runs
+        )

@@ -98,6 +98,7 @@ jobs:
           enabled=true
           binary_dir="$HOME/.arduino/tests/${{ inputs.chip }}"
           if [[ "${{ steps.download-binaries.outcome }}" == "success" &&
+                -f "$binary_dir/build-complete" &&
                 -f "$binary_dir/sdkconfig.base" && -f "$binary_dir/firmware-sha" &&
                 "$(cat "$binary_dir/firmware-sha")" == "$FIRMWARE_SHA" ]]; then
             echo "Already built, skipping"
@@ -177,6 +178,10 @@ jobs:
             bash .github/scripts/tests_build.sh -c -type "$TEST_TYPE" -t "$TEST_CHIP"
           fi
 
+      - name: Mark build complete
+        if: success() && steps.check-build.outputs.enabled == 'true'
+        run: touch "$HOME/.arduino/tests/${{ inputs.chip }}/build-complete"
+
       - name: Save libs cache
         if: >
           success() &&
@@ -230,6 +235,7 @@ jobs:
           retention-days: 30
           if-no-files-found: error
           path: |
+            ~/.arduino/tests/${{ inputs.chip }}/build-complete
             ~/.arduino/tests/${{ inputs.chip }}/sdkconfig.base
             ~/.arduino/tests/${{ inputs.chip }}/firmware-sha
             ~/.arduino/tests/${{ inputs.chip }}/**/build*.tmp/*.bin

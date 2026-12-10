@@ -46,9 +46,26 @@ def requirements_met(config, sdkconfig, chip):
     ) and (not alternatives or any(matches(req) for req in alternatives))
 
 
+# Hardware (chip, tag) runner pairs that do not exist in the lab yet.
+# Keeping them here avoids duplicating `platforms.hardware.<chip>: false`
+# across multiple ci.yml files and makes it easy to check whether each entry
+# is still used by tests or matched by an online runner.
+MISSING_HW_RUNNER_PAIRS = {
+    ("esp32s31", "wifi_router"),
+}
+
+
 def runner_tags(config, chip):
     tags = {chip, *config.get("tags", []), *config.get("soc_tags", {}).get(chip, [])}
     return sorted(tags if len(tags) > 1 else tags | {"generic"})
+
+
+def missing_hw_runner(config, chip):
+    tags = set(runner_tags(config, chip))
+    return any(
+        pair_chip == chip and pair_tag in tags
+        for pair_chip, pair_tag in MISSING_HW_RUNNER_PAIRS
+    )
 
 
 def fqbn_options(config, chip):

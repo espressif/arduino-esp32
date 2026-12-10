@@ -288,3 +288,50 @@ def test_performance_average_respects_sample_counts_and_settings():
         "single core": (4, [("time", 8.0, "ms")]),
         "dual core": (1, [("time", 3.0, "ms")]),
     }
+
+
+def test_render_handles_sparse_matrix_and_ineligible_cells():
+    coverage = {
+        "failed": False,
+        "degraded": False,
+        "errors": [],
+        "firmware_sha": SHA,
+        "harness_sha": SHA,
+        "runs": [
+            {
+                "platform": "hardware",
+                "type": "validation",
+                "sketch": "alpha",
+                "chip": "esp32",
+                "status": "passed",
+                "message": "",
+            },
+            {
+                "platform": "hardware",
+                "type": "validation",
+                "sketch": "alpha",
+                "chip": "esp32",
+                "status": "ineligible",
+                "message": "Requirements not met for this configuration",
+            },
+            {
+                "platform": "hardware",
+                "type": "validation",
+                "sketch": "beta",
+                "chip": "esp32c3",
+                "status": "ineligible",
+                "message": "Requirements not met for this configuration",
+            },
+        ],
+    }
+    markdown = render(coverage, MATRIX)
+    assert "Fresh configurations: **1/1**" in markdown
+    assert "**2 configuration(s) skipped:**" in markdown
+    assert (
+        "alpha|1/1 :white_check_mark: — 1 configuration(s) skipped: requirements not met|—"
+        in markdown
+    )
+    assert (
+        "beta|—|0/0 :fast_forward: — Requirements not met for this configuration"
+        in markdown
+    )
