@@ -44,6 +44,7 @@
 
 #include <Arduino.h>
 #include <BLE.h>
+#include <BLEAudio.h>
 #include "esp_heap_caps.h"
 #if defined(CONFIG_BT_NIMBLE_ENABLED)
 #include <host/ble_gatt.h>
@@ -241,11 +242,6 @@ static void phaseControlGatt() {
     return;
   }
   BLEAudio audio = BLE.getAudioController();
-  BTStatus ab = audio ? audio.begin() : BTStatus::InvalidState;
-  if (!ab) {
-    Serial.printf("[DUT] ControlGatt engine begin FAILED: %s\n", ab.toString());
-    return;
-  }
 
   // Authorization defaults to deny, which surfaces on the host as ATT 0x08
   // (Insufficient Authorization). Accept and log so any attribute that reaches
@@ -256,14 +252,6 @@ static void phaseControlGatt() {
     Serial.printf("[DUT] AUTHORIZE attr=%u read=%d -> ACCEPT\n", (unsigned)attrHandle, isRead ? 1 : 0);
     return true;
   });
-
-  // A plain custom service alongside the audio profiles proves classic+audio
-  // coexistence in one committed GATT table (the host discovers it too).
-  BLEServer srv = BLE.createServer();
-  BLEService coex = srv.createService(COEX_SVC_UUID);
-  BLECharacteristic coexChr = coex.createCharacteristic(COEX_CHAR_UUID, BLEProperty::Read | BLEProperty::Notify, BLEPermission::ReadOpen);
-  coexChr.setValue("coexist");
-  srv.start();
 
   // CAP acceptor (CAS + included CSIS) — the coordination umbrella.
   BLEAudioCapAcceptor cap = audio.createCapAcceptor();
@@ -338,8 +326,22 @@ static void phaseControlGatt() {
   gmap.setRoles(BLEAudioGmapRole::UnicastGameTerminal);
   gmap.setFeatures(gf);
 
-  if (!audio.start()) {
-    Serial.println("[DUT] ControlGatt start FAILED");
+  // Stage a plain custom service after the audio roles so both are committed
+  // into one GATT table. The host checks that it can discover the service.
+  BLEServer srv = BLE.createServer();
+  BLEService coex = srv.createService(COEX_SVC_UUID);
+  BLECharacteristic coexChr = coex.createCharacteristic(COEX_CHAR_UUID, BLEProperty::Read | BLEProperty::Notify, BLEPermission::ReadOpen);
+  coexChr.setValue("coexist");
+  s = srv.start();
+  if (!s) {
+    Serial.printf("[DUT] ControlGatt service staging FAILED: %s\n", s.toString());
+    audio.end();
+    return;
+  }
+
+  s = audio.begin();
+  if (!s) {
+    Serial.printf("[DUT] ControlGatt begin FAILED: %s\n", s.toString());
     audio.end();
     return;
   }
@@ -383,11 +385,6 @@ static void phaseBroadcastAnnouncement() {
     return;
   }
   BLEAudio audio = BLE.getAudioController();
-  BTStatus ab = audio ? audio.begin() : BTStatus::InvalidState;
-  if (!ab) {
-    Serial.printf("[DUT] BcastAnnounce engine begin FAILED: %s\n", ab.toString());
-    return;
-  }
   BLEAudioBroadcastSource source = audio.createBroadcastSource();
   source.setPreset(BLEAudioCodecPreset::LC3_16_2_1);
   source.setBroadcastId(0x123456);
@@ -401,7 +398,11 @@ static void phaseBroadcastAnnouncement() {
     streaming = false;
   });
 
-  if (audio.start() && source.start()) {
+  s = audio.begin();
+  if (s) {
+    s = source.start();
+  }
+  if (s) {
     // pbp tells the host whether to expect the Public Broadcast Announcement (on by default in PBP builds).
     Serial.printf("[DUT] BcastAnnounce ready id=0x123456 pbp=%d\n", BLE_AUDIO_PBP_SUPPORTED ? 1 : 0);
     // Announcement-only: do not pump ISO SDUs. source.start() still opens a
@@ -421,7 +422,7 @@ static void phaseBroadcastAnnouncement() {
     delay(200);
 #endif
   } else {
-    Serial.println("[DUT] BcastAnnounce start FAILED");
+    Serial.printf("[DUT] BcastAnnounce start FAILED: %s\n", s.toString());
   }
 #if !BLE_AUDIO_HOST_PHASE_SOFT_REBOOT
   audio.end();
@@ -449,11 +450,6 @@ static void phaseUnicastAudio() {
     return;
   }
   BLEAudio audio = BLE.getAudioController();
-  BTStatus ab = audio ? audio.begin() : BTStatus::InvalidState;
-  if (!ab) {
-    Serial.printf("[DUT] UnicastAudio engine begin FAILED: %s\n", ab.toString());
-    return;
-  }
 
   // Just Works + bonding; clear NVS bonds so a prior phase's host identity
   // (fresh random addr each Bumble session) cannot poison SMP on this boot.
@@ -507,8 +503,9 @@ static void phaseUnicastAudio() {
     });
   }
 
-  if (!audio.start()) {
-    Serial.println("[DUT] UnicastAudio start FAILED");
+  s = audio.begin();
+  if (!s) {
+    Serial.printf("[DUT] UnicastAudio begin FAILED: %s\n", s.toString());
     lc3Recorder.end();
     lc3Player.end();
     audio.end();
@@ -556,11 +553,6 @@ static void phaseBroadcastAudio() {
     return;
   }
   BLEAudio audio = BLE.getAudioController();
-  BTStatus ab = audio ? audio.begin() : BTStatus::InvalidState;
-  if (!ab) {
-    Serial.printf("[DUT] BcastAudio engine begin FAILED: %s\n", ab.toString());
-    return;
-  }
   BLEAudioBroadcastSource source = audio.createBroadcastSource();
   // 48 kHz HQ matches typical Galaxy Auracast Listen; 16 kHz SQ often shows as
   // "Unknown" / ignores taps even when the announcement is visible.
@@ -569,8 +561,12 @@ static void phaseBroadcastAudio() {
   source.setName(dutName);
   BLEAudioStream src = source.stream(0);
 
-  if (!audio.start() || !source.start()) {
-    Serial.println("[DUT] BcastAudio start FAILED");
+  s = audio.begin();
+  if (s) {
+    s = source.start();
+  }
+  if (!s) {
+    Serial.printf("[DUT] BcastAudio start FAILED: %s\n", s.toString());
     audio.end();
     return;
   }
@@ -628,11 +624,6 @@ static void phaseScanDelegator() {
     return;
   }
   BLEAudio audio = BLE.getAudioController();
-  BTStatus ab = audio ? audio.begin() : BTStatus::InvalidState;
-  if (!ab) {
-    Serial.printf("[DUT] ScanDelegator engine begin FAILED: %s\n", ab.toString());
-    return;
-  }
 
   // LE Audio attrs are authorization-gated by default; accept so the host's
   // paired Bumble client can read/write BASS (same contract as control_gatt).
@@ -661,8 +652,9 @@ static void phaseScanDelegator() {
     }
   });
 
-  if (!audio.start()) {
-    Serial.println("[DUT] ScanDelegator start FAILED");
+  s = audio.begin();
+  if (!s) {
+    Serial.printf("[DUT] ScanDelegator begin FAILED: %s\n", s.toString());
     audio.end();
     return;
   }

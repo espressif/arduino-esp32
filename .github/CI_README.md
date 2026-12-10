@@ -375,7 +375,7 @@ The runtime test system is a multi-stage pipeline that builds test sketches once
 **Trigger:**
 - Pull requests that touch tests, cores, libraries, or CI scripts/workflows
 - Daily schedule (00:00 UTC)
-- Manual workflow dispatch
+- Manual preview of a reviewed branch in `espressif/arduino-esp32`
 
 **Purpose:**
 Validate runtime behavior across all supported SoCs on three different platforms, catching issues that compilation testing cannot detect.
@@ -384,7 +384,11 @@ Validate runtime behavior across all supported SoCs on three different platforms
 
 #### Test Flow Architecture
 
-The system consists of four GitHub Actions workflows that execute in sequence, plus GitLab CI for hardware testing:
+For scheduled and PR runs, GitHub Actions hands off the binaries to a
+workflow with access to the simulator and internal lab. A scheduled run uses
+the exact build SHA throughout; fork PRs use the PR head for firmware and a
+verified base revision for the harness. Only the scheduled run publishes the
+production dashboard.
 
 ```
 tests.yml (Orchestrator - GitHub Actions)
@@ -422,12 +426,38 @@ tests_results.yml (GitHub Actions)
     Aggregates results from QEMU, hardware, and Wokwi
     Identifies missed tests
     Posts comprehensive report to PR
+    ↓ (scheduled results only)
+tests_publish_dashboard.yml
+    Publishes the report and badge to gh-pages
 ```
 
 **Why workflow_run?**
 - `tests_hw_wokwi.yml` needs elevated permissions not available in PR context
 - `tests_results.yml` must wait for all platforms to complete
 - Separates permissions contexts for security
+
+To test changes to runtime CI before merging, dispatch `Runtime Tests` on a
+branch in `espressif/arduino-esp32` and supply the reviewed full commit SHA as
+`expected_sha`. For example:
+
+```sh
+gh workflow run tests.yml --repo espressif/arduino-esp32 \
+  --ref <candidate-branch> -f expected_sha=<reviewed-sha>
+```
+
+The branch must mirror to GitLab at the same SHA for hardware preview. The
+dispatch calls the downstream workflow files at the candidate revision and
+uploads a `reconciled-runtime-report` artifact without modifying `gh-pages`.
+The normal Wokwi matrix runs `hello_world` on C5, which passed on the pinned
+server. C5's I2C suite failed its Wi-Fi coexistence case there; its GPIO
+interrupt, SPI and SD fixtures also failed on hosted Wokwi. Those cases are
+not part of C5 simulator CI.
+
+Pass `-f wokwi_beta_smoke=true` to run S31's boot/UART, GPIO, I2C, SPI and SD
+fixtures. They all passed on the pinned server with explicit diagrams. S31
+stays preview-only on Wokwi until its default board mapping is available in
+Arduino's released pytest-embedded dependencies. The GitLab hardware matrix
+includes S31 regardless of this flag and still requires matching runners.
 
 ---
 
@@ -438,12 +468,12 @@ The main workflow coordinates the initial testing stages using GitHub Actions wo
 **Key Responsibilities:**
 
 1. **Event Handling**:
-   - Uploads event file artifact for downstream workflows
-   - Preserves PR context and commit information
+   - Verifies that a manual preview uses the requested same-repository branch and SHA
+   - Resolves PR context from GitHub event and API metadata, not build artifacts
 
 2. **Matrix Generation**:
    - Sources `socs_config.sh` to get platform-specific target lists
-   - Creates matrices for builds (all `BUILD_TEST_TARGETS`)
+   - Builds only the chip/type pairs required by a runtime platform
    - Determines test types to run based on PR labels and event type
    - Generates `test_matrix.json` with complete configuration
    - Validation tests always run; performance tests require `perf_test` label or scheduled run
@@ -492,9 +522,9 @@ Each build produces binaries organized by chip and test type, including:
 - `ci.yml` (test requirements and configurations)
 
 **Caching Strategy:**
-- Build artifacts are cached with a key based on PR number and commit SHA. Re-runs of the same commit skip compilation.
+- A PR run can reuse an unexpired binary artifact when its recorded firmware SHA matches exactly.
 - When a compile does run, the job restores a tests-only `ccache` (`ccache-tests-linux-{ccache-hash}-{sha}`, prefix restore-key `ccache-tests-linux-{ccache-hash}-`, plus PR-only `ccache-tests-linux-` fallback, 2 GB, same `CCACHE_*` env as `push.yml`). It does not restore the Compilation Tests store: test argv includes `-I{sketch}` and `-include {per-test build_opt.h}`, so those hashes never match example sketches.
-- Schedule and workflow_dispatch upload each job `.ccache` as `ccache_tests_{chip}_{type}` (1-day artifact) and merge into one GHA key. PRs restore only. Seed with a dispatch (or wait for the nightly); the next Runtime Tests run then hits the same test TUs. `fqbn_append` and first-seen `.ino` files still miss until compiled once under this store.
+- Scheduled runs and manual previews upload each job `.ccache` as `ccache_tests_{chip}_{type}` (1-day artifact) and merge into one GHA key. PRs restore only. Seed with a dispatch (or wait for the nightly); the next Runtime Tests run then hits the same test TUs. `fqbn_append` and first-seen `.ino` files still miss until compiled once under this store.
 
 ---
 
@@ -545,18 +575,15 @@ The test runner calls `get_arch()` to dynamically determine whether to use xtens
 **Workflow Steps:**
 
 1. **GitHub Actions Stage** (`tests_hw_wokwi.yml`):
-   - Downloads test matrix from `tests.yml` artifacts
-   - Extracts chip and type configurations
-   - Reports pending status to commit
-   - **Triggers GitLab CI pipeline** via webhook
+   - Recomputes the matrix from the verified harness SHA
+   - Triggers the mirrored GitLab pipeline with separate firmware and harness SHAs
 
 2. **GitLab CI Stage** (`.gitlab/workflows/hardware_tests_dynamic.yml`):
 
    **Job 1: `generate-hw-tests`**
    - Downloads test binaries from GitHub artifacts
-   - Runs `gen_hw_jobs.py` to dynamically create child pipeline
-   - Groups tests by chip and required runner tags
-   - Generates `child-hw-jobs.yml` with job definitions
+   - Schedules the groups with usable builds and eligible online runners
+   - Writes `child-hw-jobs.yml` and `runtime-hw-plan.json`, including missing and unavailable groups
 
    **Job 2: `trigger-hw-tests`**
    - Triggers child pipeline with generated jobs
@@ -575,8 +602,8 @@ The test runner calls `get_arch()` to dynamically determine whether to use xtens
 
    **Job 3: `collect-hw-results`**
    - Waits for all hardware jobs to complete
-   - Aggregates JUnit XML results
-   - Uploads consolidated artifacts
+   - Keeps JUnit files separate for each child job attempt
+   - Uploads `runtime-hw-results.json` with diagnostics even when collection is incomplete
 
 3. **GitHub Actions Completion**:
    - Monitors GitLab pipeline status
@@ -671,7 +698,14 @@ Aggregate results from all three test platforms (QEMU, hardware, Wokwi), identif
 - **Comparison**: Changes from previous test run
 
 **Missing Test Detection:**
-Critical feature that ensures no tests are silently skipped due to infrastructure issues. If hardware is unavailable or binaries fail to download, the report explicitly calls this out rather than showing false-positive "all passed."
+The report counts required FQBN configurations separately from Unity cases.
+Only a confirmed lack of an eligible online runner can use a prior pass, and
+only for the same configuration for less than seven days. The result is
+degraded coverage, not a fresh pass. Build, download, collection and test
+failures stay red. A successful retry is diagnostic and leaves the first
+failure visible. To diagnose a missing group, start with `runtime-hw-plan.json`;
+for failed or incomplete jobs, inspect `runtime-hw-results.json` and the
+attempt-specific files in `hw-attempts/`.
 
 ---
 
@@ -681,6 +715,7 @@ Tests are organized in the repository under `tests/` directory:
 
 - `tests/validation/` - Basic functionality tests (always run)
 - `tests/performance/` - Performance benchmarks (conditional)
+- `tests/local/` - Bench-only validation suites; build with `tests_build.sh -type local` and follow the suite README.
 
 Each test directory contains:
 - `{test_name}.ino` - Arduino sketch with test code (or subdirectories for multi-device tests)
@@ -796,7 +831,10 @@ soc_tags:
 Both fields can coexist in the same `ci.yml`. The job generator (`gen_hw_jobs.py`) merges them into a single tag set per target — global `tags` are combined with any matching `soc_tags` entry for that SoC. For example, if a test has `tags: [wifi_router]` and `soc_tags: {esp32s3: [octal_psram]}`, then ESP32-S3 jobs get both `wifi_router` and `octal_psram` tags, while other SoCs get only `wifi_router`.
 
 Notes:
-- Multi-device tests (`two_duts`, `generic_multi_device`) require `ESPPORT1` and `ESPPORT2` environment variables for the two serial ports.
+- Set `ESPPORT` to the DUT's console port, preferably a stable device path such as `/dev/serial/by-id/...` where the runner exposes one. Single-device tests use `ESPPORT`, then `ESPPORT1`, then `/dev/ttyUSB0`. Erase, upload, and monitoring all use that port; a USB Serial/JTAG interface that can flash the board may not carry the sketch's UART output.
+- Multi-device tests (`two_duts`, `generic_multi_device`) use `ESPPORT1` and `ESPPORT2` for the two distinct console ports. Without any port configuration, the defaults are `/dev/ttyUSB0` and `/dev/ttyUSB1`.
+- If the same fixture repeatedly fails flash verification, check the board, USB cable, and power. Verify repeated writes with the runner's esptool and the job's binaries before returning the fixture to service. Flash verification stays enabled.
+- The GitLab fetch job collects Python packages alongside `yq`; hardware jobs install the packages from that artifact without querying PyPI.
 
 #### Performance test result format
 
@@ -2019,9 +2057,22 @@ Arduino pin aliases come from `variants/esp32s31/pins_arduino.h` (ESP32-S31 EV F
 | **ADC2** | `A8`→50 … `A15`→57 |
 | **Touch** | `T0`→6 … `T13`→19 |
 | **Ethernet (RGMII)** | `IRQ`→4, `MDC`→5, `MDIO`→6, `POWER`→7, `TX0`–`TX3`→8–11, `TX_CTL`→12, `TX_CLK`→13, `RX_CLK`→14, `RX_CTL`→15, `RX3`–`RX0`→16–19 |
-| **I2S** | `SCL1`→50, `SDA1`→51, `MCLK`→52, `SCLK`→53, `DOUT`→54, `LRCK`→55, `DIN`→56, `PA_CTRL`→57 |
+| **I2S** | `SCL1`→50, `SDA1`→51, `MCLK`→52, `SCLK`→53, `DOUT`→56, `LRCK`→55, `DIN`→54, `PA_CTRL`→57 |
 | **RGB LED** | `LED_BUILTIN` / `RGB_BUILTIN`→60 (also a strapping pin) |
 | **Peripheral-dependent** | 2, 3 (I2C) · 4–19 (Ethernet, and 6–19 are also Touch) · 37–40 (SPI; 37 is strapping) · 50–57 (I2S, and ADC2) |
+
+### ESP32-H4 — `esp32h4` Dev Module
+
+These are the pins used by the validation suites on the
+[H4 bring-up board definition](https://github.com/espressif/arduino-esp32/pull/13202).
+
+| Property | GPIOs |
+|---|---|
+| **UART** | `TX`→24, `RX`→23 |
+| **SPI** | `SS`→39, `MOSI`→17, `MISO`→15, `SCK`→16 |
+| **ADC1** | `A0`→28 … `A4`→32 |
+| **Touch test** | `T4`→29 … `T8`→33 |
+| **Peripheral-dependent** | 15–17 (SPI): ADC/PWM and I2S use these while SPI is idle |
 
 ### Quick Reference: Choosing Test Pins
 

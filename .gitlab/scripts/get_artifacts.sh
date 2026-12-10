@@ -1,101 +1,79 @@
 #!/bin/bash
-# Disable shellcheck warning about $? uses.
-# shellcheck disable=SC2181
+set -euo pipefail
 
-set -e
-set -o pipefail
+: "${GITHUB_DOWNLOAD_PAT:?GITHUB_DOWNLOAD_PAT is required in GitLab}"
+prefix=${ARTIFACT_PREFIX:-test-bin}
+case "$prefix" in
+    test-bin|test-build-info) ;;
+    *)
+        echo "ERROR: Unsupported ARTIFACT_PREFIX '$prefix'" >&2
+        exit 1
+        ;;
+esac
+artifact="${prefix}-${TEST_CHIP:?}-${TEST_TYPE:?}"
+api="https://api.github.com/repos/${GITHUB_REPOSITORY:?}/actions"
 
-echo "Downloading test binaries for $TEST_CHIP from GitHub repository $GITHUB_REPOSITORY"
-echo "Binaries run ID: $BINARIES_RUN_ID"
-echo "Looking for artifact: test-bin-$TEST_CHIP-$TEST_TYPE"
+github_curl() {
+    curl --silent --show-error --fail --http1.1 --retry 4 --retry-connrefused \
+        --connect-timeout 30 -H "Authorization: Bearer $GITHUB_DOWNLOAD_PAT" \
+        -H 'Accept: application/vnd.github+json' "$@"
+}
 
-# Check if GitHub token is available
-if [ -z "$GITHUB_DOWNLOAD_PAT" ]; then
-    echo "ERROR: GITHUB_DOWNLOAD_PAT not available in GitLab environment"
-    echo "Please set up GITHUB_DOWNLOAD_PAT in GitLab CI/CD variables"
-    exit 1
+# Filter by exact name at the API and still page through the results, for
+# example if older attempts of the same run have left expired artifacts.
+find_artifact_id() {
+    local name=$1 page=1 per_page=100 response id
+    while :; do
+        response=$(github_curl --max-time 60 --get \
+            --data-urlencode "name=$name" --data "per_page=$per_page" --data "page=$page" \
+            "$api/runs/$BINARIES_RUN_ID/artifacts")
+        if ! jq -e '(.artifacts | type == "array")' <<< "$response" >/dev/null; then
+            echo "ERROR: Invalid GitHub artifact list for run $BINARIES_RUN_ID" >&2
+            return 1
+        fi
+        id=$(jq -r --arg name "$name" '
+            [.artifacts[] | select(.name == $name and .expired == false and (.id | type == "number"))]
+            | first | .id // empty
+        ' <<< "$response")
+        if [[ -n "$id" ]]; then
+            printf '%s\n' "$id"
+            return 0
+        fi
+        if (( $(jq '.artifacts | length' <<< "$response") < per_page )); then
+            echo "ERROR: No live artifact '$name' in GitHub run $BINARIES_RUN_ID" >&2
+            return 1
+        fi
+        ((page += 1))
+    done
+}
+
+if [[ "$prefix" == "test-build-info" ]]; then
+    bin_artifact="test-bin-${TEST_CHIP}-${TEST_TYPE}"
+    echo "Verifying $bin_artifact exists in GitHub build run ${BINARIES_RUN_ID:?}"
+    find_artifact_id "$bin_artifact" >/dev/null
 fi
 
-# First, get the artifacts list and save it for debugging
-echo "Fetching artifacts list from GitHub API..."
-set +e
-artifacts_response=$(curl -s \
-    --fail-with-body \
-    --http1.1 \
-    --retry 5 \
-    --retry-delay 5 \
-    --retry-connrefused \
-    --retry-all-errors \
-    --connect-timeout 120 \
-    --max-time 0 \
-    -H "Authorization: token $GITHUB_DOWNLOAD_PAT" \
-    -H "Accept: application/vnd.github.v3+json" \
-    "https://api.github.com/repos/$GITHUB_REPOSITORY/actions/runs/$BINARIES_RUN_ID/artifacts")
+echo "Looking for $artifact in GitHub build run ${BINARIES_RUN_ID:?}"
+artifact_id=$(find_artifact_id "$artifact")
 
-curl_exit=$?
-set -e
-if [ "$curl_exit" -ne 0 ]; then
-    echo "ERROR: GitHub API request failed (HTTP error after retries)"
-    echo "Response: $artifacts_response"
+tmp=$(mktemp -d)
+trap 'rm -rf "$tmp"' EXIT
+# Request the signed ZIP URL from GitHub; curl does not forward the
+# Authorization header to a different host on redirect.
+github_curl --location --max-time 1200 --output "$tmp/binaries.zip" \
+    "$api/artifacts/$artifact_id/zip"
+if ! unzip -q "$tmp/binaries.zip" -d "$tmp/binaries"; then
+    echo "ERROR: Could not extract '$artifact' (artifact $artifact_id)" >&2
     exit 1
 fi
-
-# Check if we got a valid response
-if [ -z "$artifacts_response" ]; then
-    echo "ERROR: Empty response from GitHub API"
-    exit 1
+if [[ -n "${GITHUB_FIRMWARE_SHA:-}" ]]; then
+    if [[ ! -s "$tmp/binaries/sdkconfig.base" || ! -f "$tmp/binaries/firmware-sha" ||
+          "$(cat "$tmp/binaries/firmware-sha")" != "$GITHUB_FIRMWARE_SHA" ]]; then
+        echo "ERROR: '$artifact' is missing build provenance or does not match the requested firmware SHA" >&2
+        exit 1
+    fi
 fi
-
-# Check for API errors (defense-in-depth for non-HTTP-error failures)
-error_message=$(echo "$artifacts_response" | jq -r '.message // empty' 2>/dev/null)
-if [ -n "$error_message" ]; then
-    echo "ERROR: GitHub API returned error: $error_message"
-    exit 1
-fi
-
-# Find the download URL for our specific artifact
-download_url=$(echo "$artifacts_response" | jq -r ".artifacts[] | select(.name==\"test-bin-$TEST_CHIP-$TEST_TYPE\") | .archive_download_url" 2>/dev/null)
-
-if [ "$download_url" = "null" ] || [ -z "$download_url" ]; then
-    echo "ERROR: Could not find artifact 'test-bin-$TEST_CHIP-$TEST_TYPE'"
-    echo "This could mean:"
-    echo "1. The artifact name doesn't match exactly"
-    echo "2. The artifacts haven't been uploaded yet"
-    echo "3. The GitHub run ID is incorrect"
-    exit 1
-fi
-
-echo "Found download URL: $download_url"
-
-# Download the artifact
-echo "Downloading artifact..."
-set +e
-curl --fail-with-body \
-    --http1.1 \
-    --retry 5 \
-    --retry-delay 5 \
-    --retry-connrefused \
-    --retry-all-errors \
-    --connect-timeout 120 \
-    --max-time 0 \
-    -H "Authorization: token $GITHUB_DOWNLOAD_PAT" \
-    -L "$download_url" \
-    -o test-binaries.zip
-
-curl_exit=$?
-set -e
-if [ "$curl_exit" -ne 0 ] || [ ! -f test-binaries.zip ]; then
-    echo "ERROR: Failed to download artifact"
-    exit 1
-fi
-
-echo "Extracting binaries..."
-unzip -q -o test-binaries.zip -d ~/.arduino/tests/"$TEST_CHIP"/
-
-if [ $? -ne 0 ]; then
-    echo "ERROR: Failed to extract binaries"
-    exit 1
-fi
-
-rm -f test-binaries.zip
-echo "Successfully downloaded and extracted test binaries"
+destination=${ARTIFACT_DEST:-"$HOME/.arduino/tests/$TEST_CHIP"}
+mkdir -p "$destination"
+cp -a "$tmp/binaries/." "$destination/"
+echo "Downloaded and extracted $artifact (artifact $artifact_id)"

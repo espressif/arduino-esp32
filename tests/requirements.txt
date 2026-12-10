@@ -1,9 +1,9 @@
 cryptography==50.0.0
 --only-binary cryptography
 pytest-cov==5.0.0
-pytest-embedded-serial-esp==2.8.1
-pytest-embedded-arduino==2.8.1
-pytest-embedded-wokwi==2.8.1
-pytest-embedded-qemu==2.8.1
+pytest-embedded-serial-esp==2.12.0
+pytest-embedded-arduino==2.12.0
+pytest-embedded-wokwi==2.12.0
+pytest-embedded-qemu==2.12.0
 esptool==5.7.0
 wokwi-client>=0.4.1
