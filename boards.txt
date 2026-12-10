@@ -268,16 +268,16 @@ esp32s31.menu.ZigbeeMode.default.build.zigbee_mode=
 esp32s31.menu.ZigbeeMode.default.build.zigbee_libs=
 esp32s31.menu.ZigbeeMode.ed=Zigbee ED (end device)
 esp32s31.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-esp32s31.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+esp32s31.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 esp32s31.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 esp32s31.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-esp32s31.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+esp32s31.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 esp32s31.menu.ZigbeeMode.ed_debug=Zigbee ED (end device) - Debug
 esp32s31.menu.ZigbeeMode.ed_debug.build.zigbee_mode=-DZIGBEE_MODE_ED
-esp32s31.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-lesp-zigbee-core.zed.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
+esp32s31.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
 esp32s31.menu.ZigbeeMode.zczr_debug=Zigbee ZCZR (coordinator/router) - Debug
 esp32s31.menu.ZigbeeMode.zczr_debug.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-esp32s31.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-lesp-zigbee-core.zczr.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
+esp32s31.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
 
 ##############################################################
 
@@ -610,16 +610,16 @@ esp32c5.menu.ZigbeeMode.default.build.zigbee_mode=
 esp32c5.menu.ZigbeeMode.default.build.zigbee_libs=
 esp32c5.menu.ZigbeeMode.ed=Zigbee ED (end device)
 esp32c5.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-esp32c5.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+esp32c5.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 esp32c5.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 esp32c5.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-esp32c5.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+esp32c5.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 esp32c5.menu.ZigbeeMode.ed_debug=Zigbee ED (end device) - Debug
 esp32c5.menu.ZigbeeMode.ed_debug.build.zigbee_mode=-DZIGBEE_MODE_ED
-esp32c5.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-lesp-zigbee-core.zed.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
+esp32c5.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
 esp32c5.menu.ZigbeeMode.zczr_debug=Zigbee ZCZR (coordinator/router) - Debug
 esp32c5.menu.ZigbeeMode.zczr_debug.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-esp32c5.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-lesp-zigbee-core.zczr.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
+esp32c5.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
 
 esp32c5.menu.MatterNetwork.default=Disabled
 esp32c5.menu.MatterNetwork.default.build.matter_mode=
@@ -1044,16 +1044,16 @@ esp32h2.menu.ZigbeeMode.default.build.zigbee_mode=
 esp32h2.menu.ZigbeeMode.default.build.zigbee_libs=
 esp32h2.menu.ZigbeeMode.ed=Zigbee ED (end device)
 esp32h2.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-esp32h2.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+esp32h2.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 esp32h2.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 esp32h2.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-esp32h2.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+esp32h2.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 esp32h2.menu.ZigbeeMode.ed_debug=Zigbee ED (end device) - Debug
 esp32h2.menu.ZigbeeMode.ed_debug.build.zigbee_mode=-DZIGBEE_MODE_ED
-esp32h2.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-lesp-zigbee-core.zed.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
+esp32h2.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
 esp32h2.menu.ZigbeeMode.zczr_debug=Zigbee ZCZR (coordinator/router) - Debug
 esp32h2.menu.ZigbeeMode.zczr_debug.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-esp32h2.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-lesp-zigbee-core.zczr.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
+esp32h2.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
 
 ##############################################################
 
@@ -1262,16 +1262,16 @@ esp32c6.menu.ZigbeeMode.default.build.zigbee_mode=
 esp32c6.menu.ZigbeeMode.default.build.zigbee_libs=
 esp32c6.menu.ZigbeeMode.ed=Zigbee ED (end device)
 esp32c6.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-esp32c6.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+esp32c6.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 esp32c6.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 esp32c6.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-esp32c6.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+esp32c6.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 esp32c6.menu.ZigbeeMode.ed_debug=Zigbee ED (end device) - Debug
 esp32c6.menu.ZigbeeMode.ed_debug.build.zigbee_mode=-DZIGBEE_MODE_ED
-esp32c6.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-lesp-zigbee-core.zed.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
+esp32c6.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
 esp32c6.menu.ZigbeeMode.zczr_debug=Zigbee ZCZR (coordinator/router) - Debug
 esp32c6.menu.ZigbeeMode.zczr_debug.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-esp32c6.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-lesp-zigbee-core.zczr.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
+esp32c6.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
 
 ##############################################################
 
@@ -1707,7 +1707,7 @@ esp32s3.menu.ZigbeeMode.default.build.zigbee_mode=
 esp32s3.menu.ZigbeeMode.default.build.zigbee_libs=
 esp32s3.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 esp32s3.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-esp32s3.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+esp32s3.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -1899,7 +1899,7 @@ esp32c3.menu.ZigbeeMode.default.build.zigbee_mode=
 esp32c3.menu.ZigbeeMode.default.build.zigbee_libs=
 esp32c3.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 esp32c3.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-esp32c3.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+esp32c3.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -2118,7 +2118,7 @@ esp32s2.menu.ZigbeeMode.default.build.zigbee_mode=
 esp32s2.menu.ZigbeeMode.default.build.zigbee_libs=
 esp32s2.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 esp32s2.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-esp32s2.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+esp32s2.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -2327,7 +2327,7 @@ esp32.menu.ZigbeeMode.default.build.zigbee_mode=
 esp32.menu.ZigbeeMode.default.build.zigbee_libs=
 esp32.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 esp32.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-esp32.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+esp32.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -6444,10 +6444,10 @@ um_tinyc6.menu.ZigbeeMode.default.build.zigbee_mode=
 um_tinyc6.menu.ZigbeeMode.default.build.zigbee_libs=
 um_tinyc6.menu.ZigbeeMode.ed=Zigbee ED (end device)
 um_tinyc6.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-um_tinyc6.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+um_tinyc6.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 um_tinyc6.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 um_tinyc6.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-um_tinyc6.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+um_tinyc6.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -9733,7 +9733,7 @@ sparkfun_esp32s3_thing_plus.menu.ZigbeeMode.default.build.zigbee_mode=
 sparkfun_esp32s3_thing_plus.menu.ZigbeeMode.default.build.zigbee_libs=
 sparkfun_esp32s3_thing_plus.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator)
 sparkfun_esp32s3_thing_plus.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-sparkfun_esp32s3_thing_plus.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+sparkfun_esp32s3_thing_plus.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 # SparkFun IoT RedBoard ESP32-P4 - WiFi/BLE
@@ -10286,16 +10286,16 @@ sparkfun_esp32c5_thing_plus.menu.ZigbeeMode.default.build.zigbee_mode=
 sparkfun_esp32c5_thing_plus.menu.ZigbeeMode.default.build.zigbee_libs=
 sparkfun_esp32c5_thing_plus.menu.ZigbeeMode.ed=Zigbee ED (end device)
 sparkfun_esp32c5_thing_plus.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-sparkfun_esp32c5_thing_plus.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+sparkfun_esp32c5_thing_plus.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 sparkfun_esp32c5_thing_plus.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 sparkfun_esp32c5_thing_plus.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-sparkfun_esp32c5_thing_plus.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+sparkfun_esp32c5_thing_plus.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 sparkfun_esp32c5_thing_plus.menu.ZigbeeMode.ed_debug=Zigbee ED (end device) - Debug
 sparkfun_esp32c5_thing_plus.menu.ZigbeeMode.ed_debug.build.zigbee_mode=-DZIGBEE_MODE_ED
-sparkfun_esp32c5_thing_plus.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-lesp-zigbee-core.zed.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
+sparkfun_esp32c5_thing_plus.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
 sparkfun_esp32c5_thing_plus.menu.ZigbeeMode.zczr_debug=Zigbee ZCZR (coordinator/router) - Debug
 sparkfun_esp32c5_thing_plus.menu.ZigbeeMode.zczr_debug.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-sparkfun_esp32c5_thing_plus.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-lesp-zigbee-core.zczr.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
+sparkfun_esp32c5_thing_plus.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
 
 sparkfun_esp32c5_thing_plus.menu.MatterNetwork.default=Disabled
 sparkfun_esp32c5_thing_plus.menu.MatterNetwork.default.build.matter_mode=
@@ -10491,10 +10491,10 @@ sparkfun_esp32c6_thing_plus.menu.ZigbeeMode.default.build.zigbee_mode=
 sparkfun_esp32c6_thing_plus.menu.ZigbeeMode.default.build.zigbee_libs=
 sparkfun_esp32c6_thing_plus.menu.ZigbeeMode.ed=Zigbee ED (end device)
 sparkfun_esp32c6_thing_plus.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-sparkfun_esp32c6_thing_plus.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+sparkfun_esp32c6_thing_plus.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 sparkfun_esp32c6_thing_plus.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 sparkfun_esp32c6_thing_plus.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-sparkfun_esp32c6_thing_plus.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+sparkfun_esp32c6_thing_plus.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -11102,10 +11102,10 @@ sparkfun_esp32c6_qwiic_pocket.menu.ZigbeeMode.default.build.zigbee_mode=
 sparkfun_esp32c6_qwiic_pocket.menu.ZigbeeMode.default.build.zigbee_libs=
 sparkfun_esp32c6_qwiic_pocket.menu.ZigbeeMode.ed=Zigbee ED (end device)
 sparkfun_esp32c6_qwiic_pocket.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-sparkfun_esp32c6_qwiic_pocket.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+sparkfun_esp32c6_qwiic_pocket.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 sparkfun_esp32c6_qwiic_pocket.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 sparkfun_esp32c6_qwiic_pocket.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-sparkfun_esp32c6_qwiic_pocket.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+sparkfun_esp32c6_qwiic_pocket.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -12112,7 +12112,6 @@ lolin_c3_mini.menu.CPUFreq.20=20MHz
 lolin_c3_mini.menu.CPUFreq.20.build.f_cpu=20000000L
 lolin_c3_mini.menu.CPUFreq.10=10MHz
 lolin_c3_mini.menu.CPUFreq.10.build.f_cpu=10000000L
-
 
 
 lolin_c3_mini.menu.FlashFreq.80=80MHz
@@ -14124,6 +14123,129 @@ hornbill32minima.menu.EraseFlash.all=Enabled
 hornbill32minima.menu.EraseFlash.all.upload.erase_cmd=-e
 
 ##############################################################
+
+# DFRobot Beetle ESP32 (DFR0575) — fixed 16MB flash module, no PSRAM
+dfrobot_beetle_esp32.name=DFRobot Beetle ESP32
+
+dfrobot_beetle_esp32.bootloader.tool=esptool_py
+dfrobot_beetle_esp32.bootloader.tool.default=esptool_py
+
+dfrobot_beetle_esp32.upload.tool=esptool_py
+dfrobot_beetle_esp32.upload.tool.default=esptool_py
+dfrobot_beetle_esp32.upload.tool.network=esp_ota
+
+dfrobot_beetle_esp32.upload.maximum_size=6553600
+dfrobot_beetle_esp32.upload.maximum_data_size=327680
+dfrobot_beetle_esp32.upload.flags=
+dfrobot_beetle_esp32.upload.erase_cmd=
+dfrobot_beetle_esp32.upload.extra_flags=
+
+dfrobot_beetle_esp32.serial.disableDTR=true
+dfrobot_beetle_esp32.serial.disableRTS=true
+
+dfrobot_beetle_esp32.build.tarch=xtensa
+dfrobot_beetle_esp32.build.bootloader_addr=0x1000
+dfrobot_beetle_esp32.build.target=esp32
+dfrobot_beetle_esp32.build.mcu=esp32
+dfrobot_beetle_esp32.build.core=esp32
+dfrobot_beetle_esp32.build.variant=dfrobot_beetle_esp32
+dfrobot_beetle_esp32.build.board=DFROBOT_BEETLE_ESP32
+
+dfrobot_beetle_esp32.build.f_cpu=240000000L
+dfrobot_beetle_esp32.build.flash_size=16MB
+dfrobot_beetle_esp32.build.flash_freq=80m
+dfrobot_beetle_esp32.build.flash_mode=dio
+dfrobot_beetle_esp32.build.boot=dio
+dfrobot_beetle_esp32.build.partitions=default_16MB
+dfrobot_beetle_esp32.build.defines=
+dfrobot_beetle_esp32.build.loop_core=
+dfrobot_beetle_esp32.build.event_core=
+
+dfrobot_beetle_esp32.menu.PartitionScheme.default_16MB=Default 16M with spiffs (6.25MB APP/3.43MB SPIFFS)
+dfrobot_beetle_esp32.menu.PartitionScheme.default_16MB.build.partitions=default_16MB
+dfrobot_beetle_esp32.menu.PartitionScheme.default_16MB.upload.maximum_size=6553600
+dfrobot_beetle_esp32.menu.PartitionScheme.app3M_fat9M_16MB=16M Flash (3MB APP/9MB FATFS)
+dfrobot_beetle_esp32.menu.PartitionScheme.app3M_fat9M_16MB.build.partitions=app3M_fat9M_16MB
+dfrobot_beetle_esp32.menu.PartitionScheme.app3M_fat9M_16MB.upload.maximum_size=3145728
+dfrobot_beetle_esp32.menu.PartitionScheme.fatflash=16M Flash (2MB APP/12.5MB FAT)
+dfrobot_beetle_esp32.menu.PartitionScheme.fatflash.build.partitions=ffat
+dfrobot_beetle_esp32.menu.PartitionScheme.fatflash.upload.maximum_size=2097152
+dfrobot_beetle_esp32.menu.PartitionScheme.default=Default 4MB with spiffs (1.2MB APP/1.5MB SPIFFS)
+dfrobot_beetle_esp32.menu.PartitionScheme.default.build.partitions=default
+dfrobot_beetle_esp32.menu.PartitionScheme.default.upload.maximum_size=1310720
+dfrobot_beetle_esp32.menu.PartitionScheme.defaultffat=Default 4MB with ffat (1.2MB APP/1.5MB FATFS)
+dfrobot_beetle_esp32.menu.PartitionScheme.defaultffat.build.partitions=default_ffat
+dfrobot_beetle_esp32.menu.PartitionScheme.defaultffat.upload.maximum_size=1310720
+dfrobot_beetle_esp32.menu.PartitionScheme.minimal=Minimal (1.3MB APP/700KB SPIFFS)
+dfrobot_beetle_esp32.menu.PartitionScheme.minimal.build.partitions=minimal
+dfrobot_beetle_esp32.menu.PartitionScheme.minimal.upload.maximum_size=1310720
+dfrobot_beetle_esp32.menu.PartitionScheme.no_ota=No OTA (2MB APP/2MB SPIFFS)
+dfrobot_beetle_esp32.menu.PartitionScheme.no_ota.build.partitions=no_ota
+dfrobot_beetle_esp32.menu.PartitionScheme.no_ota.upload.maximum_size=2097152
+dfrobot_beetle_esp32.menu.PartitionScheme.huge_app=Huge APP (3MB No OTA/1MB SPIFFS)
+dfrobot_beetle_esp32.menu.PartitionScheme.huge_app.build.partitions=huge_app
+dfrobot_beetle_esp32.menu.PartitionScheme.huge_app.upload.maximum_size=3145728
+dfrobot_beetle_esp32.menu.PartitionScheme.min_spiffs=Minimal SPIFFS (1.9MB APP with OTA/128KB SPIFFS)
+dfrobot_beetle_esp32.menu.PartitionScheme.min_spiffs.build.partitions=min_spiffs
+dfrobot_beetle_esp32.menu.PartitionScheme.min_spiffs.upload.maximum_size=1966080
+
+dfrobot_beetle_esp32.menu.CPUFreq.240=240MHz (WiFi/BT)
+dfrobot_beetle_esp32.menu.CPUFreq.240.build.f_cpu=240000000L
+dfrobot_beetle_esp32.menu.CPUFreq.160=160MHz (WiFi/BT)
+dfrobot_beetle_esp32.menu.CPUFreq.160.build.f_cpu=160000000L
+dfrobot_beetle_esp32.menu.CPUFreq.80=80MHz (WiFi/BT)
+dfrobot_beetle_esp32.menu.CPUFreq.80.build.f_cpu=80000000L
+dfrobot_beetle_esp32.menu.CPUFreq.40=40MHz (40MHz XTAL)
+dfrobot_beetle_esp32.menu.CPUFreq.40.build.f_cpu=40000000L
+dfrobot_beetle_esp32.menu.CPUFreq.20=20MHz (40MHz XTAL)
+dfrobot_beetle_esp32.menu.CPUFreq.20.build.f_cpu=20000000L
+dfrobot_beetle_esp32.menu.CPUFreq.10=10MHz (40MHz XTAL)
+dfrobot_beetle_esp32.menu.CPUFreq.10.build.f_cpu=10000000L
+
+dfrobot_beetle_esp32.menu.UploadSpeed.921600=921600
+dfrobot_beetle_esp32.menu.UploadSpeed.921600.upload.speed=921600
+dfrobot_beetle_esp32.menu.UploadSpeed.115200=115200
+dfrobot_beetle_esp32.menu.UploadSpeed.115200.upload.speed=115200
+dfrobot_beetle_esp32.menu.UploadSpeed.256000.windows=256000
+dfrobot_beetle_esp32.menu.UploadSpeed.256000.upload.speed=256000
+dfrobot_beetle_esp32.menu.UploadSpeed.230400.windows.upload.speed=256000
+dfrobot_beetle_esp32.menu.UploadSpeed.230400=230400
+dfrobot_beetle_esp32.menu.UploadSpeed.230400.upload.speed=230400
+dfrobot_beetle_esp32.menu.UploadSpeed.460800.linux=460800
+dfrobot_beetle_esp32.menu.UploadSpeed.460800.macosx=460800
+dfrobot_beetle_esp32.menu.UploadSpeed.460800.upload.speed=460800
+dfrobot_beetle_esp32.menu.UploadSpeed.512000.windows=512000
+dfrobot_beetle_esp32.menu.UploadSpeed.512000.upload.speed=512000
+
+dfrobot_beetle_esp32.menu.LoopCore.1=Core 1
+dfrobot_beetle_esp32.menu.LoopCore.1.build.loop_core=-DARDUINO_RUNNING_CORE=1
+dfrobot_beetle_esp32.menu.LoopCore.0=Core 0
+dfrobot_beetle_esp32.menu.LoopCore.0.build.loop_core=-DARDUINO_RUNNING_CORE=0
+
+dfrobot_beetle_esp32.menu.EventsCore.1=Core 1
+dfrobot_beetle_esp32.menu.EventsCore.1.build.event_core=-DARDUINO_EVENT_RUNNING_CORE=1
+dfrobot_beetle_esp32.menu.EventsCore.0=Core 0
+dfrobot_beetle_esp32.menu.EventsCore.0.build.event_core=-DARDUINO_EVENT_RUNNING_CORE=0
+
+dfrobot_beetle_esp32.menu.DebugLevel.none=None
+dfrobot_beetle_esp32.menu.DebugLevel.none.build.code_debug=0
+dfrobot_beetle_esp32.menu.DebugLevel.error=Error
+dfrobot_beetle_esp32.menu.DebugLevel.error.build.code_debug=1
+dfrobot_beetle_esp32.menu.DebugLevel.warn=Warn
+dfrobot_beetle_esp32.menu.DebugLevel.warn.build.code_debug=2
+dfrobot_beetle_esp32.menu.DebugLevel.info=Info
+dfrobot_beetle_esp32.menu.DebugLevel.info.build.code_debug=3
+dfrobot_beetle_esp32.menu.DebugLevel.debug=Debug
+dfrobot_beetle_esp32.menu.DebugLevel.debug.build.code_debug=4
+dfrobot_beetle_esp32.menu.DebugLevel.verbose=Verbose
+dfrobot_beetle_esp32.menu.DebugLevel.verbose.build.code_debug=5
+
+dfrobot_beetle_esp32.menu.EraseFlash.none=Disabled
+dfrobot_beetle_esp32.menu.EraseFlash.all=Enabled
+dfrobot_beetle_esp32.menu.EraseFlash.all.upload.erase_cmd=-e
+
+##############################################################
+
 dfrobot_beetle_esp32c3.name=DFRobot Beetle ESP32-C3
 
 dfrobot_beetle_esp32c3.bootloader.tool=esptool_py
@@ -14157,7 +14279,7 @@ dfrobot_beetle_esp32c3.build.cdc_on_boot=0
 dfrobot_beetle_esp32c3.build.f_cpu=160000000L
 dfrobot_beetle_esp32c3.build.flash_size=4MB
 dfrobot_beetle_esp32c3.build.flash_freq=80m
-dfrobot_beetle_esp32c3.build.flash_mode=qio
+dfrobot_beetle_esp32c3.build.flash_mode=dio
 dfrobot_beetle_esp32c3.build.boot=qio
 dfrobot_beetle_esp32c3.build.partitions=default
 dfrobot_beetle_esp32c3.build.defines=
@@ -14211,21 +14333,6 @@ dfrobot_beetle_esp32c3.menu.CPUFreq.20=20MHz
 dfrobot_beetle_esp32c3.menu.CPUFreq.20.build.f_cpu=20000000L
 dfrobot_beetle_esp32c3.menu.CPUFreq.10=10MHz
 dfrobot_beetle_esp32c3.menu.CPUFreq.10.build.f_cpu=10000000L
-
-dfrobot_beetle_esp32c3.menu.FlashMode.qio=QIO
-dfrobot_beetle_esp32c3.menu.FlashMode.qio.build.flash_mode=dio
-dfrobot_beetle_esp32c3.menu.FlashMode.qio.build.boot=qio
-dfrobot_beetle_esp32c3.menu.FlashMode.dio=DIO
-dfrobot_beetle_esp32c3.menu.FlashMode.dio.build.flash_mode=dio
-dfrobot_beetle_esp32c3.menu.FlashMode.dio.build.boot=dio
-
-dfrobot_beetle_esp32c3.menu.FlashFreq.80=80MHz
-dfrobot_beetle_esp32c3.menu.FlashFreq.80.build.flash_freq=80m
-dfrobot_beetle_esp32c3.menu.FlashFreq.40=40MHz
-dfrobot_beetle_esp32c3.menu.FlashFreq.40.build.flash_freq=40m
-
-dfrobot_beetle_esp32c3.menu.FlashSize.4M=4MB (32Mb)
-dfrobot_beetle_esp32c3.menu.FlashSize.4M.build.flash_size=4MB
 
 dfrobot_beetle_esp32c3.menu.UploadSpeed.921600=921600
 dfrobot_beetle_esp32c3.menu.UploadSpeed.921600.upload.speed=921600
@@ -14293,7 +14400,7 @@ dfrobot_beetle_esp32c6.build.cdc_on_boot=0
 dfrobot_beetle_esp32c6.build.f_cpu=160000000L
 dfrobot_beetle_esp32c6.build.flash_size=4MB
 dfrobot_beetle_esp32c6.build.flash_freq=80m
-dfrobot_beetle_esp32c6.build.flash_mode=qio
+dfrobot_beetle_esp32c6.build.flash_mode=dio
 dfrobot_beetle_esp32c6.build.boot=qio
 dfrobot_beetle_esp32c6.build.partitions=default
 dfrobot_beetle_esp32c6.build.defines=
@@ -14370,21 +14477,6 @@ dfrobot_beetle_esp32c6.menu.CPUFreq.20.build.f_cpu=20000000L
 dfrobot_beetle_esp32c6.menu.CPUFreq.10=10MHz
 dfrobot_beetle_esp32c6.menu.CPUFreq.10.build.f_cpu=10000000L
 
-dfrobot_beetle_esp32c6.menu.FlashMode.qio=QIO
-dfrobot_beetle_esp32c6.menu.FlashMode.qio.build.flash_mode=dio
-dfrobot_beetle_esp32c6.menu.FlashMode.qio.build.boot=qio
-dfrobot_beetle_esp32c6.menu.FlashMode.dio=DIO
-dfrobot_beetle_esp32c6.menu.FlashMode.dio.build.flash_mode=dio
-dfrobot_beetle_esp32c6.menu.FlashMode.dio.build.boot=dio
-
-dfrobot_beetle_esp32c6.menu.FlashFreq.80=80MHz
-dfrobot_beetle_esp32c6.menu.FlashFreq.80.build.flash_freq=80m
-dfrobot_beetle_esp32c6.menu.FlashFreq.40=40MHz
-dfrobot_beetle_esp32c6.menu.FlashFreq.40.build.flash_freq=40m
-
-dfrobot_beetle_esp32c6.menu.FlashSize.4M=4MB (32Mb)
-dfrobot_beetle_esp32c6.menu.FlashSize.4M.build.flash_size=4MB
-
 dfrobot_beetle_esp32c6.menu.UploadSpeed.921600=921600
 dfrobot_beetle_esp32c6.menu.UploadSpeed.921600.upload.speed=921600
 dfrobot_beetle_esp32c6.menu.UploadSpeed.115200=115200
@@ -14422,10 +14514,10 @@ dfrobot_beetle_esp32c6.menu.ZigbeeMode.default.build.zigbee_mode=
 dfrobot_beetle_esp32c6.menu.ZigbeeMode.default.build.zigbee_libs=
 dfrobot_beetle_esp32c6.menu.ZigbeeMode.ed=Zigbee ED (end device)
 dfrobot_beetle_esp32c6.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-dfrobot_beetle_esp32c6.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+dfrobot_beetle_esp32c6.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 dfrobot_beetle_esp32c6.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 dfrobot_beetle_esp32c6.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-dfrobot_beetle_esp32c6.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+dfrobot_beetle_esp32c6.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -14460,25 +14552,21 @@ dfrobot_edge101.build.defines=
 dfrobot_edge101.build.loop_core=
 dfrobot_edge101.build.event_core=
 
-dfrobot_edge101.menu.PSRAM.disabled=Disabled
-dfrobot_edge101.menu.PSRAM.disabled.build.defines=
-dfrobot_edge101.menu.PSRAM.disabled.build.extra_libs=
-dfrobot_edge101.menu.PSRAM.enabled=Enabled
-dfrobot_edge101.menu.PSRAM.enabled.build.defines=-DBOARD_HAS_PSRAM -mfix-esp32-psram-cache-issue -mfix-esp32-psram-cache-strategy=memw
-dfrobot_edge101.menu.PSRAM.enabled.build.extra_libs=
-
 dfrobot_edge101.menu.PartitionScheme.app3M_fat9M_16MB=16M Flash (3MB APP/9MB FATFS)
 dfrobot_edge101.menu.PartitionScheme.app3M_fat9M_16MB.build.partitions=app3M_fat9M_16MB
 dfrobot_edge101.menu.PartitionScheme.app3M_fat9M_16MB.upload.maximum_size=3145728
 dfrobot_edge101.menu.PartitionScheme.default=Default 4MB with spiffs (1.2MB APP/1.5MB SPIFFS)
 dfrobot_edge101.menu.PartitionScheme.default.build.partitions=default
+dfrobot_edge101.menu.PartitionScheme.default.upload.maximum_size=1310720
 dfrobot_edge101.menu.PartitionScheme.defaultffat=Default 4MB with ffat (1.2MB APP/1.5MB FATFS)
 dfrobot_edge101.menu.PartitionScheme.defaultffat.build.partitions=default_ffat
+dfrobot_edge101.menu.PartitionScheme.defaultffat.upload.maximum_size=1310720
 dfrobot_edge101.menu.PartitionScheme.default_8MB=8M Flash (3MB APP/1.5MB FAT)
 dfrobot_edge101.menu.PartitionScheme.default_8MB.build.partitions=default_8MB
 dfrobot_edge101.menu.PartitionScheme.default_8MB.upload.maximum_size=3342336
 dfrobot_edge101.menu.PartitionScheme.minimal=Minimal (1.3MB APP/700KB SPIFFS)
 dfrobot_edge101.menu.PartitionScheme.minimal.build.partitions=minimal
+dfrobot_edge101.menu.PartitionScheme.minimal.upload.maximum_size=1310720
 dfrobot_edge101.menu.PartitionScheme.no_ota=No OTA (2MB APP/2MB SPIFFS)
 dfrobot_edge101.menu.PartitionScheme.no_ota.build.partitions=no_ota
 dfrobot_edge101.menu.PartitionScheme.no_ota.upload.maximum_size=2097152
@@ -14530,21 +14618,6 @@ dfrobot_edge101.menu.CPUFreq.13.build.f_cpu=13000000L
 dfrobot_edge101.menu.CPUFreq.10=10MHz (40MHz XTAL)
 dfrobot_edge101.menu.CPUFreq.10.build.f_cpu=10000000L
 
-dfrobot_edge101.menu.FlashMode.qio=QIO
-dfrobot_edge101.menu.FlashMode.qio.build.flash_mode=dio
-dfrobot_edge101.menu.FlashMode.qio.build.boot=qio
-dfrobot_edge101.menu.FlashMode.dio=DIO
-dfrobot_edge101.menu.FlashMode.dio.build.flash_mode=dio
-dfrobot_edge101.menu.FlashMode.dio.build.boot=dio
-
-dfrobot_edge101.menu.FlashFreq.80=80MHz
-dfrobot_edge101.menu.FlashFreq.80.build.flash_freq=80m
-dfrobot_edge101.menu.FlashFreq.40=40MHz
-dfrobot_edge101.menu.FlashFreq.40.build.flash_freq=40m
-
-dfrobot_edge101.menu.FlashSize.16M=16MB (128Mb)
-dfrobot_edge101.menu.FlashSize.16M.build.flash_size=16MB
-
 dfrobot_edge101.menu.UploadSpeed.921600=921600
 dfrobot_edge101.menu.UploadSpeed.921600.upload.speed=921600
 dfrobot_edge101.menu.UploadSpeed.115200=115200
@@ -14589,7 +14662,168 @@ dfrobot_edge101.menu.EraseFlash.all.upload.erase_cmd=-e
 
 ##############################################################
 
-dfrobot_firebeetle2_esp32e.name=FireBeetle 2 ESP32-E
+# DFRobot ESP32-S3 AI CAM (DFR1154)
+dfrobot_esp32s3_ai_cam.name=DFRobot ESP32-S3 AI CAM
+
+dfrobot_esp32s3_ai_cam.bootloader.tool=esptool_py
+dfrobot_esp32s3_ai_cam.bootloader.tool.default=esptool_py
+
+dfrobot_esp32s3_ai_cam.upload.tool=esptool_py
+dfrobot_esp32s3_ai_cam.upload.tool.default=esptool_py
+dfrobot_esp32s3_ai_cam.upload.tool.network=esp_ota
+
+dfrobot_esp32s3_ai_cam.upload.maximum_size=1310720
+dfrobot_esp32s3_ai_cam.upload.maximum_data_size=327680
+dfrobot_esp32s3_ai_cam.upload.flags=
+dfrobot_esp32s3_ai_cam.upload.erase_cmd=
+dfrobot_esp32s3_ai_cam.upload.extra_flags=
+dfrobot_esp32s3_ai_cam.upload.use_1200bps_touch=false
+dfrobot_esp32s3_ai_cam.upload.wait_for_upload_port=false
+
+dfrobot_esp32s3_ai_cam.serial.disableDTR=false
+dfrobot_esp32s3_ai_cam.serial.disableRTS=false
+
+dfrobot_esp32s3_ai_cam.build.tarch=xtensa
+dfrobot_esp32s3_ai_cam.build.bootloader_addr=0x0
+dfrobot_esp32s3_ai_cam.build.target=esp32s3
+dfrobot_esp32s3_ai_cam.build.mcu=esp32s3
+dfrobot_esp32s3_ai_cam.build.core=esp32
+dfrobot_esp32s3_ai_cam.build.variant=dfrobot_esp32s3_ai_cam
+dfrobot_esp32s3_ai_cam.build.board=DFROBOT_ESP32S3_AI_CAM
+
+dfrobot_esp32s3_ai_cam.build.usb_mode=1
+dfrobot_esp32s3_ai_cam.build.cdc_on_boot=1
+dfrobot_esp32s3_ai_cam.build.msc_on_boot=0
+dfrobot_esp32s3_ai_cam.build.dfu_on_boot=0
+dfrobot_esp32s3_ai_cam.build.f_cpu=240000000L
+dfrobot_esp32s3_ai_cam.build.flash_size=16MB
+dfrobot_esp32s3_ai_cam.build.flash_freq=80m
+dfrobot_esp32s3_ai_cam.build.flash_mode=dio
+dfrobot_esp32s3_ai_cam.build.boot=qio
+dfrobot_esp32s3_ai_cam.build.boot_freq=80m
+dfrobot_esp32s3_ai_cam.build.partitions=default
+dfrobot_esp32s3_ai_cam.build.defines=-DBOARD_HAS_PSRAM
+dfrobot_esp32s3_ai_cam.build.loop_core=
+dfrobot_esp32s3_ai_cam.build.event_core=
+dfrobot_esp32s3_ai_cam.build.flash_type=qio
+dfrobot_esp32s3_ai_cam.build.psram_type=opi
+dfrobot_esp32s3_ai_cam.build.memory_type={build.flash_type}_{build.psram_type}
+
+dfrobot_esp32s3_ai_cam.menu.LoopCore.1=Core 1
+dfrobot_esp32s3_ai_cam.menu.LoopCore.1.build.loop_core=-DARDUINO_RUNNING_CORE=1
+dfrobot_esp32s3_ai_cam.menu.LoopCore.0=Core 0
+dfrobot_esp32s3_ai_cam.menu.LoopCore.0.build.loop_core=-DARDUINO_RUNNING_CORE=0
+
+dfrobot_esp32s3_ai_cam.menu.EventsCore.1=Core 1
+dfrobot_esp32s3_ai_cam.menu.EventsCore.1.build.event_core=-DARDUINO_EVENT_RUNNING_CORE=1
+dfrobot_esp32s3_ai_cam.menu.EventsCore.0=Core 0
+dfrobot_esp32s3_ai_cam.menu.EventsCore.0.build.event_core=-DARDUINO_EVENT_RUNNING_CORE=0
+
+dfrobot_esp32s3_ai_cam.menu.USBMode.hwcdc=Hardware CDC and JTAG
+dfrobot_esp32s3_ai_cam.menu.USBMode.hwcdc.build.usb_mode=1
+dfrobot_esp32s3_ai_cam.menu.USBMode.default=USB-OTG (TinyUSB)
+dfrobot_esp32s3_ai_cam.menu.USBMode.default.build.usb_mode=0
+
+dfrobot_esp32s3_ai_cam.menu.CDCOnBoot.cdc=Enabled
+dfrobot_esp32s3_ai_cam.menu.CDCOnBoot.cdc.build.cdc_on_boot=1
+dfrobot_esp32s3_ai_cam.menu.CDCOnBoot.default=Disabled
+dfrobot_esp32s3_ai_cam.menu.CDCOnBoot.default.build.cdc_on_boot=0
+
+dfrobot_esp32s3_ai_cam.menu.MSCOnBoot.default=Disabled
+dfrobot_esp32s3_ai_cam.menu.MSCOnBoot.default.build.msc_on_boot=0
+dfrobot_esp32s3_ai_cam.menu.MSCOnBoot.msc=Enabled (Requires USB-OTG Mode)
+dfrobot_esp32s3_ai_cam.menu.MSCOnBoot.msc.build.msc_on_boot=1
+
+dfrobot_esp32s3_ai_cam.menu.DFUOnBoot.default=Disabled
+dfrobot_esp32s3_ai_cam.menu.DFUOnBoot.default.build.dfu_on_boot=0
+dfrobot_esp32s3_ai_cam.menu.DFUOnBoot.dfu=Enabled (Requires USB-OTG Mode)
+dfrobot_esp32s3_ai_cam.menu.DFUOnBoot.dfu.build.dfu_on_boot=1
+
+dfrobot_esp32s3_ai_cam.menu.UploadMode.default=UART0 / Hardware CDC
+dfrobot_esp32s3_ai_cam.menu.UploadMode.default.upload.use_1200bps_touch=false
+dfrobot_esp32s3_ai_cam.menu.UploadMode.default.upload.wait_for_upload_port=false
+dfrobot_esp32s3_ai_cam.menu.UploadMode.cdc=USB-OTG CDC (TinyUSB)
+dfrobot_esp32s3_ai_cam.menu.UploadMode.cdc.upload.use_1200bps_touch=true
+dfrobot_esp32s3_ai_cam.menu.UploadMode.cdc.upload.wait_for_upload_port=true
+
+dfrobot_esp32s3_ai_cam.menu.PartitionScheme.app3M_fat9M_16MB=16M Flash (3MB APP/9.9MB FATFS)
+dfrobot_esp32s3_ai_cam.menu.PartitionScheme.app3M_fat9M_16MB.build.partitions=app3M_fat9M_16MB
+dfrobot_esp32s3_ai_cam.menu.PartitionScheme.app3M_fat9M_16MB.upload.maximum_size=3145728
+dfrobot_esp32s3_ai_cam.menu.PartitionScheme.fatflash=16M Flash (2MB APP/12.5MB FATFS)
+dfrobot_esp32s3_ai_cam.menu.PartitionScheme.fatflash.build.partitions=ffat
+dfrobot_esp32s3_ai_cam.menu.PartitionScheme.fatflash.upload.maximum_size=2097152
+dfrobot_esp32s3_ai_cam.menu.PartitionScheme.minimal=Minimal (1.3MB APP/700KB SPIFFS)
+dfrobot_esp32s3_ai_cam.menu.PartitionScheme.minimal.build.partitions=minimal
+dfrobot_esp32s3_ai_cam.menu.PartitionScheme.huge_app=Huge APP (3MB No OTA/1MB SPIFFS)
+dfrobot_esp32s3_ai_cam.menu.PartitionScheme.huge_app.build.partitions=huge_app
+dfrobot_esp32s3_ai_cam.menu.PartitionScheme.huge_app.upload.maximum_size=3145728
+dfrobot_esp32s3_ai_cam.menu.PartitionScheme.min_spiffs=Minimal SPIFFS (1.9MB APP with OTA/128KB SPIFFS)
+dfrobot_esp32s3_ai_cam.menu.PartitionScheme.min_spiffs.build.partitions=min_spiffs
+dfrobot_esp32s3_ai_cam.menu.PartitionScheme.min_spiffs.upload.maximum_size=1966080
+dfrobot_esp32s3_ai_cam.menu.PartitionScheme.matter=Matter 4MB with spiffs
+dfrobot_esp32s3_ai_cam.menu.PartitionScheme.matter.build.partitions=matter
+dfrobot_esp32s3_ai_cam.menu.PartitionScheme.matter.upload.maximum_size=3145728
+dfrobot_esp32s3_ai_cam.menu.PartitionScheme.matter_8MB=Matter 8MB with spiffs
+dfrobot_esp32s3_ai_cam.menu.PartitionScheme.matter_8MB.build.partitions=matter_8MB
+dfrobot_esp32s3_ai_cam.menu.PartitionScheme.matter_8MB.upload.maximum_size=3407872
+dfrobot_esp32s3_ai_cam.menu.PartitionScheme.rainmaker=RainMaker 4MB
+dfrobot_esp32s3_ai_cam.menu.PartitionScheme.rainmaker.build.partitions=rainmaker
+dfrobot_esp32s3_ai_cam.menu.PartitionScheme.rainmaker.upload.maximum_size=1966080
+dfrobot_esp32s3_ai_cam.menu.PartitionScheme.rainmaker_4MB=RainMaker 4MB No OTA
+dfrobot_esp32s3_ai_cam.menu.PartitionScheme.rainmaker_4MB.build.partitions=rainmaker_4MB_no_ota
+dfrobot_esp32s3_ai_cam.menu.PartitionScheme.rainmaker_4MB.upload.maximum_size=4038656
+dfrobot_esp32s3_ai_cam.menu.PartitionScheme.rainmaker_8MB=RainMaker 8MB
+dfrobot_esp32s3_ai_cam.menu.PartitionScheme.rainmaker_8MB.build.partitions=rainmaker_8MB
+dfrobot_esp32s3_ai_cam.menu.PartitionScheme.rainmaker_8MB.upload.maximum_size=4096000
+
+dfrobot_esp32s3_ai_cam.menu.CPUFreq.240=240MHz (WiFi)
+dfrobot_esp32s3_ai_cam.menu.CPUFreq.240.build.f_cpu=240000000L
+dfrobot_esp32s3_ai_cam.menu.CPUFreq.160=160MHz (WiFi)
+dfrobot_esp32s3_ai_cam.menu.CPUFreq.160.build.f_cpu=160000000L
+dfrobot_esp32s3_ai_cam.menu.CPUFreq.80=80MHz (WiFi)
+dfrobot_esp32s3_ai_cam.menu.CPUFreq.80.build.f_cpu=80000000L
+dfrobot_esp32s3_ai_cam.menu.CPUFreq.40=40MHz
+dfrobot_esp32s3_ai_cam.menu.CPUFreq.40.build.f_cpu=40000000L
+dfrobot_esp32s3_ai_cam.menu.CPUFreq.20=20MHz
+dfrobot_esp32s3_ai_cam.menu.CPUFreq.20.build.f_cpu=20000000L
+dfrobot_esp32s3_ai_cam.menu.CPUFreq.10=10MHz
+dfrobot_esp32s3_ai_cam.menu.CPUFreq.10.build.f_cpu=10000000L
+
+dfrobot_esp32s3_ai_cam.menu.UploadSpeed.921600=921600
+dfrobot_esp32s3_ai_cam.menu.UploadSpeed.921600.upload.speed=921600
+dfrobot_esp32s3_ai_cam.menu.UploadSpeed.115200=115200
+dfrobot_esp32s3_ai_cam.menu.UploadSpeed.115200.upload.speed=115200
+dfrobot_esp32s3_ai_cam.menu.UploadSpeed.256000.windows=256000
+dfrobot_esp32s3_ai_cam.menu.UploadSpeed.256000.upload.speed=256000
+dfrobot_esp32s3_ai_cam.menu.UploadSpeed.230400.windows.upload.speed=256000
+dfrobot_esp32s3_ai_cam.menu.UploadSpeed.230400=230400
+dfrobot_esp32s3_ai_cam.menu.UploadSpeed.230400.upload.speed=230400
+dfrobot_esp32s3_ai_cam.menu.UploadSpeed.460800.linux=460800
+dfrobot_esp32s3_ai_cam.menu.UploadSpeed.460800.macosx=460800
+dfrobot_esp32s3_ai_cam.menu.UploadSpeed.460800.upload.speed=460800
+dfrobot_esp32s3_ai_cam.menu.UploadSpeed.512000.windows=512000
+dfrobot_esp32s3_ai_cam.menu.UploadSpeed.512000.upload.speed=512000
+
+dfrobot_esp32s3_ai_cam.menu.DebugLevel.none=None
+dfrobot_esp32s3_ai_cam.menu.DebugLevel.none.build.code_debug=0
+dfrobot_esp32s3_ai_cam.menu.DebugLevel.error=Error
+dfrobot_esp32s3_ai_cam.menu.DebugLevel.error.build.code_debug=1
+dfrobot_esp32s3_ai_cam.menu.DebugLevel.warn=Warn
+dfrobot_esp32s3_ai_cam.menu.DebugLevel.warn.build.code_debug=2
+dfrobot_esp32s3_ai_cam.menu.DebugLevel.info=Info
+dfrobot_esp32s3_ai_cam.menu.DebugLevel.info.build.code_debug=3
+dfrobot_esp32s3_ai_cam.menu.DebugLevel.debug=Debug
+dfrobot_esp32s3_ai_cam.menu.DebugLevel.debug.build.code_debug=4
+dfrobot_esp32s3_ai_cam.menu.DebugLevel.verbose=Verbose
+dfrobot_esp32s3_ai_cam.menu.DebugLevel.verbose.build.code_debug=5
+
+dfrobot_esp32s3_ai_cam.menu.EraseFlash.none=Disabled
+dfrobot_esp32s3_ai_cam.menu.EraseFlash.all=Enabled
+dfrobot_esp32s3_ai_cam.menu.EraseFlash.all.upload.erase_cmd=-e
+
+##############################################################
+
+dfrobot_firebeetle2_esp32e.name=DFRobot FireBeetle 2 ESP32-E
 
 dfrobot_firebeetle2_esp32e.upload.tool=esptool_py
 dfrobot_firebeetle2_esp32e.upload.tool.default=esptool_py
@@ -14612,30 +14846,41 @@ dfrobot_firebeetle2_esp32e.build.board=DFROBOT_FIREBEETLE_2_ESP32E
 
 dfrobot_firebeetle2_esp32e.build.f_cpu=240000000L
 dfrobot_firebeetle2_esp32e.build.flash_size=4MB
-dfrobot_firebeetle2_esp32e.build.flash_freq=40m
+dfrobot_firebeetle2_esp32e.build.flash_freq=80m
 dfrobot_firebeetle2_esp32e.build.flash_mode=dio
-dfrobot_firebeetle2_esp32e.build.boot=dio
+dfrobot_firebeetle2_esp32e.build.boot=qio
 dfrobot_firebeetle2_esp32e.build.partitions=default
 dfrobot_firebeetle2_esp32e.build.defines=
 dfrobot_firebeetle2_esp32e.build.loop_core=
 dfrobot_firebeetle2_esp32e.build.event_core=
 
-dfrobot_firebeetle2_esp32e.menu.PSRAM.disabled=Disabled
-dfrobot_firebeetle2_esp32e.menu.PSRAM.disabled.build.defines=
-dfrobot_firebeetle2_esp32e.menu.PSRAM.disabled.build.extra_libs=
-dfrobot_firebeetle2_esp32e.menu.PSRAM.enabled=Enabled
-dfrobot_firebeetle2_esp32e.menu.PSRAM.enabled.build.defines=-DBOARD_HAS_PSRAM -mfix-esp32-psram-cache-issue -mfix-esp32-psram-cache-strategy=memw
-dfrobot_firebeetle2_esp32e.menu.PSRAM.enabled.build.extra_libs=
+# Flash Size selects FireBeetle 2 ESP32-E module: 4MB (DFR0654) or 16MB+PSRAM N16R2 (DFR1139/UE)
+dfrobot_firebeetle2_esp32e.menu.FlashSize.4M=4MB (no PSRAM)
+dfrobot_firebeetle2_esp32e.menu.FlashSize.4M.build.flash_size=4MB
+dfrobot_firebeetle2_esp32e.menu.FlashSize.4M.build.defines=
+dfrobot_firebeetle2_esp32e.menu.FlashSize.4M.build.partitions=default
+dfrobot_firebeetle2_esp32e.menu.FlashSize.4M.upload.maximum_size=1310720
+dfrobot_firebeetle2_esp32e.menu.FlashSize.16M=16MB with PSRAM (N16R2)
+dfrobot_firebeetle2_esp32e.menu.FlashSize.16M.build.flash_size=16MB
+dfrobot_firebeetle2_esp32e.menu.FlashSize.16M.build.defines=-DBOARD_HAS_PSRAM -mfix-esp32-psram-cache-issue -mfix-esp32-psram-cache-strategy=memw
+dfrobot_firebeetle2_esp32e.menu.FlashSize.16M.build.partitions=default_16MB
+dfrobot_firebeetle2_esp32e.menu.FlashSize.16M.upload.maximum_size=6553600
 
 dfrobot_firebeetle2_esp32e.menu.PartitionScheme.default=Default 4MB with spiffs (1.2MB APP/1.5MB SPIFFS)
 dfrobot_firebeetle2_esp32e.menu.PartitionScheme.default.build.partitions=default
+dfrobot_firebeetle2_esp32e.menu.PartitionScheme.default.upload.maximum_size=1310720
 dfrobot_firebeetle2_esp32e.menu.PartitionScheme.defaultffat=Default 4MB with ffat (1.2MB APP/1.5MB FATFS)
 dfrobot_firebeetle2_esp32e.menu.PartitionScheme.defaultffat.build.partitions=default_ffat
+dfrobot_firebeetle2_esp32e.menu.PartitionScheme.defaultffat.upload.maximum_size=1310720
+dfrobot_firebeetle2_esp32e.menu.PartitionScheme.default_16MB=Default 16M with spiffs (6.25MB APP/3.43MB SPIFFS)
+dfrobot_firebeetle2_esp32e.menu.PartitionScheme.default_16MB.build.partitions=default_16MB
+dfrobot_firebeetle2_esp32e.menu.PartitionScheme.default_16MB.upload.maximum_size=6553600
 dfrobot_firebeetle2_esp32e.menu.PartitionScheme.default_8MB=8M Flash (3MB APP/1.5MB FAT)
 dfrobot_firebeetle2_esp32e.menu.PartitionScheme.default_8MB.build.partitions=default_8MB
 dfrobot_firebeetle2_esp32e.menu.PartitionScheme.default_8MB.upload.maximum_size=3342336
 dfrobot_firebeetle2_esp32e.menu.PartitionScheme.minimal=Minimal (1.3MB APP/700KB SPIFFS)
 dfrobot_firebeetle2_esp32e.menu.PartitionScheme.minimal.build.partitions=minimal
+dfrobot_firebeetle2_esp32e.menu.PartitionScheme.minimal.upload.maximum_size=1310720
 dfrobot_firebeetle2_esp32e.menu.PartitionScheme.no_ota=No OTA (2MB APP/2MB SPIFFS)
 dfrobot_firebeetle2_esp32e.menu.PartitionScheme.no_ota.build.partitions=no_ota
 dfrobot_firebeetle2_esp32e.menu.PartitionScheme.no_ota.upload.maximum_size=2097152
@@ -14690,27 +14935,6 @@ dfrobot_firebeetle2_esp32e.menu.CPUFreq.13.build.f_cpu=13000000L
 dfrobot_firebeetle2_esp32e.menu.CPUFreq.10=10MHz (40MHz XTAL)
 dfrobot_firebeetle2_esp32e.menu.CPUFreq.10.build.f_cpu=10000000L
 
-dfrobot_firebeetle2_esp32e.menu.FlashMode.qio=QIO
-dfrobot_firebeetle2_esp32e.menu.FlashMode.qio.build.flash_mode=dio
-dfrobot_firebeetle2_esp32e.menu.FlashMode.qio.build.boot=qio
-dfrobot_firebeetle2_esp32e.menu.FlashMode.dio=DIO
-dfrobot_firebeetle2_esp32e.menu.FlashMode.dio.build.flash_mode=dio
-dfrobot_firebeetle2_esp32e.menu.FlashMode.dio.build.boot=dio
-
-dfrobot_firebeetle2_esp32e.menu.FlashFreq.80=80MHz
-dfrobot_firebeetle2_esp32e.menu.FlashFreq.80.build.flash_freq=80m
-dfrobot_firebeetle2_esp32e.menu.FlashFreq.40=40MHz
-dfrobot_firebeetle2_esp32e.menu.FlashFreq.40.build.flash_freq=40m
-
-dfrobot_firebeetle2_esp32e.menu.FlashSize.4M=4MB (32Mb)
-dfrobot_firebeetle2_esp32e.menu.FlashSize.4M.build.flash_size=4MB
-dfrobot_firebeetle2_esp32e.menu.FlashSize.8M=8MB (64Mb)
-dfrobot_firebeetle2_esp32e.menu.FlashSize.8M.build.flash_size=8MB
-dfrobot_firebeetle2_esp32e.menu.FlashSize.2M=2MB (16Mb)
-dfrobot_firebeetle2_esp32e.menu.FlashSize.2M.build.flash_size=2MB
-dfrobot_firebeetle2_esp32e.menu.FlashSize.16M=16MB (128Mb)
-dfrobot_firebeetle2_esp32e.menu.FlashSize.16M.build.flash_size=16MB
-
 dfrobot_firebeetle2_esp32e.menu.UploadSpeed.921600=921600
 dfrobot_firebeetle2_esp32e.menu.UploadSpeed.921600.upload.speed=921600
 dfrobot_firebeetle2_esp32e.menu.UploadSpeed.115200=115200
@@ -14764,7 +14988,7 @@ dfrobot_firebeetle2_esp32s3.upload.tool=esptool_py
 dfrobot_firebeetle2_esp32s3.upload.tool.default=esptool_py
 dfrobot_firebeetle2_esp32s3.upload.tool.network=esp_ota
 
-dfrobot_firebeetle2_esp32s3.upload.maximum_size=1310720
+dfrobot_firebeetle2_esp32s3.upload.maximum_size=6553600
 dfrobot_firebeetle2_esp32s3.upload.maximum_data_size=327680
 dfrobot_firebeetle2_esp32s3.upload.flags=
 dfrobot_firebeetle2_esp32s3.upload.erase_cmd=
@@ -14789,62 +15013,18 @@ dfrobot_firebeetle2_esp32s3.build.cdc_on_boot=0
 dfrobot_firebeetle2_esp32s3.build.msc_on_boot=0
 dfrobot_firebeetle2_esp32s3.build.dfu_on_boot=0
 dfrobot_firebeetle2_esp32s3.build.f_cpu=240000000L
-dfrobot_firebeetle2_esp32s3.build.flash_size=4MB
+dfrobot_firebeetle2_esp32s3.build.flash_size=16MB
 dfrobot_firebeetle2_esp32s3.build.flash_freq=80m
 dfrobot_firebeetle2_esp32s3.build.flash_mode=dio
 dfrobot_firebeetle2_esp32s3.build.boot=qio
 dfrobot_firebeetle2_esp32s3.build.boot_freq=80m
-dfrobot_firebeetle2_esp32s3.build.partitions=default
-dfrobot_firebeetle2_esp32s3.build.defines=
+dfrobot_firebeetle2_esp32s3.build.partitions=default_16MB
+dfrobot_firebeetle2_esp32s3.build.defines=-DBOARD_HAS_PSRAM
 dfrobot_firebeetle2_esp32s3.build.loop_core=
 dfrobot_firebeetle2_esp32s3.build.event_core=
 dfrobot_firebeetle2_esp32s3.build.flash_type=qio
-dfrobot_firebeetle2_esp32s3.build.psram_type=qspi
+dfrobot_firebeetle2_esp32s3.build.psram_type=opi
 dfrobot_firebeetle2_esp32s3.build.memory_type={build.flash_type}_{build.psram_type}
-
-dfrobot_firebeetle2_esp32s3.menu.PSRAM.disabled=Disabled
-dfrobot_firebeetle2_esp32s3.menu.PSRAM.disabled.build.defines=
-dfrobot_firebeetle2_esp32s3.menu.PSRAM.disabled.build.psram_type=qspi
-dfrobot_firebeetle2_esp32s3.menu.PSRAM.enabled=QSPI PSRAM
-dfrobot_firebeetle2_esp32s3.menu.PSRAM.enabled.build.defines=-DBOARD_HAS_PSRAM
-dfrobot_firebeetle2_esp32s3.menu.PSRAM.enabled.build.psram_type=qspi
-dfrobot_firebeetle2_esp32s3.menu.PSRAM.opi=OPI PSRAM
-dfrobot_firebeetle2_esp32s3.menu.PSRAM.opi.build.defines=-DBOARD_HAS_PSRAM
-dfrobot_firebeetle2_esp32s3.menu.PSRAM.opi.build.psram_type=opi
-
-dfrobot_firebeetle2_esp32s3.menu.FlashMode.qio=QIO 80MHz
-dfrobot_firebeetle2_esp32s3.menu.FlashMode.qio.build.flash_mode=dio
-dfrobot_firebeetle2_esp32s3.menu.FlashMode.qio.build.boot=qio
-dfrobot_firebeetle2_esp32s3.menu.FlashMode.qio.build.boot_freq=80m
-dfrobot_firebeetle2_esp32s3.menu.FlashMode.qio.build.flash_freq=80m
-dfrobot_firebeetle2_esp32s3.menu.FlashMode.qio.build.flash_type=qio
-dfrobot_firebeetle2_esp32s3.menu.FlashMode.qio120=QIO 120MHz
-dfrobot_firebeetle2_esp32s3.menu.FlashMode.qio120.build.flash_mode=dio
-dfrobot_firebeetle2_esp32s3.menu.FlashMode.qio120.build.boot=qio
-dfrobot_firebeetle2_esp32s3.menu.FlashMode.qio120.build.boot_freq=120m
-dfrobot_firebeetle2_esp32s3.menu.FlashMode.qio120.build.flash_freq=80m
-dfrobot_firebeetle2_esp32s3.menu.FlashMode.qio120.build.flash_type=qio
-dfrobot_firebeetle2_esp32s3.menu.FlashMode.dio=DIO 80MHz
-dfrobot_firebeetle2_esp32s3.menu.FlashMode.dio.build.flash_mode=dio
-dfrobot_firebeetle2_esp32s3.menu.FlashMode.dio.build.boot=dio
-dfrobot_firebeetle2_esp32s3.menu.FlashMode.dio.build.boot_freq=80m
-dfrobot_firebeetle2_esp32s3.menu.FlashMode.dio.build.flash_freq=80m
-dfrobot_firebeetle2_esp32s3.menu.FlashMode.dio.build.flash_type=qio
-dfrobot_firebeetle2_esp32s3.menu.FlashMode.opi=OPI 80MHz
-dfrobot_firebeetle2_esp32s3.menu.FlashMode.opi.build.flash_mode=dout
-dfrobot_firebeetle2_esp32s3.menu.FlashMode.opi.build.boot=opi
-dfrobot_firebeetle2_esp32s3.menu.FlashMode.opi.build.boot_freq=80m
-dfrobot_firebeetle2_esp32s3.menu.FlashMode.opi.build.flash_freq=80m
-dfrobot_firebeetle2_esp32s3.menu.FlashMode.opi.build.flash_type=opi
-
-dfrobot_firebeetle2_esp32s3.menu.FlashSize.4M=4MB (32Mb)
-dfrobot_firebeetle2_esp32s3.menu.FlashSize.4M.build.flash_size=4MB
-dfrobot_firebeetle2_esp32s3.menu.FlashSize.8M=8MB (64Mb)
-dfrobot_firebeetle2_esp32s3.menu.FlashSize.8M.build.flash_size=8MB
-dfrobot_firebeetle2_esp32s3.menu.FlashSize.16M=16MB (128Mb)
-dfrobot_firebeetle2_esp32s3.menu.FlashSize.16M.build.flash_size=16MB
-#dfrobot_firebeetle2_esp32s3.menu.FlashSize.32M=32MB (256Mb)
-#dfrobot_firebeetle2_esp32s3.menu.FlashSize.32M.build.flash_size=32MB
 
 dfrobot_firebeetle2_esp32s3.menu.LoopCore.1=Core 1
 dfrobot_firebeetle2_esp32s3.menu.LoopCore.1.build.loop_core=-DARDUINO_RUNNING_CORE=1
@@ -14883,15 +15063,35 @@ dfrobot_firebeetle2_esp32s3.menu.UploadMode.cdc=USB-OTG CDC (TinyUSB)
 dfrobot_firebeetle2_esp32s3.menu.UploadMode.cdc.upload.use_1200bps_touch=true
 dfrobot_firebeetle2_esp32s3.menu.UploadMode.cdc.upload.wait_for_upload_port=true
 
+# Flash Size selects FireBeetle 2 ESP32-S3 module: N16R8 (DFR0975) or N4 (DFR1145)
+dfrobot_firebeetle2_esp32s3.menu.FlashSize.16M=16MB with OPI PSRAM (N16R8)
+dfrobot_firebeetle2_esp32s3.menu.FlashSize.16M.build.flash_size=16MB
+dfrobot_firebeetle2_esp32s3.menu.FlashSize.16M.build.defines=-DBOARD_HAS_PSRAM
+dfrobot_firebeetle2_esp32s3.menu.FlashSize.16M.build.psram_type=opi
+dfrobot_firebeetle2_esp32s3.menu.FlashSize.16M.build.partitions=default_16MB
+dfrobot_firebeetle2_esp32s3.menu.FlashSize.16M.upload.maximum_size=6553600
+dfrobot_firebeetle2_esp32s3.menu.FlashSize.4M=4MB (N4, no PSRAM)
+dfrobot_firebeetle2_esp32s3.menu.FlashSize.4M.build.flash_size=4MB
+dfrobot_firebeetle2_esp32s3.menu.FlashSize.4M.build.defines=
+dfrobot_firebeetle2_esp32s3.menu.FlashSize.4M.build.psram_type=qspi
+dfrobot_firebeetle2_esp32s3.menu.FlashSize.4M.build.partitions=default
+dfrobot_firebeetle2_esp32s3.menu.FlashSize.4M.upload.maximum_size=1310720
+
+dfrobot_firebeetle2_esp32s3.menu.PartitionScheme.default_16MB=Default 16M with spiffs (6.25MB APP/3.43MB SPIFFS)
+dfrobot_firebeetle2_esp32s3.menu.PartitionScheme.default_16MB.build.partitions=default_16MB
+dfrobot_firebeetle2_esp32s3.menu.PartitionScheme.default_16MB.upload.maximum_size=6553600
 dfrobot_firebeetle2_esp32s3.menu.PartitionScheme.default=Default 4MB with spiffs (1.2MB APP/1.5MB SPIFFS)
 dfrobot_firebeetle2_esp32s3.menu.PartitionScheme.default.build.partitions=default
+dfrobot_firebeetle2_esp32s3.menu.PartitionScheme.default.upload.maximum_size=1310720
 dfrobot_firebeetle2_esp32s3.menu.PartitionScheme.defaultffat=Default 4MB with ffat (1.2MB APP/1.5MB FATFS)
 dfrobot_firebeetle2_esp32s3.menu.PartitionScheme.defaultffat.build.partitions=default_ffat
+dfrobot_firebeetle2_esp32s3.menu.PartitionScheme.defaultffat.upload.maximum_size=1310720
 dfrobot_firebeetle2_esp32s3.menu.PartitionScheme.default_8MB=8M with spiffs (3MB APP/1.5MB SPIFFS)
 dfrobot_firebeetle2_esp32s3.menu.PartitionScheme.default_8MB.build.partitions=default_8MB
 dfrobot_firebeetle2_esp32s3.menu.PartitionScheme.default_8MB.upload.maximum_size=3342336
 dfrobot_firebeetle2_esp32s3.menu.PartitionScheme.minimal=Minimal (1.3MB APP/700KB SPIFFS)
 dfrobot_firebeetle2_esp32s3.menu.PartitionScheme.minimal.build.partitions=minimal
+dfrobot_firebeetle2_esp32s3.menu.PartitionScheme.minimal.upload.maximum_size=1310720
 dfrobot_firebeetle2_esp32s3.menu.PartitionScheme.no_ota=No OTA (2MB APP/2MB SPIFFS)
 dfrobot_firebeetle2_esp32s3.menu.PartitionScheme.no_ota.build.partitions=no_ota
 dfrobot_firebeetle2_esp32s3.menu.PartitionScheme.no_ota.upload.maximum_size=2097152
@@ -14979,9 +15179,9 @@ dfrobot_firebeetle2_esp32s3.menu.EraseFlash.all.upload.erase_cmd=-e
 
 ##############################################################
 
-# DFRobot board Firebeetle 2 ESP32-C5
+# DFRobot FireBeetle 2 ESP32-C5 / C5-U (same pins & 4MB flash; antenna differs only)
 
-dfrobot_firebeetle2_esp32c5.name=DFRobot Firebeetle 2 ESP32-C5
+dfrobot_firebeetle2_esp32c5.name=DFRobot FireBeetle 2 ESP32-C5
 
 dfrobot_firebeetle2_esp32c5.bootloader.tool=esptool_py
 dfrobot_firebeetle2_esp32c5.bootloader.tool.default=esptool_py
@@ -15013,7 +15213,7 @@ dfrobot_firebeetle2_esp32c5.build.cdc_on_boot=0
 dfrobot_firebeetle2_esp32c5.build.f_cpu=240000000L
 dfrobot_firebeetle2_esp32c5.build.flash_size=4MB
 dfrobot_firebeetle2_esp32c5.build.flash_freq=80m
-dfrobot_firebeetle2_esp32c5.build.flash_mode=qio
+dfrobot_firebeetle2_esp32c5.build.flash_mode=dio
 dfrobot_firebeetle2_esp32c5.build.boot=qio
 dfrobot_firebeetle2_esp32c5.build.partitions=default
 dfrobot_firebeetle2_esp32c5.build.defines=
@@ -15032,11 +15232,6 @@ dfrobot_firebeetle2_esp32c5.menu.JTAGAdapter.external.build.copy_jtag_files=1
 dfrobot_firebeetle2_esp32c5.menu.JTAGAdapter.bridge=ESP USB Bridge
 dfrobot_firebeetle2_esp32c5.menu.JTAGAdapter.bridge.build.openocdscript=esp32c5-bridge.cfg
 dfrobot_firebeetle2_esp32c5.menu.JTAGAdapter.bridge.build.copy_jtag_files=1
-
-dfrobot_firebeetle2_esp32c5.menu.PSRAM.disabled=Disabled
-dfrobot_firebeetle2_esp32c5.menu.PSRAM.disabled.build.defines=
-dfrobot_firebeetle2_esp32c5.menu.PSRAM.enabled=Enabled
-dfrobot_firebeetle2_esp32c5.menu.PSRAM.enabled.build.defines=-DBOARD_HAS_PSRAM
 
 dfrobot_firebeetle2_esp32c5.menu.CDCOnBoot.default=Disabled
 dfrobot_firebeetle2_esp32c5.menu.CDCOnBoot.default.build.cdc_on_boot=0
@@ -15096,21 +15291,6 @@ dfrobot_firebeetle2_esp32c5.menu.CPUFreq.20.build.f_cpu=20000000L
 dfrobot_firebeetle2_esp32c5.menu.CPUFreq.10=10MHz
 dfrobot_firebeetle2_esp32c5.menu.CPUFreq.10.build.f_cpu=10000000L
 
-dfrobot_firebeetle2_esp32c5.menu.FlashMode.qio=QIO
-dfrobot_firebeetle2_esp32c5.menu.FlashMode.qio.build.flash_mode=dio
-dfrobot_firebeetle2_esp32c5.menu.FlashMode.qio.build.boot=qio
-dfrobot_firebeetle2_esp32c5.menu.FlashMode.dio=DIO
-dfrobot_firebeetle2_esp32c5.menu.FlashMode.dio.build.flash_mode=dio
-dfrobot_firebeetle2_esp32c5.menu.FlashMode.dio.build.boot=dio
-
-dfrobot_firebeetle2_esp32c5.menu.FlashFreq.80=80MHz
-dfrobot_firebeetle2_esp32c5.menu.FlashFreq.80.build.flash_freq=80m
-dfrobot_firebeetle2_esp32c5.menu.FlashFreq.40=40MHz
-dfrobot_firebeetle2_esp32c5.menu.FlashFreq.40.build.flash_freq=40m
-
-dfrobot_firebeetle2_esp32c5.menu.FlashSize.4M=4MB (32Mb)
-dfrobot_firebeetle2_esp32c5.menu.FlashSize.4M.build.flash_size=4MB
-
 dfrobot_firebeetle2_esp32c5.menu.UploadSpeed.921600=921600
 dfrobot_firebeetle2_esp32c5.menu.UploadSpeed.921600.upload.speed=921600
 dfrobot_firebeetle2_esp32c5.menu.UploadSpeed.115200=115200
@@ -15148,16 +15328,16 @@ dfrobot_firebeetle2_esp32c5.menu.ZigbeeMode.default.build.zigbee_mode=
 dfrobot_firebeetle2_esp32c5.menu.ZigbeeMode.default.build.zigbee_libs=
 dfrobot_firebeetle2_esp32c5.menu.ZigbeeMode.ed=Zigbee ED (end device)
 dfrobot_firebeetle2_esp32c5.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-dfrobot_firebeetle2_esp32c5.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+dfrobot_firebeetle2_esp32c5.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 dfrobot_firebeetle2_esp32c5.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 dfrobot_firebeetle2_esp32c5.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-dfrobot_firebeetle2_esp32c5.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+dfrobot_firebeetle2_esp32c5.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 dfrobot_firebeetle2_esp32c5.menu.ZigbeeMode.ed_debug=Zigbee ED (end device) - Debug
 dfrobot_firebeetle2_esp32c5.menu.ZigbeeMode.ed_debug.build.zigbee_mode=-DZIGBEE_MODE_ED
-dfrobot_firebeetle2_esp32c5.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-lesp-zigbee-core.zed.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
+dfrobot_firebeetle2_esp32c5.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
 dfrobot_firebeetle2_esp32c5.menu.ZigbeeMode.zczr_debug=Zigbee ZCZR (coordinator/router) - Debug
 dfrobot_firebeetle2_esp32c5.menu.ZigbeeMode.zczr_debug.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-dfrobot_firebeetle2_esp32c5.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-lesp-zigbee-core.zczr.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
+dfrobot_firebeetle2_esp32c5.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
 
 dfrobot_firebeetle2_esp32c5.menu.MatterNetwork.default=Disabled
 dfrobot_firebeetle2_esp32c5.menu.MatterNetwork.default.build.matter_mode=
@@ -15203,7 +15383,7 @@ dfrobot_firebeetle2_esp32c6.build.cdc_on_boot=0
 dfrobot_firebeetle2_esp32c6.build.f_cpu=160000000L
 dfrobot_firebeetle2_esp32c6.build.flash_size=4MB
 dfrobot_firebeetle2_esp32c6.build.flash_freq=80m
-dfrobot_firebeetle2_esp32c6.build.flash_mode=qio
+dfrobot_firebeetle2_esp32c6.build.flash_mode=dio
 dfrobot_firebeetle2_esp32c6.build.boot=qio
 dfrobot_firebeetle2_esp32c6.build.partitions=default
 dfrobot_firebeetle2_esp32c6.build.defines=
@@ -15280,21 +15460,6 @@ dfrobot_firebeetle2_esp32c6.menu.CPUFreq.20.build.f_cpu=20000000L
 dfrobot_firebeetle2_esp32c6.menu.CPUFreq.10=10MHz
 dfrobot_firebeetle2_esp32c6.menu.CPUFreq.10.build.f_cpu=10000000L
 
-dfrobot_firebeetle2_esp32c6.menu.FlashMode.qio=QIO
-dfrobot_firebeetle2_esp32c6.menu.FlashMode.qio.build.flash_mode=dio
-dfrobot_firebeetle2_esp32c6.menu.FlashMode.qio.build.boot=qio
-dfrobot_firebeetle2_esp32c6.menu.FlashMode.dio=DIO
-dfrobot_firebeetle2_esp32c6.menu.FlashMode.dio.build.flash_mode=dio
-dfrobot_firebeetle2_esp32c6.menu.FlashMode.dio.build.boot=dio
-
-dfrobot_firebeetle2_esp32c6.menu.FlashFreq.80=80MHz
-dfrobot_firebeetle2_esp32c6.menu.FlashFreq.80.build.flash_freq=80m
-dfrobot_firebeetle2_esp32c6.menu.FlashFreq.40=40MHz
-dfrobot_firebeetle2_esp32c6.menu.FlashFreq.40.build.flash_freq=40m
-
-dfrobot_firebeetle2_esp32c6.menu.FlashSize.4M=4MB (32Mb)
-dfrobot_firebeetle2_esp32c6.menu.FlashSize.4M.build.flash_size=4MB
-
 dfrobot_firebeetle2_esp32c6.menu.UploadSpeed.921600=921600
 dfrobot_firebeetle2_esp32c6.menu.UploadSpeed.921600.upload.speed=921600
 dfrobot_firebeetle2_esp32c6.menu.UploadSpeed.115200=115200
@@ -15332,10 +15497,10 @@ dfrobot_firebeetle2_esp32c6.menu.ZigbeeMode.default.build.zigbee_mode=
 dfrobot_firebeetle2_esp32c6.menu.ZigbeeMode.default.build.zigbee_libs=
 dfrobot_firebeetle2_esp32c6.menu.ZigbeeMode.ed=Zigbee ED (end device)
 dfrobot_firebeetle2_esp32c6.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-dfrobot_firebeetle2_esp32c6.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+dfrobot_firebeetle2_esp32c6.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 dfrobot_firebeetle2_esp32c6.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 dfrobot_firebeetle2_esp32c6.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-dfrobot_firebeetle2_esp32c6.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+dfrobot_firebeetle2_esp32c6.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -15520,7 +15685,6 @@ dfrobot_romeo_esp32s3.build.core=esp32
 dfrobot_romeo_esp32s3.build.variant=dfrobot_romeo_esp32s3
 dfrobot_romeo_esp32s3.build.board=DFROBOT_ROMEO_ESP32S3
 
-
 dfrobot_romeo_esp32s3.build.usb_mode=1
 dfrobot_romeo_esp32s3.build.cdc_on_boot=0
 dfrobot_romeo_esp32s3.build.msc_on_boot=0
@@ -15528,56 +15692,16 @@ dfrobot_romeo_esp32s3.build.dfu_on_boot=0
 dfrobot_romeo_esp32s3.build.f_cpu=240000000L
 dfrobot_romeo_esp32s3.build.flash_size=16MB
 dfrobot_romeo_esp32s3.build.flash_freq=80m
-dfrobot_romeo_esp32s3.build.flash_mode=qio
+dfrobot_romeo_esp32s3.build.flash_mode=dio
 dfrobot_romeo_esp32s3.build.boot=qio
 dfrobot_romeo_esp32s3.build.boot_freq=80m
 dfrobot_romeo_esp32s3.build.partitions=default
-dfrobot_romeo_esp32s3.build.defines=
+dfrobot_romeo_esp32s3.build.defines=-DBOARD_HAS_PSRAM
 dfrobot_romeo_esp32s3.build.loop_core=
 dfrobot_romeo_esp32s3.build.event_core=
 dfrobot_romeo_esp32s3.build.flash_type=qio
-dfrobot_romeo_esp32s3.build.psram_type=qspi
+dfrobot_romeo_esp32s3.build.psram_type=opi
 dfrobot_romeo_esp32s3.build.memory_type={build.flash_type}_{build.psram_type}
-
-dfrobot_romeo_esp32s3.menu.PSRAM.opi=OPI PSRAM
-dfrobot_romeo_esp32s3.menu.PSRAM.opi.build.defines=-DBOARD_HAS_PSRAM
-dfrobot_romeo_esp32s3.menu.PSRAM.opi.build.psram_type=opi
-dfrobot_romeo_esp32s3.menu.PSRAM.disabled=Disabled
-dfrobot_romeo_esp32s3.menu.PSRAM.disabled.build.defines=
-dfrobot_romeo_esp32s3.menu.PSRAM.disabled.build.psram_type=qspi
-dfrobot_romeo_esp32s3.menu.PSRAM.enabled=QSPI PSRAM
-dfrobot_romeo_esp32s3.menu.PSRAM.enabled.build.defines=-DBOARD_HAS_PSRAM
-dfrobot_romeo_esp32s3.menu.PSRAM.enabled.build.psram_type=qspi
-
-
-dfrobot_romeo_esp32s3.menu.FlashMode.qio=QIO 80MHz
-dfrobot_romeo_esp32s3.menu.FlashMode.qio.build.flash_mode=dio
-dfrobot_romeo_esp32s3.menu.FlashMode.qio.build.boot=qio
-dfrobot_romeo_esp32s3.menu.FlashMode.qio.build.boot_freq=80m
-dfrobot_romeo_esp32s3.menu.FlashMode.qio.build.flash_freq=80m
-dfrobot_romeo_esp32s3.menu.FlashMode.qio.build.flash_type=qio
-dfrobot_romeo_esp32s3.menu.FlashMode.qio120=QIO 120MHz
-dfrobot_romeo_esp32s3.menu.FlashMode.qio120.build.flash_mode=dio
-dfrobot_romeo_esp32s3.menu.FlashMode.qio120.build.boot=qio
-dfrobot_romeo_esp32s3.menu.FlashMode.qio120.build.boot_freq=120m
-dfrobot_romeo_esp32s3.menu.FlashMode.qio120.build.flash_freq=80m
-dfrobot_romeo_esp32s3.menu.FlashMode.qio120.build.flash_type=qio
-dfrobot_romeo_esp32s3.menu.FlashMode.dio=DIO 80MHz
-dfrobot_romeo_esp32s3.menu.FlashMode.dio.build.flash_mode=dio
-dfrobot_romeo_esp32s3.menu.FlashMode.dio.build.boot=dio
-dfrobot_romeo_esp32s3.menu.FlashMode.dio.build.boot_freq=80m
-dfrobot_romeo_esp32s3.menu.FlashMode.dio.build.flash_freq=80m
-dfrobot_romeo_esp32s3.menu.FlashMode.dio.build.flash_type=qio
-dfrobot_romeo_esp32s3.menu.FlashMode.opi=OPI 80MHz
-dfrobot_romeo_esp32s3.menu.FlashMode.opi.build.flash_mode=dout
-dfrobot_romeo_esp32s3.menu.FlashMode.opi.build.boot=opi
-dfrobot_romeo_esp32s3.menu.FlashMode.opi.build.boot_freq=80m
-dfrobot_romeo_esp32s3.menu.FlashMode.opi.build.flash_freq=80m
-dfrobot_romeo_esp32s3.menu.FlashMode.opi.build.flash_type=opi
-
-dfrobot_romeo_esp32s3.menu.FlashSize.16M=16MB (128Mb)
-dfrobot_romeo_esp32s3.menu.FlashSize.16M.build.flash_size=16MB
-
 
 dfrobot_romeo_esp32s3.menu.LoopCore.1=Core 1
 dfrobot_romeo_esp32s3.menu.LoopCore.1.build.loop_core=-DARDUINO_RUNNING_CORE=1
@@ -15598,7 +15722,6 @@ dfrobot_romeo_esp32s3.menu.CDCOnBoot.cdc=Enabled
 dfrobot_romeo_esp32s3.menu.CDCOnBoot.cdc.build.cdc_on_boot=1
 dfrobot_romeo_esp32s3.menu.CDCOnBoot.default=Disabled
 dfrobot_romeo_esp32s3.menu.CDCOnBoot.default.build.cdc_on_boot=0
-
 
 dfrobot_romeo_esp32s3.menu.MSCOnBoot.default=Disabled
 dfrobot_romeo_esp32s3.menu.MSCOnBoot.default.build.msc_on_boot=0
@@ -15693,6 +15816,129 @@ dfrobot_romeo_esp32s3.menu.EraseFlash.all=Enabled
 dfrobot_romeo_esp32s3.menu.EraseFlash.all.upload.erase_cmd=-e
 
 ##############################################################
+
+# DFRobot Romeo mini ESP32-C3 (DFR1063)
+dfrobot_romeo_mini_esp32c3.name=DFRobot Romeo mini ESP32-C3
+
+dfrobot_romeo_mini_esp32c3.bootloader.tool=esptool_py
+dfrobot_romeo_mini_esp32c3.bootloader.tool.default=esptool_py
+
+dfrobot_romeo_mini_esp32c3.upload.tool=esptool_py
+dfrobot_romeo_mini_esp32c3.upload.tool.default=esptool_py
+dfrobot_romeo_mini_esp32c3.upload.tool.network=esp_ota
+
+dfrobot_romeo_mini_esp32c3.upload.maximum_size=1310720
+dfrobot_romeo_mini_esp32c3.upload.maximum_data_size=327680
+dfrobot_romeo_mini_esp32c3.upload.flags=
+dfrobot_romeo_mini_esp32c3.upload.erase_cmd=
+dfrobot_romeo_mini_esp32c3.upload.extra_flags=
+dfrobot_romeo_mini_esp32c3.upload.use_1200bps_touch=false
+dfrobot_romeo_mini_esp32c3.upload.wait_for_upload_port=false
+
+dfrobot_romeo_mini_esp32c3.serial.disableDTR=false
+dfrobot_romeo_mini_esp32c3.serial.disableRTS=false
+
+dfrobot_romeo_mini_esp32c3.build.tarch=riscv32
+dfrobot_romeo_mini_esp32c3.build.target=esp
+dfrobot_romeo_mini_esp32c3.build.mcu=esp32c3
+dfrobot_romeo_mini_esp32c3.build.core=esp32
+dfrobot_romeo_mini_esp32c3.build.variant=dfrobot_romeo_mini_esp32c3
+dfrobot_romeo_mini_esp32c3.build.board=DFROBOT_ROMEO_MINI_ESP32C3
+dfrobot_romeo_mini_esp32c3.build.bootloader_addr=0x0
+
+dfrobot_romeo_mini_esp32c3.build.cdc_on_boot=1
+dfrobot_romeo_mini_esp32c3.build.f_cpu=160000000L
+dfrobot_romeo_mini_esp32c3.build.flash_size=4MB
+dfrobot_romeo_mini_esp32c3.build.flash_freq=80m
+dfrobot_romeo_mini_esp32c3.build.flash_mode=dio
+dfrobot_romeo_mini_esp32c3.build.boot=qio
+dfrobot_romeo_mini_esp32c3.build.partitions=default
+dfrobot_romeo_mini_esp32c3.build.defines=
+
+dfrobot_romeo_mini_esp32c3.menu.CDCOnBoot.cdc=Enabled
+dfrobot_romeo_mini_esp32c3.menu.CDCOnBoot.cdc.build.cdc_on_boot=1
+dfrobot_romeo_mini_esp32c3.menu.CDCOnBoot.default=Disabled
+dfrobot_romeo_mini_esp32c3.menu.CDCOnBoot.default.build.cdc_on_boot=0
+
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.default=Default 4MB with spiffs (1.2MB APP/1.5MB SPIFFS)
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.default.build.partitions=default
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.defaultffat=Default 4MB with ffat (1.2MB APP/1.5MB FATFS)
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.defaultffat.build.partitions=default_ffat
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.minimal=Minimal (1.3MB APP/700KB SPIFFS)
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.minimal.build.partitions=minimal
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.no_ota=No OTA (2MB APP/2MB SPIFFS)
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.no_ota.build.partitions=no_ota
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.no_ota.upload.maximum_size=2097152
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.noota_3g=No OTA (1MB APP/3MB SPIFFS)
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.noota_3g.build.partitions=noota_3g
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.noota_3g.upload.maximum_size=1048576
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.noota_ffat=No OTA (2MB APP/2MB FATFS)
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.noota_ffat.build.partitions=noota_ffat
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.noota_ffat.upload.maximum_size=2097152
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.noota_3gffat=No OTA (1MB APP/3MB FATFS)
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.noota_3gffat.build.partitions=noota_3gffat
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.noota_3gffat.upload.maximum_size=1048576
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.huge_app=Huge APP (3MB No OTA/1MB SPIFFS)
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.huge_app.build.partitions=huge_app
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.huge_app.upload.maximum_size=3145728
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.min_spiffs=Minimal SPIFFS (1.9MB APP with OTA/128KB SPIFFS)
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.min_spiffs.build.partitions=min_spiffs
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.min_spiffs.upload.maximum_size=1966080
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.matter=Matter 4MB with spiffs
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.matter.build.partitions=matter
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.matter.upload.maximum_size=3145728
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.rainmaker=RainMaker 4MB
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.rainmaker.build.partitions=rainmaker
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.rainmaker.upload.maximum_size=1966080
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.rainmaker_4MB=RainMaker 4MB No OTA
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.rainmaker_4MB.build.partitions=rainmaker_4MB_no_ota
+dfrobot_romeo_mini_esp32c3.menu.PartitionScheme.rainmaker_4MB.upload.maximum_size=4038656
+
+dfrobot_romeo_mini_esp32c3.menu.CPUFreq.160=160MHz (WiFi)
+dfrobot_romeo_mini_esp32c3.menu.CPUFreq.160.build.f_cpu=160000000L
+dfrobot_romeo_mini_esp32c3.menu.CPUFreq.80=80MHz (WiFi)
+dfrobot_romeo_mini_esp32c3.menu.CPUFreq.80.build.f_cpu=80000000L
+dfrobot_romeo_mini_esp32c3.menu.CPUFreq.40=40MHz
+dfrobot_romeo_mini_esp32c3.menu.CPUFreq.40.build.f_cpu=40000000L
+dfrobot_romeo_mini_esp32c3.menu.CPUFreq.20=20MHz
+dfrobot_romeo_mini_esp32c3.menu.CPUFreq.20.build.f_cpu=20000000L
+dfrobot_romeo_mini_esp32c3.menu.CPUFreq.10=10MHz
+dfrobot_romeo_mini_esp32c3.menu.CPUFreq.10.build.f_cpu=10000000L
+
+dfrobot_romeo_mini_esp32c3.menu.UploadSpeed.921600=921600
+dfrobot_romeo_mini_esp32c3.menu.UploadSpeed.921600.upload.speed=921600
+dfrobot_romeo_mini_esp32c3.menu.UploadSpeed.115200=115200
+dfrobot_romeo_mini_esp32c3.menu.UploadSpeed.115200.upload.speed=115200
+dfrobot_romeo_mini_esp32c3.menu.UploadSpeed.256000.windows=256000
+dfrobot_romeo_mini_esp32c3.menu.UploadSpeed.256000.upload.speed=256000
+dfrobot_romeo_mini_esp32c3.menu.UploadSpeed.230400.windows.upload.speed=256000
+dfrobot_romeo_mini_esp32c3.menu.UploadSpeed.230400=230400
+dfrobot_romeo_mini_esp32c3.menu.UploadSpeed.230400.upload.speed=230400
+dfrobot_romeo_mini_esp32c3.menu.UploadSpeed.460800.linux=460800
+dfrobot_romeo_mini_esp32c3.menu.UploadSpeed.460800.macosx=460800
+dfrobot_romeo_mini_esp32c3.menu.UploadSpeed.460800.upload.speed=460800
+dfrobot_romeo_mini_esp32c3.menu.UploadSpeed.512000.windows=512000
+dfrobot_romeo_mini_esp32c3.menu.UploadSpeed.512000.upload.speed=512000
+
+dfrobot_romeo_mini_esp32c3.menu.DebugLevel.none=None
+dfrobot_romeo_mini_esp32c3.menu.DebugLevel.none.build.code_debug=0
+dfrobot_romeo_mini_esp32c3.menu.DebugLevel.error=Error
+dfrobot_romeo_mini_esp32c3.menu.DebugLevel.error.build.code_debug=1
+dfrobot_romeo_mini_esp32c3.menu.DebugLevel.warn=Warn
+dfrobot_romeo_mini_esp32c3.menu.DebugLevel.warn.build.code_debug=2
+dfrobot_romeo_mini_esp32c3.menu.DebugLevel.info=Info
+dfrobot_romeo_mini_esp32c3.menu.DebugLevel.info.build.code_debug=3
+dfrobot_romeo_mini_esp32c3.menu.DebugLevel.debug=Debug
+dfrobot_romeo_mini_esp32c3.menu.DebugLevel.debug.build.code_debug=4
+dfrobot_romeo_mini_esp32c3.menu.DebugLevel.verbose=Verbose
+dfrobot_romeo_mini_esp32c3.menu.DebugLevel.verbose.build.code_debug=5
+
+dfrobot_romeo_mini_esp32c3.menu.EraseFlash.none=Disabled
+dfrobot_romeo_mini_esp32c3.menu.EraseFlash.all=Enabled
+dfrobot_romeo_mini_esp32c3.menu.EraseFlash.all.upload.erase_cmd=-e
+
+##############################################################
+
 dfrobot_lorawan_esp32s3.name=DFRobot LoRaWAN ESP32-S3
 #dfrobot_lorawan_esp32s3.vid.0=0x303a
 #dfrobot_lorawan_esp32s3.pid.0=0x1001
@@ -15738,30 +15984,9 @@ dfrobot_lorawan_esp32s3.build.defines=-D{build.band}
 dfrobot_lorawan_esp32s3.build.loop_core=
 dfrobot_lorawan_esp32s3.build.event_core=
 dfrobot_lorawan_esp32s3.build.psram_type=qspi
+dfrobot_lorawan_esp32s3.build.flash_type=qio
 dfrobot_lorawan_esp32s3.build.memory_type={build.flash_type}_{build.psram_type}
 dfrobot_lorawan_esp32s3.build.region=
-
-dfrobot_lorawan_esp32s3.menu.FlashMode.qio=QIO 80MHz
-dfrobot_lorawan_esp32s3.menu.FlashMode.qio.build.flash_mode=dio
-dfrobot_lorawan_esp32s3.menu.FlashMode.qio.build.boot=qio
-dfrobot_lorawan_esp32s3.menu.FlashMode.qio.build.boot_freq=80m
-dfrobot_lorawan_esp32s3.menu.FlashMode.qio.build.flash_freq=80m
-dfrobot_lorawan_esp32s3.menu.FlashMode.qio.build.flash_type=qio
-dfrobot_lorawan_esp32s3.menu.FlashMode.qio120=QIO 120MHz
-dfrobot_lorawan_esp32s3.menu.FlashMode.qio120.build.flash_mode=dio
-dfrobot_lorawan_esp32s3.menu.FlashMode.qio120.build.boot=qio
-dfrobot_lorawan_esp32s3.menu.FlashMode.qio120.build.boot_freq=120m
-dfrobot_lorawan_esp32s3.menu.FlashMode.qio120.build.flash_freq=80m
-dfrobot_lorawan_esp32s3.menu.FlashMode.qio120.build.flash_type=qio
-dfrobot_lorawan_esp32s3.menu.FlashMode.dio=DIO 80MHz
-dfrobot_lorawan_esp32s3.menu.FlashMode.dio.build.flash_mode=dio
-dfrobot_lorawan_esp32s3.menu.FlashMode.dio.build.boot=dio
-dfrobot_lorawan_esp32s3.menu.FlashMode.dio.build.boot_freq=80m
-dfrobot_lorawan_esp32s3.menu.FlashMode.dio.build.flash_freq=80m
-dfrobot_lorawan_esp32s3.menu.FlashMode.dio.build.flash_type=qio
-
-dfrobot_lorawan_esp32s3.menu.FlashSize.4M=4MB (32Mb)
-dfrobot_lorawan_esp32s3.menu.FlashSize.4M.build.flash_size=4MB
 
 dfrobot_lorawan_esp32s3.menu.LoopCore.1=Core 1
 dfrobot_lorawan_esp32s3.menu.LoopCore.1.build.loop_core=-DARDUINO_RUNNING_CORE=1
@@ -15833,7 +16058,6 @@ dfrobot_lorawan_esp32s3.menu.PartitionScheme.rainmaker_4MB=RainMaker 4MB No OTA
 dfrobot_lorawan_esp32s3.menu.PartitionScheme.rainmaker_4MB.build.partitions=rainmaker_4MB_no_ota
 dfrobot_lorawan_esp32s3.menu.PartitionScheme.rainmaker_4MB.upload.maximum_size=4038656
 
-
 dfrobot_lorawan_esp32s3.menu.CPUFreq.240=240MHz (WiFi)
 dfrobot_lorawan_esp32s3.menu.CPUFreq.240.build.f_cpu=240000000L
 dfrobot_lorawan_esp32s3.menu.CPUFreq.160=160MHz (WiFi)
@@ -15902,7 +16126,7 @@ dfrobot_lorawan_esp32s3.menu.LORAWAN_REGION.9.build.band=REGION_US915_HYBRID
 
 ##############################################################
 
-firebeetle32.name=FireBeetle-ESP32
+firebeetle32.name=DFRobot FireBeetle-ESP32
 
 firebeetle32.bootloader.tool=esptool_py
 firebeetle32.bootloader.tool.default=esptool_py
@@ -16300,7 +16524,7 @@ adafruit_metro_esp32s2.menu.ZigbeeMode.default.build.zigbee_mode=
 adafruit_metro_esp32s2.menu.ZigbeeMode.default.build.zigbee_libs=
 adafruit_metro_esp32s2.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 adafruit_metro_esp32s2.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-adafruit_metro_esp32s2.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+adafruit_metro_esp32s2.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 # Adafruit Metro ESP32-P4
@@ -16628,7 +16852,7 @@ adafruit_metro_esp32s3.menu.ZigbeeMode.default.build.zigbee_mode=
 adafruit_metro_esp32s3.menu.ZigbeeMode.default.build.zigbee_libs=
 adafruit_metro_esp32s3.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 adafruit_metro_esp32s3.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-adafruit_metro_esp32s3.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+adafruit_metro_esp32s3.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 # Adafruit MagTag 2.9"
@@ -16814,7 +17038,7 @@ adafruit_magtag29_esp32s2.menu.ZigbeeMode.default.build.zigbee_mode=
 adafruit_magtag29_esp32s2.menu.ZigbeeMode.default.build.zigbee_libs=
 adafruit_magtag29_esp32s2.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 adafruit_magtag29_esp32s2.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-adafruit_magtag29_esp32s2.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+adafruit_magtag29_esp32s2.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 # Adafruit FunHouse
@@ -17000,7 +17224,7 @@ adafruit_funhouse_esp32s2.menu.ZigbeeMode.default.build.zigbee_mode=
 adafruit_funhouse_esp32s2.menu.ZigbeeMode.default.build.zigbee_libs=
 adafruit_funhouse_esp32s2.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 adafruit_funhouse_esp32s2.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-adafruit_funhouse_esp32s2.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+adafruit_funhouse_esp32s2.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 # Adafruit ESP32 Feather
@@ -17137,7 +17361,7 @@ featheresp32.menu.ZigbeeMode.default.build.zigbee_mode=
 featheresp32.menu.ZigbeeMode.default.build.zigbee_libs=
 featheresp32.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 featheresp32.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-featheresp32.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+featheresp32.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 # Adafruit Feather ESP32 V2
@@ -17267,7 +17491,7 @@ adafruit_feather_esp32_v2.menu.ZigbeeMode.default.build.zigbee_mode=
 adafruit_feather_esp32_v2.menu.ZigbeeMode.default.build.zigbee_libs=
 adafruit_feather_esp32_v2.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 adafruit_feather_esp32_v2.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-adafruit_feather_esp32_v2.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+adafruit_feather_esp32_v2.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 # Adafruit Feather ESP32-S2
@@ -17453,7 +17677,7 @@ adafruit_feather_esp32s2.menu.ZigbeeMode.default.build.zigbee_mode=
 adafruit_feather_esp32s2.menu.ZigbeeMode.default.build.zigbee_libs=
 adafruit_feather_esp32s2.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 adafruit_feather_esp32s2.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-adafruit_feather_esp32s2.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+adafruit_feather_esp32s2.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 # Adafruit Feather ESP32-S2 TFT
@@ -17639,7 +17863,7 @@ adafruit_feather_esp32s2_tft.menu.ZigbeeMode.default.build.zigbee_mode=
 adafruit_feather_esp32s2_tft.menu.ZigbeeMode.default.build.zigbee_libs=
 adafruit_feather_esp32s2_tft.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 adafruit_feather_esp32s2_tft.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-adafruit_feather_esp32s2_tft.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+adafruit_feather_esp32s2_tft.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 # Adafruit Feather ESP32-S2 Reverse TFT
@@ -17825,7 +18049,7 @@ adafruit_feather_esp32s2_reversetft.menu.ZigbeeMode.default.build.zigbee_mode=
 adafruit_feather_esp32s2_reversetft.menu.ZigbeeMode.default.build.zigbee_libs=
 adafruit_feather_esp32s2_reversetft.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 adafruit_feather_esp32s2_reversetft.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-adafruit_feather_esp32s2_reversetft.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+adafruit_feather_esp32s2_reversetft.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 # Adafruit Feather ESP32-S3 2MB PSRAM
@@ -18046,7 +18270,7 @@ adafruit_feather_esp32s3.menu.ZigbeeMode.default.build.zigbee_mode=
 adafruit_feather_esp32s3.menu.ZigbeeMode.default.build.zigbee_libs=
 adafruit_feather_esp32s3.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 adafruit_feather_esp32s3.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-adafruit_feather_esp32s3.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+adafruit_feather_esp32s3.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 # Adafruit Feather ESP32-S3 No PSRAM
@@ -18242,7 +18466,7 @@ adafruit_feather_esp32s3_nopsram.menu.ZigbeeMode.default.build.zigbee_mode=
 adafruit_feather_esp32s3_nopsram.menu.ZigbeeMode.default.build.zigbee_libs=
 adafruit_feather_esp32s3_nopsram.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 adafruit_feather_esp32s3_nopsram.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-adafruit_feather_esp32s3_nopsram.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+adafruit_feather_esp32s3_nopsram.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 # Adafruit Feather ESP32-S3 TFT
@@ -18463,7 +18687,7 @@ adafruit_feather_esp32s3_tft.menu.ZigbeeMode.default.build.zigbee_mode=
 adafruit_feather_esp32s3_tft.menu.ZigbeeMode.default.build.zigbee_libs=
 adafruit_feather_esp32s3_tft.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 adafruit_feather_esp32s3_tft.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-adafruit_feather_esp32s3_tft.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+adafruit_feather_esp32s3_tft.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 # Adafruit Feather ESP32-S3 Reverse TFT
@@ -18684,7 +18908,7 @@ adafruit_feather_esp32s3_reversetft.menu.ZigbeeMode.default.build.zigbee_mode=
 adafruit_feather_esp32s3_reversetft.menu.ZigbeeMode.default.build.zigbee_libs=
 adafruit_feather_esp32s3_reversetft.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 adafruit_feather_esp32s3_reversetft.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-adafruit_feather_esp32s3_reversetft.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+adafruit_feather_esp32s3_reversetft.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 #############################
 # Feather C6
@@ -18850,10 +19074,10 @@ adafruit_feather_esp32c6.menu.ZigbeeMode.default.build.zigbee_mode=
 adafruit_feather_esp32c6.menu.ZigbeeMode.default.build.zigbee_libs=
 adafruit_feather_esp32c6.menu.ZigbeeMode.ed=Zigbee ED (end device)
 adafruit_feather_esp32c6.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-adafruit_feather_esp32c6.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+adafruit_feather_esp32c6.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 adafruit_feather_esp32c6.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 adafruit_feather_esp32c6.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-adafruit_feather_esp32c6.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+adafruit_feather_esp32c6.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 
 ##############################################################
 # Adafruit QT Py ESP32
@@ -18983,7 +19207,7 @@ adafruit_qtpy_esp32_pico.menu.ZigbeeMode.default.build.zigbee_mode=
 adafruit_qtpy_esp32_pico.menu.ZigbeeMode.default.build.zigbee_libs=
 adafruit_qtpy_esp32_pico.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 adafruit_qtpy_esp32_pico.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-adafruit_qtpy_esp32_pico.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+adafruit_qtpy_esp32_pico.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 # Adafruit QT Py ESP32-C3
@@ -19121,7 +19345,7 @@ adafruit_qtpy_esp32c3.menu.ZigbeeMode.default.build.zigbee_mode=
 adafruit_qtpy_esp32c3.menu.ZigbeeMode.default.build.zigbee_libs=
 adafruit_qtpy_esp32c3.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 adafruit_qtpy_esp32c3.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-adafruit_qtpy_esp32c3.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+adafruit_qtpy_esp32c3.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 # Adafruit QT Py ESP32-S2
@@ -19307,7 +19531,7 @@ adafruit_qtpy_esp32s2.menu.ZigbeeMode.default.build.zigbee_mode=
 adafruit_qtpy_esp32s2.menu.ZigbeeMode.default.build.zigbee_libs=
 adafruit_qtpy_esp32s2.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 adafruit_qtpy_esp32s2.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-adafruit_qtpy_esp32s2.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+adafruit_qtpy_esp32s2.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 # Adafruit QT Py ESP32-S3 No PSRAM
@@ -19503,7 +19727,7 @@ adafruit_qtpy_esp32s3_nopsram.menu.ZigbeeMode.default.build.zigbee_mode=
 adafruit_qtpy_esp32s3_nopsram.menu.ZigbeeMode.default.build.zigbee_libs=
 adafruit_qtpy_esp32s3_nopsram.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 adafruit_qtpy_esp32s3_nopsram.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-adafruit_qtpy_esp32s3_nopsram.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+adafruit_qtpy_esp32s3_nopsram.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 # Adafruit QT Py ESP32-S3 (4M Flash 2M PSRAM)
@@ -19724,7 +19948,7 @@ adafruit_qtpy_esp32s3_n4r2.menu.ZigbeeMode.default.build.zigbee_mode=
 adafruit_qtpy_esp32s3_n4r2.menu.ZigbeeMode.default.build.zigbee_libs=
 adafruit_qtpy_esp32s3_n4r2.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 adafruit_qtpy_esp32s3_n4r2.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-adafruit_qtpy_esp32s3_n4r2.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+adafruit_qtpy_esp32s3_n4r2.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -19983,7 +20207,7 @@ adafruit_itsybitsy_esp32.menu.ZigbeeMode.default.build.zigbee_mode=
 adafruit_itsybitsy_esp32.menu.ZigbeeMode.default.build.zigbee_libs=
 adafruit_itsybitsy_esp32.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 adafruit_itsybitsy_esp32.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-adafruit_itsybitsy_esp32.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+adafruit_itsybitsy_esp32.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 # Adafruit MatrixPortal ESP32-S3
@@ -20189,7 +20413,7 @@ adafruit_matrixportal_esp32s3.menu.ZigbeeMode.default.build.zigbee_mode=
 adafruit_matrixportal_esp32s3.menu.ZigbeeMode.default.build.zigbee_libs=
 adafruit_matrixportal_esp32s3.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 adafruit_matrixportal_esp32s3.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-adafruit_matrixportal_esp32s3.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+adafruit_matrixportal_esp32s3.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 # Adafruit pyCamera S3
@@ -20410,7 +20634,7 @@ adafruit_camera_esp32s3.menu.ZigbeeMode.default.build.zigbee_mode=
 adafruit_camera_esp32s3.menu.ZigbeeMode.default.build.zigbee_libs=
 adafruit_camera_esp32s3.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 adafruit_camera_esp32s3.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-adafruit_camera_esp32s3.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+adafruit_camera_esp32s3.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 # Adafruit Qualia ESP32-S3 RGB666
@@ -20622,7 +20846,7 @@ adafruit_qualia_s3_rgb666.menu.ZigbeeMode.default.build.zigbee_mode=
 adafruit_qualia_s3_rgb666.menu.ZigbeeMode.default.build.zigbee_libs=
 adafruit_qualia_s3_rgb666.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 adafruit_qualia_s3_rgb666.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-adafruit_qualia_s3_rgb666.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+adafruit_qualia_s3_rgb666.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 # Adafruit Sparkle Motion w/ESP32
@@ -20759,7 +20983,7 @@ sparklemotion.menu.ZigbeeMode.default.build.zigbee_mode=
 sparklemotion.menu.ZigbeeMode.default.build.zigbee_libs=
 sparklemotion.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 sparklemotion.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-sparklemotion.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+sparklemotion.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 # Adafruit Sparkle Motion Mini w/ESP32
@@ -20896,7 +21120,7 @@ sparklemotionmini.menu.ZigbeeMode.default.build.zigbee_mode=
 sparklemotionmini.menu.ZigbeeMode.default.build.zigbee_libs=
 sparklemotionmini.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 sparklemotionmini.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-sparklemotionmini.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+sparklemotionmini.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 # Adafruit Sparkle Motion Stick w/ESP32
@@ -21033,7 +21257,7 @@ sparklemotionstick.menu.ZigbeeMode.default.build.zigbee_mode=
 sparklemotionstick.menu.ZigbeeMode.default.build.zigbee_libs=
 sparklemotionstick.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 sparklemotionstick.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-sparklemotionstick.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+sparklemotionstick.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -21487,7 +21711,7 @@ nologo_esp32s3_pico.menu.ZigbeeMode.default.build.zigbee_mode=
 nologo_esp32s3_pico.menu.ZigbeeMode.default.build.zigbee_libs=
 nologo_esp32s3_pico.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 nologo_esp32s3_pico.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-nologo_esp32s3_pico.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+nologo_esp32s3_pico.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -23483,10 +23707,10 @@ esp32c6-evb.menu.ZigbeeMode.default.build.zigbee_mode=
 esp32c6-evb.menu.ZigbeeMode.default.build.zigbee_libs=
 esp32c6-evb.menu.ZigbeeMode.ed=Zigbee ED (end device)
 esp32c6-evb.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-esp32c6-evb.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+esp32c6-evb.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 esp32c6-evb.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 esp32c6-evb.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-esp32c6-evb.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+esp32c6-evb.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -23663,10 +23887,10 @@ esp32h2-devkitlipo.menu.ZigbeeMode.default.build.zigbee_mode=
 esp32h2-devkitlipo.menu.ZigbeeMode.default.build.zigbee_libs=
 esp32h2-devkitlipo.menu.ZigbeeMode.ed=Zigbee ED (end device)
 esp32h2-devkitlipo.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-esp32h2-devkitlipo.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+esp32h2-devkitlipo.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 esp32h2-devkitlipo.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 esp32h2-devkitlipo.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-esp32h2-devkitlipo.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+esp32h2-devkitlipo.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -23860,7 +24084,7 @@ esp32-sbc-fabgl.menu.ZigbeeMode.default.build.zigbee_mode=
 esp32-sbc-fabgl.menu.ZigbeeMode.default.build.zigbee_libs=
 esp32-sbc-fabgl.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 esp32-sbc-fabgl.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-esp32-sbc-fabgl.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+esp32-sbc-fabgl.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -28788,10 +29012,10 @@ m5stack_nanoc6.menu.ZigbeeMode.default.build.zigbee_mode=
 m5stack_nanoc6.menu.ZigbeeMode.default.build.zigbee_libs=
 m5stack_nanoc6.menu.ZigbeeMode.ed=Zigbee ED (end device)
 m5stack_nanoc6.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-m5stack_nanoc6.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+m5stack_nanoc6.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 m5stack_nanoc6.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 m5stack_nanoc6.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-m5stack_nanoc6.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+m5stack_nanoc6.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -29789,7 +30013,298 @@ heltec_wifi_lora_32_V4.menu.ZigbeeMode.default.build.zigbee_mode=
 heltec_wifi_lora_32_V4.menu.ZigbeeMode.default.build.zigbee_libs=
 heltec_wifi_lora_32_V4.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 heltec_wifi_lora_32_V4.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-heltec_wifi_lora_32_V4.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+heltec_wifi_lora_32_V4.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+
+##############################################################
+
+heltec_wifi_lora_32_V4_R8.name=Heltec WiFi LoRa 32(V4 R8)
+
+heltec_wifi_lora_32_V4_R8.bootloader.tool=esptool_py
+heltec_wifi_lora_32_V4_R8.bootloader.tool.default=esptool_py
+
+heltec_wifi_lora_32_V4_R8.upload.tool=esptool_py
+heltec_wifi_lora_32_V4_R8.upload.tool.default=esptool_py
+heltec_wifi_lora_32_V4_R8.upload.tool.network=esp_ota
+
+heltec_wifi_lora_32_V4_R8.upload.maximum_size=1310720
+heltec_wifi_lora_32_V4_R8.upload.maximum_data_size=327680
+heltec_wifi_lora_32_V4_R8.upload.flags=
+heltec_wifi_lora_32_V4_R8.upload.erase_cmd=
+heltec_wifi_lora_32_V4_R8.upload.extra_flags=
+heltec_wifi_lora_32_V4_R8.upload.use_1200bps_touch=false
+heltec_wifi_lora_32_V4_R8.upload.wait_for_upload_port=false
+
+heltec_wifi_lora_32_V4_R8.serial.disableDTR=false
+heltec_wifi_lora_32_V4_R8.serial.disableRTS=false
+
+heltec_wifi_lora_32_V4_R8.build.tarch=xtensa
+heltec_wifi_lora_32_V4_R8.build.bootloader_addr=0x0
+heltec_wifi_lora_32_V4_R8.build.target=esp32s3
+heltec_wifi_lora_32_V4_R8.build.mcu=esp32s3
+heltec_wifi_lora_32_V4_R8.build.core=esp32
+heltec_wifi_lora_32_V4_R8.build.variant=heltec_wifi_lora_32_V4_R8
+heltec_wifi_lora_32_V4_R8.build.board=HELTEC_WIFI_LORA_32_V4_R8
+
+heltec_wifi_lora_32_V4_R8.build.usb_mode=1
+heltec_wifi_lora_32_V4_R8.build.cdc_on_boot=1
+heltec_wifi_lora_32_V4_R8.build.msc_on_boot=0
+heltec_wifi_lora_32_V4_R8.build.dfu_on_boot=0
+heltec_wifi_lora_32_V4_R8.build.f_cpu=240000000L
+heltec_wifi_lora_32_V4_R8.build.flash_size=16MB
+heltec_wifi_lora_32_V4_R8.build.flash_freq=80m
+heltec_wifi_lora_32_V4_R8.build.flash_mode=dio
+heltec_wifi_lora_32_V4_R8.build.boot=qio
+heltec_wifi_lora_32_V4_R8.build.boot_freq=80m
+heltec_wifi_lora_32_V4_R8.build.partitions=default
+heltec_wifi_lora_32_V4_R8.build.defines=-D{build.band} -DMCU_ESP32_S3 -DHELTEC_BOARD=30 -DSLOW_CLK_TPYE=0 -DWIFI_LORA_32_V4_R8 -DRADIO_CHIP_SX1262 -DLoRaWAN_DEBUG_LEVEL={build.LoRaWanDebugLevel} -DACTIVE_REGION=LORAMAC_{build.band} -DLORAWAN_PREAMBLE_LENGTH={build.LORAWAN_PREAMBLE_LENGTH} -DLORAWAN_DEVEUI_AUTO={build.LORAWAN_DEVEUI_AUTO} -DLORA_RX_LNA={build.LORA_RX_LNA} -D{build.LORA_FEM_TYPE} -D{build.board} {build.psram_val}
+heltec_wifi_lora_32_V4_R8.build.loop_core=
+heltec_wifi_lora_32_V4_R8.build.event_core=
+heltec_wifi_lora_32_V4_R8.build.psram_type=qspi
+heltec_wifi_lora_32_V4_R8.build.memory_type={build.boot}_{build.psram_type}
+
+## IDE 2.0 Seems to not update the value
+heltec_wifi_lora_32_V4_R8.menu.JTAGAdapter.default=Disabled
+heltec_wifi_lora_32_V4_R8.menu.JTAGAdapter.default.build.copy_jtag_files=0
+heltec_wifi_lora_32_V4_R8.menu.JTAGAdapter.builtin=Integrated USB JTAG
+heltec_wifi_lora_32_V4_R8.menu.JTAGAdapter.builtin.build.openocdscript=esp32s3-builtin.cfg
+heltec_wifi_lora_32_V4_R8.menu.JTAGAdapter.builtin.build.copy_jtag_files=1
+heltec_wifi_lora_32_V4_R8.menu.JTAGAdapter.external=FTDI Adapter
+heltec_wifi_lora_32_V4_R8.menu.JTAGAdapter.external.build.openocdscript=esp32s3-ftdi.cfg
+heltec_wifi_lora_32_V4_R8.menu.JTAGAdapter.external.build.copy_jtag_files=1
+heltec_wifi_lora_32_V4_R8.menu.JTAGAdapter.bridge=ESP USB Bridge
+heltec_wifi_lora_32_V4_R8.menu.JTAGAdapter.bridge.build.openocdscript=esp32s3-bridge.cfg
+heltec_wifi_lora_32_V4_R8.menu.JTAGAdapter.bridge.build.copy_jtag_files=1
+
+heltec_wifi_lora_32_V4_R8.menu.PSRAM.disabled=Disabled
+heltec_wifi_lora_32_V4_R8.menu.PSRAM.disabled.build.psram_val=
+heltec_wifi_lora_32_V4_R8.menu.PSRAM.disabled.build.psram_type=qspi
+heltec_wifi_lora_32_V4_R8.menu.PSRAM.opi=OPI PSRAM
+heltec_wifi_lora_32_V4_R8.menu.PSRAM.opi.build.psram_val=-DBOARD_HAS_PSRAM
+heltec_wifi_lora_32_V4_R8.menu.PSRAM.opi.build.psram_type=opi
+
+heltec_wifi_lora_32_V4_R8.menu.FlashMode.qio=QIO 80MHz
+heltec_wifi_lora_32_V4_R8.menu.FlashMode.qio.build.flash_mode=dio
+heltec_wifi_lora_32_V4_R8.menu.FlashMode.qio.build.boot=qio
+heltec_wifi_lora_32_V4_R8.menu.FlashMode.qio.build.boot_freq=80m
+heltec_wifi_lora_32_V4_R8.menu.FlashMode.qio.build.flash_freq=80m
+heltec_wifi_lora_32_V4_R8.menu.FlashMode.qio120=QIO 120MHz
+heltec_wifi_lora_32_V4_R8.menu.FlashMode.qio120.build.flash_mode=dio
+heltec_wifi_lora_32_V4_R8.menu.FlashMode.qio120.build.boot=qio
+heltec_wifi_lora_32_V4_R8.menu.FlashMode.qio120.build.boot_freq=120m
+heltec_wifi_lora_32_V4_R8.menu.FlashMode.qio120.build.flash_freq=80m
+heltec_wifi_lora_32_V4_R8.menu.FlashMode.dio=DIO 80MHz
+heltec_wifi_lora_32_V4_R8.menu.FlashMode.dio.build.flash_mode=dio
+heltec_wifi_lora_32_V4_R8.menu.FlashMode.dio.build.boot=dio
+heltec_wifi_lora_32_V4_R8.menu.FlashMode.dio.build.boot_freq=80m
+heltec_wifi_lora_32_V4_R8.menu.FlashMode.dio.build.flash_freq=80m
+
+heltec_wifi_lora_32_V4_R8.menu.FlashSize.16M=16MB (128Mb)
+heltec_wifi_lora_32_V4_R8.menu.FlashSize.16M.build.flash_size=16MB
+
+heltec_wifi_lora_32_V4_R8.menu.LoopCore.1=Core 1
+heltec_wifi_lora_32_V4_R8.menu.LoopCore.1.build.loop_core=-DARDUINO_RUNNING_CORE=1
+heltec_wifi_lora_32_V4_R8.menu.LoopCore.0=Core 0
+heltec_wifi_lora_32_V4_R8.menu.LoopCore.0.build.loop_core=-DARDUINO_RUNNING_CORE=0
+
+heltec_wifi_lora_32_V4_R8.menu.EventsCore.1=Core 1
+heltec_wifi_lora_32_V4_R8.menu.EventsCore.1.build.event_core=-DARDUINO_EVENT_RUNNING_CORE=1
+heltec_wifi_lora_32_V4_R8.menu.EventsCore.0=Core 0
+heltec_wifi_lora_32_V4_R8.menu.EventsCore.0.build.event_core=-DARDUINO_EVENT_RUNNING_CORE=0
+
+heltec_wifi_lora_32_V4_R8.menu.USBMode.hwcdc=Hardware CDC and JTAG
+heltec_wifi_lora_32_V4_R8.menu.USBMode.hwcdc.build.usb_mode=1
+heltec_wifi_lora_32_V4_R8.menu.USBMode.default=USB-OTG (TinyUSB)
+heltec_wifi_lora_32_V4_R8.menu.USBMode.default.build.usb_mode=0
+
+heltec_wifi_lora_32_V4_R8.menu.CDCOnBoot.default=Enabled
+heltec_wifi_lora_32_V4_R8.menu.CDCOnBoot.default.build.cdc_on_boot=1
+heltec_wifi_lora_32_V4_R8.menu.CDCOnBoot.cdc=Disabled
+heltec_wifi_lora_32_V4_R8.menu.CDCOnBoot.cdc.build.cdc_on_boot=0
+
+heltec_wifi_lora_32_V4_R8.menu.MSCOnBoot.default=Disabled
+heltec_wifi_lora_32_V4_R8.menu.MSCOnBoot.default.build.msc_on_boot=0
+heltec_wifi_lora_32_V4_R8.menu.MSCOnBoot.msc=Enabled (Requires USB-OTG Mode)
+heltec_wifi_lora_32_V4_R8.menu.MSCOnBoot.msc.build.msc_on_boot=1
+
+heltec_wifi_lora_32_V4_R8.menu.DFUOnBoot.default=Disabled
+heltec_wifi_lora_32_V4_R8.menu.DFUOnBoot.default.build.dfu_on_boot=0
+heltec_wifi_lora_32_V4_R8.menu.DFUOnBoot.dfu=Enabled (Requires USB-OTG Mode)
+heltec_wifi_lora_32_V4_R8.menu.DFUOnBoot.dfu.build.dfu_on_boot=1
+
+heltec_wifi_lora_32_V4_R8.menu.UploadMode.default=UART0 / Hardware CDC
+heltec_wifi_lora_32_V4_R8.menu.UploadMode.default.upload.use_1200bps_touch=false
+heltec_wifi_lora_32_V4_R8.menu.UploadMode.default.upload.wait_for_upload_port=false
+heltec_wifi_lora_32_V4_R8.menu.UploadMode.cdc=USB-OTG CDC (TinyUSB)
+heltec_wifi_lora_32_V4_R8.menu.UploadMode.cdc.upload.use_1200bps_touch=true
+heltec_wifi_lora_32_V4_R8.menu.UploadMode.cdc.upload.wait_for_upload_port=true
+
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.default=Default 4MB with spiffs (1.2MB APP/1.5MB SPIFFS)
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.default.build.partitions=default
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.defaultffat=Default 4MB with ffat (1.2MB APP/1.5MB FATFS)
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.defaultffat.build.partitions=default_ffat
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.default_8MB=8M with spiffs (3MB APP/1.5MB SPIFFS)
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.default_8MB.build.partitions=default_8MB
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.default_8MB.upload.maximum_size=3342336
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.minimal=Minimal (1.3MB APP/700KB SPIFFS)
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.minimal.build.partitions=minimal
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.no_fs=No FS 4MB (2MB APP x2)
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.no_fs.build.partitions=no_fs
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.no_fs.upload.maximum_size=2031616
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.no_ota=No OTA (2MB APP/2MB SPIFFS)
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.no_ota.build.partitions=no_ota
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.no_ota.upload.maximum_size=2097152
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.noota_3g=No OTA (1MB APP/3MB SPIFFS)
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.noota_3g.build.partitions=noota_3g
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.noota_3g.upload.maximum_size=1048576
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.noota_ffat=No OTA (2MB APP/2MB FATFS)
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.noota_ffat.build.partitions=noota_ffat
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.noota_ffat.upload.maximum_size=2097152
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.noota_3gffat=No OTA (1MB APP/3MB FATFS)
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.noota_3gffat.build.partitions=noota_3gffat
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.noota_3gffat.upload.maximum_size=1048576
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.huge_app=Huge APP (3MB No OTA/1MB SPIFFS)
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.huge_app.build.partitions=huge_app
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.huge_app.upload.maximum_size=3145728
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.min_spiffs=Minimal SPIFFS (1.9MB APP with OTA/128KB SPIFFS)
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.min_spiffs.build.partitions=min_spiffs
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.min_spiffs.upload.maximum_size=1966080
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.fatflash=16M Flash (2MB APP/12.5MB FATFS)
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.fatflash.build.partitions=ffat
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.fatflash.upload.maximum_size=2097152
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.app3M_fat9M_16MB=16M Flash (3MB APP/9.9MB FATFS)
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.app3M_fat9M_16MB.build.partitions=app3M_fat9M_16MB
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.app3M_fat9M_16MB.upload.maximum_size=3145728
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.matter=Matter 4MB with spiffs
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.matter.build.partitions=matter
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.matter.upload.maximum_size=3145728
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.matter_8MB=Matter 8MB with spiffs
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.matter_8MB.build.partitions=matter_8MB
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.matter_8MB.upload.maximum_size=3407872
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.rainmaker=RainMaker 4MB
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.rainmaker.build.partitions=rainmaker
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.rainmaker.upload.maximum_size=1966080
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.rainmaker_4MB=RainMaker 4MB No OTA
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.rainmaker_4MB.build.partitions=rainmaker_4MB_no_ota
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.rainmaker_4MB.upload.maximum_size=4038656
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.rainmaker_8MB=RainMaker 8MB
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.rainmaker_8MB.build.partitions=rainmaker_8MB
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.rainmaker_8MB.upload.maximum_size=4096000
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.esp_sr_16=ESP SR 16M (3MB APP/6MB SPIFFS/3.9MB MODEL)
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.esp_sr_16.upload.maximum_size=3145728
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.esp_sr_16.upload.extra_flags=0xC10000 {build.path}/srmodels.bin
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.esp_sr_16.build.partitions=esp_sr_16
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.zigbee_zczr=Zigbee ZCZR 4MB with spiffs
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.zigbee_zczr.build.partitions=zigbee_zczr
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.zigbee_zczr.upload.maximum_size=1310720
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.zigbee_zczr_8MB=Zigbee ZCZR 8MB with spiffs
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.zigbee_zczr_8MB.build.partitions=zigbee_zczr_8MB
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.zigbee_zczr_8MB.upload.maximum_size=3407872
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.zigbee_zczr_16MB=Zigbee ZCZR 16MB with spiffs
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.zigbee_zczr_16MB.build.partitions=zigbee_zczr_16MB
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.zigbee_zczr_16MB.upload.maximum_size=6553600
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.custom=Custom
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.custom.build.partitions=
+heltec_wifi_lora_32_V4_R8.menu.PartitionScheme.custom.upload.maximum_size=16777216
+
+heltec_wifi_lora_32_V4_R8.menu.CPUFreq.240=240MHz (WiFi)
+heltec_wifi_lora_32_V4_R8.menu.CPUFreq.240.build.f_cpu=240000000L
+heltec_wifi_lora_32_V4_R8.menu.CPUFreq.160=160MHz (WiFi)
+heltec_wifi_lora_32_V4_R8.menu.CPUFreq.160.build.f_cpu=160000000L
+heltec_wifi_lora_32_V4_R8.menu.CPUFreq.80=80MHz (WiFi)
+heltec_wifi_lora_32_V4_R8.menu.CPUFreq.80.build.f_cpu=80000000L
+heltec_wifi_lora_32_V4_R8.menu.CPUFreq.40=40MHz
+heltec_wifi_lora_32_V4_R8.menu.CPUFreq.40.build.f_cpu=40000000L
+heltec_wifi_lora_32_V4_R8.menu.CPUFreq.20=20MHz
+heltec_wifi_lora_32_V4_R8.menu.CPUFreq.20.build.f_cpu=20000000L
+heltec_wifi_lora_32_V4_R8.menu.CPUFreq.10=10MHz
+heltec_wifi_lora_32_V4_R8.menu.CPUFreq.10.build.f_cpu=10000000L
+
+heltec_wifi_lora_32_V4_R8.menu.UploadSpeed.921600=921600
+heltec_wifi_lora_32_V4_R8.menu.UploadSpeed.921600.upload.speed=921600
+heltec_wifi_lora_32_V4_R8.menu.UploadSpeed.115200=115200
+heltec_wifi_lora_32_V4_R8.menu.UploadSpeed.115200.upload.speed=115200
+heltec_wifi_lora_32_V4_R8.menu.UploadSpeed.256000.windows=256000
+heltec_wifi_lora_32_V4_R8.menu.UploadSpeed.256000.upload.speed=256000
+heltec_wifi_lora_32_V4_R8.menu.UploadSpeed.230400.windows.upload.speed=256000
+heltec_wifi_lora_32_V4_R8.menu.UploadSpeed.230400=230400
+heltec_wifi_lora_32_V4_R8.menu.UploadSpeed.230400.upload.speed=230400
+heltec_wifi_lora_32_V4_R8.menu.UploadSpeed.460800.linux=460800
+heltec_wifi_lora_32_V4_R8.menu.UploadSpeed.460800.macosx=460800
+heltec_wifi_lora_32_V4_R8.menu.UploadSpeed.460800.upload.speed=460800
+heltec_wifi_lora_32_V4_R8.menu.UploadSpeed.512000.windows=512000
+heltec_wifi_lora_32_V4_R8.menu.UploadSpeed.512000.upload.speed=512000
+
+heltec_wifi_lora_32_V4_R8.menu.DebugLevel.none=None
+heltec_wifi_lora_32_V4_R8.menu.DebugLevel.none.build.code_debug=0
+heltec_wifi_lora_32_V4_R8.menu.DebugLevel.error=Error
+heltec_wifi_lora_32_V4_R8.menu.DebugLevel.error.build.code_debug=1
+heltec_wifi_lora_32_V4_R8.menu.DebugLevel.warn=Warn
+heltec_wifi_lora_32_V4_R8.menu.DebugLevel.warn.build.code_debug=2
+heltec_wifi_lora_32_V4_R8.menu.DebugLevel.info=Info
+heltec_wifi_lora_32_V4_R8.menu.DebugLevel.info.build.code_debug=3
+heltec_wifi_lora_32_V4_R8.menu.DebugLevel.debug=Debug
+heltec_wifi_lora_32_V4_R8.menu.DebugLevel.debug.build.code_debug=4
+heltec_wifi_lora_32_V4_R8.menu.DebugLevel.verbose=Verbose
+heltec_wifi_lora_32_V4_R8.menu.DebugLevel.verbose.build.code_debug=5
+
+heltec_wifi_lora_32_V4_R8.menu.LORAWAN_REGION.0=REGION_EU868
+heltec_wifi_lora_32_V4_R8.menu.LORAWAN_REGION.0.build.band=REGION_EU868
+heltec_wifi_lora_32_V4_R8.menu.LORAWAN_REGION.1=REGION_EU433
+heltec_wifi_lora_32_V4_R8.menu.LORAWAN_REGION.1.build.band=REGION_EU433
+heltec_wifi_lora_32_V4_R8.menu.LORAWAN_REGION.2=REGION_CN470
+heltec_wifi_lora_32_V4_R8.menu.LORAWAN_REGION.2.build.band=REGION_CN470
+heltec_wifi_lora_32_V4_R8.menu.LORAWAN_REGION.3=REGION_US915
+heltec_wifi_lora_32_V4_R8.menu.LORAWAN_REGION.3.build.band=REGION_US915
+heltec_wifi_lora_32_V4_R8.menu.LORAWAN_REGION.4=REGION_AU915
+heltec_wifi_lora_32_V4_R8.menu.LORAWAN_REGION.4.build.band=REGION_AU915
+heltec_wifi_lora_32_V4_R8.menu.LORAWAN_REGION.5=REGION_CN779
+heltec_wifi_lora_32_V4_R8.menu.LORAWAN_REGION.5.build.band=REGION_CN779
+heltec_wifi_lora_32_V4_R8.menu.LORAWAN_REGION.6=REGION_AS923
+heltec_wifi_lora_32_V4_R8.menu.LORAWAN_REGION.6.build.band=REGION_AS923
+heltec_wifi_lora_32_V4_R8.menu.LORAWAN_REGION.7=REGION_KR920
+heltec_wifi_lora_32_V4_R8.menu.LORAWAN_REGION.7.build.band=REGION_KR920
+heltec_wifi_lora_32_V4_R8.menu.LORAWAN_REGION.8=REGION_IN865
+heltec_wifi_lora_32_V4_R8.menu.LORAWAN_REGION.8.build.band=REGION_IN865
+heltec_wifi_lora_32_V4_R8.menu.LORAWAN_REGION.9=REGION_US915_HYBRID
+heltec_wifi_lora_32_V4_R8.menu.LORAWAN_REGION.9.build.band=REGION_US915_HYBRID
+
+heltec_wifi_lora_32_V4_R8.menu.LoRaWanDebugLevel.0=None
+heltec_wifi_lora_32_V4_R8.menu.LoRaWanDebugLevel.0.build.LoRaWanDebugLevel=0
+heltec_wifi_lora_32_V4_R8.menu.LoRaWanDebugLevel.1=Freq
+heltec_wifi_lora_32_V4_R8.menu.LoRaWanDebugLevel.1.build.LoRaWanDebugLevel=1
+heltec_wifi_lora_32_V4_R8.menu.LoRaWanDebugLevel.2=Freq && DIO
+heltec_wifi_lora_32_V4_R8.menu.LoRaWanDebugLevel.2.build.LoRaWanDebugLevel=2
+heltec_wifi_lora_32_V4_R8.menu.LoRaWanDebugLevel.3=Freq && DIO && PW
+heltec_wifi_lora_32_V4_R8.menu.LoRaWanDebugLevel.3.build.LoRaWanDebugLevel=3
+
+heltec_wifi_lora_32_V4_R8.menu.LORAWAN_DEVEUI.0=CUSTOM
+heltec_wifi_lora_32_V4_R8.menu.LORAWAN_DEVEUI.0.build.LORAWAN_DEVEUI_AUTO=0
+heltec_wifi_lora_32_V4_R8.menu.LORAWAN_DEVEUI.1=Generate By ChipID
+heltec_wifi_lora_32_V4_R8.menu.LORAWAN_DEVEUI.1.build.LORAWAN_DEVEUI_AUTO=1
+
+heltec_wifi_lora_32_V4_R8.menu.LORAWAN_PREAMBLE_LENGTH.0=8(default)
+heltec_wifi_lora_32_V4_R8.menu.LORAWAN_PREAMBLE_LENGTH.0.build.LORAWAN_PREAMBLE_LENGTH=8
+heltec_wifi_lora_32_V4_R8.menu.LORAWAN_PREAMBLE_LENGTH.1=16(For M00 and M00L)
+heltec_wifi_lora_32_V4_R8.menu.LORAWAN_PREAMBLE_LENGTH.1.build.LORAWAN_PREAMBLE_LENGTH=16
+
+heltec_wifi_lora_32_V4_R8.menu.LORA_FEM_TYPE.0=USE_KCT8103L_PA (default)
+heltec_wifi_lora_32_V4_R8.menu.LORA_FEM_TYPE.0.build.LORA_FEM_TYPE=USE_KCT8103L_PA
+
+heltec_wifi_lora_32_V4_R8.menu.LORA_RX_LNA.0=Disabled (default)
+heltec_wifi_lora_32_V4_R8.menu.LORA_RX_LNA.0.build.LORA_RX_LNA=1
+heltec_wifi_lora_32_V4_R8.menu.LORA_RX_LNA.1=Enabled
+heltec_wifi_lora_32_V4_R8.menu.LORA_RX_LNA.1.build.LORA_RX_LNA=0
+
+heltec_wifi_lora_32_V4_R8.menu.EraseFlash.none=Disabled
+heltec_wifi_lora_32_V4_R8.menu.EraseFlash.all=Enabled
+heltec_wifi_lora_32_V4_R8.menu.EraseFlash.all.upload.erase_cmd=-e
+
+heltec_wifi_lora_32_V4_R8.menu.ZigbeeMode.default=Disabled
+heltec_wifi_lora_32_V4_R8.menu.ZigbeeMode.default.build.zigbee_mode=
+heltec_wifi_lora_32_V4_R8.menu.ZigbeeMode.default.build.zigbee_libs=
+heltec_wifi_lora_32_V4_R8.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
+heltec_wifi_lora_32_V4_R8.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
+heltec_wifi_lora_32_V4_R8.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -30985,7 +31500,7 @@ heltec_wireless_tracker_v2.menu.ZigbeeMode.default.build.zigbee_mode=
 heltec_wireless_tracker_v2.menu.ZigbeeMode.default.build.zigbee_libs=
 heltec_wireless_tracker_v2.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 heltec_wireless_tracker_v2.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-heltec_wireless_tracker_v2.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+heltec_wireless_tracker_v2.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -37769,7 +38284,7 @@ deneyapkartv2.menu.ZigbeeMode.default.build.zigbee_mode=
 deneyapkartv2.menu.ZigbeeMode.default.build.zigbee_libs=
 deneyapkartv2.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 deneyapkartv2.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-deneyapkartv2.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+deneyapkartv2.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -39837,7 +40352,6 @@ lionbit.menu.FlashSize.4M=4MB (32Mb)
 lionbit.menu.FlashSize.4M.build.flash_size=4MB
 
 
-
 lionbit.menu.UploadSpeed.115200=115200
 lionbit.menu.UploadSpeed.115200.upload.speed=115200
 lionbit.menu.UploadSpeed.256000.windows=256000
@@ -40416,16 +40930,16 @@ XIAO_ESP32C5.menu.ZigbeeMode.default.build.zigbee_mode=
 XIAO_ESP32C5.menu.ZigbeeMode.default.build.zigbee_libs=
 XIAO_ESP32C5.menu.ZigbeeMode.ed=Zigbee ED (end device)
 XIAO_ESP32C5.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-XIAO_ESP32C5.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+XIAO_ESP32C5.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 XIAO_ESP32C5.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 XIAO_ESP32C5.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-XIAO_ESP32C5.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+XIAO_ESP32C5.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 XIAO_ESP32C5.menu.ZigbeeMode.ed_debug=Zigbee ED (end device) - Debug
 XIAO_ESP32C5.menu.ZigbeeMode.ed_debug.build.zigbee_mode=-DZIGBEE_MODE_ED
-XIAO_ESP32C5.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-lesp-zigbee-core.zed.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
+XIAO_ESP32C5.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
 XIAO_ESP32C5.menu.ZigbeeMode.zczr_debug=Zigbee ZCZR (coordinator/router) - Debug
 XIAO_ESP32C5.menu.ZigbeeMode.zczr_debug.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-XIAO_ESP32C5.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-lesp-zigbee-core.zczr.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
+XIAO_ESP32C5.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
 
 XIAO_ESP32C5.menu.MatterNetwork.default=Disabled
 XIAO_ESP32C5.menu.MatterNetwork.default.build.matter_mode=
@@ -40586,10 +41100,10 @@ XIAO_ESP32C6.menu.ZigbeeMode.default.build.zigbee_mode=
 XIAO_ESP32C6.menu.ZigbeeMode.default.build.zigbee_libs=
 XIAO_ESP32C6.menu.ZigbeeMode.ed=Zigbee ED (end device)
 XIAO_ESP32C6.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-XIAO_ESP32C6.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+XIAO_ESP32C6.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 XIAO_ESP32C6.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 XIAO_ESP32C6.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-XIAO_ESP32C6.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+XIAO_ESP32C6.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -45353,10 +45867,10 @@ ioxesp32c6.menu.ZigbeeMode.default.build.zigbee_mode=
 ioxesp32c6.menu.ZigbeeMode.default.build.zigbee_libs=
 ioxesp32c6.menu.ZigbeeMode.ed=Zigbee ED (end device)
 ioxesp32c6.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-ioxesp32c6.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+ioxesp32c6.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 ioxesp32c6.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator)
 ioxesp32c6.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-ioxesp32c6.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+ioxesp32c6.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 
 ##############################################################
 # ATD1.47-S3
@@ -46693,10 +47207,10 @@ makergo_c6_supermini.menu.ZigbeeMode.default.build.zigbee_mode=
 makergo_c6_supermini.menu.ZigbeeMode.default.build.zigbee_libs=
 makergo_c6_supermini.menu.ZigbeeMode.ed=Zigbee ED (end device)
 makergo_c6_supermini.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-makergo_c6_supermini.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+makergo_c6_supermini.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 makergo_c6_supermini.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 makergo_c6_supermini.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-makergo_c6_supermini.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+makergo_c6_supermini.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 
 ##############################################################
 # ThingPulse ePulse Feather
@@ -46985,10 +47499,10 @@ epulse_feather_c6.menu.ZigbeeMode.default.build.zigbee_mode=
 epulse_feather_c6.menu.ZigbeeMode.default.build.zigbee_libs=
 epulse_feather_c6.menu.ZigbeeMode.ed=Zigbee ED (end device)
 epulse_feather_c6.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-epulse_feather_c6.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+epulse_feather_c6.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 epulse_feather_c6.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 epulse_feather_c6.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-epulse_feather_c6.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+epulse_feather_c6.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -49593,7 +50107,7 @@ waveshare_esp32_c3_zero.menu.ZigbeeMode.default.build.zigbee_mode=
 waveshare_esp32_c3_zero.menu.ZigbeeMode.default.build.zigbee_libs=
 waveshare_esp32_c3_zero.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 waveshare_esp32_c3_zero.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-waveshare_esp32_c3_zero.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+waveshare_esp32_c3_zero.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -49765,16 +50279,16 @@ waveshare_esp32_c5_lcd_1_47.menu.ZigbeeMode.default.build.zigbee_mode=
 waveshare_esp32_c5_lcd_1_47.menu.ZigbeeMode.default.build.zigbee_libs=
 waveshare_esp32_c5_lcd_1_47.menu.ZigbeeMode.ed=Zigbee ED (end device)
 waveshare_esp32_c5_lcd_1_47.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-waveshare_esp32_c5_lcd_1_47.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+waveshare_esp32_c5_lcd_1_47.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 waveshare_esp32_c5_lcd_1_47.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 waveshare_esp32_c5_lcd_1_47.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-waveshare_esp32_c5_lcd_1_47.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+waveshare_esp32_c5_lcd_1_47.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 waveshare_esp32_c5_lcd_1_47.menu.ZigbeeMode.ed_debug=Zigbee ED (end device) - Debug
 waveshare_esp32_c5_lcd_1_47.menu.ZigbeeMode.ed_debug.build.zigbee_mode=-DZIGBEE_MODE_ED
-waveshare_esp32_c5_lcd_1_47.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-lesp-zigbee-core.zed.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
+waveshare_esp32_c5_lcd_1_47.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
 waveshare_esp32_c5_lcd_1_47.menu.ZigbeeMode.zczr_debug=Zigbee ZCZR (coordinator/router) - Debug
 waveshare_esp32_c5_lcd_1_47.menu.ZigbeeMode.zczr_debug.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-waveshare_esp32_c5_lcd_1_47.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-lesp-zigbee-core.zczr.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
+waveshare_esp32_c5_lcd_1_47.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
 
 waveshare_esp32_c5_lcd_1_47.menu.MatterNetwork.default=Disabled
 waveshare_esp32_c5_lcd_1_47.menu.MatterNetwork.default.build.matter_mode=
@@ -49956,16 +50470,16 @@ waveshare_esp32_c5_zero.menu.ZigbeeMode.default.build.zigbee_mode=
 waveshare_esp32_c5_zero.menu.ZigbeeMode.default.build.zigbee_libs=
 waveshare_esp32_c5_zero.menu.ZigbeeMode.ed=Zigbee ED (end device)
 waveshare_esp32_c5_zero.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-waveshare_esp32_c5_zero.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+waveshare_esp32_c5_zero.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 waveshare_esp32_c5_zero.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 waveshare_esp32_c5_zero.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-waveshare_esp32_c5_zero.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+waveshare_esp32_c5_zero.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 waveshare_esp32_c5_zero.menu.ZigbeeMode.ed_debug=Zigbee ED (end device) - Debug
 waveshare_esp32_c5_zero.menu.ZigbeeMode.ed_debug.build.zigbee_mode=-DZIGBEE_MODE_ED
-waveshare_esp32_c5_zero.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-lesp-zigbee-core.zed.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
+waveshare_esp32_c5_zero.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
 waveshare_esp32_c5_zero.menu.ZigbeeMode.zczr_debug=Zigbee ZCZR (coordinator/router) - Debug
 waveshare_esp32_c5_zero.menu.ZigbeeMode.zczr_debug.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-waveshare_esp32_c5_zero.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-lesp-zigbee-core.zczr.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
+waveshare_esp32_c5_zero.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
 
 waveshare_esp32_c5_zero.menu.MatterNetwork.default=Disabled
 waveshare_esp32_c5_zero.menu.MatterNetwork.default.build.matter_mode=
@@ -50140,10 +50654,10 @@ waveshare_esp32_c6_zero.menu.ZigbeeMode.default.build.zigbee_mode=
 waveshare_esp32_c6_zero.menu.ZigbeeMode.default.build.zigbee_libs=
 waveshare_esp32_c6_zero.menu.ZigbeeMode.ed=Zigbee ED (end device)
 waveshare_esp32_c6_zero.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-waveshare_esp32_c6_zero.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+waveshare_esp32_c6_zero.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 waveshare_esp32_c6_zero.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 waveshare_esp32_c6_zero.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-waveshare_esp32_c6_zero.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+waveshare_esp32_c6_zero.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -51333,7 +51847,7 @@ codecell.menu.ZigbeeMode.default.build.zigbee_mode=
 codecell.menu.ZigbeeMode.default.build.zigbee_libs=
 codecell.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 codecell.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-codecell.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+codecell.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 ##############################################################
 
 jczn_2432s028r.name=ESP32-2432S028R CYD
@@ -51500,7 +52014,7 @@ jczn_2432s028r.menu.ZigbeeMode.default.build.zigbee_mode=
 jczn_2432s028r.menu.ZigbeeMode.default.build.zigbee_libs=
 jczn_2432s028r.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 jczn_2432s028r.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-jczn_2432s028r.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+jczn_2432s028r.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -53546,7 +54060,7 @@ waveshare_esp32_s3_touch_lcd_185.menu.ZigbeeMode.default.build.zigbee_mode=
 waveshare_esp32_s3_touch_lcd_185.menu.ZigbeeMode.default.build.zigbee_libs=
 waveshare_esp32_s3_touch_lcd_185.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 waveshare_esp32_s3_touch_lcd_185.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-waveshare_esp32_s3_touch_lcd_185.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+waveshare_esp32_s3_touch_lcd_185.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -53716,10 +54230,10 @@ cezerio_dev_esp32c6.menu.ZigbeeMode.default.build.zigbee_mode=
 cezerio_dev_esp32c6.menu.ZigbeeMode.default.build.zigbee_libs=
 cezerio_dev_esp32c6.menu.ZigbeeMode.ed=Zigbee ED (end device)
 cezerio_dev_esp32c6.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-cezerio_dev_esp32c6.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+cezerio_dev_esp32c6.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 cezerio_dev_esp32c6.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator)
 cezerio_dev_esp32c6.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-cezerio_dev_esp32c6.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+cezerio_dev_esp32c6.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -53889,10 +54403,10 @@ cezerio_mini_dev_esp32c6.menu.ZigbeeMode.default.build.zigbee_mode=
 cezerio_mini_dev_esp32c6.menu.ZigbeeMode.default.build.zigbee_libs=
 cezerio_mini_dev_esp32c6.menu.ZigbeeMode.ed=Zigbee ED (end device)
 cezerio_mini_dev_esp32c6.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-cezerio_mini_dev_esp32c6.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+cezerio_mini_dev_esp32c6.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 cezerio_mini_dev_esp32c6.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator)
 cezerio_mini_dev_esp32c6.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-cezerio_mini_dev_esp32c6.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+cezerio_mini_dev_esp32c6.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -54135,7 +54649,7 @@ waveshare_esp32_s3_lcd_185.menu.ZigbeeMode.default.build.zigbee_mode=
 waveshare_esp32_s3_lcd_185.menu.ZigbeeMode.default.build.zigbee_libs=
 waveshare_esp32_s3_lcd_185.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 waveshare_esp32_s3_lcd_185.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-waveshare_esp32_s3_lcd_185.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+waveshare_esp32_s3_lcd_185.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -54378,7 +54892,7 @@ waveshare_esp32_s3_touch_lcd_146.menu.ZigbeeMode.default.build.zigbee_mode=
 waveshare_esp32_s3_touch_lcd_146.menu.ZigbeeMode.default.build.zigbee_libs=
 waveshare_esp32_s3_touch_lcd_146.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 waveshare_esp32_s3_touch_lcd_146.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-waveshare_esp32_s3_touch_lcd_146.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+waveshare_esp32_s3_touch_lcd_146.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -54621,7 +55135,7 @@ waveshare_esp32_s3_lcd_146.menu.ZigbeeMode.default.build.zigbee_mode=
 waveshare_esp32_s3_lcd_146.menu.ZigbeeMode.default.build.zigbee_libs=
 waveshare_esp32_s3_lcd_146.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 waveshare_esp32_s3_lcd_146.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-waveshare_esp32_s3_lcd_146.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+waveshare_esp32_s3_lcd_146.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -54864,7 +55378,7 @@ waveshare_esp32_s3_touch_lcd_185_box.menu.ZigbeeMode.default.build.zigbee_mode=
 waveshare_esp32_s3_touch_lcd_185_box.menu.ZigbeeMode.default.build.zigbee_libs=
 waveshare_esp32_s3_touch_lcd_185_box.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 waveshare_esp32_s3_touch_lcd_185_box.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-waveshare_esp32_s3_touch_lcd_185_box.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+waveshare_esp32_s3_touch_lcd_185_box.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -55107,7 +55621,7 @@ waveshare_esp32_s3_lcd_147.menu.ZigbeeMode.default.build.zigbee_mode=
 waveshare_esp32_s3_lcd_147.menu.ZigbeeMode.default.build.zigbee_libs=
 waveshare_esp32_s3_lcd_147.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 waveshare_esp32_s3_lcd_147.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-waveshare_esp32_s3_lcd_147.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+waveshare_esp32_s3_lcd_147.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -55350,7 +55864,7 @@ waveshare_esp32_s3_touch_lcd_21.menu.ZigbeeMode.default.build.zigbee_mode=
 waveshare_esp32_s3_touch_lcd_21.menu.ZigbeeMode.default.build.zigbee_libs=
 waveshare_esp32_s3_touch_lcd_21.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 waveshare_esp32_s3_touch_lcd_21.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-waveshare_esp32_s3_touch_lcd_21.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+waveshare_esp32_s3_touch_lcd_21.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -55593,7 +56107,7 @@ waveshare_esp32_s3_touch_lcd_28.menu.ZigbeeMode.default.build.zigbee_mode=
 waveshare_esp32_s3_touch_lcd_28.menu.ZigbeeMode.default.build.zigbee_libs=
 waveshare_esp32_s3_touch_lcd_28.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 waveshare_esp32_s3_touch_lcd_28.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-waveshare_esp32_s3_touch_lcd_28.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+waveshare_esp32_s3_touch_lcd_28.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -55839,7 +56353,7 @@ waveshare_esp32_s3_relay_6ch.menu.ZigbeeMode.default.build.zigbee_mode=
 waveshare_esp32_s3_relay_6ch.menu.ZigbeeMode.default.build.zigbee_libs=
 waveshare_esp32_s3_relay_6ch.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 waveshare_esp32_s3_relay_6ch.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-waveshare_esp32_s3_relay_6ch.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+waveshare_esp32_s3_relay_6ch.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -56747,10 +57261,10 @@ Pcbcupid_GLYPH_H2.menu.ZigbeeMode.default.build.zigbee_mode=
 Pcbcupid_GLYPH_H2.menu.ZigbeeMode.default.build.zigbee_libs=
 Pcbcupid_GLYPH_H2.menu.ZigbeeMode.ed=Zigbee ED (end device)
 Pcbcupid_GLYPH_H2.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-Pcbcupid_GLYPH_H2.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+Pcbcupid_GLYPH_H2.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 Pcbcupid_GLYPH_H2.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 Pcbcupid_GLYPH_H2.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-Pcbcupid_GLYPH_H2.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+Pcbcupid_GLYPH_H2.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -56901,10 +57415,10 @@ Pcbcupid_GLYPH_C6.menu.ZigbeeMode.default.build.zigbee_mode=
 Pcbcupid_GLYPH_C6.menu.ZigbeeMode.default.build.zigbee_libs=
 Pcbcupid_GLYPH_C6.menu.ZigbeeMode.ed=Zigbee ED (end device)
 Pcbcupid_GLYPH_C6.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-Pcbcupid_GLYPH_C6.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+Pcbcupid_GLYPH_C6.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 Pcbcupid_GLYPH_C6.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 Pcbcupid_GLYPH_C6.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-Pcbcupid_GLYPH_C6.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+Pcbcupid_GLYPH_C6.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -57405,16 +57919,16 @@ pcbcupid_glyph_c5.menu.ZigbeeMode.default.build.zigbee_mode=
 pcbcupid_glyph_c5.menu.ZigbeeMode.default.build.zigbee_libs=
 pcbcupid_glyph_c5.menu.ZigbeeMode.ed=Zigbee ED (end device)
 pcbcupid_glyph_c5.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-pcbcupid_glyph_c5.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+pcbcupid_glyph_c5.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 pcbcupid_glyph_c5.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 pcbcupid_glyph_c5.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-pcbcupid_glyph_c5.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+pcbcupid_glyph_c5.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 pcbcupid_glyph_c5.menu.ZigbeeMode.ed_debug=Zigbee ED (end device) - Debug
 pcbcupid_glyph_c5.menu.ZigbeeMode.ed_debug.build.zigbee_mode=-DZIGBEE_MODE_ED
-pcbcupid_glyph_c5.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-lesp-zigbee-core.zed.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
+pcbcupid_glyph_c5.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
 pcbcupid_glyph_c5.menu.ZigbeeMode.zczr_debug=Zigbee ZCZR (coordinator/router) - Debug
 pcbcupid_glyph_c5.menu.ZigbeeMode.zczr_debug.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-pcbcupid_glyph_c5.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-lesp-zigbee-core.zczr.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
+pcbcupid_glyph_c5.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
 
 pcbcupid_glyph_c5.menu.MatterNetwork.default=Disabled
 pcbcupid_glyph_c5.menu.MatterNetwork.default.build.matter_mode=
@@ -60098,7 +60612,7 @@ cyobot_v2_esp32s3.menu.ZigbeeMode.default.build.zigbee_mode=
 cyobot_v2_esp32s3.menu.ZigbeeMode.default.build.zigbee_libs=
 cyobot_v2_esp32s3.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 cyobot_v2_esp32s3.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-cyobot_v2_esp32s3.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+cyobot_v2_esp32s3.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -60549,7 +61063,7 @@ fed4.menu.ZigbeeMode.default.build.zigbee_mode=
 fed4.menu.ZigbeeMode.default.build.zigbee_libs=
 fed4.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 fed4.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-fed4.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+fed4.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -60767,7 +61281,7 @@ fobe_quill_esp32s3_mesh.menu.ZigbeeMode.default.build.zigbee_mode=
 fobe_quill_esp32s3_mesh.menu.ZigbeeMode.default.build.zigbee_libs=
 fobe_quill_esp32s3_mesh.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 fobe_quill_esp32s3_mesh.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-fobe_quill_esp32s3_mesh.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+fobe_quill_esp32s3_mesh.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -60983,7 +61497,7 @@ twinaiot.menu.ZigbeeMode.default.build.zigbee_mode=
 twinaiot.menu.ZigbeeMode.default.build.zigbee_libs=
 twinaiot.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 twinaiot.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-twinaiot.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+twinaiot.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -61533,7 +62047,7 @@ axiometa_pixie_m1.menu.ZigbeeMode.default.build.zigbee_mode=
 axiometa_pixie_m1.menu.ZigbeeMode.default.build.zigbee_libs=
 axiometa_pixie_m1.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 axiometa_pixie_m1.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-axiometa_pixie_m1.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+axiometa_pixie_m1.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -61772,7 +62286,7 @@ axiometa_genesis_one.menu.ZigbeeMode.default.build.zigbee_mode=
 axiometa_genesis_one.menu.ZigbeeMode.default.build.zigbee_libs=
 axiometa_genesis_one.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 axiometa_genesis_one.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-axiometa_genesis_one.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+axiometa_genesis_one.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 
 ##############################################################
@@ -62003,7 +62517,7 @@ axiometa_genesis_mini.menu.ZigbeeMode.default.build.zigbee_mode=
 axiometa_genesis_mini.menu.ZigbeeMode.default.build.zigbee_libs=
 axiometa_genesis_mini.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 axiometa_genesis_mini.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-axiometa_genesis_mini.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+axiometa_genesis_mini.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -62237,7 +62751,7 @@ soldered_nula_deepsleep_esp32s3.menu.ZigbeeMode.default.build.zigbee_mode=
 soldered_nula_deepsleep_esp32s3.menu.ZigbeeMode.default.build.zigbee_libs=
 soldered_nula_deepsleep_esp32s3.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 soldered_nula_deepsleep_esp32s3.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-soldered_nula_deepsleep_esp32s3.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+soldered_nula_deepsleep_esp32s3.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -62471,7 +62985,7 @@ soldered_nula_can_esp32s3.menu.ZigbeeMode.default.build.zigbee_mode=
 soldered_nula_can_esp32s3.menu.ZigbeeMode.default.build.zigbee_libs=
 soldered_nula_can_esp32s3.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 soldered_nula_can_esp32s3.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-soldered_nula_can_esp32s3.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp_zb_api.zczr -lzboss_stack.zczr -lzboss_port.remote
+soldered_nula_can_esp32s3.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -62669,16 +63183,16 @@ soldered_nula_dual_esp32c5.menu.ZigbeeMode.default.build.zigbee_mode=
 soldered_nula_dual_esp32c5.menu.ZigbeeMode.default.build.zigbee_libs=
 soldered_nula_dual_esp32c5.menu.ZigbeeMode.ed=Zigbee ED (end device)
 soldered_nula_dual_esp32c5.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-soldered_nula_dual_esp32c5.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+soldered_nula_dual_esp32c5.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 soldered_nula_dual_esp32c5.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 soldered_nula_dual_esp32c5.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-soldered_nula_dual_esp32c5.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+soldered_nula_dual_esp32c5.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 soldered_nula_dual_esp32c5.menu.ZigbeeMode.ed_debug=Zigbee ED (end device) - Debug
 soldered_nula_dual_esp32c5.menu.ZigbeeMode.ed_debug.build.zigbee_mode=-DZIGBEE_MODE_ED
-soldered_nula_dual_esp32c5.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-lesp-zigbee-core.zed.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
+soldered_nula_dual_esp32c5.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
 soldered_nula_dual_esp32c5.menu.ZigbeeMode.zczr_debug=Zigbee ZCZR (coordinator/router) - Debug
 soldered_nula_dual_esp32c5.menu.ZigbeeMode.zczr_debug.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-soldered_nula_dual_esp32c5.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-lesp-zigbee-core.zczr.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
+soldered_nula_dual_esp32c5.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
 
 soldered_nula_dual_esp32c5.menu.MatterNetwork.default=Disabled
 soldered_nula_dual_esp32c5.menu.MatterNetwork.default.build.matter_mode=
@@ -62852,10 +63366,10 @@ soldered_nula_mini_esp32c6.menu.ZigbeeMode.default.build.zigbee_mode=
 soldered_nula_mini_esp32c6.menu.ZigbeeMode.default.build.zigbee_libs=
 soldered_nula_mini_esp32c6.menu.ZigbeeMode.ed=Zigbee ED (end device)
 soldered_nula_mini_esp32c6.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-soldered_nula_mini_esp32c6.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+soldered_nula_mini_esp32c6.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 soldered_nula_mini_esp32c6.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 soldered_nula_mini_esp32c6.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-soldered_nula_mini_esp32c6.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+soldered_nula_mini_esp32c6.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -63004,10 +63518,10 @@ arduino_nesso_n1.menu.ZigbeeMode.default.build.zigbee_mode=
 arduino_nesso_n1.menu.ZigbeeMode.default.build.zigbee_libs=
 arduino_nesso_n1.menu.ZigbeeMode.ed=Zigbee ED (end device)
 arduino_nesso_n1.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-arduino_nesso_n1.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+arduino_nesso_n1.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 arduino_nesso_n1.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 arduino_nesso_n1.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-arduino_nesso_n1.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+arduino_nesso_n1.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 
 ##############################################################
 #PandaByte x32 ESP32
@@ -63201,8 +63715,7 @@ pandabyte_x32.menu.ZigbeeMode.default.build.zigbee_mode=
 pandabyte_x32.menu.ZigbeeMode.default.build.zigbee_libs=
 pandabyte_x32.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 pandabyte_x32.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-pandabyte_x32.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
-
+pandabyte_x32.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 
 ##############################################################
@@ -63556,16 +64069,16 @@ pandabyte_xc5.menu.ZigbeeMode.default.build.zigbee_mode=
 pandabyte_xc5.menu.ZigbeeMode.default.build.zigbee_libs=
 pandabyte_xc5.menu.ZigbeeMode.ed=Zigbee ED (end device)
 pandabyte_xc5.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-pandabyte_xc5.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+pandabyte_xc5.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 pandabyte_xc5.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 pandabyte_xc5.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-pandabyte_xc5.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+pandabyte_xc5.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 pandabyte_xc5.menu.ZigbeeMode.ed_debug=Zigbee ED (end device) - Debug
 pandabyte_xc5.menu.ZigbeeMode.ed_debug.build.zigbee_mode=-DZIGBEE_MODE_ED
-pandabyte_xc5.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-lesp-zigbee-core.zed.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
+pandabyte_xc5.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
 pandabyte_xc5.menu.ZigbeeMode.zczr_debug=Zigbee ZCZR (coordinator/router) - Debug
 pandabyte_xc5.menu.ZigbeeMode.zczr_debug.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-pandabyte_xc5.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-lesp-zigbee-core.zczr.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
+pandabyte_xc5.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
 
 pandabyte_xc5.menu.MatterNetwork.default=Disabled
 pandabyte_xc5.menu.MatterNetwork.default.build.matter_mode=
@@ -63784,16 +64297,16 @@ pandabyte_xc6.menu.ZigbeeMode.default.build.zigbee_mode=
 pandabyte_xc6.menu.ZigbeeMode.default.build.zigbee_libs=
 pandabyte_xc6.menu.ZigbeeMode.ed=Zigbee ED (end device)
 pandabyte_xc6.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-pandabyte_xc6.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+pandabyte_xc6.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 pandabyte_xc6.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 pandabyte_xc6.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-pandabyte_xc6.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+pandabyte_xc6.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 pandabyte_xc6.menu.ZigbeeMode.ed_debug=Zigbee ED (end device) - Debug
 pandabyte_xc6.menu.ZigbeeMode.ed_debug.build.zigbee_mode=-DZIGBEE_MODE_ED
-pandabyte_xc6.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-lesp-zigbee-core.zed.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
+pandabyte_xc6.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
 pandabyte_xc6.menu.ZigbeeMode.zczr_debug=Zigbee ZCZR (coordinator/router) - Debug
 pandabyte_xc6.menu.ZigbeeMode.zczr_debug.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-pandabyte_xc6.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-lesp-zigbee-core.zczr.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
+pandabyte_xc6.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
 
 ##############################################################
 #PandaByte xS3 ESP32S3
@@ -64060,7 +64573,7 @@ pandabyte_xs3.menu.ZigbeeMode.default.build.zigbee_mode=
 pandabyte_xs3.menu.ZigbeeMode.default.build.zigbee_libs=
 pandabyte_xs3.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 pandabyte_xs3.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-pandabyte_xs3.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+pandabyte_xs3.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -64296,7 +64809,7 @@ rootmaker.menu.ZigbeeMode.default.build.zigbee_mode=
 rootmaker.menu.ZigbeeMode.default.build.zigbee_libs=
 rootmaker.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 rootmaker.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-rootmaker.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+rootmaker.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -64553,7 +65066,7 @@ xteink_x4.menu.ZigbeeMode.default.build.zigbee_mode=
 xteink_x4.menu.ZigbeeMode.default.build.zigbee_libs=
 xteink_x4.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 xteink_x4.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-xteink_x4.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+xteink_x4.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 # Ozobot DRVKit
@@ -64702,7 +65215,7 @@ ozobot_drvkit.menu.ZigbeeMode.default.build.zigbee_mode=
 ozobot_drvkit.menu.ZigbeeMode.default.build.zigbee_libs=
 ozobot_drvkit.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 ozobot_drvkit.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-ozobot_drvkit.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
+ozobot_drvkit.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
@@ -64888,16 +65401,16 @@ canipulator_v1.menu.ZigbeeMode.default.build.zigbee_mode=
 canipulator_v1.menu.ZigbeeMode.default.build.zigbee_libs=
 canipulator_v1.menu.ZigbeeMode.ed=Zigbee ED (end device)
 canipulator_v1.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-canipulator_v1.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+canipulator_v1.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 canipulator_v1.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 canipulator_v1.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-canipulator_v1.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+canipulator_v1.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 canipulator_v1.menu.ZigbeeMode.ed_debug=Zigbee ED (end device) - Debug
 canipulator_v1.menu.ZigbeeMode.ed_debug.build.zigbee_mode=-DZIGBEE_MODE_ED
-canipulator_v1.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-lesp-zigbee-core.zed.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
+canipulator_v1.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
 canipulator_v1.menu.ZigbeeMode.zczr_debug=Zigbee ZCZR (coordinator/router) - Debug
 canipulator_v1.menu.ZigbeeMode.zczr_debug.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-canipulator_v1.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-lesp-zigbee-core.zczr.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
+canipulator_v1.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
 
 ##############################################################
 
@@ -65113,16 +65626,16 @@ canipulator_v2.menu.ZigbeeMode.default.build.zigbee_mode=
 canipulator_v2.menu.ZigbeeMode.default.build.zigbee_libs=
 canipulator_v2.menu.ZigbeeMode.ed=Zigbee ED (end device)
 canipulator_v2.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-canipulator_v2.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+canipulator_v2.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 canipulator_v2.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 canipulator_v2.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-canipulator_v2.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+canipulator_v2.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 canipulator_v2.menu.ZigbeeMode.ed_debug=Zigbee ED (end device) - Debug
 canipulator_v2.menu.ZigbeeMode.ed_debug.build.zigbee_mode=-DZIGBEE_MODE_ED
-canipulator_v2.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-lesp-zigbee-core.zed.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
+canipulator_v2.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
 canipulator_v2.menu.ZigbeeMode.zczr_debug=Zigbee ZCZR (coordinator/router) - Debug
 canipulator_v2.menu.ZigbeeMode.zczr_debug.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-canipulator_v2.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-lesp-zigbee-core.zczr.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
+canipulator_v2.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
 
 canipulator_v2.menu.MatterNetwork.default=Disabled
 canipulator_v2.menu.MatterNetwork.default.build.matter_mode=
@@ -66918,16 +67431,16 @@ elegoo_esp32c6.menu.ZigbeeMode.default.build.zigbee_mode=
 elegoo_esp32c6.menu.ZigbeeMode.default.build.zigbee_libs=
 elegoo_esp32c6.menu.ZigbeeMode.ed=Zigbee ED (end device)
 elegoo_esp32c6.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
-elegoo_esp32c6.menu.ZigbeeMode.ed.build.zigbee_libs=-lesp_zb_api.ed -lzboss_stack.ed -lzboss_port.native
+elegoo_esp32c6.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 elegoo_esp32c6.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 elegoo_esp32c6.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-elegoo_esp32c6.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp_zb_api.zczr -lzboss_stack.zczr -lzboss_port.native
+elegoo_esp32c6.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
 elegoo_esp32c6.menu.ZigbeeMode.ed_debug=Zigbee ED (end device) - Debug
 elegoo_esp32c6.menu.ZigbeeMode.ed_debug.build.zigbee_mode=-DZIGBEE_MODE_ED
-elegoo_esp32c6.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-lesp_zb_api.ed.debug -lzboss_stack.ed.debug -lzboss_port.native.debug
+elegoo_esp32c6.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
 elegoo_esp32c6.menu.ZigbeeMode.zczr_debug=Zigbee ZCZR (coordinator/router) - Debug
 elegoo_esp32c6.menu.ZigbeeMode.zczr_debug.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-elegoo_esp32c6.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-lesp_zb_api.zczr.debug -lzboss_stack.zczr.debug -lzboss_port.native.debug
+elegoo_esp32c6.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
 
 ##############################################################
 
@@ -67141,7 +67654,7 @@ mannanauta.menu.ZigbeeMode.default.build.zigbee_mode=
 mannanauta.menu.ZigbeeMode.default.build.zigbee_libs=
 mannanauta.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
 mannanauta.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
-mannanauta.menu.ZigbeeMode.zczr.build.zigbee_libs=-lesp_zb_api.zczr -lzboss_stack.zczr -lzboss_port.remote
+mannanauta.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.remote.release -lesp-zigbee.release
 
 ##############################################################
 
