@@ -1,5 +1,6 @@
-// Validation test for the --wrap linker intercept on esp_bt_mem_release /
-// esp_bt_controller_mem_release (see cores/esp32/esp32-hal-bt.c).
+// Validation test for the --wrap linker intercepts on esp_bt_mem_release,
+// esp_bt_controller_mem_release, and esp_bt_controller_init
+// (see cores/esp32/esp32-hal-bt.c).
 //
 // The test is split into phases, each driven by the Python harness via serial
 // after a hard reset, so every phase starts with a fully fresh BT memory state.
@@ -31,10 +32,12 @@
 //     real release (simulating a ROM or pre-wrap call that bypassed the
 //     intercept).  All subsequent wrap calls must be no-ops.
 //
-//   Phase 7 — btStartMode(BLE) fails after btMemRelease(BLE)
+//   Phase 7 — btStartMode(BLE) and esp_bt_controller_init(BLE) fail after btMemRelease(BLE)
 //     Verifies that once BLE memory has been freed, attempting to start BLE
-//     fails gracefully.  On BTDM-capable chips btStart() may still succeed by
-//     downgrading to Classic-only mode (see phase 9 for the mirror case).
+//     via either btStartMode(BT_MODE_BLE) or a direct esp_bt_controller_init(&cfg)
+//     call fails cleanly with a diagnostic log instead of corrupting heap memory.
+//     On BTDM-capable chips btStart() may still succeed by downgrading to
+//     Classic-only mode (see phase 9 for the mirror case).
 //
 //   Phase 8 — full lifecycle: start, release-while-running (rejected), stop, release
 //     Starts BT to confirm the memory is intact, then attempts btMemRelease()
@@ -66,6 +69,11 @@
 #include "esp_bt.h"
 #if defined(CONFIG_BLUEDROID_ENABLED)
 #include "esp_bt_main.h"
+#endif
+
+extern "C" esp_err_t bt_mem_wrap_controller_init_ble(void);
+#if CONFIG_SOC_BT_CLASSIC_SUPPORTED
+extern "C" esp_err_t bt_mem_wrap_controller_init_btdm(void);
 #endif
 
 static int pass_count = 0;
@@ -199,12 +207,15 @@ static void phase_6() {
   check(btMemReleased(BT_MODE_BLE), "tracking still true after all no-op calls");
 }
 
-// Phase 7: btStartMode(BLE) must fail after btMemRelease(BLE).
-// Once BLE controller memory has been freed it cannot be reclaimed for BLE.
+// Phase 7: btStartMode(BLE) and direct esp_bt_controller_init(BLE) must fail
+// after btMemRelease(BLE).
+// Once BLE controller memory has been freed it cannot be reclaimed for BLE,
+// and third-party libraries calling esp_bt_controller_init() directly must
+// get ESP_ERR_INVALID_STATE + a clear error log rather than heap corruption.
 // btStart() uses the default BT_MODE (often BTDM on ESP32) and may downgrade
 // to Classic-only when only BLE memory was released — test the specific mode.
 static void phase_7() {
-  Serial.println("[BT_MEM_WRAP] Phase 7: btStartMode(BLE) fails after btMemRelease(BLE)");
+  Serial.println("[BT_MEM_WRAP] Phase 7: btStartMode(BLE) and esp_bt_controller_init(BLE) fail after btMemRelease(BLE)");
 
   check(!btMemReleased(BT_MODE_BLE), "BLE mem not released at boot");
   check(!btStarted(), "BT not started at boot");
@@ -212,9 +223,33 @@ static void phase_7() {
   check(btMemRelease(BT_MODE_BLE), "btMemRelease(BLE) succeeds");
   check(btMemReleased(BT_MODE_BLE), "tracking updated");
 
-  // BLE memory is gone — BLE mode cannot be initialized.
+  // BLE memory is gone — BLE mode cannot be initialized via Arduino HAL.
   check(!btStartMode(BT_MODE_BLE), "btStartMode(BLE) returns false after btMemRelease(BLE)");
   check(!btStarted(), "btStarted() false after failed btStartMode(BLE)");
+
+  // Third-party libraries (e.g. ArduinoBLE) call esp_bt_controller_init()
+  // directly, bypassing btStartMode().  __wrap_esp_bt_controller_init must
+  // intercept this, log an error naming esp32-hal-alloc-ble-mem.h, and fail
+  // cleanly with ESP_ERR_INVALID_STATE instead of corrupting heap memory.
+  esp_err_t ret = bt_mem_wrap_controller_init_ble();
+  check(ret == ESP_ERR_INVALID_STATE, "esp_bt_controller_init(BLE) returns ESP_ERR_INVALID_STATE after release");
+  check(esp_bt_controller_get_status() == ESP_BT_CONTROLLER_STATUS_IDLE, "controller remains IDLE after rejected init");
+
+#if CONFIG_SOC_BT_CLASSIC_SUPPORTED
+#if !(defined(CONFIG_BT_DUAL_MODE_ARCH) && defined(CONFIG_BT_CTRL_BLE_ENABLE) && defined(CONFIG_BT_CTRL_BREDR_ENABLE))
+  // On monolithic BTDM targets (ESP32) and single-half split-controller builds,
+  // BTDM init must already fail when BLE was released.
+  ret = bt_mem_wrap_controller_init_btdm();
+  check(ret == ESP_ERR_INVALID_STATE, "esp_bt_controller_init(BTDM) returns ESP_ERR_INVALID_STATE after BLE-only release");
+  check(esp_bt_controller_get_status() == ESP_BT_CONTROLLER_STATUS_IDLE, "controller remains IDLE after partial-release BTDM init");
+#endif
+  // Also verify ESP_BT_MODE_BTDM init is rejected when all required memory is released
+  // (both on monolithic BTDM and on split-controller BTDM / single-half builds).
+  check(btMemRelease(BT_MODE_CLASSIC_BT), "btMemRelease(CLASSIC_BT) succeeds");
+  ret = bt_mem_wrap_controller_init_btdm();
+  check(ret == ESP_ERR_INVALID_STATE, "esp_bt_controller_init(BTDM) returns ESP_ERR_INVALID_STATE after full release");
+  check(esp_bt_controller_get_status() == ESP_BT_CONTROLLER_STATUS_IDLE, "controller remains IDLE after rejected BTDM init");
+#endif
 }
 
 // Phase 8: full lifecycle — start BT, attempt release while running (must be
@@ -378,7 +413,7 @@ static void phase_10() {
   // single-half build keeps the physical path, which will free the half when
   // the controller implements esp_bt_mem_release().
   check(!btMemReleased(BT_MODE_BLE), "BLE mem not released before policy check");
-#if defined(CONFIG_BT_DUAL_MODE_ARCH)
+#if defined(CONFIG_BT_DUAL_MODE_ARCH) && defined(CONFIG_BT_CTRL_BLE_ENABLE) && defined(CONFIG_BT_CTRL_BREDR_ENABLE)
   check(btMemRelease(BT_MODE_BLE), "BTDM: BLE release recorded");
   check(btMemReleased(BT_MODE_BLE), "BTDM: BLE contract set");
   check(btStart(), "BTDM: controller still starts after logical release");
