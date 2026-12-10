@@ -273,8 +273,16 @@ void __analogSetWidth(uint8_t bits) {
 }
 #endif
 
+static bool adcReleaseContinuousForOneshot(uint8_t pin, adc_unit_t adc_unit);
+
 esp_err_t __analogInit(uint8_t pin, adc_channel_t channel, adc_unit_t adc_unit) {
   esp_err_t err = ESP_OK;
+  // Oneshot and continuous cannot share an ADC unit. Take over continuous only
+  // when this pin is the only one it owns. Any other continuous pin must be
+  // released by the caller first.
+  if (!adcReleaseContinuousForOneshot(pin, adc_unit)) {
+    return ESP_FAIL;
+  }
   if (adc_handle[adc_unit].adc_oneshot_handle == NULL) {
     adc_oneshot_unit_init_cfg_t init_config1 = {
       .unit_id = adc_unit,
@@ -455,6 +463,22 @@ int32_t __analogReadMilliVolts(uint8_t pin) {
   return value;
 }
 
+bool __analogDetach(uint8_t pin) {
+  adc_channel_t channel;
+  adc_unit_t adc_unit;
+
+  if (adc_oneshot_io_to_channel(pin, &adc_unit, &channel) != ESP_OK) {
+    log_e("Pin %u is not ADC pin!", pin);
+    return false;
+  }
+  if (perimanGetPinBusType(pin) != ESP32_BUS_TYPE_ADC_ONESHOT) {
+    log_e("pin %u is not attached to ADC oneshot", pin);
+    return false;
+  }
+  return perimanClearPinBus(pin);
+}
+
+extern bool analogDetach(uint8_t pin) __attribute__((weak, alias("__analogDetach")));
 extern uint16_t analogRead(uint8_t pin) __attribute__((weak, alias("__analogRead")));
 #if CONFIG_IDF_TARGET_ESP32S31
 extern uint32_t analogReadComparator(uint8_t pin) __attribute__((weak, alias("__analogReadComparator")));
@@ -677,7 +701,7 @@ bool analogContinuous(const uint8_t pins[], size_t pins_count, uint32_t conversi
         }
       }
       if (!requested) {
-        log_e("ADC%d oneshot is still active on other pin(s). Release those pins first.", adc_unit + 1);
+        log_e("ADC%d oneshot is still active on other pin(s). Call analogDetach() on those pins first.", adc_unit + 1);
         return false;
       }
     }
@@ -936,6 +960,51 @@ bool analogContinuousDeinit() {
 
   used_adc_channels = 0;
   return true;
+}
+
+static bool adcReleaseContinuousForOneshot(uint8_t pin, adc_unit_t adc_unit) {
+  // Continuous mode is ADC1 only. Another unit can stay in oneshot.
+  if (adc_unit != ADC_UNIT_1 || (adc_handle[ADC_UNIT_1].adc_continuous_handle == NULL && adc_result == NULL)) {
+    return true;
+  }
+
+  bool pin_is_continuous = false;
+  bool other_continuous = false;
+  for (uint8_t channel = 0; channel < SOC_ADC_CHANNEL_NUM(ADC_UNIT_1); channel++) {
+    int io_pin;
+    if (adc_oneshot_channel_to_io(ADC_UNIT_1, channel, &io_pin) != ESP_OK) {
+      continue;
+    }
+    if (perimanGetPinBusType(io_pin) != ESP32_BUS_TYPE_ADC_CONT) {
+      continue;
+    }
+    if ((uint8_t)io_pin == pin) {
+      pin_is_continuous = true;
+    } else {
+      other_continuous = true;
+    }
+  }
+
+  // Same rule as analogContinuous(): take over the old mode only when every
+  // pin it owns is part of this request. A oneshot read requests one pin.
+  if (other_continuous || !pin_is_continuous) {
+    log_e(
+      "ADC%d continuous is still active on other pin(s). Call analogContinuousStop() and analogContinuousDeinit() before oneshot on pin %u.",
+      adc_unit + 1, pin
+    );
+    return false;
+  }
+
+  if (adc_handle[ADC_UNIT_1].adc_continuous_handle != NULL) {
+    // Already stopped is a valid state here. A running driver must be stopped
+    // before deinit, which rejects fsm != INIT.
+    esp_err_t err = adc_continuous_stop(adc_handle[ADC_UNIT_1].adc_continuous_handle);
+    if (err != ESP_OK && err != ESP_ERR_INVALID_STATE) {
+      log_e("adc_continuous_stop failed with error: %d", err);
+      return false;
+    }
+  }
+  return analogContinuousDeinit();
 }
 
 void analogContinuousSetAtten(adc_attenuation_t attenuation) {

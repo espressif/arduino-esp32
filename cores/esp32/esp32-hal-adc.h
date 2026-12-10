@@ -60,6 +60,12 @@ uint32_t analogReadComparator(uint8_t pin);
 int32_t analogReadMilliVolts(uint8_t pin);
 
 /*
+ * Release a pin from ADC oneshot. The oneshot unit is deleted when this
+ * was the last oneshot pin on that unit.
+ * */
+bool analogDetach(uint8_t pin);
+
+/*
  * Set the resolution of analogRead return values. Default is 12 bits (range from 0 to 4095).
  * If between 9 and 12, it will equal the set hardware resolution, else value will be shifted.
  * Range is 1 - 16
