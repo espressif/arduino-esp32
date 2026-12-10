@@ -23,6 +23,13 @@
 #include "ZigbeeEP.h"
 
 /**
+ * @brief Door lock attribute that can be stored across reboots.
+ */
+enum ZigbeeDoorLockAttribute {
+  ZIGBEE_DOOR_LOCK_STATE, /**< Lock state. */
+};
+
+/**
  * @brief Door lock LockState attribute values.
  */
 enum ZigbeeDoorLockState {
@@ -248,10 +255,8 @@ public:
   /**
    * @brief Read the LockState attribute back after `Zigbee.begin()`.
    *
-   * Use after a reboot if LockState was marked persistent with
-   * `setAttributePersistent(EZB_ZCL_CLUSTER_ID_DOOR_LOCK, EZB_ZCL_ATTR_DOOR_LOCK_LOCK_STATE_ID)`
-   * (requires esp-zigbee-lib 2.0.5 or newer). The stored state may not match the
-   * real position of the lock — check it.
+   * Call `setAttributePersistent(ZIGBEE_DOOR_LOCK_STATE)` before `Zigbee.begin()` so LockState is stored.
+   * This does not move the lock. The stored state may not match the real position of the lock.
    *
    * @return Stored state, or `DOOR_LOCK_STATE_UNDEFINED` if nothing was stored.
    */
@@ -296,6 +301,13 @@ public:
   bool isLocked() {
     return _lock_state == DOOR_LOCK_STATE_LOCKED;
   }
+  using ZigbeeEP::setAttributePersistent;
+  /**
+   * @brief Store the lock state across reboots.
+   *
+   * Call before `Zigbee.begin()`. Read it back with `restoreLockState()` after `Zigbee.begin()`.
+   */
+  bool setAttributePersistent(ZigbeeDoorLockAttribute attribute, bool persistent = true);
 
 private:
   void zbDoorLockCmd(ezb_zcl_door_lock_lock_door_message_t *message, bool lock) override;

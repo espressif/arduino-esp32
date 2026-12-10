@@ -45,6 +45,35 @@ void ZigbeePowerOutlet::zbAttributeSet(const ezb_zcl_set_attr_value_message_t *m
   }
 }
 
+bool ZigbeePowerOutlet::setAttributePersistent(ZigbeePowerOutletAttribute attribute, bool persistent) {
+  if (attribute != ZIGBEE_OUTLET_ON_OFF) {
+    log_e("Unknown outlet attribute");
+    return false;
+  }
+  return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_ON_OFF, EZB_ZCL_ATTR_ON_OFF_ON_OFF_ID, persistent);
+}
+
+void ZigbeePowerOutlet::restoreState() {
+  if (Zigbee.endpointsRegistered()) {
+    bool state = false;
+    if (getClusterAttribute(EZB_ZCL_CLUSTER_ID_ON_OFF, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_ON_OFF_ON_OFF_ID, &state, sizeof(state))) {
+      _current_state = state;
+    }
+  }
+  stateChanged();
+}
+
+void ZigbeePowerOutlet::restorePersistedState() {
+  bool state = false;
+  if (!getClusterAttribute(EZB_ZCL_CLUSTER_ID_ON_OFF, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_ON_OFF_ON_OFF_ID, &state, sizeof(state))) {
+    return;
+  }
+  _current_state = state;
+  if (_on_state_change) {
+    stateChanged();
+  }
+}
+
 void ZigbeePowerOutlet::stateChanged() {
   if (_on_state_change) {
     _on_state_change(_current_state);

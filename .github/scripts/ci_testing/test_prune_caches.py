@@ -31,9 +31,7 @@ def cache(
     accessed_hours_ago: float | None = None,
 ) -> dict:
     created = NOW - timedelta(hours=hours_old)
-    accessed = NOW - timedelta(
-        hours=hours_old if accessed_hours_ago is None else accessed_hours_ago
-    )
+    accessed = NOW - timedelta(hours=hours_old if accessed_hours_ago is None else accessed_hours_ago)
     return {
         "id": cache_id,
         "key": key,
@@ -49,9 +47,26 @@ def test_keeps_newest_ccache_generation() -> None:
         cache(1, f"{PREFIX}-{SHA_A}", 100),
         cache(2, f"{PREFIX}-{SHA_B}", 10),
     ]
-    assert plan_deletions(caches, now=NOW) == {
-        1: f"older {PREFIX} generation on refs/heads/master"
-    }
+    assert plan_deletions(caches, now=NOW) == {1: "older ccache-linux generation on refs/heads/master"}
+
+
+def test_deletes_superseded_env_hash_in_same_family() -> None:
+    old_env = "ccache-linux-" + "a" * 64
+    new_env = "ccache-linux-" + "b" * 64
+    caches = [
+        cache(1, f"{old_env}-{SHA_A}", 100),
+        cache(2, f"{new_env}-{SHA_B}", 1),
+    ]
+    assert plan_deletions(caches, now=NOW) == {1: "older ccache-linux generation on refs/heads/master"}
+
+
+def test_deletes_superseded_libs_generation_on_same_ref() -> None:
+    caches = [
+        cache(1, "libs-Linux-X64-" + "a" * 64, 100),
+        cache(2, "libs-Linux-X64-" + "b" * 64, 1),
+        cache(3, "libs-Linux-X64-" + "c" * 64, 50, ref="refs/heads/release/v4.0.x"),
+    ]
+    assert plan_deletions(caches, now=NOW) == {1: "older libs-Linux-X64 generation on refs/heads/master"}
 
 
 def test_deletes_superseded_generation_immediately() -> None:
@@ -61,7 +76,7 @@ def test_deletes_superseded_generation_immediately() -> None:
         cache(2, f"{PREFIX}-{SHA_B}", 0.01),
     ]
     assert plan_deletions(caches, now=NOW, min_age_hours=0) == {
-        1: f"older {PREFIX} generation on refs/heads/master"
+        1: "older ccache-linux generation on refs/heads/master"
     }
 
 
@@ -74,16 +89,16 @@ def test_generations_are_scoped_per_ref() -> None:
     assert plan_deletions(caches, now=NOW) == {}
 
 
-def test_different_prefixes_are_independent() -> None:
-    other = "ccache-windows-" + "b" * 64
+def test_different_families_are_independent() -> None:
+    win = "ccache-windows-" + "b" * 64
+    tests = "ccache-tests-linux-" + "c" * 64
     caches = [
         cache(1, f"{PREFIX}-{SHA_A}", 100),
         cache(2, f"{PREFIX}-{SHA_B}", 10),
-        cache(3, f"{other}-{SHA_C}", 100),
+        cache(3, f"{win}-{SHA_C}", 100),
+        cache(4, f"{tests}-{SHA_C}", 100),
     ]
-    assert plan_deletions(caches, now=NOW) == {
-        1: f"older {PREFIX} generation on refs/heads/master"
-    }
+    assert plan_deletions(caches, now=NOW) == {1: "older ccache-linux generation on refs/heads/master"}
 
 
 def test_min_age_protects_recent_generations() -> None:
@@ -95,17 +110,19 @@ def test_min_age_protects_recent_generations() -> None:
 
 
 def test_single_generation_is_never_deleted() -> None:
-    caches = [cache(1, f"{PREFIX}-{SHA_A}", 24 * 30)]
+    caches = [
+        cache(1, f"{PREFIX}-{SHA_A}", 24 * 30),
+        cache(2, "libs-Linux-X64-" + "e" * 64, 24 * 30),
+    ]
     assert plan_deletions(caches, now=NOW) == {}
 
 
 def test_unrelated_keys_are_ignored() -> None:
     caches = [
-        cache(1, "libs-Linux-X64-" + "e" * 64, 24 * 30),
-        cache(2, "cache-apt-pkgs_" + "f" * 32, 24 * 30),
-        cache(3, "setup-python-Linux-x64-26.04-Ubuntu-python-3.15.2-pip-" + "a" * 64, 24 * 30),
+        cache(1, "cache-apt-pkgs_" + "f" * 32, 24 * 30),
+        cache(2, "setup-python-Linux-x64-26.04-Ubuntu-python-3.15.2-pip-" + "a" * 64, 24 * 30),
         # Legacy per-PR binary caches are left to the 7-day inactivity cleanup.
-        cache(4, "test-13112-" + "c" * 40 + "-esp32s3-validation-bin", 24 * 30),
+        cache(3, "test-13112-" + "c" * 40 + "-esp32s3-validation-bin", 24 * 30),
     ]
     assert plan_deletions(caches, now=NOW) == {}
 

@@ -55,10 +55,24 @@ Gets the current power outlet state.
 
 This function will return current power state (``true`` = on, ``false`` = off).
 
+setAttributePersistent
+^^^^^^^^^^^^^^^^^^^^^^
+
+Stores the outlet on/off attribute across reboots. Call before ``Zigbee.begin()``.
+
+.. code-block:: arduino
+
+    bool setAttributePersistent(ZigbeePowerOutletAttribute attribute, bool persistent = true);
+
+* ``attribute`` - ``ZIGBEE_OUTLET_ON_OFF``
+* ``persistent`` - ``true`` to store, ``false`` to stop storing
+
+This function will return ``true`` if successful, ``false`` otherwise.
+
 restoreState
 ^^^^^^^^^^^^
 
-Restores the power outlet state and triggers any registered callbacks.
+Reads the stored on/off attribute when called after ``Zigbee.begin()``, then runs the outlet callback.
 
 .. code-block:: arduino
 

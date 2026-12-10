@@ -79,6 +79,9 @@ void setup() {
   zbLight.setManufacturerAndModel("Espressif", "ZBHueLight");
   zbLight.onLightChange(setLED);
 
+  // Optional: keep the on/off state across reboot
+  zbLight.setAttributePersistent(ZIGBEE_LIGHT_ON_OFF);
+
   Zigbee.addEndpoint(&zbLight);
 
   Serial.println("Starting Zigbee...");
@@ -88,6 +91,8 @@ void setup() {
     Serial.println("Rebooting...");
     ESP.restart();
   }
+  // Optional: apply the stored on/off state
+  zbLight.restoreState();
   Serial.println("Zigbee started successfully!");
   Serial.println("Connecting to network");
   while (!Zigbee.connected()) {

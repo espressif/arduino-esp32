@@ -322,6 +322,29 @@ Manually reports the current multistate output value.
 
 This function will return ``true`` if successful, ``false`` otherwise.
 
+setAttributePersistent
+^^^^^^^^^^^^^^^^^^^^^^
+
+Stores the PresentValue of a multistate cluster across reboots. Call after ``addMultistateInput()`` or ``addMultistateOutput()`` and before ``Zigbee.begin()``.
+
+.. code-block:: arduino
+
+    bool setAttributePersistent(ZigbeeMultistateAttribute attribute, bool persistent = true);
+
+* ``attribute`` - ``ZIGBEE_MULTISTATE_INPUT`` or ``ZIGBEE_MULTISTATE_OUTPUT``
+* ``persistent`` - ``true`` to store, ``false`` to stop storing
+
+This function will return ``true`` if successful, ``false`` otherwise.
+
+restoreState
+^^^^^^^^^^^^
+
+Copies a stored multistate output into the endpoint and runs its callback if one is set. Call after ``Zigbee.begin()``.
+
+.. code-block:: arduino
+
+    void restoreState();
+
 Event Handling
 **************
 

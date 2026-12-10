@@ -136,6 +136,12 @@ public:
    */
   bool setBinaryInput(bool input);
   /**
+   * @brief Read the binary input PresentValue.
+   * @param input Receives the current value.
+   * @return true if the attribute was read.
+   */
+  bool getBinaryInput(bool &input);
+  /**
    * @brief Set the binary output value.
    * @param output Binary value (true/false).
    * @return true if successful.
@@ -160,9 +166,18 @@ public:
    * @return true if successful.
    */
   bool reportBinaryOutput();
+  using ZigbeeEP::setAttributePersistent;
+  /**
+   * @brief Store the PresentValue of a binary cluster across reboots.
+   *
+   * Call after `addBinaryInput()` or `addBinaryOutput()` and before `Zigbee.begin()`.
+   * Call `restoreState()` after `Zigbee.begin()` to apply a binary output.
+   */
+  bool setAttributePersistent(zigbee_binary_clusters cluster, bool persistent = true);
 
 private:
   void zbAttributeSet(const ezb_zcl_set_attr_value_message_t *message) override;
+  void restorePersistedState() override;
 
   void (*_on_binary_output_change)(bool);
   void binaryOutputChanged();

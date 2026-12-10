@@ -97,6 +97,11 @@ void test_unsupported_frequencies_are_refused(void) {
   // Well above the maximum of every target, including the 400 MHz ESP32-P4
   TEST_ASSERT_FALSE_MESSAGE(setCpuFrequencyMhz(1000), "1000 MHz was accepted");
 
+#if CONFIG_IDF_TARGET_ESP32S31
+  // IDF will program 1 MHz (XTAL/40). Lingering there resets with HP_SYS_HP_WDT0.
+  TEST_ASSERT_FALSE_MESSAGE(setCpuFrequencyMhz(1), "1 MHz was accepted");
+#endif
+
   // Anything the list leaves out has to be refused, otherwise the list is not the contract
   size_t checked = 0;
   for (uint32_t freq_mhz = supported[0]; freq_mhz > 0 && checked < 8; freq_mhz--) {

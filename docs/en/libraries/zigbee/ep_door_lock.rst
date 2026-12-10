@@ -85,17 +85,29 @@ Use this to report local operations of the lock (key, button, keypad).
 
 These functions return ``true`` if successful, ``false`` otherwise.
 
-restoreLockState
-^^^^^^^^^^^^^^^^
+setAttributePersistent
+^^^^^^^^^^^^^^^^^^^^^^
 
-Keeps the LockState after a reboot. Mark the attribute persistent before ``Zigbee.addEndpoint()`` (requires esp-zigbee-lib 2.0.5 or newer)
-and read it back after ``Zigbee.begin()``. The stored state is not necessarily the real position of the lock, so check the lock before using it.
+Stores the lock state across reboots. Call before ``Zigbee.begin()``. Read it back with ``restoreLockState()`` after ``Zigbee.begin()``. The stored state may not match the real position of the lock.
 
 .. code-block:: arduino
 
-    zbDoorLock.setAttributePersistent(EZB_ZCL_CLUSTER_ID_DOOR_LOCK, EZB_ZCL_ATTR_DOOR_LOCK_LOCK_STATE_ID);
-    // ... Zigbee.begin() ...
-    ZigbeeDoorLockState state = zbDoorLock.restoreLockState();  // DOOR_LOCK_STATE_UNDEFINED if nothing was stored
+    bool setAttributePersistent(ZigbeeDoorLockAttribute attribute, bool persistent = true);
+
+* ``attribute`` - ``ZIGBEE_DOOR_LOCK_STATE``
+* ``persistent`` - ``true`` to store, ``false`` to stop storing
+
+This function will return ``true`` if successful, ``false`` otherwise.
+
+restoreLockState
+^^^^^^^^^^^^^^^^
+
+Reads the stored LockState after ``Zigbee.begin()`` and returns it. It does not move the lock.
+The first boot, with nothing stored, returns ``DOOR_LOCK_STATE_UNDEFINED``. The stored state may not match the real position of the lock.
+
+.. code-block:: arduino
+
+    ZigbeeDoorLockState restoreLockState();
 
 getLockState / isLocked
 ^^^^^^^^^^^^^^^^^^^^^^^

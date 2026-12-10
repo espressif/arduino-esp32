@@ -23,6 +23,13 @@
 #include "ZigbeeEP.h"
 
 /**
+ * @brief Power outlet attribute that can be stored across reboots.
+ */
+enum ZigbeePowerOutletAttribute {
+  ZIGBEE_OUTLET_ON_OFF, /**< On/Off state. */
+};
+
+/**
  * @brief Smart power outlet endpoint for remote on/off control (Zigbee HA).
  */
 class ZigbeePowerOutlet : public ZigbeeEP {
@@ -44,9 +51,7 @@ public:
   /**
    * @brief Restore the power outlet state and trigger any registered callbacks.
    */
-  void restoreState() {
-    stateChanged();
-  }
+  void restoreState();
   /**
    * @brief Set the power outlet state (on or off).
    * @param state true to turn on, false to turn off.
@@ -60,9 +65,17 @@ public:
   bool getPowerOutletState() {
     return _current_state;
   }
+  using ZigbeeEP::setAttributePersistent;
+  /**
+   * @brief Store the outlet on/off attribute across reboots.
+   *
+   * Call before `Zigbee.begin()`. Call `restoreState()` after `Zigbee.begin()` to apply it.
+   */
+  bool setAttributePersistent(ZigbeePowerOutletAttribute attribute, bool persistent = true);
 
 private:
   void zbAttributeSet(const ezb_zcl_set_attr_value_message_t *message) override;
+  void restorePersistedState() override;
   //callback function to be called on outlet change
   void (*_on_state_change)(bool);
   void stateChanged();

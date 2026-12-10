@@ -163,9 +163,18 @@ public:
    * @return true if successful.
    */
   bool setAnalogInputReporting(uint16_t min_interval, uint16_t max_interval, float delta);
+  using ZigbeeEP::setAttributePersistent;
+  /**
+   * @brief Store the PresentValue of an analog cluster across reboots.
+   *
+   * Call after `addAnalogInput()` or `addAnalogOutput()` and before `Zigbee.begin()`.
+   * Call `restoreState()` after `Zigbee.begin()` to apply an analog output.
+   */
+  bool setAttributePersistent(zigbee_analog_clusters cluster, bool persistent = true);
 
 private:
   void zbAttributeSet(const ezb_zcl_set_attr_value_message_t *message) override;
+  void restorePersistedState() override;
 
   void (*_on_analog_output_change)(float);
   void analogOutputChanged();

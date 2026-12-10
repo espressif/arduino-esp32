@@ -429,6 +429,29 @@ Gets the currently configured color capabilities.
 
 This function will return the current color capabilities bit flags.
 
+setAttributePersistent
+^^^^^^^^^^^^^^^^^^^^^^
+
+Stores one color-light attribute across reboots. Call before ``Zigbee.begin()``. A level or color fade writes the stored value on every step, so enable only the attributes this device should keep.
+
+.. code-block:: arduino
+
+    bool setAttributePersistent(ZigbeeColorLightAttribute attribute, bool persistent = true);
+
+* ``attribute`` - ``ZIGBEE_COLOR_LIGHT_ON_OFF``, ``ZIGBEE_COLOR_LIGHT_LEVEL``, ``ZIGBEE_COLOR_LIGHT_CURRENT_X``, ``ZIGBEE_COLOR_LIGHT_CURRENT_Y``, ``ZIGBEE_COLOR_LIGHT_COLOR_MODE``, ``ZIGBEE_COLOR_LIGHT_ENHANCED_COLOR_MODE``, ``ZIGBEE_COLOR_LIGHT_HUE``, ``ZIGBEE_COLOR_LIGHT_SATURATION``, or ``ZIGBEE_COLOR_LIGHT_COLOR_TEMPERATURE``
+* ``persistent`` - ``true`` to store, ``false`` to stop storing
+
+This function will return ``true`` if successful, ``false`` otherwise.
+
+restoreState
+^^^^^^^^^^^^
+
+Copies the stored color state into the endpoint and runs the callback for the current color mode. Call after ``Zigbee.begin()``. ``restoreLight()`` runs that callback for the current state and does not read the stored attributes.
+
+.. code-block:: arduino
+
+    void restoreState();
+
 Utility Methods
 ***************
 

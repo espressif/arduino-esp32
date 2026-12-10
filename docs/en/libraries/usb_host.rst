@@ -7,7 +7,7 @@ USB Host API
 About
 -----
 
-The ``USBHost`` API lets the ESP32 drive USB peripherals: HID devices (mice, keyboards, gamepads), CDC serial adapters and mass storage sticks. It is built on the **TinyUSB** host stack.
+The ``USBHost`` API lets the ESP32 drive USB peripherals: HID devices (mice, keyboards, gamepads), CDC serial adapters, USB MIDI devices and mass storage sticks. It is built on the **TinyUSB** host stack.
 
 The ESP-IDF USB Host Library (``usb/usb_host.h``) is a second, independent host stack. Only one of the two can own the USB peripheral at a time, so a sketch picks one or the other. See :doc:`usb` for when to reach for the ESP-IDF stack instead.
 
@@ -67,6 +67,9 @@ The library provides only the objects that the stack itself needs. Everything el
    * - ``USBHostSerialClass``
      - sketch
      - e.g. ``USBHostSerialClass USBHostSerial;``
+   * - ``USBHostMIDIClass``
+     - sketch
+     - e.g. ``USBHostMIDIClass USBHostMIDI;``
    * - ``USBMSCFSClass``
      - sketch
      - e.g. ``USBMSCFSClass USBMSCFS;``
@@ -119,7 +122,7 @@ Starts host mode: brings up the board hook, the TinyUSB host stack and the backg
 task
 ****
 
-Dispatches pending HID report callbacks. Call it from ``loop()`` on every iteration.
+Dispatches pending HID report callbacks and MIDI event callbacks. Call it from ``loop()`` on every iteration.
 
 .. code-block:: arduino
 
@@ -318,6 +321,40 @@ On top of the usual ``Stream`` methods, writes honor a configurable timeout: ``s
 
 .. note:: ``CFG_TUH_CDC`` sets the host CDC pool size and is often 1 in the prebuilt libraries, which means one CDC device at a time.
 
+MIDI host
+---------
+
+``USBHostMIDIClass`` talks to one USB MIDI 1.0 interface (``CFG_TUH_MIDI`` is 1 in the prebuilt libraries). Audio interfaces on a combo device are skipped by the TinyUSB driver; only the MIDI streaming interface is opened.
+
+Received bytes are parsed on the TinyUSB worker into ``usb_host_midi_event_t`` and queued. ``read()`` takes the next event. ``onEvent()``, ``onMount()`` and ``onUnmount()`` run from ``USBHost.task()`` on the loop task, in the order the device connected and disconnected, so ``Serial`` is safe there. Set ``onEvent()`` or call ``read()``, not both: ``task()`` drains the queue into the callback first. Clearing ``onEvent()`` from inside the callback stops that drain and leaves the rest of the queue for ``read()``.
+
+``noteOn()``, ``noteOff()``, ``controlChange()``, ``programChange()``, ``polyPressure()``, ``channelPressure()``, ``pitchBend()``, ``realTime()``, ``sysEx()`` and ``send()`` queue MIDI for the worker. They return once the whole message is queued, which is before it is on the bus while the worker is running. A message that does not fit, or a device with no OUT cable, returns false and queues nothing. ``setCable()`` selects the virtual cable (default 0). ``noteOn()`` defaults velocity to 127.
+
+``pitchBend()`` accepts a signed value (−8192..8191), an unsigned 14-bit value (0..16383) or a ``double`` in −1.0..1.0. Channel arguments are 1–16. ``sysEx()`` takes the payload without ``F0`` / ``F7`` and adds them, up to 254 payload bytes.
+
+A received SysEx message is stored in ``event.sysex``, including ``F0`` and ``F7``, capped at ``USB_HOST_MIDI_SYSEX_MAX`` (48) bytes. ``sysex_truncated`` is set when the device sent more than that, and the last stored byte is ``F7``. ``send(event)`` rebuilds a received event, which is what a through sketch uses.
+
+``overflowed()`` stays set after a received message was dropped because the queue (24 events) was full. Real-time messages (clock, start, stop) are delivered even when they arrive in the middle of a SysEx.
+
+.. code-block:: arduino
+
+    USBHostMIDIClass USBHostMIDI;
+
+    void setup() {
+      USBHostMIDI.onEvent([](const usb_host_midi_event_t &ev) {
+        if (ev.type == USB_HOST_MIDI_NOTE_ON) {
+          Serial.printf("note %u\n", ev.data1);
+        }
+      });
+      USBHost.begin();
+    }
+
+    void loop() {
+      USBHost.task();
+    }
+
+.. note:: The host driver claims a single MIDI interface, with at most one bulk IN and one bulk OUT endpoint. A device with several MIDI interfaces only has the first one opened.
+
 MSC host
 --------
 
@@ -371,7 +408,7 @@ Wait for ``USBHostMSC.mounted()`` before calling ``begin()``. FAT16 and FAT32 ar
 Troubleshooting
 ---------------
 
-Set **Tools → Core Debug Level → Verbose** to get traces from the host stack: ``[USBHostHID]`` for claim and mount decisions, ``[USBHostMSC]`` for SCSI submit, wait, timeout and CSW errors, and ``[USBMSCFS]`` for disk I/O.
+Set **Tools → Core Debug Level → Verbose** to get traces from the host stack: ``[USBHostHID]`` for claim and mount decisions, ``[USBHostMIDI]`` for MIDI mount and a full transmit queue, ``[USBHostMSC]`` for SCSI submit, wait, timeout and CSW errors, and ``[USBMSCFS]`` for disk I/O.
 
 If a HID device enumerates but never reports, dump its descriptor with ``USBHostHIDReportMapDumper`` and check that the handler you expected actually claims it.
 
@@ -396,6 +433,12 @@ Examples
      - Mouse, keyboard and gamepad together, plus descriptor dumps.
    * - ``USBHostSerial``
      - CDC adapter through the ``Stream`` API.
+   * - ``USBHostMIDI_Monitor``
+     - Decoded MIDI from a keyboard or a second board running ``MidiMusicBox``.
+   * - ``USBHostMIDI_Callback``
+     - The same stream, delivered to ``onEvent()``.
+   * - ``USBHostMIDI_Thru``
+     - Forwarding received MIDI, and sending notes from the Serial monitor.
    * - ``USBHostMSC_Test``
      - The ``SD_Test`` exercises on a USB flash drive.
    * - ``USBHostCDC_MSC_HID``

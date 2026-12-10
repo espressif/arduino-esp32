@@ -50,6 +50,9 @@ USBHostHIDKeyboard	KEYWORD1
 USBHostHIDGamepad	KEYWORD1
 USBHostHIDReportMapDumper	KEYWORD1
 USBHostSerialClass	KEYWORD1
+USBHostMIDIClass	KEYWORD1
+usb_host_midi_event_t	KEYWORD1
+usb_host_midi_type_t	KEYWORD1
 USBHostMSCClass	KEYWORD1
 USBMSCFSClass	KEYWORD1
 
@@ -103,6 +106,15 @@ channelPressure	KEYWORD2
 readPacket	KEYWORD2
 writePacket	KEYWORD2
 getCurrentDeviceName	KEYWORD2
+sysEx	KEYWORD2
+realTime	KEYWORD2
+setCable	KEYWORD2
+rxCables	KEYWORD2
+txCables	KEYWORD2
+overflowed	KEYWORD2
+clearOverflow	KEYWORD2
+onMount	KEYWORD2
+onUnmount	KEYWORD2
 
 # Vendor / HID vendor streams
 setRxBufferSize	KEYWORD2
