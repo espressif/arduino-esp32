@@ -496,6 +496,15 @@ def download_file_with_progress(url, filename, start_time):
             raise Exception("Non-existing file or connection error")
 
 
+def _replace_file(src, dst):
+    if hasattr(os, "replace"):
+        os.replace(src, dst)
+    else:
+        if os.path.isfile(dst):
+            os.remove(dst)
+        os.rename(src, dst)
+
+
 def download_file(url, filename):
     import ssl
     import contextlib
@@ -503,6 +512,7 @@ def download_file(url, filename):
     ctx = ssl.create_default_context()
     ctx.check_hostname = False
     ctx.verify_mode = ssl.CERT_NONE
+    tmp_filename = filename + ".part"
     attempts = 3
     for attempt in range(1, attempts + 1):
         try:
@@ -510,18 +520,19 @@ def download_file(url, filename):
                 block_size = 1024 * 8
                 block = fp.read(block_size)
                 if block:
-                    with open(filename, "wb") as out_file:
+                    with open(tmp_filename, "wb") as out_file:
                         out_file.write(block)
                         while True:
                             block = fp.read(block_size)
                             if not block:
                                 break
                             out_file.write(block)
+                    _replace_file(tmp_filename, filename)
                     return
                 raise Exception("Non-existing file or connection error")
         except (URLError, HTTPException, OSError) as exc:
-            if os.path.isfile(filename):
-                os.remove(filename)
+            if os.path.isfile(tmp_filename):
+                os.remove(tmp_filename)
             if attempt == attempts:
                 raise
             log("Download error ({0}), retrying ({1}/{2})...".format(exc, attempt, attempts - 1))
@@ -531,19 +542,21 @@ def download_file(url, filename):
 def download_file_requests(url, filename):
     import contextlib
 
+    tmp_filename = filename + ".part"
     attempts = 3
     for attempt in range(1, attempts + 1):
         try:
             with contextlib.closing(requests.get(url, timeout=60, stream=True)) as r:
                 r.raise_for_status()
-                with open(filename, "wb") as f:
+                with open(tmp_filename, "wb") as f:
                     for chunk in r.iter_content(chunk_size=1024 * 8):
                         if chunk:
                             f.write(chunk)
+                _replace_file(tmp_filename, filename)
                 return
         except (requests.RequestException, OSError) as exc:
-            if os.path.isfile(filename):
-                os.remove(filename)
+            if os.path.isfile(tmp_filename):
+                os.remove(tmp_filename)
             if attempt == attempts:
                 raise
             log("Download error ({0}), retrying ({1}/{2})...".format(exc, attempt, attempts - 1))
