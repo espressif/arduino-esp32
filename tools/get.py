@@ -528,6 +528,28 @@ def download_file(url, filename):
             time.sleep(2 * attempt)
 
 
+def download_file_requests(url, filename):
+    import contextlib
+
+    attempts = 3
+    for attempt in range(1, attempts + 1):
+        try:
+            with contextlib.closing(requests.get(url, timeout=60, stream=True)) as r:
+                r.raise_for_status()
+                with open(filename, "wb") as f:
+                    for chunk in r.iter_content(chunk_size=1024 * 8):
+                        if chunk:
+                            f.write(chunk)
+                return
+        except (requests.RequestException, OSError) as exc:
+            if os.path.isfile(filename):
+                os.remove(filename)
+            if attempt == attempts:
+                raise
+            log("Download error ({0}), retrying ({1}/{2})...".format(exc, attempt, attempts - 1))
+            time.sleep(2 * attempt)
+
+
 def get_tool(tool, force_download, force_extract, skip_verify=False):
     sys_name = platform.system()
     archive_name = tool["archiveFileName"]
@@ -576,9 +598,7 @@ def _get_tool(
                 ctx.verify_mode = ssl.CERT_NONE
                 urlretrieve(url, local_path, report_progress, context=ctx)
             elif "Windows" in sys_name:
-                r = requests.get(url, timeout=60)
-                with open(local_path, "wb") as f:
-                    f.write(r.content)
+                download_file_requests(url, local_path)
             else:
                 is_ci = os.environ.get("GITHUB_WORKSPACE")
                 if is_ci:

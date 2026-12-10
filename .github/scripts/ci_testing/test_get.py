@@ -347,3 +347,40 @@ def test_download_file_sets_timeout_and_retries_network_error(tmp_path: Path, mo
     assert len(calls) == 2
     assert all(call["timeout"] == 60 for call in calls)
 
+
+def test_download_file_requests_sets_timeout_and_retries(tmp_path: Path, monkeypatch) -> None:
+    import types
+
+    class FakeRequestException(Exception):
+        pass
+
+    class FakeResponse:
+        def __init__(self, chunks: list[bytes]) -> None:
+            self._chunks = chunks
+
+        def raise_for_status(self) -> None:
+            return None
+
+        def iter_content(self, chunk_size: int = 8192):
+            return iter(self._chunks)
+
+        def close(self) -> None:
+            return None
+
+    calls: list[dict] = []
+
+    def fake_get(url, **kwargs):
+        calls.append({"url": url, **kwargs})
+        if len(calls) == 1:
+            raise FakeRequestException("read timed out")
+        return FakeResponse([b"win-", b"payload"])
+
+    fake_requests = types.SimpleNamespace(RequestException=FakeRequestException, get=fake_get)
+    monkeypatch.setattr(get, "requests", fake_requests, raising=False)
+    monkeypatch.setattr(get.time, "sleep", lambda _s: None)
+    dest = tmp_path / "tool.zip"
+    get.download_file_requests("https://example.invalid/tool.zip", str(dest))
+    assert dest.read_bytes() == b"win-payload"
+    assert len(calls) == 2
+    assert all(call["timeout"] == 60 and call["stream"] is True for call in calls)
+
