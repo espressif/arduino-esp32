@@ -108,13 +108,20 @@ espHsvColor_t espRgbColorToHsvColor(espRgbColor_t rgb) {
     hsv.h = 0;
     return hsv;
   }
+  int hue;
   if (rgbMax == rgb.r) {
-    hsv.h = 0 + 43 * (rgb.g - rgb.b) / (rgbMax - rgbMin);
+    hue = 0 + 43 * (rgb.g - rgb.b) / (rgbMax - rgbMin);
   } else if (rgbMax == rgb.g) {
-    hsv.h = 85 + 43 * (rgb.b - rgb.r) / (rgbMax - rgbMin);
+    hue = 85 + 43 * (rgb.b - rgb.r) / (rgbMax - rgbMin);
   } else {
-    hsv.h = 171 + 43 * (rgb.r - rgb.g) / (rgbMax - rgbMin);
+    hue = 171 + 43 * (rgb.r - rgb.g) / (rgbMax - rgbMin);
   }
+  // The red sector spans both sides of 0: a negative hue (blue > green) wraps
+  // to the top of the 0-255 hue range instead of underflowing the uint16_t.
+  if (hue < 0) {
+    hue += 256;
+  }
+  hsv.h = hue;
   return hsv;
 }
 
