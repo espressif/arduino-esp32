@@ -5,8 +5,7 @@
  *         MAC address validation, link speed, gateway/subnet/DNS
  *         validation, DNS resolution, TCP data transfer, static IP.
  *
- * Requires hardware with ethernet PHY (RMII or SPI).
- * Runner: ethernet
+ * CI uses a wired Ethernet PHY with the pinout selected in ci.yml.
  */
 
 #include <Arduino.h>
@@ -45,6 +44,13 @@ static bool waitForIP(unsigned long timeout_ms = ETH_TIMEOUT_MS) {
 // ==================== Link Up ====================
 
 void test_eth_link_up(void) {
+#if CONFIG_IDF_TARGET_ESP32 && !defined(ETH_PHY_TYPE)
+  // The generic ESP32 variant has no PHY defaults. Use the IP101 RMII fixture.
+  const bool started = ETH.begin(ETH_PHY_IP101, 1, 23, 18, 5, ETH_CLOCK_GPIO0_IN);
+#else
+  const bool started = ETH.begin();
+#endif
+  TEST_ASSERT_TRUE_MESSAGE(started, "Ethernet initialization failed; check the PHY and pinout");
   TEST_ASSERT_TRUE_MESSAGE(waitForIP(), "Ethernet did not get IP within timeout");
   TEST_ASSERT_TRUE(eth_connected);
 }
@@ -75,8 +81,12 @@ void test_eth_mac_address(void) {
 
 void test_eth_link_speed(void) {
   TEST_ASSERT_TRUE(eth_connected);
-  uint8_t speed = ETH.linkSpeed();
+  const uint16_t speed = ETH.linkSpeed();
+#if CONFIG_SOC_EMAC_SUPPORT_1000M
+  TEST_ASSERT_TRUE(speed == 10 || speed == 100 || speed == 1000);
+#else
   TEST_ASSERT_TRUE(speed == 10 || speed == 100);
+#endif
   ETH.fullDuplex();  // smoke-check: call succeeds without crashing
 }
 
@@ -163,7 +173,6 @@ void setup() {
   }
 
   Network.onEvent(onEvent);
-  ETH.begin();
 
   UNITY_BEGIN();
 

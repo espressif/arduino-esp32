@@ -48,7 +48,9 @@ on:
       - ".github/scripts/merge_sketch_costs.py"
       - ".github/scripts/ci_chunking/**"
       - ".github/scripts/check_official_variants.sh"
+      - ".github/scripts/ccache_key.py"
       - ".github/scripts/merge_ccache.py"
+      - ".github/scripts/prune_caches.py"
       - ".github/scripts/socs_config.sh"
       - "variants/**"
       - "!*.md"
@@ -80,6 +82,7 @@ jobs:
       recompile_preset: ${{ steps.set-chunks.outputs.recompile_preset }}
       chunk_count: ${{ steps.assign-chunks.outputs.chunk_count || steps.set-chunks.outputs.chunk_count }}
       chunks: ${{ steps.assign-chunks.outputs.chunks || steps.set-chunks.outputs.chunks }}
+      ccache_hash: ${{ steps.ccache-key.outputs.hash }}
     steps:
       - name: Install universal-ctags
         uses: awalsh128/cache-apt-pkgs-action@553a35bb8ebd9fcabcb1c9451aa4c98e1b4ca8a9 # v1.6.3
@@ -121,8 +124,14 @@ jobs:
           (which ctags-universal || which ctags) || (echo "Error: Neither ctags-universal nor ctags found in PATH" && exit 1)
           python3 ./.github/scripts/get_affected.py $extra_flags ${{ steps.changed-files.outputs.all_changed_files }} > affected_sketches.txt
 
-      # Same key/restore-keys as the Linux build jobs. lookup-only: do not download.
-      # Exact or prefix match → warm costs (a ccache will be restored). Miss → cold.
+      - name: Compute ccache key
+        id: ccache-key
+        if: steps.check-variants.outputs.should_run == 'true'
+        run: echo "hash=$(python3 .github/scripts/ccache_key.py)" >> "$GITHUB_OUTPUT"
+
+      # Same compile-env hash as the Linux build jobs. lookup-only: do not download.
+      # Exact or compile-env prefix match → warm costs. Miss → cold (do not include
+      # the PR-only bare ccache-linux- fallback here so SDK/GCC bumps pack as cold).
       - name: Lookup Linux ccache
         id: ccache-lookup
         if: steps.check-variants.outputs.should_run == 'true' && steps.set-chunks.outputs.should_build == '1'
@@ -130,9 +139,9 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ github.workspace }}/.ccache
-          key: ccache-linux-${{ hashFiles('platform.txt', 'package.json', 'package/package_esp32_index.template.json', 'tools/get.py') }}-${{ github.sha }}
+          key: ccache-linux-${{ steps.ccache-key.outputs.hash }}-${{ github.sha }}
           restore-keys: |
-            ccache-linux-${{ hashFiles('platform.txt', 'package.json', 'package/package_esp32_index.template.json', 'tools/get.py') }}-
+            ccache-linux-${{ steps.ccache-key.outputs.hash }}-
           lookup-only: true
 
       - name: Assign chunks
@@ -232,9 +241,11 @@ jobs:
 
       - name: Get libs cache
         id: libs-cache
-        uses: actions/cache@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
-          key: libs-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package/package_esp32_index.template.json', 'tools/get.py') }}
+          key: libs-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package/package_esp32_index.template.json') }}
+          restore-keys: |
+            libs-${{ runner.os }}-${{ runner.arch }}-
           path: |
             ./tools/esp32-arduino-libs
             ./tools/esptool
@@ -244,7 +255,7 @@ jobs:
             ./tools/xtensa-*
 
       - name: Skip tool verification on libs cache hit
-        if: steps.libs-cache.outputs.cache-hit == 'true'
+        if: steps.libs-cache.outputs.cache-matched-key != ''
         run: echo "ESP32_LIBS_CACHE_HIT=1" >> "$GITHUB_ENV"
 
       - name: Set Log Level
@@ -270,15 +281,35 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ github.workspace }}/.ccache
-          key: ccache-linux-${{ hashFiles('platform.txt', 'package.json', 'package/package_esp32_index.template.json', 'tools/get.py') }}-${{ github.sha }}
+          key: ccache-linux-${{ needs.gen-chunks.outputs.ccache_hash }}-${{ github.sha }}
           restore-keys: |
-            ccache-linux-${{ hashFiles('platform.txt', 'package.json', 'package/package_esp32_index.template.json', 'tools/get.py') }}-
+            ccache-linux-${{ needs.gen-chunks.outputs.ccache_hash }}-
+            ${{ github.event_name == 'pull_request' && 'ccache-linux-' || '' }}
 
       - name: Zero ccache stats
         run: ccache -z
 
       - name: Build selected sketches
         run: bash ./.github/scripts/on-push.sh ${{ matrix.chunk }} 1 1 ${{ env.LOG_LEVEL }} chunk_${{ matrix.chunk }}.txt
+
+      - name: Save libs cache
+        if: >
+          success() &&
+          matrix.chunk == '0' &&
+          github.event_name == 'push' &&
+          (github.ref == 'refs/heads/master' || startsWith(github.ref, 'refs/heads/release/')) &&
+          steps.libs-cache.outputs.cache-hit != 'true'
+        continue-on-error: true
+        uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
+        with:
+          key: libs-${{ runner.os }}-${{ runner.arch }}-${{ hashFiles('package/package_esp32_index.template.json') }}
+          path: |
+            ./tools/esp32-arduino-libs
+            ./tools/esptool
+            ./tools/mk*
+            ./tools/openocd-esp32
+            ./tools/riscv32-*
+            ./tools/xtensa-*
 
       - name: Show ccache stats
         if: always()
@@ -408,9 +439,10 @@ jobs:
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ github.workspace }}/.ccache
-          key: ccache-windows-${{ hashFiles('platform.txt', 'package.json', 'package/package_esp32_index.template.json', 'tools/get.py') }}-${{ github.sha }}
+          key: ccache-windows-${{ needs.gen-chunks.outputs.ccache_hash }}-${{ github.sha }}
           restore-keys: |
-            ccache-windows-${{ hashFiles('platform.txt', 'package.json', 'package/package_esp32_index.template.json', 'tools/get.py') }}-
+            ccache-windows-${{ needs.gen-chunks.outputs.ccache_hash }}-
+            ${{ github.event_name == 'pull_request' && 'ccache-windows-' || '' }}
 
       - name: Zero ccache stats
         if: matrix.os == 'windows-latest'
@@ -434,7 +466,7 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ github.workspace }}/.ccache
-          key: ccache-windows-${{ hashFiles('platform.txt', 'package.json', 'package/package_esp32_index.template.json', 'tools/get.py') }}-${{ github.sha }}
+          key: ccache-windows-${{ needs.gen-chunks.outputs.ccache_hash }}-${{ github.sha }}
 
   # Union per-chunk ccache dirs into one GHA cache. Artifacts (1-day) avoid
   # 15 cache keys against the 10 GB quota; the next run restores this key.
@@ -506,15 +538,16 @@ jobs:
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ github.workspace }}/.ccache
-          key: ccache-linux-${{ hashFiles('platform.txt', 'package.json', 'package/package_esp32_index.template.json', 'tools/get.py') }}-${{ github.sha }}
+          key: ccache-linux-${{ needs.gen-chunks.outputs.ccache_hash }}-${{ github.sha }}
 
-      # Every push saves a new generation (~1.3-1.6 GB) under a fresh sha, so a
+      # Every push saves a new generation (~1.3-1.9 GB) under a fresh sha, so a
       # week of pushes would need tens of GB. GitHub evicts above 10 GB by last
       # access, which drops the newest generation of a branch that has been
       # quiet for a few hours (measured: master's cache gone 3 h after saving).
-      # Delete the superseded generation right here instead; the newest one per
-      # ref and prefix is always kept, and abandoned branches age out (7 days).
-      - name: Prune older ccache generations
+      # Delete superseded ccache-* and libs-* generations right here instead;
+      # the newest one per ref and family is always kept, and abandoned branches
+      # age out (7 days).
+      - name: Prune older cache generations
         if: steps.merge.outputs.has_cache == 'true' && steps.save-ccache.outcome == 'success'
         # Cleanup only: a failed delete must not fail the run that just saved
         # the cache. 404s are expected (LRU eviction races with the listing)

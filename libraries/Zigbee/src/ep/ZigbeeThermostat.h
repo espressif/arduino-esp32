@@ -23,6 +23,13 @@
 #include "ZigbeeEP.h"
 
 /**
+ * @brief Thermostat attribute that can be stored across reboots.
+ */
+enum ZigbeeThermostatAttribute {
+  ZIGBEE_THERMOSTAT_SYSTEM_MODE, /**< System mode. */
+};
+
+/**
  * @brief Thermostat endpoint that binds to temperature and humidity sensors (Zigbee HA).
  *
  * Discovers sensors, receives temperature/humidity readings, retrieves sensor
@@ -293,6 +300,13 @@ public:
    * @param delta Minimum change in humidity to trigger a report.
    */
   void setHumidityReporting(uint8_t endpoint, const uint8_t *ieee_addr, uint16_t min_interval, uint16_t max_interval, float delta);
+  using ZigbeeEP::setAttributePersistent;
+  /**
+   * @brief Store the thermostat system mode across reboots.
+   *
+   * Call before `Zigbee.begin()`.
+   */
+  bool setAttributePersistent(ZigbeeThermostatAttribute attribute, bool persistent = true);
 
 private:
   // save instance of the class in order to use it in static functions

@@ -92,6 +92,12 @@ void setup() {
   zbCovering.onGoToTiltPercentage(goToTiltPercentage);
   zbCovering.onStop(stopMotor);
 
+  // Optional: keep the current position across reboot
+  zbCovering.setAttributePersistent(ZIGBEE_WINDOW_LIFT_POSITION);
+  zbCovering.setAttributePersistent(ZIGBEE_WINDOW_TILT_POSITION);
+  zbCovering.setAttributePersistent(ZIGBEE_WINDOW_LIFT_PERCENTAGE);
+  zbCovering.setAttributePersistent(ZIGBEE_WINDOW_TILT_PERCENTAGE);
+
   // Add endpoints to Zigbee Core
   Zigbee.addEndpoint(&zbCovering);
 
@@ -104,16 +110,18 @@ void setup() {
   } else {
     Serial.println("Zigbee started successfully!");
   }
+  // Optional: copy the stored position into the sketch. This does not run the motor.
+  zbCovering.restoreState();
+  currentLift = zbCovering.getLiftPosition();
+  currentLiftPercentage = zbCovering.getLiftPercentage();
+  currentTilt = zbCovering.getTiltPosition();
+  currentTiltPercentage = zbCovering.getTiltPercentage();
   Serial.println("Connecting to network");
   while (!Zigbee.connected()) {
     Serial.print(".");
     delay(100);
   }
   Serial.println();
-
-  // Set initial position
-  zbCovering.setLiftPercentage(currentLiftPercentage);
-  zbCovering.setTiltPercentage(currentTiltPercentage);
 }
 
 void loop() {

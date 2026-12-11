@@ -64,6 +64,25 @@ void ZigbeeLight::zbAttributeSet(const ezb_zcl_set_attr_value_message_t *message
   }
 }
 
+bool ZigbeeLight::setAttributePersistent(ZigbeeLightAttribute attribute, bool persistent) {
+  if (attribute != ZIGBEE_LIGHT_ON_OFF) {
+    log_e("Unknown light attribute");
+    return false;
+  }
+  return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_ON_OFF, EZB_ZCL_ATTR_ON_OFF_ON_OFF_ID, persistent);
+}
+
+void ZigbeeLight::restorePersistedState() {
+  bool state = false;
+  if (!getClusterAttribute(EZB_ZCL_CLUSTER_ID_ON_OFF, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_ON_OFF_ON_OFF_ID, &state, sizeof(state))) {
+    return;
+  }
+  _current_state = state;
+  if (_on_light_change) {
+    lightChanged();
+  }
+}
+
 void ZigbeeLight::lightChanged() {
   if (_on_light_change) {
     _on_light_change(_current_state);

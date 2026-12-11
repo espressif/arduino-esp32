@@ -1,5 +1,12 @@
-tags:
-  - ethernet
+# Reuse the lab Ethernet fixtures that match the sketch's PHY and wiring.
+soc_tags:
+  esp32:
+    - eth_ip101
+  esp32p4:
+    - eth_ip101
+    - eco_default # Required: the fallback to rev1 cannot run the v3.00+ binary.
+  esp32s31:
+    - eth_yt8531
 
 platforms:
   wokwi: false # Wokwi does not support Ethernet

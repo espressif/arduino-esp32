@@ -52,7 +52,8 @@ def test_webserver(dut, ci_job_id):
     LOGGER.info("Client credentials and server IP sent")
 
     # Wait for client to connect
-    m = client.expect(rf"\[CLIENT\] Connected IP={REGEX_IPV4}", timeout=30)
+    m = client.expect(rf"\[CLIENT\] (?:Connected IP={REGEX_IPV4}|(WiFi setup failed:[^\r\n]*))\r?\n", timeout=30)
+    assert m.group(1), m.group(2).decode()
     client_ip = m.group(1).decode()
     LOGGER.info(f"Client connected. IP: {client_ip}")
     assert is_valid_ipv4(client_ip)

@@ -97,6 +97,12 @@ void setup() {
 
   zbBinaryHumidifier.onBinaryOutputChange(humidifierSwitch);
 
+  // Optional: keep the present value across reboot
+  zbBinaryFan.setAttributePersistent(BINARY_INPUT);
+  zbBinaryFan.setAttributePersistent(BINARY_OUTPUT);
+  zbBinaryZone.setAttributePersistent(BINARY_INPUT);
+  zbBinaryHumidifier.setAttributePersistent(BINARY_OUTPUT);
+
   // Add endpoints to Zigbee Core
   Zigbee.addEndpoint(&zbBinaryFan);
   Zigbee.addEndpoint(&zbBinaryZone);
@@ -111,6 +117,10 @@ void setup() {
   } else {
     Serial.println("Zigbee started successfully!");
   }
+  // Optional: apply the stored output state and the stored zone input
+  zbBinaryFan.restoreState();
+  zbBinaryHumidifier.restoreState();
+  zbBinaryZone.getBinaryInput(zoneStatus);
   Serial.println("Connecting to network");
   while (!Zigbee.connected()) {
     Serial.print(".");

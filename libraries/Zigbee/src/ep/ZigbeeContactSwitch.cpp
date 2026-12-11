@@ -46,6 +46,22 @@ ZigbeeContactSwitch::ZigbeeContactSwitch(uint8_t endpoint) : ZigbeeEP(endpoint) 
   setAttributePersistent(EZB_ZCL_CLUSTER_ID_IAS_ZONE, EZB_ZCL_ATTR_IAS_ZONE_ZONE_ID_ID);
 }
 
+bool ZigbeeContactSwitch::setAttributePersistent(ZigbeeContactSwitchAttribute attribute, bool persistent) {
+  if (attribute != ZIGBEE_CONTACT_ZONE_STATUS) {
+    log_e("Unknown contact switch attribute");
+    return false;
+  }
+  return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_IAS_ZONE, EZB_ZCL_ATTR_IAS_ZONE_ZONE_STATUS_ID, persistent);
+}
+
+void ZigbeeContactSwitch::restorePersistedState() {
+  uint16_t status = 0;
+  if (!getClusterAttribute(EZB_ZCL_CLUSTER_ID_IAS_ZONE, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_IAS_ZONE_ZONE_STATUS_ID, &status, sizeof(status))) {
+    return;
+  }
+  _zone_status = status;
+}
+
 void ZigbeeContactSwitch::setIASClientEndpoint(uint8_t ep_number) {
   _ias_cie_endpoint = ep_number;
 }

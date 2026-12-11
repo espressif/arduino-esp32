@@ -423,6 +423,23 @@ Configures humidity reporting for a specific endpoint using IEEE address.
 * ``max_interval`` - Maximum reporting interval in seconds
 * ``delta`` - Minimum change in humidity to trigger a report
 
+Persistent State
+****************
+
+setAttributePersistent
+^^^^^^^^^^^^^^^^^^^^^^
+
+Stores the thermostat system mode across reboots. Call before ``Zigbee.begin()``. The coordinator reads the attribute, so this endpoint does not call ``restoreState()``.
+
+.. code-block:: arduino
+
+    bool setAttributePersistent(ZigbeeThermostatAttribute attribute, bool persistent = true);
+
+* ``attribute`` - ``ZIGBEE_THERMOSTAT_SYSTEM_MODE``
+* ``persistent`` - ``true`` to store, ``false`` to stop storing
+
+This function will return ``true`` if successful, ``false`` otherwise.
+
 Example
 -------
 

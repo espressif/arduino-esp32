@@ -269,10 +269,24 @@ static void __touchInit() {
     .max_meas_time_us = 0,
     .sample_cfg_num = _sample_num,
     .sample_cfg = sample_cfg,
-#elif SOC_TOUCH_SENSOR_VERSION == 3  // ESP32P4
+#elif SOC_TOUCH_SENSOR_VERSION == 3  // ESP32P4, ESP32H4, ESP32S31
     .power_on_wait_us = __touchSleepTime,
     .meas_interval_us = __touchMeasureTime,
-    .max_meas_time_us = 0,
+    // A pad whose electrode never oscillates leaves the touch FSM waiting
+    // forever when this is 0, because 0 disables the hardware timeout
+    // (touch_ll_set_timeout()). The FSM then stays latched on that channel, so
+    // one unmeasurable pad (for example GPIO8-12 on the S31 CoreBoard, which the
+    // Ethernet PHY holds) stalls every later touchRead() on that controller.
+    // Bound each measurement instead.
+    //
+    // The field is in microseconds but the hardware counter runs on RTC_FAST,
+    // so the largest value the driver accepts is 0xFFFF ticks: about 3.7 ms at
+    // the 17.5 MHz RC_FAST used by S31/P4 and 3.27 ms at H4's 20 MHz. A
+    // one-touch measurement with the 500 charge cycles configured below takes
+    // about 1 ms measured (1.6 ms worst case, independent of charge cycles),
+    // so 3 ms leaves ample margin on every one of these SoCs and stays under
+    // the smallest ceiling.
+    .max_meas_time_us = 3000,
     .output_mode = TOUCH_PAD_OUT_AS_CLOCK,
     .sample_cfg_num = _sample_num,
     .sample_cfg = sample_cfg,

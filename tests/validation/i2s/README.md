@@ -59,7 +59,7 @@ Multi-DUT test validating the Arduino `ESP_I2S` library in STD mode. Uses the `g
 | `test_i2s_tdm_32bit_write` ¹ | TDM 32-bit stereo write (SLOT0+SLOT1) |
 | `test_i2s_tdm_slave_begin_end` ¹ | TDM `begin()` with `I2S_ROLE_SLAVE` accepted without error |
 
-¹ Compiled and run only on targets where `SOC_I2S_SUPPORTS_TDM=1` (ESP32-S3, ESP32-C3, ESP32-C5, ESP32-C6, ESP32-H2, ESP32-P4).
+¹ Compiled and run only on targets where `SOC_I2S_SUPPORTS_TDM=1`.
 
 ### Cross-device loopback (serial-orchestrated)
 
@@ -91,7 +91,11 @@ The parameterized `TX <rate> <bits> <ch>` / `RX <rate> <bits> <ch>` commands loo
 
 | Rates | Widths | Modes | Total |
 |---|---|---|---|
-| 8 kHz, 96 kHz | 8-bit, 16-bit, 32-bit | mono, stereo | 2 × 3 × 2 = 12 phases |
+| 8 kHz and up to 96 kHz | 8-bit, 16-bit, 32-bit | mono, stereo | 2 × 3 × 2 = 12 phases |
+
+The upper rate must work on both the STD master and slave with the default
+clock. S31 uses 48 kHz at 8 and 16 bits and 32 kHz at 32 bits with its 40 MHz
+XTAL. H2 uses 48 kHz at 32 bits.
 
 8-bit on ESP32 (HW v1) is now supported: the Arduino library transparently handles the `uint16_t` high-byte packing required by the hardware, plus the stereo workaround for mono 8-bit. See the [IDF I2S STD TX Mode documentation](https://docs.espressif.com/projects/esp-idf/en/latest/esp32/api-reference/peripherals/i2s.html#std-tx-mode) for background.
 
@@ -225,7 +229,9 @@ Both devices use the same GPIO numbers. On the `generic_multi_device` runner, wi
 | ESP32-C5 | GPIO1 | GPIO9 | GPIO10 |
 | ESP32-C6 | GPIO6 | GPIO7 | GPIO10 |
 | ESP32-H2 | GPIO4 | GPIO5 | GPIO10 |
+| ESP32-H4 | GPIO15 | GPIO16 | GPIO17 |
 | ESP32-P4 | GPIO20 | GPIO21 | GPIO22 |
+| ESP32-S31 | GPIO38 | GPIO39 | GPIO40 |
 
 ## Serial Protocol
 
