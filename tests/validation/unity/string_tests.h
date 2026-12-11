@@ -84,3 +84,41 @@ void test_string_concat_binary_alias(void) {
   TEST_ASSERT_EQUAL_MEMORY(bytes, value.c_str() + sizeof(bytes), sizeof(bytes));
   TEST_ASSERT_EQUAL_CHAR('\0', value.c_str()[value.length()]);
 }
+
+void test_string_replace_growth_overlapping(void) {
+  String value("aaa");
+  value.replace("aa", "XYZ");
+  assertString("XYZa", value);
+
+  value = "aaaaa";
+  value.replace("aa", "aaa");
+  assertString("aaaaaaa", value);
+
+  value = "ababa";
+  value.replace("aba", "XYZW");
+  assertString("XYZWba", value);
+}
+
+void test_string_replace_growth_heap(void) {
+  String value("0123456789abcdefghijklmnopqrstuvwxyz-aaaaa");
+  value.replace("aa", "1234567890");
+  assertString("0123456789abcdefghijklmnopqrstuvwxyz-12345678901234567890a", value);
+
+  TEST_ASSERT_TRUE(value.reserve(128));
+  value = "ab-ab";
+  value.replace("ab", "abab");
+  assertString("abab-abab", value);
+
+  value.replace("xyz", "longer");
+  assertString("abab-abab", value);
+}
+
+void test_string_replace_growth_aliased_operands(void) {
+  String value("abc");
+  value.replace(value, String("abcdef"));
+  assertString("abcdef", value);
+
+  value = "aba";
+  value.replace(String("a"), value);
+  assertString("abababa", value);
+}

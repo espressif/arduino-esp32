@@ -821,8 +821,21 @@ void String::replace(const String &find, const String &replace) {
     memmove(writeTo, readFrom, strlen(readFrom) + 1);
     setLen(l);
   } else {
+    // Preserve aliased operands before moving or overwriting the source.
+    if (&find == this || &replace == this) {
+      const String original(*this);
+      if (original.length() == len()) {
+        this->replace(&find == this ? original : find, &replace == this ? original : replace);
+      }
+      return;
+    }
+
     unsigned int size = len();  // compute size needed for result
     while ((foundAt = strstr(readFrom, find.buffer())) != NULL) {
+      if (static_cast<unsigned int>(diff) > CAPACITY_MAX - size) {
+        log_w("String.Replace() Insufficient space to replace string");
+        return;
+      }
       readFrom = foundAt + find.len();
       size += diff;
     }
@@ -833,16 +846,23 @@ void String::replace(const String &find, const String &replace) {
       log_w("String.Replace() Insufficient space to replace string");
       return;
     }
-    int index = len() - 1;
-    while (index >= 0 && (index = lastIndexOf(find, index)) >= 0) {
-      readFrom = wbuffer() + index + find.len();
-      memmove(readFrom + diff, readFrom, len() - (readFrom - buffer()));
-      int newLen = len() + diff;
-      memmove(wbuffer() + index, replace.buffer(), replace.len());
-      setLen(newLen);
-      wbuffer()[newLen] = 0;
-      index--;
+
+    // Move the source to the end of the buffer so the same non-overlapping
+    // matches can be replaced from left to right without overwriting unread data.
+    char *writeTo = wbuffer();
+    readFrom = writeTo + (size - len());
+    memmove(readFrom, writeTo, len() + 1);
+    const char *end = writeTo + size;
+    while ((foundAt = strstr(readFrom, find.buffer())) != NULL) {
+      const unsigned int n = foundAt - readFrom;
+      memmove(writeTo, readFrom, n);
+      writeTo += n;
+      memmove(writeTo, replace.buffer(), replace.len());
+      writeTo += replace.len();
+      readFrom = foundAt + find.len();
     }
+    memmove(writeTo, readFrom, end - readFrom + 1);
+    setLen(size);
   }
 }
 
