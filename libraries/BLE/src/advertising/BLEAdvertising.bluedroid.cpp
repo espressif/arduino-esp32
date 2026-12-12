@@ -228,17 +228,19 @@ void BLEAdvertising::Impl::handleGAP(esp_gap_ble_cb_event_t event, esp_ble_gap_c
       if (param->adv_start_cmpl.status == ESP_BT_STATUS_SUCCESS) {
         inst->isAdvertising = true;
       }
-      inst->advSync.give(param->adv_start_cmpl.status == ESP_BT_STATUS_SUCCESS ? BTStatus::OK : BTStatus::Fail);
 #if BLE_VALIDATION_HOOKS
+      // Same ordering rule as the extended/periodic stale hooks: inject and
+      // record before advSync.give() releases the caller on the other core.
       if (BLEHooks.adv.injectStaleLegacyStopComplete.exchange(false, std::memory_order_acq_rel) && param->adv_start_cmpl.status == ESP_BT_STATUS_SUCCESS) {
         // Leftover ADV_STOP_COMPLETE after a successful start must not clear
         // isAdvertising: stop() would then no-op while the radio is up.
         esp_ble_gap_cb_param_t stale = {};
         stale.adv_stop_cmpl.status = ESP_BT_STATUS_SUCCESS;
         handleGAP(ESP_GAP_BLE_ADV_STOP_COMPLETE_EVT, &stale);
-        BLEHooks.adv.advertisingAfterStaleStop.store(inst->isAdvertising, std::memory_order_relaxed);
+        BLEHooks.adv.advertisingAfterStaleStop.store(inst->isAdvertising.load(std::memory_order_relaxed), std::memory_order_release);
       }
 #endif
+      inst->advSync.give(param->adv_start_cmpl.status == ESP_BT_STATUS_SUCCESS ? BTStatus::OK : BTStatus::Fail);
       break;
 
     case ESP_GAP_BLE_ADV_STOP_COMPLETE_EVT:

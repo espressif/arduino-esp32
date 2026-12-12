@@ -161,6 +161,29 @@
 #endif
 
 /*
+ * Bond-store overflow notification (`BLESecurity::onBondStoreOverflow`).
+ * The difference is timing: only NimBLE warns *before* the write.
+ * NimBLE:    a preflight capacity check (`ble_store_full_event`, event code
+ *            BLE_STORE_EVENT_FULL) reports that the next bond may not fit and
+ *            which peer would be evicted first, so the app can still react.
+ *            This is advisory: the default handler already returns 0 ("proceed")
+ *            for this event, and the eviction itself happens later, if the write
+ *            actually fails, on BLE_STORE_EVENT_OVERFLOW through the RR/LFU
+ *            policy.
+ * Bluedroid: has no preflight hook. Eviction happens unconditionally inside
+ *            `btc_storage_evict_overflow_bonded_devices()`, which removes the
+ *            victim and only afterwards reports it to the app as
+ *            `ESP_GAP_BLE_REMOVE_BOND_DEV_COMPLETE_EVT` — indistinguishable from
+ *            an app-initiated `deleteBond()`. There is nothing to intercept
+ *            before the fact, so a registered handler could never fire.
+ */
+#if BLE_NIMBLE && BLE_SMP_SUPPORTED
+#define BLE_BOND_STORE_OVERFLOW_SUPPORTED 1
+#else
+#define BLE_BOND_STORE_OVERFLOW_SUPPORTED 0
+#endif
+
+/*
  * Scanning (observer / central).
  * NimBLE:    requires observer or central role.
  * Bluedroid: always available when BLE is enabled.

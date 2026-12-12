@@ -41,8 +41,17 @@ struct BLESecurity::Impl : BLESecurityImplCommon {
 
   /// Bridges @c esp_ble_remove_bond_device (async) to the blocking public
   /// @c deleteBond / @c deleteAllBonds APIs. Signaled from
-  /// @c ESP_GAP_BLE_REMOVE_BOND_DEV_COMPLETE_EVT.
+  /// @c ESP_GAP_BLE_REMOVE_BOND_DEV_COMPLETE_EVT only when the completed
+  /// address matches the armed synchronous waiter (@c bondWaitArmed).
   BLESync bondSync{"bondSync"};
+  bool bondWaitArmed = false;
+  esp_bd_addr_t bondWaitBda = {};
+  esp_bd_addr_t bondWaitCanonicalBda = {};
+
+  void armBondWait(const esp_bd_addr_t bda, const esp_bd_addr_t canonicalBda);
+  void disarmBondWait();
+  bool giveBondWaitIfMatching(const esp_bd_addr_t completedBda, BTStatus status);
+  void resetSessionState();
 
   /// @brief Bluedroid-specific: GAP security event dispatch (routed from BLE.bluedroid.cpp via
   /// @c bluedroidSecurityHandleGAP). Static because the stack calls it by function pointer.

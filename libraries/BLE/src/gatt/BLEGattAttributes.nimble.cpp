@@ -445,12 +445,31 @@ void nimbleClearRetainedGattDefs() {
   s_retainedDscs.clear();
 }
 
+// ble_gatts_find_svc() returns the first service with a given UUID, so two
+// instances (distinct instId) would share one handle. NimBLE writes each
+// definition's handle through gatts_register_cb during ble_gatts_start().
+static void nimbleOnGattRegister(struct ble_gatt_register_ctxt *ctxt, void *) {
+  if (ctxt == nullptr || ctxt->op != BLE_GATT_REGISTER_OP_SVC) {
+    return;
+  }
+  const ble_gatt_svc_def *def = ctxt->svc.svc_def;
+  for (size_t i = 0; i < s_retainedSvcs.size(); i++) {
+    if (&s_gattSvcs[i] == def) {
+      s_retainedSvcs[i]->handle = ctxt->svc.handle;
+      log_d("GATT: service %s inst=%u handle=0x%04x", s_retainedSvcs[i]->uuid.toString().c_str(), s_retainedSvcs[i]->instId, ctxt->svc.handle);
+      return;
+    }
+  }
+}
+
 int nimbleRegisterGattServices(const std::vector<std::shared_ptr<BLEService::Impl>> &services) {
 
   log_d("GATT: registering %u service(s)", (unsigned)services.size());
   nimbleClearRetainedGattDefs();
+  ble_hs_cfg.gatts_register_cb = nimbleOnGattRegister;
 
   for (auto &svc : services) {
+    svc->handle = 0;
     s_retainedSvcs.push_back(svc);
     // Snapshot the tree before building: characteristics are appended under
     // the server mtx and descriptors under each chr->mtx (createCharacteristic

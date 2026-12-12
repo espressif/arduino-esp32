@@ -83,6 +83,17 @@ static const BLEUUID WRITABLE_DESC_UUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a45");
 static const BLEUUID BOND_CCCD_SVC_UUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a50");
 static const BLEUUID BOND_CCCD_NOTIFY_UUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a51");
 static const BLEUUID BOND_CCCD_BOTH_UUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a52");
+// Phase 39: independent multi-service GATT. 16-bit ESS + DIS so both UUIDs fit
+// in a 31-octet legacy AD; a custom 128-bit control service sits beside them.
+static const BLEUUID MS_ENV_SVC_UUID((uint16_t)0x181A);
+static const BLEUUID MS_TEMP_CHR_UUID((uint16_t)0x2A6E);
+static const BLEUUID MS_HUM_CHR_UUID((uint16_t)0x2A6F);
+static const BLEUUID MS_DIS_SVC_UUID((uint16_t)0x180A);
+static const BLEUUID MS_FW_CHR_UUID((uint16_t)0x2A26);
+static const BLEUUID MS_MFR_CHR_UUID((uint16_t)0x2A29);
+static const BLEUUID MS_CTRL_SVC_UUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a60");
+static const BLEUUID MS_CTRL_RW_UUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a61");
+static const BLEUUID MS_LABEL_CHR_UUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a62");
 // Phase 3: written through a handle obtained from a const lookup, read back by
 // the client in Phase 4.
 static const BLEUUID CONST_LOOKUP_CHAR_UUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a39");
@@ -134,6 +145,14 @@ bool serverDisconnectDone = false;
 bool phase10BondsCleared = false;
 bool phase10MitmGo = false;
 bool phase10MitmDone = false;
+bool phase10JwDropGo = false;
+bool phase10JwDropDone = false;
+bool phase10SecReqDropGo = false;
+bool phase10SecReqDropDone = false;
+bool phase10OobNoPairingGo = false;
+bool phase10OobNoPairingDone = false;
+bool phase10DeleteBondConnectGo = false;
+bool phase10DeleteBondConnectDone = false;
 bool phase10MitmRestored = false;
 bool descPermValidationDone = false;
 
@@ -158,6 +177,8 @@ bool phase25Done = false;
 bool phase26Done = false;  // ble5_legacy_over_ext
 bool phase27Done = false;  // ble5_legacy_plus_ext
 bool phase28Done = false;  // l2cap_bulk_reconnect (HITL)
+volatile bool phase28Skip = false;
+volatile bool phase37Skip = false;
 bool phase29Done = false;  // conn_params_reject (HITL)
 bool phase30Done = false;  // deletebond_roundtrip (HITL)
 bool phase31Done = false;  // nc_reject (HITL)
@@ -169,12 +190,21 @@ bool phase35Done = false;  // pending_send_edges
 bool phase36Done = false;  // directed high-duty + OOB reject
 bool phase37Done = false;  // l2cap_full_mtu
 bool phase38Done = false;  // bonded_cccd_persistence
-bool phase39Done = false;  // memory_release (tail of suite)
+bool phase39Done = false;  // multi_service
+bool phase40Done = false;  // memory_release (tail of suite)
 std::atomic<int> phase38Step{0};
 volatile bool phase36PeerReady = false;
 BTAddress phase36Peer;
 volatile bool serverAuthCompleteFired = false;
 volatile bool serverLastAuthSuccess = false;
+std::atomic<uint32_t> serverAuthCompleteCount{0};
+// Phase 10 jwDrop: connection arrival and the link's final security state are
+// recorded from the callbacks. Polling getConnections() from loop() can miss a
+// short-lived peer, and encryption can complete between the last poll and the
+// disconnect, which would misreport encAtDrop.
+std::atomic<bool> serverPeerConnected{false};
+std::atomic<bool> serverSawPeer{false};
+std::atomic<bool> serverLastDisconnectEncrypted{false};
 
 // Phase 32 (passkey-entry) — the peripheral is DisplayOnly and shows this fixed
 // passkey; the central (KeyboardOnly) supplies the same value from its
@@ -247,8 +277,13 @@ bool writeNrBurstOk = true;
 uint32_t dynamicChrReads = 0;
 uint32_t dynamicDescReads = 0;
 uint32_t writableDescWrites = 0;
+std::atomic<bool> phase10SecReqOnReadArmed{false};
+std::atomic<bool> phase10SecReqOnReadStarted{false};
 
 static void onDynamicChrRead(BLECharacteristic &chr, const BLEConnInfo &conn) {
+  if (phase10SecReqOnReadArmed.exchange(false, std::memory_order_acq_rel)) {
+    phase10SecReqOnReadStarted.store(static_cast<bool>(BLE.getSecurity().startSecurity(conn)), std::memory_order_release);
+  }
   chr.setValue(String("dyn_chr_") + String(++dynamicChrReads));
 }
 
@@ -388,6 +423,14 @@ void checkSerial() {
         phase13Continue = true;
       } else if (buf == "PHASE10_MITM_GO") {
         phase10MitmGo = true;
+      } else if (buf == "PHASE10_JW_DROP_GO") {
+        phase10JwDropGo = true;
+      } else if (buf == "PHASE10_SEC_REQ_DROP_GO") {
+        phase10SecReqDropGo = true;
+      } else if (buf == "PHASE10_OOB_NO_PAIRING_GO") {
+        phase10OobNoPairingGo = true;
+      } else if (buf == "PHASE10_DELETE_BOND_CONNECT_GO") {
+        phase10DeleteBondConnectGo = true;
       } else if (buf == "PHASE20_REFRESH_GO") {
         phase20RefreshGo = true;
       } else if (buf == "PHASE20_REFRESH_AGAIN") {
@@ -411,6 +454,10 @@ void checkSerial() {
       } else if (buf.startsWith("PHASE36_PEER ")) {
         phase36Peer = BTAddress(buf.substring(13).c_str());
         phase36PeerReady = true;
+      } else if (buf == "PHASE28_SKIP") {
+        phase28Skip = true;
+      } else if (buf == "PHASE37_SKIP") {
+        phase37Skip = true;
       } else if (buf.startsWith("PHASE38_STEP_")) {
         phase38Step.store(buf.substring(13).toInt(), std::memory_order_release);
       }
@@ -873,7 +920,7 @@ bool phase_gatt_setup() {
   sec.onPassKeyDisplay([](const BLEConnInfo &conn, uint32_t passkey) {
     Serial.printf("[SERVER] Passkey: %06lu\n", (unsigned long)passkey);
   });
-  sec.onConfirmPassKey([](const BLEConnInfo &conn, uint32_t passkey) -> bool {
+  sec.onConfirmPassKey([](const BLEConnInfo &, uint32_t passkey) -> bool {
     Serial.printf("[SERVER] Passkey: %06lu\n", (unsigned long)passkey);
     return true;
   });
@@ -883,6 +930,7 @@ bool phase_gatt_setup() {
     // while a server-side pairing failure is no longer invisible in the log.
     serverAuthCompleteFired = true;
     serverLastAuthSuccess = success;
+    serverAuthCompleteCount.fetch_add(1, std::memory_order_relaxed);
     Serial.printf("[SERVER] Authentication complete success=%d\n", (int)success);
   });
   // Phase 18: application-level authorization callback. Always approves
@@ -912,10 +960,14 @@ bool phase_gatt_setup() {
   Serial.printf("[SERVER] Services after begin: %u\n", (unsigned)server.getServices().size());
   server.onConnect([](BLEServer s, const BLEConnInfo &conn) {
     syncPhaseFromHost();
+    serverPeerConnected.store(true, std::memory_order_release);
+    serverSawPeer.store(true, std::memory_order_release);
     Serial.println("[SERVER] Client connected");
   });
   server.onDisconnect([](BLEServer s, const BLEConnInfo &conn, uint8_t reason) {
     syncPhaseFromHost();
+    serverLastDisconnectEncrypted.store(conn.isEncrypted(), std::memory_order_release);
+    serverPeerConnected.store(false, std::memory_order_release);
     Serial.println("[SERVER] Client disconnected");
   });
   server.onIdentity([](BLEServer, const BLEConnInfo &) {
@@ -1241,6 +1293,205 @@ void loop() {
     }
     delay(300);
     Serial.println("[SERVER] Phase10 mitm off");
+  }
+  if (currentPhase == 10 && phase10JwDropGo && !phase10JwDropDone) {
+    phase10JwDropDone = true;
+    BLESecurity secJw = BLE.getSecurity();
+    BLEServer srv = BLE.createServer();
+    for (const auto &c : srv.getConnections()) {
+      (void)srv.disconnect(c.getHandle());
+    }
+    unsigned long discWait = millis() + 2000;
+    while (srv.getConnectedCount() > 0 && millis() < discWait) {
+      delay(10);
+    }
+    (void)secJw.deleteAllBonds();
+    secJw.setAuthenticationMode(true, false, true);
+    (void)BLE.getAdvertising().start();
+    serverAuthCompleteFired = false;
+    serverLastAuthSuccess = true;
+    serverAuthCompleteCount.store(0, std::memory_order_relaxed);
+    serverPeerConnected.store(false, std::memory_order_release);
+    serverSawPeer.store(false, std::memory_order_release);
+    serverLastDisconnectEncrypted.store(false, std::memory_order_release);
+    Serial.println("[SERVER] Phase10 jwDropReady");
+    // Wait for the peer to arrive and then go away, driven by the callbacks
+    // rather than by polling the live connection list.
+    unsigned long peerWait = millis() + 10000;
+    while (millis() < peerWait && !serverPeerConnected.load(std::memory_order_acquire)) {
+      delay(5);
+    }
+    unsigned long goneWait = millis() + 10000;
+    while (millis() < goneWait && serverPeerConnected.load(std::memory_order_acquire)) {
+      delay(5);
+    }
+    unsigned long settle = millis() + 300;
+    while (!serverAuthCompleteFired && millis() < settle) {
+      delay(5);
+    }
+    Serial.printf(
+      "[SERVER] Phase10 jwDrop sawPeer=%d encAtDrop=%d authFired=%d authSuccess=%d\n", (int)serverSawPeer.load(std::memory_order_acquire),
+      (int)serverLastDisconnectEncrypted.load(std::memory_order_acquire), (int)serverAuthCompleteFired, (int)serverLastAuthSuccess
+    );
+  }
+  if (currentPhase == 10 && phase10SecReqDropGo && !phase10SecReqDropDone) {
+    phase10SecReqDropDone = true;
+    BLESecurity secSd = BLE.getSecurity();
+    BLEServer srvSd = BLE.createServer();
+    for (const auto &c : srvSd.getConnections()) {
+      (void)srvSd.disconnect(c.getHandle());
+    }
+    unsigned long sdDisc = millis() + 2000;
+    while (srvSd.getConnectedCount() > 0 && millis() < sdDisc) {
+      delay(10);
+    }
+    (void)secSd.deleteAllBonds();
+    secSd.setAuthenticationMode(true, false, true);
+    serverAuthCompleteFired = false;
+    serverLastAuthSuccess = true;
+    serverLastDisconnectEncrypted.store(false, std::memory_order_release);
+    phase10SecReqOnReadStarted.store(false, std::memory_order_release);
+    phase10SecReqOnReadArmed.store(true, std::memory_order_release);
+    (void)BLE.getAdvertising().start();
+    Serial.println("[SERVER] Phase10 secReqDropReady");
+
+    unsigned long sdPeerWait = millis() + 20000;
+    bool sdSawPeer = false;
+    while (millis() < sdPeerWait) {
+      bool up = srvSd.getConnectedCount() > 0;
+      if (up) {
+        sdSawPeer = true;
+      } else if (sdSawPeer) {
+        break;
+      }
+      delay(5);
+    }
+    phase10SecReqOnReadArmed.store(false, std::memory_order_release);
+    unsigned long sdSettle = millis() + 1000;
+    while (!serverAuthCompleteFired && millis() < sdSettle) {
+      delay(5);
+    }
+    Serial.printf(
+      "[SERVER] Phase10 secReqDrop start=%d encAtDrop=%d authFired=%d authSuccess=%d bonds=%u\n",
+      (int)phase10SecReqOnReadStarted.load(std::memory_order_acquire), (int)serverLastDisconnectEncrypted.load(std::memory_order_acquire),
+      (int)serverAuthCompleteFired, (int)serverLastAuthSuccess, (unsigned)secSd.getBondedDevices().size()
+    );
+    (void)secSd.deleteAllBonds();
+    secSd.setAuthenticationMode(true, true, true);
+    phase10MitmRestored = true;
+  }
+  if (currentPhase == 10 && phase10OobNoPairingGo && !phase10OobNoPairingDone) {
+    phase10OobNoPairingDone = true;
+    BLESecurity secOobNp = BLE.getSecurity();
+    BLEServer srv = BLE.createServer();
+    for (const auto &c : srv.getConnections()) {
+      (void)srv.disconnect(c.getHandle());
+    }
+    unsigned long discWait = millis() + 2000;
+    while (srv.getConnectedCount() > 0 && millis() < discWait) {
+      delay(10);
+    }
+    (void)secOobNp.deleteAllBonds();
+#if BLE_VALIDATION_HOOKS
+    BLEHooks.security.advertiseOob.store(true, std::memory_order_relaxed);
+#endif
+    secOobNp.setAuthenticationMode(true, true, true);
+    serverAuthCompleteFired = false;
+    serverLastAuthSuccess = true;
+    serverAuthCompleteCount.store(0, std::memory_order_relaxed);
+    (void)BLE.getAdvertising().start();
+    Serial.println("[SERVER] Phase10 oobNoPairingReady");
+    unsigned long peerWait = millis() + 10000;
+    bool sawPeer = false;
+    while (millis() < peerWait) {
+      if (srv.getConnectedCount() > 0) {
+        sawPeer = true;
+      } else if (sawPeer) {
+        break;
+      }
+      delay(5);
+    }
+    unsigned long settle = millis() + 300;
+    while (!serverAuthCompleteFired && millis() < settle) {
+      delay(5);
+    }
+#if BLE_VALIDATION_HOOKS
+    BLEHooks.security.advertiseOob.store(false, std::memory_order_relaxed);
+#endif
+    secOobNp.setAuthenticationMode(true, true, true);
+    Serial.printf(
+      "[SERVER] Phase10 oobNoPairing sawPeer=%d authCount=%lu\n", (int)sawPeer,
+      (unsigned long)serverAuthCompleteCount.load(std::memory_order_relaxed)
+    );
+    (void)secOobNp.deleteAllBonds();
+    phase10MitmRestored = true;
+  }
+  if (currentPhase == 10 && phase10DeleteBondConnectGo && !phase10DeleteBondConnectDone) {
+    phase10DeleteBondConnectDone = true;
+    BLESecurity secDb = BLE.getSecurity();
+    BLEServer srvDb = BLE.createServer();
+    for (const auto &c : srvDb.getConnections()) {
+      (void)srvDb.disconnect(c.getHandle());
+    }
+    unsigned long dbDisc = millis() + 2000;
+    while (srvDb.getConnectedCount() > 0 && millis() < dbDisc) {
+      delay(10);
+    }
+    (void)secDb.deleteAllBonds();
+    secDb.setAuthenticationMode(true, false, true);
+    (void)BLE.getAdvertising().start();
+    Serial.println("[SERVER] Phase10 deleteBondConnectReady");
+
+    // First connection: establish the bond and wait for disconnect.
+    unsigned long dbPairWait = millis() + 20000;
+    bool sawFirst = false;
+    while (millis() < dbPairWait) {
+      bool up = srvDb.getConnectedCount() > 0;
+      if (up) {
+        sawFirst = true;
+      } else if (sawFirst) {
+        break;
+      }
+      delay(10);
+    }
+    (void)BLE.getAdvertising().start();
+    Serial.println("[SERVER] Phase10 deleteBondConnectReconnectReady");
+
+    // Second connection: client deletes its bond inside onConnect, tearing down the ACL.
+    unsigned long dbReconnWait = millis() + 20000;
+    bool sawSecond = false;
+    while (millis() < dbReconnWait) {
+      bool up = srvDb.getConnectedCount() > 0;
+      if (up) {
+        sawSecond = true;
+      } else if (sawSecond) {
+        break;
+      }
+      delay(10);
+    }
+    // Exercise synchronous deleteBond() on the server's remaining bond while an
+    // unrelated async BTC_TASK / overflow remove-bond completion arrives mid-wait.
+    auto srvBonds = secDb.getBondedDevices();
+    bool srvHadBond = !srvBonds.empty();
+    BTStatus srvDelSt = BTStatus::NotFound;
+    if (srvHadBond) {
+#if BLE_VALIDATION_HOOKS
+      if (strcmp(BLE.getStackName(), "Bluedroid") == 0) {
+        BLEHooks.security.injectStaleRemoveBondComplete.store(true, std::memory_order_release);
+      }
+#endif
+      srvDelSt = secDb.deleteBond(srvBonds[0]);
+#if BLE_VALIDATION_HOOKS
+      BLEHooks.security.injectStaleRemoveBondComplete.store(false, std::memory_order_release);
+#endif
+    }
+    unsigned srvBondsAfter = static_cast<unsigned>(secDb.getBondedDevices().size());
+    Serial.printf(
+      "[SERVER] Phase10 deleteBondConnectServerDone hadBond=%d delOk=%d bondsAfter=%u\n", (int)srvHadBond, (int)(bool)srvDelSt, srvBondsAfter
+    );
+    (void)secDb.deleteAllBonds();
+    secDb.setAuthenticationMode(true, true, true);
+    phase10MitmRestored = true;
   }
   if (currentPhase > 10 && phase10MitmDone && !phase10MitmRestored) {
     phase10MitmRestored = true;
@@ -3438,8 +3689,10 @@ void loop() {
         adv.start();
         Serial.println("[SERVER] Phase28 ready");
         // Outlast late-connect, bulk, single-SDU stall, race, 64-shell churn, and in-flight end.
+        // PHASE28_SKIP ends the wait when the peer has no L2CAP CoC.
         unsigned long phase28Wait = millis();
-        while (l2capPhase28Disconnects.load() < 69 && millis() - phase28Wait < 120000) {
+        while (l2capPhase28Disconnects.load() < 69 && !phase28Skip && millis() - phase28Wait < 120000) {
+          checkSerial();
           delay(20);
         }
       }
@@ -4235,10 +4488,11 @@ void loop() {
         delay(10);
       }
       delay(500);
-#if BLE_BLUEDROID
-      // Bluedroid terminalShutdown reconnects after this disconnect.
+      // Public stop() cancelled the pending advertiseOnDisconnect restart on
+      // both backends (DESIGN.md), so GAP is idle. Restart here for the next
+      // client connect — the Bluedroid-client terminalShutdown race, not a
+      // server-stack difference.
       (void)BLE.getAdvertising().start();
-#endif
       BLEHooks.gatt.holdNotifyCompletions.store(false, std::memory_order_relaxed);
       uint32_t finalTerminal = teardownSuccess + teardownNoClient + teardownOther;
       Serial.printf(
@@ -4246,18 +4500,29 @@ void loop() {
         BLE.getStackName(), (unsigned long)teardownAccepted.load(), (unsigned long)teardownTerminalAtDisconnect.load(), (unsigned long)finalTerminal,
         (unsigned long)teardownSuccess.load(), (unsigned long)teardownNoClient.load(), (unsigned long)teardownOther.load(), (unsigned long)teardownLate.load()
       );
-      peerChr.resetCallbacks();
-      timeoutChr.resetCallbacks();
-      queueChr.resetCallbacks();
-      sec.onAuthorization(nullptr);
       Serial.println("[SERVER] Phase35 BLEStream final release waiting");
       while (!phase35StreamGo) {
         checkSerial();
         delay(1);
       }
-      // begin() stops advertising and rebuilds GATT. A pending
-      // advertiseOnDisconnect restart from the teardown disconnect must not
-      // win that window (NimBLE ble_gatts_reset is EBUSY while GAP is active).
+      peerChr.resetCallbacks();
+      timeoutChr.resetCallbacks();
+      queueChr.resetCallbacks();
+      sec.onAuthorization(nullptr);
+      // terminalShutdown on a Bluedroid client ends its host abruptly via
+      // BLE.end(false), so the server's side of that ACL may still be waiting
+      // out supervision timeout (or re-advertising). Stop advertising and drop
+      // any leftover link before BLEStream::begin() rebuilds GATT (NimBLE
+      // ble_gatts_reset is EBUSY while advertising or connected).
+      srv.advertiseOnDisconnect(false);
+      (void)BLE.getAdvertising().stop();
+      for (const auto &ci : srv.getConnections()) {
+        (void)srv.disconnect(ci.getHandle());
+      }
+      startWait = millis();
+      while (srv.getConnectedCount() > 0 && millis() - startWait < 5000) {
+        delay(10);
+      }
       BLEStream finalReleasePeer;
       BTStatus finalReleaseStart = finalReleasePeer.begin(serverName);
       Serial.printf("[SERVER] Phase35 BLEStream final release ready=%d\n", (int)(bool)finalReleaseStart);
@@ -4450,7 +4715,8 @@ void loop() {
         // full-MTU SDUs and the final disconnect arrive on the host task
         // (regression for server-channel callback copying under chan->mtx).
         unsigned long waitStart = millis();
-        while (l2capFullDisconnects.load() < 1 && millis() - waitStart < 30000) {
+        while (l2capFullDisconnects.load() < 1 && !phase37Skip && millis() - waitStart < 30000) {
+          checkSerial();
           if (acceptedChannel) {
             acceptedChannel.onData(onServerChannelData);
             acceptedChannel.onDisconnect(onServerChannelDisconnect);
@@ -4848,10 +5114,115 @@ void loop() {
     Serial.println("[SERVER] Phase38 done");
   }
 
-  // Phase 39: Memory release (tail of the suite; runs after every other phase
-  // so phases 16-38 can exercise the BLE stack while it's still alive).
+  // Phase 39: independent multi-service GATT. Covers the MultiService example
+  // shape (two primary services with several characteristics each) plus the
+  // contracts that example does not: duplicate UUID + instId, service-scoped
+  // characteristic lookup, advertising every primary UUID, and isolation of
+  // writes/notifies across services (Vol 3, Part G, §3.1).
   if (currentPhase >= 39 && !phase39Done) {
     phase39Done = true;
+
+    BLE.end(false);
+    delay(300);
+    if (!BLE.begin(serverName)) {
+      Serial.println("[SERVER] Phase39 init FAILED");
+    } else {
+      BLESecurity sec = BLE.getSecurity();
+      sec.resetCallbacks();
+      sec.setIOCapability(BLEIOCapability::NoInputNoOutput);
+      sec.setAuthenticationMode(false, false, false);
+      (void)sec.deleteAllBonds();
+
+      BLEServer srv = BLE.createServer();
+      srv.advertiseOnDisconnect(true);
+      for (auto &c : srv.getConnections()) {
+        (void)srv.disconnect(c.getHandle());
+      }
+
+      BLEService env = srv.createService(MS_ENV_SVC_UUID);
+      BLEService envDup = srv.createService(MS_ENV_SVC_UUID);
+      BLECharacteristic tempChr = env.createCharacteristic(MS_TEMP_CHR_UUID, BLEProperty::Read | BLEProperty::Notify, BLEPermission::ReadOpen);
+      tempChr.setValue("21.50");
+      BLECharacteristic humChr = env.createCharacteristic(MS_HUM_CHR_UUID, BLEProperty::Read, BLEPermission::ReadOpen);
+      humChr.setValue("55");
+      BLECharacteristic envLabel = env.createCharacteristic(MS_LABEL_CHR_UUID, BLEProperty::Read, BLEPermission::ReadOpen);
+      envLabel.setValue("env-label");
+
+      BLEService dis0 = srv.createService(MS_DIS_SVC_UUID);
+      BLECharacteristic fw0 = dis0.createCharacteristic(MS_FW_CHR_UUID, BLEProperty::Read, BLEPermission::ReadOpen);
+      fw0.setValue("1.0.0");
+      BLECharacteristic mfr = dis0.createCharacteristic(MS_MFR_CHR_UUID, BLEProperty::Read | BLEProperty::Write, BLEPermission::ReadWriteOpen);
+      mfr.setValue("Espressif");
+
+      BLEService dis1 = srv.createService(MS_DIS_SVC_UUID, 15, 1);
+      BLECharacteristic fw1 = dis1.createCharacteristic(MS_FW_CHR_UUID, BLEProperty::Read, BLEPermission::ReadOpen);
+      fw1.setValue("dup-fw");
+
+      BLEService ctrl = srv.createService(MS_CTRL_SVC_UUID);
+      BLECharacteristic ctrlRw = ctrl.createCharacteristic(MS_CTRL_RW_UUID, BLEProperty::Read | BLEProperty::Write, BLEPermission::ReadWriteOpen);
+      ctrlRw.setValue("ctrl-0");
+      BLECharacteristic ctrlLabel = ctrl.createCharacteristic(MS_LABEL_CHR_UUID, BLEProperty::Read, BLEPermission::ReadOpen);
+      ctrlLabel.setValue("ctrl-label");
+
+      int disInst = 0;
+      for (auto &svc : srv.getServices()) {
+        if (svc.getUUID() == MS_DIS_SVC_UUID) {
+          disInst++;
+        }
+      }
+
+      BTStatus started = srv.start();
+      bool envIdempotent = env && envDup && env.getHandle() != 0 && env.getHandle() == envDup.getHandle();
+      BLEService firstDis = srv.getService(MS_DIS_SVC_UUID);
+      bool firstDisIsInst0 = firstDis && dis0 && firstDis.getHandle() == dis0.getHandle() && dis0.getHandle() != 0 && dis0.getHandle() != dis1.getHandle();
+      Serial.printf(
+        "[SERVER] Phase39 envIdempotent=%d services=%u disInst=%d firstDisIsInst0=%d dis0=%u dis1=%u\n", (int)envIdempotent,
+        (unsigned)srv.getServices().size(), disInst, (int)firstDisIsInst0, (unsigned)dis0.getHandle(), (unsigned)dis1.getHandle()
+      );
+
+      BLEAdvertising adv = BLE.getAdvertising();
+      adv.reset();
+      adv.setType(BLEAdvType::ConnectableScannable);
+      adv.setName(serverName);
+      adv.addServiceUUID(MS_ENV_SVC_UUID);
+      adv.addServiceUUID(MS_DIS_SVC_UUID);
+      adv.addServiceUUID(MS_CTRL_SVC_UUID);
+      BTStatus advOk = adv.start();
+      Serial.printf("[SERVER] Phase39 startedOk=%d advOk=%d\n", (int)(bool)started, (int)(bool)advOk);
+
+      unsigned long waitConn = millis() + 15000;
+      while (srv.getConnectedCount() == 0 && (int32_t)(waitConn - millis()) > 0) {
+        checkSerial();
+        delay(20);
+      }
+
+      unsigned long waitSub = millis() + 15000;
+      while (tempChr.getSubscribedCount() == 0 && (int32_t)(waitSub - millis()) > 0) {
+        checkSerial();
+        delay(20);
+      }
+      bool notifySent = false;
+      if (tempChr.getSubscribedCount() > 0) {
+        tempChr.setValue("ms_n");
+        notifySent = (bool)tempChr.notify();
+      }
+      Serial.printf("[SERVER] Phase39 notifySent=%d\n", (int)notifySent);
+
+      unsigned long waitDisc = millis() + 15000;
+      while (srv.getConnectedCount() > 0 && (int32_t)(waitDisc - millis()) > 0) {
+        checkSerial();
+        delay(20);
+      }
+
+      srv.resetCallbacks();
+    }
+    Serial.println("[SERVER] Phase39 done");
+  }
+
+  // Phase 40: Memory release (tail of the suite; runs after every other phase
+  // so phases 16-39 can exercise the BLE stack while it's still alive).
+  if (currentPhase >= 40 && !phase40Done) {
+    phase40Done = true;
     delay(500);
 
     size_t heapBeforeRelease = heap_caps_get_free_size(MALLOC_CAP_8BIT);

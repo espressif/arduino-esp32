@@ -177,6 +177,11 @@ int nimbleForwardSecurityGapEvent(struct ble_gap_event *event) {
   if (!event) {
     return 0;
   }
+  if (event->type == BLE_GAP_EVENT_PASSKEY_ACTION) {
+    const uint8_t action = event->passkey.params.action;
+    const uint8_t smErr = (action == BLE_SM_IOACT_OOB || action == BLE_SM_IOACT_OOB_SC) ? BLE_SM_ERR_OOB : BLE_SM_ERR_UNSPECIFIED;
+    return BLE_HS_SM_US_ERR(smErr);
+  }
   if (event->type == BLE_GAP_EVENT_REPEAT_PAIRING) {
     struct ble_gap_conn_desc desc;
     if (ble_gap_conn_find(event->repeat_pairing.conn_handle, &desc) != 0) {

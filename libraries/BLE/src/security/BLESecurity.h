@@ -284,12 +284,30 @@ public:
   /**
    * @brief Callback invoked when the bond store is full and a new bond must be saved.
    * @param oldestBond Address of the oldest bonded device that would be evicted.
+   *
+   * @note This is a pre-notification, not an override. It fires from the NimBLE
+   *       preflight capacity check (`BLE_STORE_EVENT_FULL`) *before* a bond is
+   *       written, naming the peer that would be evicted first. The host then
+   *       proceeds with the write and, only if that write actually overflows,
+   *       evicts a peer using the configured policy (@c BT_NIMBLE_STORE_OVERFLOW_POLICY:
+   *       round-robin or least-recently-used). Calling @ref deleteBond from the
+   *       handler frees a slot early; doing nothing keeps the default behaviour.
+   * @note Runs on a stack context per the execution-context rule: keep it short
+   *       and do not block.
+   * @note NimBLE only. With Bluedroid there is no preflight hook: the host evicts
+   *       inside @c btc_storage_evict_overflow_bonded_devices() and only reports
+   *       the removal afterwards as @c ESP_GAP_BLE_REMOVE_BOND_DEV_COMPLETE_EVT,
+   *       which cannot be told apart from an app-initiated @ref deleteBond. A
+   *       handler registered on Bluedroid therefore never fires and
+   *       @ref onBondStoreOverflow logs a warning.
    */
   using BondStoreOverflowHandler = std::function<void(const BTAddress &oldestBond)>;
 
   /**
    * @brief Register a handler for bond store overflow events.
    * @param handler The handler to invoke, or nullptr to clear.
+   * @note NimBLE only (see @ref BondStoreOverflowHandler). On Bluedroid the
+   *       handler is stored but can never fire, and a warning is logged.
    */
   void onBondStoreOverflow(BondStoreOverflowHandler handler);
 
