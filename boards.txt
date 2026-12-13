@@ -5529,6 +5529,183 @@ um_feathers3neo.menu.EraseFlash.all.upload.erase_cmd=-e
 
 ##############################################################
 
+um_feathers31d.name=UM FeatherS31[D]
+um_feathers31d.vid.0=0x303a
+um_feathers31d.pid.0=0x8430
+um_feathers31d.upload_port.0.vid=0x303a
+um_feathers31d.upload_port.0.pid=0x8430
+
+um_feathers31d.bootloader.tool=esptool_py
+um_feathers31d.bootloader.tool.default=esptool_py
+
+um_feathers31d.upload.tool=esptool_py
+um_feathers31d.upload.tool.default=esptool_py
+um_feathers31d.upload.tool.network=esp_ota
+
+um_feathers31d.upload.maximum_size=6553600
+um_feathers31d.upload.maximum_data_size=327680
+um_feathers31d.upload.flags=
+um_feathers31d.upload.erase_cmd=
+um_feathers31d.upload.extra_flags=
+um_feathers31d.upload.use_1200bps_touch=false
+um_feathers31d.upload.wait_for_upload_port=false
+
+um_feathers31d.serial.disableDTR=false
+um_feathers31d.serial.disableRTS=false
+
+um_feathers31d.build.tarch=riscv32
+um_feathers31d.build.bootloader_addr=0x2000
+um_feathers31d.build.target=esp
+um_feathers31d.build.mcu=esp32s31
+um_feathers31d.build.core=esp32
+um_feathers31d.build.variant=um_feathers31d
+um_feathers31d.build.board=FEATHERS31D
+
+um_feathers31d.build.usb_mode=1
+um_feathers31d.build.cdc_on_boot=1
+um_feathers31d.build.msc_on_boot=0
+um_feathers31d.build.dfu_on_boot=0
+um_feathers31d.build.f_cpu=320000000L
+um_feathers31d.build.flash_size=16MB
+um_feathers31d.build.flash_freq=80m
+um_feathers31d.build.flash_mode=dio
+um_feathers31d.build.boot=qio
+um_feathers31d.build.boot_freq=80m
+um_feathers31d.build.partitions=default_16MB
+um_feathers31d.build.defines=-DBOARD_HAS_PSRAM
+um_feathers31d.build.loop_core=-DARDUINO_RUNNING_CORE=1
+um_feathers31d.build.event_core=-DARDUINO_EVENT_RUNNING_CORE=1
+um_feathers31d.build.psram_type=opi
+um_feathers31d.build.memory_type={build.boot}_{build.psram_type}
+
+## IDE 2.0 Seems to not update the value
+um_feathers31d.menu.JTAGAdapter.default=Disabled
+um_feathers31d.menu.JTAGAdapter.default.build.copy_jtag_files=0
+um_feathers31d.menu.JTAGAdapter.builtin=Integrated USB JTAG
+um_feathers31d.menu.JTAGAdapter.builtin.build.openocdscript=esp32s31-builtin.cfg
+um_feathers31d.menu.JTAGAdapter.builtin.build.copy_jtag_files=1
+um_feathers31d.menu.JTAGAdapter.external=FTDI Adapter
+um_feathers31d.menu.JTAGAdapter.external.build.openocdscript=esp32s31-ftdi.cfg
+um_feathers31d.menu.JTAGAdapter.external.build.copy_jtag_files=1
+um_feathers31d.menu.JTAGAdapter.bridge=ESP USB Bridge
+um_feathers31d.menu.JTAGAdapter.bridge.build.openocdscript=esp32s31-bridge.cfg
+um_feathers31d.menu.JTAGAdapter.bridge.build.copy_jtag_files=1
+
+um_feathers31d.menu.USBMode.hwcdc=Hardware CDC and JTAG
+um_feathers31d.menu.USBMode.hwcdc.build.usb_mode=1
+um_feathers31d.menu.USBMode.default=USB-OTG (TinyUSB)
+um_feathers31d.menu.USBMode.default.build.usb_mode=0
+
+um_feathers31d.menu.CDCOnBoot.cdc=Enabled
+um_feathers31d.menu.CDCOnBoot.cdc.build.cdc_on_boot=1
+um_feathers31d.menu.CDCOnBoot.default=Disabled
+um_feathers31d.menu.CDCOnBoot.default.build.cdc_on_boot=0
+
+um_feathers31d.menu.MSCOnBoot.default=Disabled
+um_feathers31d.menu.MSCOnBoot.default.build.msc_on_boot=0
+um_feathers31d.menu.MSCOnBoot.msc=Enabled (Requires USB-OTG Mode)
+um_feathers31d.menu.MSCOnBoot.msc.build.msc_on_boot=1
+
+um_feathers31d.menu.DFUOnBoot.default=Disabled
+um_feathers31d.menu.DFUOnBoot.default.build.dfu_on_boot=0
+um_feathers31d.menu.DFUOnBoot.dfu=Enabled (Requires USB-OTG Mode)
+um_feathers31d.menu.DFUOnBoot.dfu.build.dfu_on_boot=1
+
+um_feathers31d.menu.UploadMode.default=UART0 / Hardware CDC
+um_feathers31d.menu.UploadMode.default.upload.use_1200bps_touch=false
+um_feathers31d.menu.UploadMode.default.upload.wait_for_upload_port=false
+um_feathers31d.menu.UploadMode.cdc=USB-OTG CDC (TinyUSB)
+um_feathers31d.menu.UploadMode.cdc.upload.use_1200bps_touch=true
+um_feathers31d.menu.UploadMode.cdc.upload.wait_for_upload_port=true
+
+um_feathers31d.menu.PartitionScheme.default_16MB=Default 16MB (6.25MB APP/3.43MB SPIFFS)
+um_feathers31d.menu.PartitionScheme.default_16MB.build.partitions=default_16MB
+um_feathers31d.menu.PartitionScheme.default_16MB.upload.maximum_size=6553600
+um_feathers31d.menu.PartitionScheme.default_8MB=8M with spiffs (3MB APP/1.5MB SPIFFS)
+um_feathers31d.menu.PartitionScheme.default_8MB.build.partitions=default_8MB
+um_feathers31d.menu.PartitionScheme.default_8MB.upload.maximum_size=3342336
+um_feathers31d.menu.PartitionScheme.fatflash=16M Flash (2MB APP/12.5MB FATFS)
+um_feathers31d.menu.PartitionScheme.fatflash.build.partitions=ffat
+um_feathers31d.menu.PartitionScheme.fatflash.upload.maximum_size=2097152
+um_feathers31d.menu.PartitionScheme.app3M_fat9M_16MB=16M Flash (3MB APP/9.9MB FATFS)
+um_feathers31d.menu.PartitionScheme.app3M_fat9M_16MB.build.partitions=app3M_fat9M_16MB
+um_feathers31d.menu.PartitionScheme.app3M_fat9M_16MB.upload.maximum_size=3145728
+um_feathers31d.menu.PartitionScheme.matter_8MB=Matter 8MB with spiffs
+um_feathers31d.menu.PartitionScheme.matter_8MB.build.partitions=matter_8MB
+um_feathers31d.menu.PartitionScheme.matter_8MB.upload.maximum_size=3407872
+um_feathers31d.menu.PartitionScheme.rainmaker_8MB=RainMaker 8MB
+um_feathers31d.menu.PartitionScheme.rainmaker_8MB.build.partitions=rainmaker_8MB
+um_feathers31d.menu.PartitionScheme.rainmaker_8MB.upload.maximum_size=4096000
+um_feathers31d.menu.PartitionScheme.esp_sr_16=ESP SR 16M (3MB APP/6MB SPIFFS/3.9MB MODEL)
+um_feathers31d.menu.PartitionScheme.esp_sr_16.upload.maximum_size=3145728
+um_feathers31d.menu.PartitionScheme.esp_sr_16.upload.extra_flags=0xC10000 {build.path}/srmodels.bin
+um_feathers31d.menu.PartitionScheme.esp_sr_16.build.partitions=esp_sr_16
+um_feathers31d.menu.PartitionScheme.zigbee_8MB=Zigbee 8MB with spiffs
+um_feathers31d.menu.PartitionScheme.zigbee_8MB.build.partitions=zigbee_8MB
+um_feathers31d.menu.PartitionScheme.zigbee_8MB.upload.maximum_size=3407872
+um_feathers31d.menu.PartitionScheme.zigbee_16MB=Zigbee 16MB with spiffs
+um_feathers31d.menu.PartitionScheme.zigbee_16MB.build.partitions=zigbee_16MB
+um_feathers31d.menu.PartitionScheme.zigbee_16MB.upload.maximum_size=6553600
+um_feathers31d.menu.PartitionScheme.zigbee_zczr_8MB=Zigbee ZCZR 8MB with spiffs
+um_feathers31d.menu.PartitionScheme.zigbee_zczr_8MB.build.partitions=zigbee_zczr_8MB
+um_feathers31d.menu.PartitionScheme.zigbee_zczr_8MB.upload.maximum_size=3407872
+um_feathers31d.menu.PartitionScheme.zigbee_zczr_16MB=Zigbee ZCZR 16MB with spiffs
+um_feathers31d.menu.PartitionScheme.zigbee_zczr_16MB.build.partitions=zigbee_zczr_16MB
+um_feathers31d.menu.PartitionScheme.zigbee_zczr_16MB.upload.maximum_size=6553600
+um_feathers31d.menu.PartitionScheme.custom=Custom
+um_feathers31d.menu.PartitionScheme.custom.build.partitions=
+um_feathers31d.menu.PartitionScheme.custom.upload.maximum_size=16777216
+
+um_feathers31d.menu.UploadSpeed.921600=921600
+um_feathers31d.menu.UploadSpeed.921600.upload.speed=921600
+um_feathers31d.menu.UploadSpeed.115200=115200
+um_feathers31d.menu.UploadSpeed.115200.upload.speed=115200
+um_feathers31d.menu.UploadSpeed.256000.windows=256000
+um_feathers31d.menu.UploadSpeed.256000.upload.speed=256000
+um_feathers31d.menu.UploadSpeed.230400.windows.upload.speed=256000
+um_feathers31d.menu.UploadSpeed.230400=230400
+um_feathers31d.menu.UploadSpeed.230400.upload.speed=230400
+um_feathers31d.menu.UploadSpeed.460800.linux=460800
+um_feathers31d.menu.UploadSpeed.460800.macosx=460800
+um_feathers31d.menu.UploadSpeed.460800.upload.speed=460800
+um_feathers31d.menu.UploadSpeed.512000.windows=512000
+um_feathers31d.menu.UploadSpeed.512000.upload.speed=512000
+
+um_feathers31d.menu.DebugLevel.none=None
+um_feathers31d.menu.DebugLevel.none.build.code_debug=0
+um_feathers31d.menu.DebugLevel.error=Error
+um_feathers31d.menu.DebugLevel.error.build.code_debug=1
+um_feathers31d.menu.DebugLevel.warn=Warn
+um_feathers31d.menu.DebugLevel.warn.build.code_debug=2
+um_feathers31d.menu.DebugLevel.info=Info
+um_feathers31d.menu.DebugLevel.info.build.code_debug=3
+um_feathers31d.menu.DebugLevel.debug=Debug
+um_feathers31d.menu.DebugLevel.debug.build.code_debug=4
+um_feathers31d.menu.DebugLevel.verbose=Verbose
+um_feathers31d.menu.DebugLevel.verbose.build.code_debug=5
+
+um_feathers31d.menu.EraseFlash.none=Disabled
+um_feathers31d.menu.EraseFlash.all=Enabled
+um_feathers31d.menu.EraseFlash.all.upload.erase_cmd=-e
+
+um_feathers31d.menu.ZigbeeMode.default=Disabled
+um_feathers31d.menu.ZigbeeMode.default.build.zigbee_mode=
+um_feathers31d.menu.ZigbeeMode.default.build.zigbee_libs=
+um_feathers31d.menu.ZigbeeMode.ed=Zigbee ED (end device)
+um_feathers31d.menu.ZigbeeMode.ed.build.zigbee_mode=-DZIGBEE_MODE_ED
+um_feathers31d.menu.ZigbeeMode.ed.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+um_feathers31d.menu.ZigbeeMode.zczr=Zigbee ZCZR (coordinator/router)
+um_feathers31d.menu.ZigbeeMode.zczr.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
+um_feathers31d.menu.ZigbeeMode.zczr.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.release -lesp-zigbee-idf.native.release -lesp-zigbee.release
+um_feathers31d.menu.ZigbeeMode.ed_debug=Zigbee ED (end device) - Debug
+um_feathers31d.menu.ZigbeeMode.ed_debug.build.zigbee_mode=-DZIGBEE_MODE_ED
+um_feathers31d.menu.ZigbeeMode.ed_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zed.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
+um_feathers31d.menu.ZigbeeMode.zczr_debug=Zigbee ZCZR (coordinator/router) - Debug
+um_feathers31d.menu.ZigbeeMode.zczr_debug.build.zigbee_mode=-DZIGBEE_MODE_ZCZR
+um_feathers31d.menu.ZigbeeMode.zczr_debug.build.zigbee_libs=-Wl,--whole-archive -lespressif__esp-zigbee-lib -Wl,--no-whole-archive -lesp-zigbee-core.zczr.debug -lesp-zigbee-idf.native.debug -lesp-zigbee.debug
+
+##############################################################
+
 um_nanos3.name=UM NanoS3
 um_nanos3.vid.0=0x303a
 um_nanos3.pid.0=0x8179
