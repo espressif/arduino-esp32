@@ -167,6 +167,7 @@ typedef struct Cookie {
   } max_age;
   bool http_only = false;
   bool secure = false;
+  bool host_only = false;
 } Cookie;
 typedef std::vector<Cookie> CookieJar;
 
@@ -288,6 +289,7 @@ protected:
   bool beginInternal(String url, const char *expectedProtocol);
   void disconnect(bool preserveClient = false);
   void clear();
+  void removeHeader(const String &name);
   int returnError(int error);
   bool connect(void);
   bool sendHeader(const char *type);

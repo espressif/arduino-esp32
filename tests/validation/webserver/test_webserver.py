@@ -82,6 +82,10 @@ def test_webserver(dut, ci_job_id):
         ("sse_copy_push", 30),
         ("sse_copy_write", 20),
         ("sse_legacy", 20),
+        # HTTPClient redirect and CookieJar checks
+        ("httpclient_redirects", 30),  # relative, scheme-relative, IPv6, and multi-port redirects
+        ("httpclient_cookie_domain", 30),  # RFC 6265 domain/path matching and redirect updates
+        ("httpclient_cookie_parser", 25),  # Set-Cookie attributes, session updates (#9830), HTTP-date formats
         # Request-parsing robustness / security regression checks
         ("auth_bypass", 15),  # report 2: bare Authorization username bypass
         ("digest_auth", 20),  # issue 12915: multi-client digest nonce + stale=true
