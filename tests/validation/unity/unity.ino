@@ -419,6 +419,9 @@ void setup() {
   RUN_TEST(test_string_concat_self_overloads);
   RUN_TEST(test_string_concat_external_and_empty);
   RUN_TEST(test_string_concat_binary_alias);
+  RUN_TEST(test_string_replace_growth_overlapping);
+  RUN_TEST(test_string_replace_growth_heap);
+  RUN_TEST(test_string_replace_growth_aliased_operands);
   RUN_TEST(test_each_equal);
 #ifndef UNITY_EXCLUDE_FLOAT
   RUN_TEST(test_float);
