@@ -987,8 +987,7 @@ static bool adcReleaseContinuousForOneshot(uint8_t pin, adc_unit_t adc_unit) {
   // left the result buffer behind, so fall through and drop that bookkeeping.
   if (other_continuous) {
     log_e(
-      "ADC%d continuous is still active on other pin(s). Call analogContinuousStop() and analogContinuousDeinit() before oneshot on pin %u.",
-      adc_unit + 1, pin
+      "ADC%d continuous is still active on other pin(s). Call analogContinuousStop() and analogContinuousDeinit() before oneshot on pin %u.", adc_unit + 1, pin
     );
     return false;
   }
