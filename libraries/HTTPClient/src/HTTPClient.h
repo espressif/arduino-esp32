@@ -168,6 +168,8 @@ typedef struct Cookie {
   bool http_only = false;
   bool secure = false;
   bool host_only = false;
+  bool has_received_at = false;
+  time_t received_at = 0;
 } Cookie;
 typedef std::vector<Cookie> CookieJar;
 
@@ -327,6 +329,8 @@ protected:
   String _userAgent = "ESP32HTTPClient";
   String _base64Authorization;
   String _authorizationType = "Basic";
+  String _urlAuthorization;
+  bool _useStoredAuth = true;
   String _acceptEncoding = "identity;q=1,chunked;q=0.1,*;q=0";
 
   /// Response handling

@@ -149,6 +149,8 @@ void HTTPClient::clear() {
   _returnCode = 0;
   _size = -1;
   _headers = "";
+  _urlAuthorization.clear();
+  _useStoredAuth = true;
 }
 
 /**
@@ -183,14 +185,19 @@ bool HTTPClient::begin(NetworkClient &client, String url) {
     return false;
   }
 
-  _secure = (protocol == "https");
+  bool https = (protocol == "https");
 
 #ifdef HTTPCLIENT_NOSECURE
-  if (_secure) {
+  if (https) {
     return false;
   }
 #endif  // HTTPCLIENT_NOSECURE
-  return beginInternal(url, protocol.c_str());
+  if (!beginInternal(url, protocol.c_str())) {
+    return false;
+  }
+  _secure = https;
+  _useStoredAuth = true;
+  return true;
 }
 
 /**
@@ -391,10 +398,7 @@ bool HTTPClient::beginInternal(String url, const char *expectedProtocol) {
   _host = the_host;
   _port = the_port;
   _uri = url;
-  if (hasAuth) {
-    _authorizationType = "Basic";
-    _base64Authorization = encodedAuth;
-  }
+  _urlAuthorization = hasAuth ? encodedAuth : String();
   log_d("protocol: %s, host: %s port: %u url: %s", _protocol.c_str(), _host.c_str(), _port, _uri.c_str());
   return true;
 }
@@ -548,6 +552,8 @@ void HTTPClient::setAuthorization(const char *user, const char *password) {
     auth += ":";
     auth += password;
     _base64Authorization = base64::encode(auth);
+    _urlAuthorization.clear();
+    _useStoredAuth = true;
   }
 }
 
@@ -558,6 +564,8 @@ void HTTPClient::setAuthorization(const char *user, const char *password) {
 void HTTPClient::setAuthorization(const char *auth) {
   if (auth) {
     _base64Authorization = auth;
+    _urlAuthorization.clear();
+    _useStoredAuth = true;
   }
 }
 
@@ -716,17 +724,7 @@ int HTTPClient::sendRequest(const char *type, uint8_t *payload, size_t size) {
     }
 
     if (payload && size > 0) {
-      addHeader(F("Content-Length"), String(size));
-    }
-
-    // add cookies to header, if present
-    if (_cookieJar) {
-      String cookie_string;
-      if (generateCookieString(&cookie_string)) {
-        addHeader(F("Cookie"), cookie_string);
-      } else {
-        removeHeader(F("Cookie"));
-      }
+      addHeader("Content-Length", String(size));
     }
 
     // send Header
@@ -808,7 +806,7 @@ int HTTPClient::sendRequest(const char *type, uint8_t *payload, size_t size) {
           }
           payload = nullptr;
           size = 0;
-          removeHeader(F("Content-Length"));
+          removeHeader("Content-Length");
           redirect = true;
           break;
         }
@@ -842,16 +840,6 @@ int HTTPClient::sendRequest(const char *type, Stream *stream, size_t size) {
 
   if (size > 0) {
     addHeader("Content-Length", String(size));
-  }
-
-  // add cookies to header, if present
-  if (_cookieJar) {
-    String cookie_string;
-    if (generateCookieString(&cookie_string)) {
-      addHeader(F("Cookie"), cookie_string);
-    } else {
-      removeHeader(F("Cookie"));
-    }
   }
 
   // send Header
@@ -1186,8 +1174,11 @@ void HTTPClient::removeHeader(const String &name) {
  */
 void HTTPClient::addHeader(const String &name, const String &value, bool first, bool replace) {
   // not allow set of Header handled by code
-  if (!name.equalsIgnoreCase(F("Connection")) && !name.equalsIgnoreCase(F("User-Agent")) && !name.equalsIgnoreCase(F("Accept-Encoding"))
-      && !name.equalsIgnoreCase(F("Host")) && !(name.equalsIgnoreCase(F("Authorization")) && _base64Authorization.length())) {
+  const bool hasActiveAuth = (_urlAuthorization.length() > 0) || (_useStoredAuth && _base64Authorization.length() > 0);
+  if (
+    !name.equalsIgnoreCase(F("Connection")) && !name.equalsIgnoreCase(F("User-Agent")) && !name.equalsIgnoreCase(F("Accept-Encoding"))
+    && !name.equalsIgnoreCase(F("Host")) && !(name.equalsIgnoreCase(F("Authorization")) && hasActiveAuth)
+  ) {
 
     if (replace) {
       removeHeader(name);
@@ -1346,7 +1337,13 @@ bool HTTPClient::sendHeader(const char *type) {
     header += String(F("Accept-Encoding: ")) + _acceptEncoding + F("\r\n");
   }
 
-  if (_base64Authorization.length()) {
+  if (_urlAuthorization.length() > 0) {
+    String authValue = _urlAuthorization;
+    authValue.replace("\n", "");
+    header += F("Authorization: Basic ");
+    header += authValue;
+    header += "\r\n";
+  } else if (_useStoredAuth && _base64Authorization.length() > 0) {
     _base64Authorization.replace("\n", "");
     header += F("Authorization: ");
     header += _authorizationType;
@@ -1355,7 +1352,39 @@ bool HTTPClient::sendHeader(const char *type) {
     header += "\r\n";
   }
 
-  header += _headers + "\r\n";
+  String jarCookies;
+  if (_cookieJar && generateCookieString(&jarCookies)) {
+    String mergedCookies;
+    int lineStart = 0;
+    while (lineStart < (int)_headers.length()) {
+      int lineEnd = _headers.indexOf("\r\n", lineStart);
+      if (lineEnd < 0) {
+        lineEnd = _headers.length();
+      }
+      String line = _headers.substring(lineStart, lineEnd);
+      int colon = line.indexOf(':');
+      if (colon > 0 && line.substring(0, colon).equalsIgnoreCase("Cookie")) {
+        String manualValue = line.substring(colon + 1);
+        manualValue.trim();
+        if (manualValue.length() > 0) {
+          if (mergedCookies.length() > 0) {
+            mergedCookies += "; ";
+          }
+          mergedCookies += manualValue;
+        }
+      } else if (line.length() > 0) {
+        header += line + "\r\n";
+      }
+      lineStart = lineEnd + 2;
+    }
+    if (mergedCookies.length() > 0) {
+      mergedCookies += "; ";
+    }
+    mergedCookies += jarCookies;
+    header += "Cookie: " + mergedCookies + "\r\n\r\n";
+  } else {
+    header += _headers + "\r\n";
+  }
 
   return (_client->write((const uint8_t *)header.c_str(), header.length()) == header.length());
 }
@@ -1680,13 +1709,10 @@ bool HTTPClient::setURL(const String &url) {
 
   String previousHost = _host;
   uint16_t previousPort = _port;
-  String previousAuth = _base64Authorization;
-  String previousAuthType = _authorizationType;
-  _base64Authorization.clear();
+  String previousUrlAuth = _urlAuthorization;
 
   if (!beginInternal(resolvedUrl, _protocol.c_str())) {
-    _base64Authorization = previousAuth;
-    _authorizationType = previousAuthType;
+    _urlAuthorization = previousUrlAuth;
     return false;
   }
 
@@ -1699,13 +1725,14 @@ bool HTTPClient::setURL(const String &url) {
   disconnect(true);
 
   if (_host.equalsIgnoreCase(previousHost) && _port == previousPort) {
-    if (_base64Authorization.length() == 0) {
-      _base64Authorization = previousAuth;
+    if (_urlAuthorization.length() == 0) {
+      _urlAuthorization = previousUrlAuth;
     }
   } else {
-    removeHeader(F("Authorization"));
-    removeHeader(F("Proxy-Authorization"));
-    removeHeader(F("Cookie"));
+    _useStoredAuth = false;
+    removeHeader("Authorization");
+    removeHeader("Proxy-Authorization");
+    removeHeader("Cookie");
   }
   return true;
 }
@@ -1891,7 +1918,8 @@ static bool cookiePathMatches(const String &requestUri, const String &cookiePath
 
 static bool isCookieExpired(const Cookie &cookie, time_t nowGmt) {
   if (cookie.max_age.valid) {
-    return cookie.max_age.duration <= 0 || (nowGmt >= cookie.date && (nowGmt - cookie.date) >= cookie.max_age.duration);
+    const time_t baseTime = cookie.has_received_at ? cookie.received_at : cookie.date;
+    return cookie.max_age.duration <= 0 || (nowGmt >= baseTime && (nowGmt - baseTime) >= cookie.max_age.duration);
   }
   if (cookie.expires.valid) {
     return cookie.expires.date <= nowGmt;
@@ -1906,6 +1934,8 @@ void HTTPClient::setCookie(String date, String headerValue) {
 
   Cookie cookie;
   time_t now_gmt = currentGmtTime();
+  cookie.received_at = now_gmt;
+  cookie.has_received_at = true;
   if (!parseHttpDateGmt(date, cookie.date)) {
     cookie.date = now_gmt;
   }

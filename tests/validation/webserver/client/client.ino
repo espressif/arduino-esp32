@@ -1022,6 +1022,18 @@ void testHttpClientRedirects() {
       report("httpclient_redirects", false, "unexpected AUTH on redirected host");
       return;
     }
+    // Reusing the same HTTPClient instance on a new begin() retains configured setAuthorization().
+    if (!http.begin(client, "http://api.example.com/inspect")) {
+      report("httpclient_redirects", false, "re-begin after host redirect failed");
+      return;
+    }
+    int codeNext = http.GET();
+    String bodyNext = codeNext > 0 ? http.getString() : "";
+    http.end();
+    if (codeNext != 200 || inspectField(bodyNext, "AUTH") != "Basic dXNlcjpwYXNz") {
+      report("httpclient_redirects", false, "configured setAuthorization lost on next begin()");
+      return;
+    }
   }
 
   // 2. 301 redirect to another host clears auth/cookie headers while keeping X-Trace.
@@ -1102,6 +1114,18 @@ void testHttpClientRedirects() {
     http2.end();
     if (code2 != 200 || inspectField(body2, "AUTH") != "Basic bWlycm9yOnRvaw==") {
       report("httpclient_redirects", false, "redirect target userinfo mismatch");
+      return;
+    }
+    // Configured Bearer type and token remain intact on subsequent begin().
+    if (!http2.begin(client2, "http://api.example.com/inspect")) {
+      report("httpclient_redirects", false, "re-begin after target userinfo redirect failed");
+      return;
+    }
+    int code3 = http2.GET();
+    String body3 = code3 > 0 ? http2.getString() : "";
+    http2.end();
+    if (code3 != 200 || inspectField(body3, "AUTH") != "Bearer init-tok") {
+      report("httpclient_redirects", false, "authorization type or token altered after target userinfo");
       return;
     }
   }
@@ -1453,6 +1477,45 @@ void testHttpClientCookieDomain() {
       report("httpclient_cookie_domain", false, "expired jar cookie sent after redirect");
       return;
     }
+
+    // Manual Cookie header is preserved when CookieJar has no matching cookies,
+    // and combined into one Cookie header when both match.
+    NetworkClient client3;
+    HTTPClient http3;
+    http3.setConnectTimeout(3000);
+    http3.setTimeout(3000);
+    http3.setCookieJar(&jar);
+    if (!http3.begin(client3, "http://alpha.org/inspect")) {
+      report("httpclient_cookie_domain", false, "begin manual cookie with empty jar failed");
+      return;
+    }
+    http3.addHeader("Cookie", "m=1");
+    int code3 = http3.GET();
+    String body3 = code3 > 0 ? http3.getString() : "";
+    http3.end();
+    if (code3 != 200 || inspectField(body3, "COOKIE") != "m=1") {
+      report("httpclient_cookie_domain", false, "manual Cookie header dropped with empty CookieJar");
+      return;
+    }
+
+    httpGetInspect("http://alpha.org/setcookie?sc=" + urlEncodeParam("sid=j2; Path=/"), body, &jar);
+    NetworkClient client4;
+    HTTPClient http4;
+    http4.setConnectTimeout(3000);
+    http4.setTimeout(3000);
+    http4.setCookieJar(&jar);
+    if (!http4.begin(client4, "http://alpha.org/inspect")) {
+      report("httpclient_cookie_domain", false, "begin manual cookie with populated jar failed");
+      return;
+    }
+    http4.addHeader("Cookie", "m=1");
+    int code4 = http4.GET();
+    String body4 = code4 > 0 ? http4.getString() : "";
+    http4.end();
+    if (code4 != 200 || inspectField(body4, "COOKIE") != "m=1; sid=j2") {
+      report("httpclient_cookie_domain", false, "manual and jar cookies not merged");
+      return;
+    }
   }
 
   report("httpclient_cookie_domain", true);
@@ -1523,6 +1586,26 @@ void testHttpClientCookieParser() {
   httpGetInspect("http://app.example.com/setcookie?sc=" + urlEncodeParam("asc=ok; Expires=Sun Nov  6 08:49:37 2036; Path=/"), body, &jar3);
   if (httpGetInspect("http://app.example.com/inspect", body, &jar3) != 200 || inspectField(body, "COOKIE") != "rfc850=ok; asc=ok") {
     report("httpclient_cookie_parser", false, "HTTP-date Expires formats mismatch");
+    return;
+  }
+
+  // 6. Max-Age delta-seconds is relative to client receipt time, not skewed response Date.
+  CookieJar jar4;
+  String staleDateUrl = "http://app.example.com/setcookie?date=" + urlEncodeParam("Thu, 01 Jan 1970 00:00:00 GMT");
+  staleDateUrl += "&sc=" + urlEncodeParam("past_date=ok; Max-Age=5; Path=/");
+  httpGetInspect(staleDateUrl, body, &jar4);
+  if (httpGetInspect("http://app.example.com/inspect", body, &jar4) != 200 || inspectField(body, "COOKIE") != "past_date=ok") {
+    report("httpclient_cookie_parser", false, "Max-Age with past Date header expired immediately");
+    return;
+  }
+
+  String futureDateUrl = "http://app.example.com/setcookie?date=" + urlEncodeParam("Tue, 01 Jan 2036 00:00:00 GMT");
+  futureDateUrl += "&sc=" + urlEncodeParam("short_ttl=1; Max-Age=1; Path=/");
+  CookieJar jar5;
+  httpGetInspect(futureDateUrl, body, &jar5);
+  delay(1500);
+  if (httpGetInspect("http://app.example.com/inspect", body, &jar5) != 200 || inspectField(body, "COOKIE").length() != 0) {
+    report("httpclient_cookie_parser", false, "Max-Age=1 with future Date header did not expire");
     return;
   }
 
