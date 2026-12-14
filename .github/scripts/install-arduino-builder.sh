@@ -32,10 +32,10 @@ if [ ! -d "$ARDUINO_BUILDER_PATH" ]; then
         tar xf "$archive"
         mv arduino-nightly "$ARDUINO_BUILDER_PATH"
     else
-        curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 --connect-timeout 30 \
+        curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 --connect-timeout 30 --max-time 300 --speed-time 30 --speed-limit 1024 \
             -o "$archive" -L "${ARDUINO_BUILDER_URL}${OS_NAME}.${ARCHIVE_FORMAT}"
         echo "Extracting '$archive' ..."
-        unzip -q "$archive"
+        extract_zip "$archive"
         if [ "$OS_IS_MACOS" == "1" ]; then
             mkdir -p "$HOME/arduino_nightly"
             mv "Arduino.app" "$HOME/arduino_nightly/Arduino.app"
