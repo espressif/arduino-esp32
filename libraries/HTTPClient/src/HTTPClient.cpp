@@ -34,6 +34,7 @@
 
 /// Cookie jar support
 #include <time.h>
+#include <esp_timer.h>
 
 // Strip RFC 3986 brackets so connect() and Host formatting share one canonical form.
 static String stripHttpHostBrackets(const String &host) {
@@ -1760,6 +1761,10 @@ static time_t currentGmtTime() {
   return (now_utc < 0) ? (time_t)0 : now_utc;
 }
 
+static int64_t currentMonotonicMs() {
+  return esp_timer_get_time() / 1000LL;
+}
+
 // Convert broken-down GMT/UTC calendar fields to Unix epoch seconds without TZ/DST side effects.
 static time_t tmToTimeGmt(int year, int month1To12, int mday, int hour, int minute, int second) {
   int64_t y = year - (month1To12 <= 2 ? 1 : 0);
@@ -1916,10 +1921,16 @@ static bool cookiePathMatches(const String &requestUri, const String &cookiePath
   return cookiePath.endsWith("/") || reqPath[cookiePath.length()] == '/';
 }
 
-static bool isCookieExpired(const Cookie &cookie, time_t nowGmt) {
+static bool isCookieExpired(const Cookie &cookie, time_t nowGmt, int64_t nowMonoMs) {
   if (cookie.max_age.valid) {
-    const time_t baseTime = cookie.has_received_at ? cookie.received_at : cookie.date;
-    return cookie.max_age.duration <= 0 || (nowGmt >= baseTime && (nowGmt - baseTime) >= cookie.max_age.duration);
+    if (cookie.max_age.duration <= 0) {
+      return true;
+    }
+    if (cookie.has_received_at) {
+      const int64_t elapsedSec = (nowMonoMs - cookie.received_at_ms) / 1000LL;
+      return nowMonoMs >= cookie.received_at_ms && elapsedSec >= (int64_t)cookie.max_age.duration;
+    }
+    return nowGmt >= cookie.date && (nowGmt - cookie.date) >= cookie.max_age.duration;
   }
   if (cookie.expires.valid) {
     return cookie.expires.date <= nowGmt;
@@ -1934,7 +1945,8 @@ void HTTPClient::setCookie(String date, String headerValue) {
 
   Cookie cookie;
   time_t now_gmt = currentGmtTime();
-  cookie.received_at = now_gmt;
+  int64_t now_mono_ms = currentMonotonicMs();
+  cookie.received_at_ms = now_mono_ms;
   cookie.has_received_at = true;
   if (!parseHttpDateGmt(date, cookie.date)) {
     cookie.date = now_gmt;
@@ -2028,7 +2040,7 @@ void HTTPClient::setCookie(String date, String headerValue) {
 
   cookie.path = hasPathAttr ? rawPath : defaultCookiePath(_uri);
 
-  const bool expired = isCookieExpired(cookie, now_gmt);
+  const bool expired = isCookieExpired(cookie, now_gmt, now_mono_ms);
   bool found = false;
   for (auto c = _cookieJar->begin(); c != _cookieJar->end();) {
     String existingPath = c->path.length() ? c->path : String("/");
@@ -2060,10 +2072,11 @@ bool HTTPClient::generateCookieString(String *cookieString) {
   }
 
   time_t now_gmt = currentGmtTime();
+  int64_t now_mono_ms = currentMonotonicMs();
   bool found = false;
 
   for (auto c = _cookieJar->begin(); c != _cookieJar->end();) {
-    if (isCookieExpired(*c, now_gmt)) {
+    if (isCookieExpired(*c, now_gmt, now_mono_ms)) {
       c = _cookieJar->erase(c);
       continue;
     }

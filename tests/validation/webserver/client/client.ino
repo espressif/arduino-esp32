@@ -16,6 +16,7 @@
 #include <HTTPClient.h>
 #include <MD5Builder.h>
 #include <atomic>
+#include <sys/time.h>
 
 #define SERVER_PORT           80
 #define DERIVED_SERVER_PORT   8081
@@ -1607,6 +1608,53 @@ void testHttpClientCookieParser() {
   if (httpGetInspect("http://app.example.com/inspect", body, &jar5) != 200 || inspectField(body, "COOKIE").length() != 0) {
     report("httpclient_cookie_parser", false, "Max-Age=1 with future Date header did not expire");
     return;
+  }
+
+  // 7. Max-Age uses monotonic elapsed time and survives SNTP/RTC wall-clock jumps.
+  {
+    struct ClockRestore {
+      struct timeval saved = {};
+      uint32_t startMs = 0;
+      ClockRestore() {
+        gettimeofday(&saved, nullptr);
+        startMs = millis();
+      }
+      ~ClockRestore() {
+        uint32_t elapsedMs = millis() - startMs;
+        struct timeval restored = saved;
+        restored.tv_sec += elapsedMs / 1000;
+        restored.tv_usec += (elapsedMs % 1000) * 1000;
+        if (restored.tv_usec >= 1000000) {
+          restored.tv_sec += 1;
+          restored.tv_usec -= 1000000;
+        }
+        settimeofday(&restored, nullptr);
+      }
+    } clockGuard;
+
+    struct timeval preSyncTv = {10, 0};
+    settimeofday(&preSyncTv, nullptr);
+    CookieJar jar6;
+    httpGetInspect("http://app.example.com/setcookie?sc=" + urlEncodeParam("pre_ntp=ok; Max-Age=10; Path=/"), body, &jar6);
+
+    // Simulate SNTP advancing the wall clock from 1970 to 2026.
+    struct timeval syncedTv = {1797206400, 0};
+    settimeofday(&syncedTv, nullptr);
+    if (httpGetInspect("http://app.example.com/inspect", body, &jar6) != 200 || inspectField(body, "COOKIE") != "pre_ntp=ok") {
+      report("httpclient_cookie_parser", false, "Max-Age cookie expired prematurely after forward clock sync");
+      return;
+    }
+
+    // Simulate backward clock adjustment after receiving a 1s Max-Age cookie.
+    CookieJar jar7;
+    httpGetInspect("http://app.example.com/setcookie?sc=" + urlEncodeParam("step_back=1; Max-Age=1; Path=/"), body, &jar7);
+    struct timeval steppedBackTv = {1797206280, 0};
+    settimeofday(&steppedBackTv, nullptr);
+    delay(1200);
+    if (httpGetInspect("http://app.example.com/inspect", body, &jar7) != 200 || inspectField(body, "COOKIE").length() != 0) {
+      report("httpclient_cookie_parser", false, "Max-Age=1 cookie did not expire after backward clock step");
+      return;
+    }
   }
 
   report("httpclient_cookie_parser", true);

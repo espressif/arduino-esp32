@@ -169,7 +169,7 @@ typedef struct Cookie {
   bool secure = false;
   bool host_only = false;
   bool has_received_at = false;
-  time_t received_at = 0;
+  int64_t received_at_ms = 0;
 } Cookie;
 typedef std::vector<Cookie> CookieJar;
 
