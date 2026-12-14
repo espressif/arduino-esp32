@@ -1176,10 +1176,8 @@ void HTTPClient::removeHeader(const String &name) {
 void HTTPClient::addHeader(const String &name, const String &value, bool first, bool replace) {
   // not allow set of Header handled by code
   const bool hasActiveAuth = (_urlAuthorization.length() > 0) || (_useStoredAuth && _base64Authorization.length() > 0);
-  if (
-    !name.equalsIgnoreCase(F("Connection")) && !name.equalsIgnoreCase(F("User-Agent")) && !name.equalsIgnoreCase(F("Accept-Encoding"))
-    && !name.equalsIgnoreCase(F("Host")) && !(name.equalsIgnoreCase(F("Authorization")) && hasActiveAuth)
-  ) {
+  if (!name.equalsIgnoreCase(F("Connection")) && !name.equalsIgnoreCase(F("User-Agent")) && !name.equalsIgnoreCase(F("Accept-Encoding"))
+      && !name.equalsIgnoreCase(F("Host")) && !(name.equalsIgnoreCase(F("Authorization")) && hasActiveAuth)) {
 
     if (replace) {
       removeHeader(name);
@@ -1783,12 +1781,7 @@ static bool parseHttpDateGmt(const String &dateStr, time_t &outTime) {
   }
   // RFC 9110 section 5.6.7 / RFC 6265 section 5.1.1: IMF-fixdate, Netscape dash, RFC 850, and asctime().
   static const char *const kFormats[] = {
-    "%a, %d %b %Y %H:%M:%S",
-    "%a, %d-%b-%Y %H:%M:%S",
-    "%A, %d-%b-%Y %H:%M:%S",
-    "%a, %d-%b-%y %H:%M:%S",
-    "%A, %d-%b-%y %H:%M:%S",
-    "%a %b %d %H:%M:%S %Y",
+    "%a, %d %b %Y %H:%M:%S", "%a, %d-%b-%Y %H:%M:%S", "%A, %d-%b-%Y %H:%M:%S", "%a, %d-%b-%y %H:%M:%S", "%A, %d-%b-%y %H:%M:%S", "%a %b %d %H:%M:%S %Y",
   };
   for (size_t i = 0; i < sizeof(kFormats) / sizeof(kFormats[0]); ++i) {
     struct tm tm = {};
