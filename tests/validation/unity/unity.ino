@@ -422,6 +422,9 @@ void setup() {
   RUN_TEST(test_string_replace_growth_overlapping);
   RUN_TEST(test_string_replace_growth_heap);
   RUN_TEST(test_string_replace_growth_aliased_operands);
+  RUN_TEST(test_string_replace_growth_bounds);
+  RUN_TEST(test_string_replace_shrink_binary);
+  RUN_TEST(test_string_replace_nul_in_find);
   RUN_TEST(test_each_equal);
 #ifndef UNITY_EXCLUDE_FLOAT
   RUN_TEST(test_float);
