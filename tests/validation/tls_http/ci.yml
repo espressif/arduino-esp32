@@ -1,6 +1,8 @@
 tags:
   - wifi_router
 
+fqbn_append: PartitionScheme=huge_app
+
 platforms:
   wokwi: false # TLS tests are unreliable on Wokwi and frequently can't connect to the server
   qemu: false

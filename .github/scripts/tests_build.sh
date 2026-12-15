@@ -22,6 +22,16 @@ USAGE:
         Remove build and test generated files
 
     Options:
+        -o <options>    FQBN board options to build with, e.g. \"PSRAM=disabled\".
+                        REPLACES the FQBN options: target defaults and the
+                        test's ci.yml fqbn_append are dropped. To add to them
+                        instead, use -d <level> (debug) or -fa in sketch_utils.
+                        Selects a single configuration, so the build lands in
+                        build.tmp (same meaning as -o in tests_run.sh)
+                        Multi-device: use | for per-DUT values, mirroring -t:
+                        -o \"PartitionScheme=zigbee_zczr,ZigbeeMode=zczr|PartitionScheme=zigbee,ZigbeeMode=ed\"
+        -d <level>      Build with DebugLevel=<level> (e.g. verbose). Merges on
+                        top of target defaults and ci.yml fqbn_append.
         --arduino-cli   Use arduino-cli for compilation instead of arduino_cmake.py
 
     If no -t target is specified, builds for all BUILD_TEST_TARGETS
@@ -160,10 +170,25 @@ function build_multi_device_test {
         echo "Building multi-device test $test_name"
     fi
 
-    # Drop any -t from caller args; we set -t per device below
+    # Drop any -t from caller args; we set -t per device below.
+    # -o is held back because a pipe-separated value gives each DUT its own
+    # board options, so it is resolved per device instead of passed as-is.
+    # Bad values (wrong entry count, empty entry) are reported by
+    # per_device_option_value when the device is built.
     local filtered_args=()
-    while IFS= read -r line; do
-        [ -n "$line" ] && filtered_args+=("$line")
+    local fqbn_options=""
+    local expect_o=0
+    local arg
+    while IFS= read -r arg; do
+        [ -n "$arg" ] || continue
+        if [ $expect_o -eq 1 ]; then
+            expect_o=0
+            fqbn_options="$arg"
+        elif [ "$arg" == "-o" ]; then
+            expect_o=1
+        else
+            filtered_args+=("$arg")
+        fi
     done < <(filter_out_target_args "${build_args[@]}")
 
     local result=0
@@ -206,7 +231,19 @@ function build_multi_device_test {
             fa_args=(-fa "$device_fqbn_append")
         fi
 
-        ${SKETCH_UTILS} build "${filtered_args[@]}" -t "$device_target" -s "$sketch_dir" \
+        # -o overrides the FQBN options for this DUT only; a pipe-separated -o
+        # supplies one entry per device, in ci.yml device order.
+        local o_args=()
+        if [ -n "$fqbn_options" ]; then
+            local device_options
+            device_options=$(per_device_option_value "$fqbn_options" "$dev_idx" "$device_count") || {
+                echo "ERROR: -o '$fqbn_options' does not match the $device_count devices of $test_name"
+                return 1
+            }
+            o_args=(-o "$device_options")
+        fi
+
+        ${SKETCH_UTILS} build "${filtered_args[@]}" "${o_args[@]}" -t "$device_target" -s "$sketch_dir" \
             -td "$test_dir" -bn "$test_name" "${fa_args[@]}"
         result=$?
         if [ $result -ne 0 ]; then
@@ -224,6 +261,12 @@ BUILD_CMD=""
 
 chunk_build=0
 
+# Parse only the options this script acts on; everything else is collected and
+# forwarded to sketch_utils.sh in order. That way flags this script knows
+# nothing about (-o, -d, -fa, -i, -m, -prefs=...) still reach the builder, and
+# a flag placed before -s/-t can no longer abort parsing and silently build
+# everything.
+passthrough_args=()
 while [ -n "$1" ]; do
     case $1 in
     -c )
@@ -253,11 +296,13 @@ while [ -n "$1" ]; do
         use_arduino_cli=1
         ;;
     * )
-        break
+        passthrough_args+=("$1")
         ;;
     esac
     shift
 done
+set -- "${passthrough_args[@]}"
+unset passthrough_args
 
 set -e
 source "${SCRIPTS_DIR}/env.sh"
@@ -364,6 +409,9 @@ for current_target in "${targets_to_build[@]}"; do
         fi
     else
         # Build specific sketches
+        # Track the first failure: a later successful sketch must not hide it,
+        # otherwise --build in tests_run.sh treats a partial rebuild as clean.
+        sketch_error=0
         for current_sketch in "${sketches_to_build[@]}"; do
             echo "  Building sketch: $current_sketch"
 
@@ -378,9 +426,10 @@ for current_target in "${targets_to_build[@]}"; do
             fi
 
             # Check if this is a multi-device test
+            build_rc=0
             test_dir="$sketch_test_folder/$current_sketch"
             if [ -d "$test_dir" ] && [ "$(is_multi_device_test "$test_dir")" -eq 1 ]; then
-                build_multi_device_test "$test_dir" "$current_target" "${args[@]}" "-t" "$current_target" "$@"
+                build_multi_device_test "$test_dir" "$current_target" "${args[@]}" "-t" "$current_target" "$@" || build_rc=$?
             elif [ $is_mixed_target -eq 1 ]; then
                 echo "ERROR: Mixed target '$current_target' is only valid for multi-device tests (got: $current_sketch)"
                 exit 1
@@ -388,8 +437,14 @@ for current_target in "${targets_to_build[@]}"; do
                 local_args=("${args[@]}")
                 BUILD_CMD="${SCRIPTS_DIR}/sketch_utils.sh build"
                 local_args+=("-s" "$sketch_test_folder/$current_sketch" "-t" "$current_target")
-                ${BUILD_CMD} "${local_args[@]}" "$@"
+                ${BUILD_CMD} "${local_args[@]}" "$@" || build_rc=$?
+            fi
+            if [ $build_rc -ne 0 ] && [ $sketch_error -eq 0 ]; then
+                sketch_error=$build_rc
             fi
         done
+        if [ $sketch_error -ne 0 ]; then
+            exit $sketch_error
+        fi
     fi
 done

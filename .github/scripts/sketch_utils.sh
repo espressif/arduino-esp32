@@ -244,6 +244,14 @@ function build_sketch { # build_sketch <ide_path> <user_path> <path-to-ino> [ext
         -o )
             shift
             options=$1
+            # A pipe gives each DUT its own options and is only meaningful for
+            # multi-device tests, which split it before calling this function.
+            # Reaching here with a pipe means a regular sketch got a multi-DUT
+            # value; the raw string would become an invalid FQBN.
+            if [[ "$options" == *"|"* ]]; then
+                echo "ERROR: -o '$options' uses |, which is only valid for multi-device tests" >&2
+                exit 1
+            fi
             ;;
         -s )
             shift
@@ -252,6 +260,12 @@ function build_sketch { # build_sketch <ide_path> <user_path> <path-to-ino> [ext
         -i )
             shift
             chunk_index=$1
+            ;;
+        -m )
+            # Chunk count only applies to chunk_build. Callers forward their
+            # chunk options verbatim, so accept and ignore it here instead of
+            # letting it fall through to the compiler as an extra argument.
+            shift
             ;;
         -l )
             shift
@@ -625,6 +639,11 @@ function build_sketches { # build_sketches <ide_path> <user_path> <target> <path
             ;;
         --arduino-cli )
             args+=("--arduino-cli")
+            ;;
+        -o )
+            shift
+            options=$1
+            args+=("-o" "$options")
             ;;
         * )
             break
