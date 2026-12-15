@@ -1,5 +1,5 @@
 {
-  "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc",
+  "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc",
   "tests_failed": true,
   "test_data": {
     "hardware": {
@@ -1102,6 +1102,48 @@
           "errors": 1
         }
       },
+      "update_partition_label": {
+        "esp32": {
+          "failures": 0,
+          "total": 1,
+          "errors": 1
+        },
+        "esp32c3": {
+          "failures": 0,
+          "total": 1,
+          "errors": 1
+        },
+        "esp32c5": {
+          "failures": 0,
+          "total": 1,
+          "errors": 1
+        },
+        "esp32c6": {
+          "failures": 0,
+          "total": 1,
+          "errors": 1
+        },
+        "esp32h2": {
+          "failures": 0,
+          "total": 1,
+          "errors": 1
+        },
+        "esp32p4": {
+          "failures": 0,
+          "total": 1,
+          "errors": 1
+        },
+        "esp32s2": {
+          "failures": 0,
+          "total": 1,
+          "errors": 1
+        },
+        "esp32s3": {
+          "failures": 0,
+          "total": 1,
+          "errors": 1
+        }
+      },
       "webserver": {
         "esp32": {
           "failures": 0,
@@ -1900,37 +1942,74 @@
       "unity": {
         "esp32": {
           "failures": 0,
-          "total": 36,
+          "total": 39,
           "errors": 0
         },
         "esp32c3": {
           "failures": 0,
-          "total": 36,
+          "total": 39,
           "errors": 0
         },
         "esp32c6": {
           "failures": 0,
-          "total": 36,
+          "total": 39,
           "errors": 0
         },
         "esp32h2": {
           "failures": 0,
-          "total": 36,
+          "total": 39,
           "errors": 0
         },
         "esp32p4": {
           "failures": 0,
-          "total": 36,
+          "total": 39,
           "errors": 0
         },
         "esp32s2": {
           "failures": 0,
-          "total": 36,
+          "total": 39,
           "errors": 0
         },
         "esp32s3": {
           "failures": 0,
-          "total": 36,
+          "total": 39,
+          "errors": 0
+        }
+      },
+      "update_partition_label": {
+        "esp32": {
+          "failures": 0,
+          "total": 14,
+          "errors": 0
+        },
+        "esp32c3": {
+          "failures": 0,
+          "total": 14,
+          "errors": 0
+        },
+        "esp32c6": {
+          "failures": 0,
+          "total": 14,
+          "errors": 0
+        },
+        "esp32h2": {
+          "failures": 0,
+          "total": 14,
+          "errors": 0
+        },
+        "esp32p4": {
+          "failures": 0,
+          "total": 14,
+          "errors": 0
+        },
+        "esp32s2": {
+          "failures": 0,
+          "total": 14,
+          "errors": 0
+        },
+        "esp32s3": {
+          "failures": 0,
+          "total": 14,
           "errors": 0
         }
       },
@@ -1980,7 +2059,7 @@
       }
     }
   },
-  "generated_at": "2026-12-14T01:03:36.635612+00:00",
+  "generated_at": "2026-12-15T01:40:59.317925+00:00",
   "cache": {
     "hardware": {
       "ble": {
@@ -3457,557 +3536,558 @@
           "timestamp": "2026-11-20T02:47:06.190685+00:00",
           "commit_sha": "bc8ab15634eb0402d39e1e259a5a4a29be3e6e1c"
         }
-      }
+      },
+      "update_partition_label": {}
     },
     "wokwi": {
       "console": {
         "esp32": {
           "total": 17,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631446+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313512+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c3": {
           "total": 17,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631477+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313534+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c6": {
           "total": 17,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631483+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313538+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32h2": {
           "total": 17,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631487+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313542+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32p4": {
           "total": 17,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631490+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313545+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s2": {
           "total": 17,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631493+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313548+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s3": {
           "total": 17,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631496+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313550+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         }
       },
       "fs": {
         "esp32": {
           "total": 64,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631520+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313573+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c3": {
           "total": 64,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631522+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313576+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c6": {
           "total": 64,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631525+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313578+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32h2": {
           "total": 64,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631528+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313581+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32p4": {
           "total": 64,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631531+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313583+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s2": {
           "total": 64,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631534+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313586+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s3": {
           "total": 64,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631536+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313589+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         }
       },
       "gpio": {
         "esp32": {
           "total": 1,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631540+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313592+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c3": {
           "total": 1,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631543+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313595+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c6": {
           "total": 1,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631546+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313597+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32h2": {
           "total": 1,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631548+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313600+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32p4": {
           "total": 1,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631551+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313602+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s2": {
           "total": 1,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631553+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313605+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s3": {
           "total": 1,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631556+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313608+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         }
       },
       "hash": {
         "esp32": {
           "total": 115,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631560+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313611+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c3": {
           "total": 115,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631562+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313614+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c6": {
           "total": 115,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631565+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313616+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32h2": {
           "total": 115,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631571+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313621+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32p4": {
           "total": 115,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631574+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313624+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s2": {
           "total": 115,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631576+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313626+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s3": {
           "total": 115,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631579+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313629+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         }
       },
       "hello_world": {
         "esp32": {
           "total": 1,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631582+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313632+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c3": {
           "total": 1,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631585+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313635+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c6": {
           "total": 1,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631587+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313637+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32h2": {
           "total": 1,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631590+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313639+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32p4": {
           "total": 1,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631593+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313642+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s2": {
           "total": 1,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631595+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313644+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s3": {
           "total": 1,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631598+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313647+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         }
       },
       "i2c_master": {
         "esp32": {
           "total": 8,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631601+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313650+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c3": {
           "total": 8,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631604+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313653+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c6": {
           "total": 8,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631606+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313655+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32h2": {
           "total": 7,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631609+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313658+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32p4": {
           "total": 7,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631612+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313662+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s2": {
           "total": 8,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631614+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313665+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s3": {
           "total": 8,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631617+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313667+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         }
       },
       "keyboard_layout": {
         "esp32p4": {
           "total": 10,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631622+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313672+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s2": {
           "total": 10,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631627+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313674+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s3": {
           "total": 10,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631630+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313677+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         }
       },
       "nvs": {
         "esp32": {
           "total": 54,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631711+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313773+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c3": {
           "total": 54,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631713+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313776+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c6": {
           "total": 108,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631716+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313779+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32h2": {
           "total": 108,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631718+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313781+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32p4": {
           "total": 108,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631721+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313784+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s2": {
           "total": 54,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631724+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313786+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s3": {
           "total": 81,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631726+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313789+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         }
       },
       "psram": {
         "esp32": {
           "total": 14,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631730+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313793+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32p4": {
           "total": 11,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631734+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313796+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s2": {
           "total": 14,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631736+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313799+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s3": {
           "total": 14,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631739+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313802+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         }
       },
       "sdcard": {
         "esp32": {
           "total": 11,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631745+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313805+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c3": {
           "total": 11,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631748+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313810+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c6": {
           "total": 11,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631750+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313812+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32h2": {
           "total": 11,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631753+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313815+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32p4": {
           "total": 11,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631756+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313818+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s2": {
           "total": 11,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631758+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313820+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s3": {
           "total": 11,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631761+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313823+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         }
       },
       "timer": {
         "esp32": {
           "total": 10,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631802+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313865+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c3": {
           "total": 11,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631805+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313868+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c6": {
           "total": 11,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631807+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313871+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32h2": {
           "total": 11,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631810+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313873+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32p4": {
           "total": 11,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631813+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313876+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s2": {
           "total": 11,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631815+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313879+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s3": {
           "total": 11,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631818+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313882+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         }
       },
       "uart": {
         "esp32": {
           "total": 26,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631821+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313886+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c3": {
           "total": 25,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631824+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313888+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c6": {
           "total": 25,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631826+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313891+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32h2": {
           "total": 25,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631829+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313894+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32p4": {
           "total": 25,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631834+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313897+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s2": {
           "total": 26,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631837+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313901+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s3": {
           "total": 25,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631839+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313904+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         }
       },
       "unity": {
         "esp32": {
-          "total": 36,
+          "total": 39,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631842+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313908+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c3": {
-          "total": 36,
+          "total": 39,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631845+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313910+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c6": {
-          "total": 36,
+          "total": 39,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631848+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313913+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32h2": {
-          "total": 36,
+          "total": 39,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631851+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313915+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32p4": {
-          "total": 36,
+          "total": 39,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631853+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313918+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s2": {
-          "total": 36,
+          "total": 39,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631856+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313920+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s3": {
-          "total": 36,
+          "total": 39,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631858+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313923+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         }
       },
       "wifi": {
         "esp32": {
           "total": 38,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631862+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313948+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c3": {
           "total": 19,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631864+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313950+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c6": {
           "total": 19,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631867+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313953+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32p4": {
           "total": 1,
@@ -4018,272 +4098,272 @@
         "esp32s2": {
           "total": 38,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631870+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313956+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s3": {
           "total": 57,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631873+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313959+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         }
       },
       "network_client": {
         "esp32": {
           "total": 29,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631674+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313737+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c3": {
           "total": 29,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631677+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313740+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c6": {
           "total": 29,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631680+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313743+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32h2": {
           "total": 29,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631682+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313745+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32p4": {
           "total": 29,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631685+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313748+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s2": {
           "total": 29,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631688+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313751+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s3": {
           "total": 29,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631690+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313753+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         }
       },
       "eeprom": {
         "esp32": {
           "total": 38,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631500+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313554+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c3": {
           "total": 38,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631503+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313557+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c6": {
           "total": 38,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631506+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313560+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32h2": {
           "total": 38,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631508+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313562+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32p4": {
           "total": 38,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631511+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313565+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s2": {
           "total": 38,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631514+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313567+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s3": {
           "total": 38,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631516+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313570+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         }
       },
       "multitasking": {
         "esp32": {
           "total": 10,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631653+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313716+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c3": {
           "total": 9,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631658+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313718+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c6": {
           "total": 9,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631661+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313723+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32h2": {
           "total": 9,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631663+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313726+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32p4": {
           "total": 10,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631666+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313728+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s2": {
           "total": 9,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631669+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313731+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s3": {
           "total": 10,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631671+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313734+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         }
       },
       "ticker": {
         "esp32": {
           "total": 19,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631783+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313846+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c3": {
           "total": 19,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631786+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313849+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c6": {
           "total": 19,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631788+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313851+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32h2": {
           "total": 19,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631791+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313854+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32p4": {
           "total": 19,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631793+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313857+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s2": {
           "total": 19,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631796+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313859+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s3": {
           "total": 19,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631799+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313862+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         }
       },
       "spi": {
         "esp32": {
           "total": 16,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631764+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313826+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c3": {
           "total": 16,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631767+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313829+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c6": {
           "total": 16,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631769+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313832+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32h2": {
           "total": 16,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631772+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313834+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32p4": {
           "total": 16,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631775+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313837+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s2": {
           "total": 16,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631777+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313840+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s3": {
           "total": 16,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631780+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313842+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         }
       },
       "networking": {
         "esp32": {
           "total": 30,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631694+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313756+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c3": {
           "total": 30,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631696+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313759+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c6": {
           "total": 30,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631699+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313762+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32p4": {
           "total": 29,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631702+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313765+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s2": {
           "total": 30,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631704+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313767+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s3": {
           "total": 30,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631707+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313770+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         }
       },
       "tls_http": {
@@ -4316,44 +4396,88 @@
         "esp32": {
           "total": 6,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631633+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313680+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c3": {
           "total": 6,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631636+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313683+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32c6": {
           "total": 6,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631639+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313686+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32h2": {
           "total": 6,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631641+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313688+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32p4": {
           "total": 6,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631644+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313707+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s2": {
           "total": 6,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631647+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313710+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         },
         "esp32s3": {
           "total": 6,
           "failures": 0,
-          "timestamp": "2026-12-14T01:03:36.631650+00:00",
-          "commit_sha": "d6b394036c29608b4580cdd5350f684dbd1041cc"
+          "timestamp": "2026-12-15T01:40:59.313712+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
+        }
+      },
+      "update_partition_label": {
+        "esp32": {
+          "total": 14,
+          "failures": 0,
+          "timestamp": "2026-12-15T01:40:59.313926+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
+        },
+        "esp32c3": {
+          "total": 14,
+          "failures": 0,
+          "timestamp": "2026-12-15T01:40:59.313929+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
+        },
+        "esp32c6": {
+          "total": 14,
+          "failures": 0,
+          "timestamp": "2026-12-15T01:40:59.313932+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
+        },
+        "esp32h2": {
+          "total": 14,
+          "failures": 0,
+          "timestamp": "2026-12-15T01:40:59.313934+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
+        },
+        "esp32p4": {
+          "total": 14,
+          "failures": 0,
+          "timestamp": "2026-12-15T01:40:59.313939+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
+        },
+        "esp32s2": {
+          "total": 14,
+          "failures": 0,
+          "timestamp": "2026-12-15T01:40:59.313942+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
+        },
+        "esp32s3": {
+          "total": 14,
+          "failures": 0,
+          "timestamp": "2026-12-15T01:40:59.313944+00:00",
+          "commit_sha": "12433dbee3e8d9659df52e87e17c751239e8e9cc"
         }
       }
     }

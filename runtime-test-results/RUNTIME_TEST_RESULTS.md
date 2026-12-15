@@ -42,6 +42,7 @@ tls_http|Error :fire:|Error :fire:|Error :fire:|Error :fire:|-|-|Error :fire:|Er
 touch|Error :fire:|-|-|-|-|Error :fire:|Error :fire:|Error :fire:
 uart|Error :fire:|Error :fire:|Error :fire:|Error :fire:|Error :fire:|Error :fire:|Error :fire:|Error :fire:
 unity|Error :fire:|Error :fire:|Error :fire:|Error :fire:|Error :fire:|Error :fire:|Error :fire:|Error :fire:
+update_partition_label|Error :fire:|Error :fire:|Error :fire:|Error :fire:|Error :fire:|Error :fire:|Error :fire:|Error :fire:
 webserver|Error :fire:|Error :fire:|Error :fire:|Error :fire:|-|-|Error :fire:|Error :fire:
 wifi|Error :fire:|Error :fire:|Error :fire:|Error :fire:|-|-|Error :fire:|Error :fire:
 wifi_ap|Error :fire:|Error :fire:|Error :fire:|Error :fire:|-|-|Error :fire:|Error :fire:
@@ -70,7 +71,8 @@ spi|16/16 :white_check_mark:|16/16 :white_check_mark:|16/16 :white_check_mark:|1
 ticker|19/19 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:
 timer|10/10 :white_check_mark:|11/11 :white_check_mark:|11/11 :white_check_mark:|11/11 :white_check_mark:|11/11 :white_check_mark:|11/11 :white_check_mark:|11/11 :white_check_mark:
 uart|26/26 :white_check_mark:|25/25 :white_check_mark:|25/25 :white_check_mark:|25/25 :white_check_mark:|25/25 :white_check_mark:|26/26 :white_check_mark:|25/25 :white_check_mark:
-unity|36/36 :white_check_mark:|36/36 :white_check_mark:|36/36 :white_check_mark:|36/36 :white_check_mark:|36/36 :white_check_mark:|36/36 :white_check_mark:|36/36 :white_check_mark:
+unity|39/39 :white_check_mark:|39/39 :white_check_mark:|39/39 :white_check_mark:|39/39 :white_check_mark:|39/39 :white_check_mark:|39/39 :white_check_mark:|39/39 :white_check_mark:
+update_partition_label|14/14 :white_check_mark:|14/14 :white_check_mark:|14/14 :white_check_mark:|14/14 :white_check_mark:|14/14 :white_check_mark:|14/14 :white_check_mark:|14/14 :white_check_mark:
 wifi|38/38 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|-|-|38/38 :white_check_mark:|57/57 :white_check_mark:
 
 ### Performance Tests
@@ -154,8 +156,8 @@ wifi|38/38 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|
 
 
 
-Generated on: 2026/12/14 01:03:36 UTC
+Generated on: 2026/12/15 01:40:59 UTC
 
-[Commit](https://github.com/espressif/arduino-esp32/commit/d6b394036c29608b4580cdd5350f684dbd1041cc) / [Build and QEMU run](https://github.com/espressif/arduino-esp32/actions/runs/49183283975) / [Hardware and Wokwi run](https://github.com/espressif/arduino-esp32/actions/runs/49184321825) / [Results processing](https://github.com/espressif/arduino-esp32/actions/runs/49186193129)
+[Commit](https://github.com/espressif/arduino-esp32/commit/12433dbee3e8d9659df52e87e17c751239e8e9cc) / [Build and QEMU run](https://github.com/espressif/arduino-esp32/actions/runs/49426563949) / [Hardware and Wokwi run](https://github.com/espressif/arduino-esp32/actions/runs/49430182627) / [Results processing](https://github.com/espressif/arduino-esp32/actions/runs/49438471875)
 
-[Test results](https://github.com/espressif/arduino-esp32/runs/151319771194)
+[Test results](https://github.com/espressif/arduino-esp32/runs/152187842738)
