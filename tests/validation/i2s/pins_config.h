@@ -11,41 +11,47 @@
 #define I2S_PINS_CONFIG_H
 
 #if CONFIG_IDF_TARGET_ESP32
-#define I2S_BCLK 4
-#define I2S_WS   13
-#define I2S_DOUT 18
+#define TEST_I2S_BCLK 4
+#define TEST_I2S_WS   13
+#define TEST_I2S_DATA 18
 #elif CONFIG_IDF_TARGET_ESP32S2
-#define I2S_BCLK 4
-#define I2S_WS   5
-#define I2S_DOUT 19 /* not GPIO18 (LED_BUILTIN / DAC2) */
+#define TEST_I2S_BCLK 4
+#define TEST_I2S_WS   5
+#define TEST_I2S_DATA 19 /* not GPIO18 (LED_BUILTIN / DAC2) */
 #elif CONFIG_IDF_TARGET_ESP32S3
-#define I2S_BCLK 4
-#define I2S_WS   5
-#define I2S_DOUT 21
+#define TEST_I2S_BCLK 4
+#define TEST_I2S_WS   5
+#define TEST_I2S_DATA 21
 #elif CONFIG_IDF_TARGET_ESP32C3
-#define I2S_BCLK 4
-#define I2S_WS   5
-#define I2S_DOUT 6
+#define TEST_I2S_BCLK 4
+#define TEST_I2S_WS   5
+#define TEST_I2S_DATA 6
 #elif CONFIG_IDF_TARGET_ESP32C5
-#define I2S_BCLK 1
-#define I2S_WS   9
-#define I2S_DOUT 10
+#define TEST_I2S_BCLK 1
+#define TEST_I2S_WS   9
+#define TEST_I2S_DATA 10
 #elif CONFIG_IDF_TARGET_ESP32C6
-#define I2S_BCLK 6
-#define I2S_WS   7
-#define I2S_DOUT 10
+#define TEST_I2S_BCLK 6
+#define TEST_I2S_WS   7
+#define TEST_I2S_DATA 10
 #elif CONFIG_IDF_TARGET_ESP32H2
-#define I2S_BCLK 4
-#define I2S_WS   5
-#define I2S_DOUT 10
+#define TEST_I2S_BCLK 4
+#define TEST_I2S_WS   5
+#define TEST_I2S_DATA 10
 #elif CONFIG_IDF_TARGET_ESP32P4
-#define I2S_BCLK 20
-#define I2S_WS   21
-#define I2S_DOUT 22
+#define TEST_I2S_BCLK 20
+#define TEST_I2S_WS   21
+#define TEST_I2S_DATA 22
+#elif CONFIG_IDF_TARGET_ESP32S31
+#define TEST_I2S_BCLK 38 /* Default SPI pins; keep off the onboard codec's I2S pins. */
+#define TEST_I2S_WS   39
+#define TEST_I2S_DATA 40
+#elif CONFIG_IDF_TARGET_ESP32H4
+#define TEST_I2S_BCLK 15 /* Default SPI pins; this sketch does not use SPI. */
+#define TEST_I2S_WS   16
+#define TEST_I2S_DATA 17
 #else
 #error "i2s: add pins for this target in pins_config.h"
 #endif
-
-#define I2S_DIN I2S_DOUT
 
 #endif /* I2S_PINS_CONFIG_H */
