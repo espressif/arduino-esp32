@@ -134,11 +134,13 @@ bool findTarget(BTAddress &addr) {
 auto audioConnect = [](BLEAudio &audio, const BTAddress &addr) -> uint16_t {
   // The peer's advertising/GATT commit can still be settling right after a
   // phase transition; a failed ACL open is transient. Retry a bounded number
-  // of times, like the phase-24 client connection.
+  // of times, like the phase-24 client connection. Full GATT + CCCD discovery
+  // of the Phase 7 multi-profile server (~40 persisted CCCDs) takes ~9.5-10.5 s
+  // on 48 MHz DIO flash targets, so allow up to 20 s per attempt.
   for (int attempt = 0; attempt < 3; attempt++) {
     audioLinkConn = 0xFFFF;
     if (audio.connect(addr)) {
-      for (int i = 0; i < 200 && audioLinkConn == 0xFFFF; i++) {
+      for (int i = 0; i < 400 && audioLinkConn == 0xFFFF; i++) {
         delay(50);
       }
       if (audioLinkConn != 0xFFFF) {
@@ -884,12 +886,16 @@ void setup() {
 
           // A deterministic tone (16 samples/cycle: 1 kHz at 16 kHz, ~2.8 kHz
           // at 44.1 kHz) so the server sees a non-silent signal after decode.
+          // Precomputed 16-sample cycle avoids per-sample Payne-Hanek range
+          // reduction in sinf() as ph grows across thousands of frames.
           BLEAudioRecorder recorder;
           recorder.setPCMSource([](int16_t *pcm, size_t maxSamples) -> size_t {
+            static constexpr int16_t kTone16[16] = {
+              0, 3061, 5656, 7391, 8000, 7391, 5656, 3061, 0, -3061, -5656, -7391, -8000, -7391, -5656, -3061,
+            };
             static uint32_t ph = 0;
             for (size_t i = 0; i < maxSamples; i++) {
-              float s = sinf((float)ph * 2.0f * 3.14159265f / 16.0f);
-              pcm[i] = (int16_t)(s * 8000.0f);
+              pcm[i] = kTone16[ph & 15u];
               ph++;
             }
             return maxSamples;

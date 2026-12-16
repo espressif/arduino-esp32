@@ -68,6 +68,23 @@ This function will return an analog value in millivolts (calibrated). The result
 .. note::
    On **ESP32-S31** the calibrated result covers about -2000 mV to +2000 mV. A pin tied to GND reads about 0 mV. Voltages above +2000 mV clip.
 
+.. note::
+   Oneshot and continuous cannot run on the same ADC unit. A oneshot read takes over continuous mode only when that pin is the only continuous pin. If continuous owns any other pin, the read fails and continuous keeps running: call ``analogContinuousStop`` and ``analogContinuousDeinit`` first. ``analogContinuous`` takes over oneshot pins only when every oneshot pin on that unit is in its pin list. Call ``analogDetach`` on a oneshot pin that will not be part of that list.
+
+analogDetach
+^^^^^^^^^^^^
+
+This function releases a pin from ADC oneshot. The oneshot unit is deleted when this was the last oneshot pin on that unit.
+
+.. code-block:: arduino
+
+    bool analogDetach(uint8_t pin);
+
+* ``pin`` GPIO pin to release
+
+This function returns ``true`` when the pin was in oneshot mode and has been released.
+It returns ``false`` when ``pin`` is not an ADC pin or is not in oneshot mode.
+
 analogReadResolution
 ^^^^^^^^^^^^^^^^^^^^
 

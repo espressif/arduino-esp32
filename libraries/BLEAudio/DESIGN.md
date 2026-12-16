@@ -458,7 +458,9 @@ bridge:
   `weak_from_this()` to invoke the user callback (`onConfiguredCb`,
   `onStartedCb`, `onStoppedCb`, `onReceiveCb`, `onSentCb`) outside `mtx`.
 - **Cross-core safety.** `BLEAudioStream::write()` may run on the LC3 codec task
-  (pinned via `bleAudioCodecCore()` to the core opposite `BLE_HOST_PINNED_CORE`),
+  (pinned via `bleAudioCodecCore()` off `ARDUINO_RUNNING_CORE` on dual-core targets
+  so priority-15 codec work never starves `loopTask`, falling back to the core
+  opposite `BLE_HOST_PINNED_CORE`),
   serialized inside `esp_ble_audio_bap_stream_send()` by `bt_le_host_lock()`.
   Shared slot scalars (`streaming`, `seq`, `bound`, `tx`, `in_use`,
   `conn_handle`) are `_Atomic`, and `codecConfig()` / `qos()` copy cached

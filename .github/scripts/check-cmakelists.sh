@@ -4,10 +4,16 @@
 # This script is used in the CI workflow. It checks all non-examples source files in libraries/ and cores/ are listed in
 # CMakeLists.txt for the cmake-based IDF component
 #
-# If you see an error running this script, edit CMakeLists.txt and add any new source files into your PR
+# If a source file is intentionally not part of the IDF component, list its
+# repo-relative path in EXCLUDED_SRCS. Otherwise, update CMakeLists.txt.
 #
 
 set -e
+
+EXCLUDED_SRCS=(
+    # Used only by the prebuilt SDK link recipes.
+    cores/esp32/esp32-hal-hosted-wrapper.c
+)
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 ROOT="$(cd "${SCRIPT_DIR}/../.." && pwd)"
@@ -16,8 +22,13 @@ cd "${ROOT}"
 # pull all submodules
 git submodule update --init --recursive
 
-# find all source files in repo
-REPO_SRCS=$(find cores/esp32/ libraries/ -name 'examples' -prune -o -name '*.c' -print -o -name '*.cpp' -print | sort)
+# Find repo source files expected to be listed in CMake. Do not filter the
+# CMake list itself, so an excluded file added there still fails the check.
+REPO_SRCS=$(
+  find cores/esp32/ libraries/ -name 'examples' -prune -o -name '*.c' -print -o -name '*.cpp' -print \
+    | grep -Fvx -f <(printf '%s\n' "${EXCLUDED_SRCS[@]}") \
+    | sort
+)
 
 # find all source files named in CMakeLists.txt COMPONENT_SRCS
 # file(GLOB ...) expands to absolute paths; normalize back to repo-relative paths

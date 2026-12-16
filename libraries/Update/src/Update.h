@@ -82,7 +82,9 @@ public:
    * @param command Target command/partition type (e.g., `U_FLASH`)
    * @param ledPin Optional LED pin to toggle during update
    * @param ledOn LED active state (HIGH/LOW)
-   * @param label Optional partition label for selection
+   * @param label Optional partition label for file system updates; ignored for `U_FLASH`. `U_SPIFFS`, `U_FATFS` and `U_LITTLEFS`
+   *              look for a partition of their own subtype, `U_FLASHFS` for a SPIFFS, then FAT, then LittleFS one. `NULL` selects
+   *              the first partition found; a label that names none of them fails with `UPDATE_ERROR_NO_PARTITION`
    * @return true if preparation succeeded and there is enough space
    * @return false on failure
    */
