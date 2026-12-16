@@ -71,7 +71,7 @@ spi|16/16 :white_check_mark:|16/16 :white_check_mark:|16/16 :white_check_mark:|1
 ticker|19/19 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:
 timer|10/10 :white_check_mark:|11/11 :white_check_mark:|11/11 :white_check_mark:|11/11 :white_check_mark:|11/11 :white_check_mark:|11/11 :white_check_mark:|11/11 :white_check_mark:
 uart|26/26 :white_check_mark:|25/25 :white_check_mark:|25/25 :white_check_mark:|25/25 :white_check_mark:|25/25 :white_check_mark:|26/26 :white_check_mark:|25/25 :white_check_mark:
-unity|39/39 :white_check_mark:|39/39 :white_check_mark:|39/39 :white_check_mark:|39/39 :white_check_mark:|39/39 :white_check_mark:|39/39 :white_check_mark:|39/39 :white_check_mark:
+unity|41/41 :white_check_mark:|41/41 :white_check_mark:|41/41 :white_check_mark:|41/41 :white_check_mark:|41/41 :white_check_mark:|41/41 :white_check_mark:|41/41 :white_check_mark:
 update_partition_label|14/14 :white_check_mark:|14/14 :white_check_mark:|14/14 :white_check_mark:|14/14 :white_check_mark:|14/14 :white_check_mark:|14/14 :white_check_mark:|14/14 :white_check_mark:
 wifi|38/38 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|-|-|38/38 :white_check_mark:|57/57 :white_check_mark:
 
@@ -156,8 +156,8 @@ wifi|38/38 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|
 
 
 
-Generated on: 2026/12/15 01:40:59 UTC
+Generated on: 2026/12/16 01:25:24 UTC
 
-[Commit](https://github.com/espressif/arduino-esp32/commit/12433dbee3e8d9659df52e87e17c751239e8e9cc) / [Build and QEMU run](https://github.com/espressif/arduino-esp32/actions/runs/49426563949) / [Hardware and Wokwi run](https://github.com/espressif/arduino-esp32/actions/runs/49430182627) / [Results processing](https://github.com/espressif/arduino-esp32/actions/runs/49438471875)
+[Commit](https://github.com/espressif/arduino-esp32/commit/3594ab50062dfe8fc2869ad7278e8be01b277c39) / [Build and QEMU run](https://github.com/espressif/arduino-esp32/actions/runs/49680779478) / [Hardware and Wokwi run](https://github.com/espressif/arduino-esp32/actions/runs/49685406761) / [Results processing](https://github.com/espressif/arduino-esp32/actions/runs/49690931842)
 
-[Test results](https://github.com/espressif/arduino-esp32/runs/152187842738)
+[Test results](https://github.com/espressif/arduino-esp32/runs/153069724318)
