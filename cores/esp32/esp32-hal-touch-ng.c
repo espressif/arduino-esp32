@@ -18,6 +18,7 @@
 #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 5, 0) || SOC_TOUCH_SENSOR_VERSION == 3
 
 #include "esp32-hal-touch-ng.h"
+#include "esp32-hal.h"
 #include "esp32-hal-periman.h"
 
 /*
@@ -70,6 +71,11 @@ static bool initialized = false;
 static bool enabled = false;
 static bool running = false;
 static bool channels_initialized[SOC_TOUCH_SENSOR_NUM] = {false};
+#if SOC_TOUCH_SENSOR_VERSION == 2
+// The smooth register reads all ones until the first sample.
+static const uint32_t TOUCH_SMOOTH_UNREAD = 0x3FFFFFu;
+static bool smooth_valid[SOC_TOUCH_SENSOR_NUM] = {false};
+#endif
 
 static touch_sensor_handle_t touch_sensor_handle = NULL;
 static touch_channel_handle_t touch_channel_handle[SOC_TOUCH_SENSOR_NUM] = {};
@@ -215,6 +221,9 @@ bool touchBenchmarkThreshold(uint8_t pad) {
 static bool touchDetachBus(void *pin) {
   int8_t pad = digitalPinToTouchChannel((int)(pin - 1));
   channels_initialized[pad] = false;
+#if SOC_TOUCH_SENSOR_VERSION == 2
+  smooth_valid[pad] = false;
+#endif
   //disable touch pad and delete the channel
   if (!touchStop()) {
     log_e("touchStop() failed!");
@@ -348,6 +357,9 @@ static void __touchChannelInit(int pad) {
   }
 
   channels_initialized[pad] = true;
+#if SOC_TOUCH_SENSOR_VERSION == 2
+  smooth_valid[pad] = false;
+#endif
   used_pads++;
 
   if (!touchEnable() || !touchStart()) {
@@ -376,10 +388,26 @@ static touch_value_t __touchRead(uint8_t pin) {
   }
 
   uint32_t touch_read[_sample_num] = {};
-  touch_channel_read_data(touch_channel_handle[pad], TOUCH_CHAN_DATA_TYPE_SMOOTH, touch_read);
-  touch_value_t touch_value = touch_read[0];  // only one sample configuration for now
-
-  return touch_value;
+  if (touch_channel_read_data(touch_channel_handle[pad], TOUCH_CHAN_DATA_TYPE_SMOOTH, touch_read) != ESP_OK) {
+    return 0;
+  }
+#if SOC_TOUCH_SENSOR_VERSION == 2
+  if (!smooth_valid[pad]) {
+    uint32_t start_ms = millis();
+    while (touch_read[0] == TOUCH_SMOOTH_UNREAD) {
+      // Don't block an ISR or cache an unread sample.
+      if (xPortInIsrContext() || millis() - start_ms >= 30) {
+        return 0;
+      }
+      vTaskDelay(1);
+      if (touch_channel_read_data(touch_channel_handle[pad], TOUCH_CHAN_DATA_TYPE_SMOOTH, touch_read) != ESP_OK) {
+        return 0;
+      }
+    }
+    smooth_valid[pad] = true;
+  }
+#endif
+  return touch_read[0];
 }
 
 static void __touchConfigInterrupt(uint8_t pin, void (*userFunc)(void), void *Args, bool callWithArgs, touch_value_t threshold) {

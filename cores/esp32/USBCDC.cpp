@@ -20,6 +20,9 @@
 
 #include "esp32-hal-tinyusb.h"
 #include "rom/ets_sys.h"
+#if CONFIG_IDF_TARGET_ESP32S2
+#include <atomic>
+#endif
 
 ESP_EVENT_DEFINE_BASE(ARDUINO_USB_CDC_EVENTS);
 esp_err_t arduino_usb_event_post(esp_event_base_t event_base, int32_t event_id, void *event_data, size_t event_data_size, TickType_t ticks_to_wait);
@@ -224,6 +227,45 @@ enum {
   CDC_LINE_2,
   CDC_LINE_3
 };
+
+#if CONFIG_IDF_TARGET_ESP32S2
+static std::atomic<bool> cdc_restart_pending{false};
+
+static void cdc_restart_task(void *) {
+  // Let the host finish closing the port before detaching.
+  vTaskDelay(pdMS_TO_TICKS(100));
+
+  // The ROM can reuse the port name. Allow for Arduino CLI's 500 ms wait and 250 ms polling.
+  tud_disconnect();
+  vTaskDelay(pdMS_TO_TICKS(1200));
+  usb_persist_restart(RESTART_BOOTLOADER);
+
+  // Reconnect if the restart could not be started.
+  tud_connect();
+  cdc_restart_pending = false;
+  vTaskDelete(NULL);
+}
+#endif
+
+static void cdc_restart_to_bootloader(bool touch1200) {
+#if CONFIG_IDF_TARGET_ESP32S2
+  // Don't let DTR/RTS bypass a pending detach.
+  if (cdc_restart_pending) {
+    return;
+  }
+  if (touch1200) {
+    cdc_restart_pending = true;
+    if (xTaskCreate(cdc_restart_task, "cdc_restart", 4096, NULL, configMAX_PRIORITIES - 2, NULL) == pdPASS) {
+      return;
+    }
+    cdc_restart_pending = false;
+  }
+#else
+  (void)touch1200;
+#endif
+  usb_persist_restart(RESTART_BOOTLOADER);
+}
+
 void USBCDC::_onLineState(bool _dtr, bool _rts) {
   static uint8_t lineState = CDC_LINE_IDLE;
 
@@ -264,7 +306,10 @@ void USBCDC::_onLineState(bool _dtr, bool _rts) {
       }
     } else if (!dtr && !rts) {
       if (lineState == CDC_LINE_3) {
-        usb_persist_restart(RESTART_BOOTLOADER);
+#if CONFIG_IDF_TARGET_ESP32S2
+        lineState = CDC_LINE_IDLE;
+#endif
+        cdc_restart_to_bootloader(false);
       } else {
         lineState = CDC_LINE_IDLE;
       }
@@ -290,9 +335,9 @@ void USBCDC::_onLineState(bool _dtr, bool _rts) {
 
 void USBCDC::_onLineCoding(uint32_t _bit_rate, uint8_t _stop_bits, uint8_t _parity, uint8_t _data_bits) {
   if (bit_rate != _bit_rate || data_bits != _data_bits || stop_bits != _stop_bits || parity != _parity) {
-    // ArduinoIDE sends LineCoding with 1200bps baud to reset the device
+    // 1200 bps requests a bootloader reset.
     if (reboot_enable && _bit_rate == 1200) {
-      usb_persist_restart(RESTART_BOOTLOADER);
+      cdc_restart_to_bootloader(true);
     } else {
       bit_rate = _bit_rate;
       data_bits = _data_bits;
