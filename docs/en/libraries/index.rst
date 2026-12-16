@@ -89,6 +89,10 @@ Here is a matrix of the library support status for the main features and periphe
 +----------------------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+
 | UART                 | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| |
 +----------------------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+
+| ULP FSM [11]_        | |yes| | |n/a| | |n/a| | |n/a| | |n/a| | |n/a| | |n/a| | |n/a| | |yes| | |yes| | |n/a| |
++----------------------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+
+| ULP RISC-V [12]_     | |n/a| | |n/a| | |n/a| | |n/a| | |n/a| | |n/a| | |n/a| | |n/a| | |yes| | |yes| | |n/a| |
++----------------------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+
 | USB OTG              | |n/a| | |n/a| | |n/a| | |n/a| | |n/a| | |n/a| | |n/a| | |yes| | |yes| | |yes| | |yes| |
 +----------------------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+
 | USB Serial           | |n/a| | |n/a| | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| | |n/a| | |yes| | |yes| |
@@ -123,6 +127,10 @@ Here is a matrix of the library support status for the main features and periphe
 .. [9] ESP32-S31 has Bluetooth Classic hardware. The prebuild enables NimBLE only, so ``BluetoothSerial`` requires using Arduino as an ESP-IDF component or rebuilding the static libraries.
    For more information, see the :doc:`Arduino as an ESP-IDF component documentation </esp-idf_component>` or the
    :doc:`Lib Builder documentation </lib_builder>`, respectively.
+
+.. [11] The FSM program is ``ulp_fsm_main.h`` in the sketch folder. The original ESP32 reserve is 512 bytes. The ESP32-S2 and ESP32-S3 share a 4096-byte RTC slow-memory reserve with the RISC-V ULP, and the two coprocessors run one at a time. See :doc:`/libraries/ulp_riscv`.
+
+.. [12] The ULP RISC-V program is ``arduino_ulp_lp_code.h`` in the sketch folder. The build compiles it with the RISC-V toolchain. The main CPU on the ESP32-S2 and ESP32-S3 is Xtensa. See :doc:`/libraries/ulp_riscv`.
 
 .. note:: The ESP32-C2 and ESP32-C61 are only supported using Arduino as an ESP-IDF component or by rebuilding the static libraries.
 

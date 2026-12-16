@@ -30,6 +30,9 @@ tools.zb_ota_image.cmd.windows="{runtime.platform.path}\tools\zb_ota_image.exe"
 tools.configure_link_libs.cmd=/usr/bin/env bash "{runtime.platform.path}/tools/configure_link_libs.sh"
 tools.configure_link_libs.cmd.windows="{runtime.platform.path}\tools\configure_link_libs.cmd"
 
+tools.build_ulp_image.cmd=python3 "{runtime.platform.path}/tools/build_ulp_image.py"
+tools.build_ulp_image.cmd.windows="{runtime.platform.path}\tools\build_ulp_image.exe"
+
 compiler.path={tools.{build.tarch}-esp-elf-gcc.path}/bin/
 compiler.prefix={build.tarch}-{build.target}-elf-
 
@@ -54,7 +57,7 @@ compiler.warning_flags.all=-Wall -Wextra
 compiler.common_werror_flags=-Werror=return-type
 
 # Compile Flags
-compiler.cpreprocessor.flags="@{compiler.sdk.path}/flags/defines" "-I{build.source.path}" -iprefix "{compiler.sdk.path}/include/" "@{compiler.sdk.path}/flags/includes" "-I{compiler.sdk.path}/{build.memory_type}/include"
+compiler.cpreprocessor.flags="@{compiler.sdk.path}/flags/defines" "-I{build.source.path}" "-I{build.path}" -iprefix "{compiler.sdk.path}/include/" "@{compiler.sdk.path}/flags/includes" "-I{compiler.sdk.path}/{build.memory_type}/include"
 compiler.c.flags=-MMD -c "@{compiler.sdk.path}/flags/c_flags" {compiler.warning_flags} {compiler.optimization_flags} {compiler.common_werror_flags}
 compiler.cpp.flags=-MMD -c "@{compiler.sdk.path}/flags/cpp_flags" {compiler.warning_flags} {compiler.optimization_flags} {compiler.common_werror_flags}
 compiler.S.flags=-MMD -c -x assembler-with-cpp "@{compiler.sdk.path}/flags/S_flags" {compiler.warning_flags} {compiler.optimization_flags}
@@ -165,6 +168,12 @@ recipe.hooks.prebuild.8.pattern.windows=cmd /c COPY /y "{compiler.sdk.path}\sdkc
 recipe.hooks.linking.prelink.1.pattern={tools.configure_link_libs.cmd} "{build.path}" "{compiler.sdk.path}"
 # Do not wrap in cmd /c; IDE already runs .pattern.windows via cmd and tools.*.cmd.windows is quoted.
 recipe.hooks.linking.prelink.1.pattern.windows={tools.configure_link_libs.cmd} "{build.path}" "{compiler.sdk.path}"
+
+# ULP RISC-V image. Hook 9 is the LP-core image on the other pull request.
+# S2 and S3 sketches compile with Xtensa, so --gcc is the RISC-V toolchain
+# shipped in the core, not {compiler.path}{compiler.c.cmd}.
+recipe.hooks.prebuild.10.pattern={tools.build_ulp_image.cmd} --gcc "{runtime.platform.path}/tools/riscv32-esp-elf/bin/riscv32-esp-elf-gcc" --source "{build.source.path}/arduino_ulp_lp_code.h" --out "{build.path}" --chip {build.chip_variant}
+recipe.hooks.prebuild.10.pattern.windows={tools.build_ulp_image.cmd} --gcc "{runtime.platform.path}\tools\riscv32-esp-elf\bin\riscv32-esp-elf-gcc.exe" --source "{build.source.path}\arduino_ulp_lp_code.h" --out "{build.path}" --chip {build.chip_variant}
 
 ## Compile c files
 recipe.c.o.pattern="{compiler.path}{compiler.c.cmd}" {compiler.c.extra_flags} {compiler.c.flags} -DF_CPU={build.f_cpu} -DARDUINO={runtime.ide.version} -DARDUINO_{build.board} -DARDUINO_ARCH_{build.arch} -DARDUINO_BOARD="{build.board}" -DARDUINO_VARIANT="{build.variant}" -DARDUINO_PARTITION_{build.partitions} {build.extra_flags} {compiler.cpreprocessor.flags} {includes} "@{build.opt.path}" "@{file_opts.path}" "{source_file}" -o "{object_file}"

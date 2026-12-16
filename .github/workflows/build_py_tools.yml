@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - ".github/workflows/build_py_tools.yml"
+      - "tools/build_ulp_image.py"
       - "tools/get.py"
       - "tools/espota.py"
       - "tools/flasher.py"
@@ -44,6 +45,7 @@ jobs:
           fetch_depth: "2"
           since_last_remote_commit: "true"
           files: |
+            tools/build_ulp_image.py
             tools/get.py
             tools/espota.py
             tools/flasher.py
