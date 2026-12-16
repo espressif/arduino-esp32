@@ -135,14 +135,14 @@ def plan_jobs(
             state = "scheduled"
         print(f"{name}: {state} ({len(tests)} tests)")
         plan.append(
-            dict(
-                chip=chip,
-                type=test_type,
-                job=name,
-                tags=list(tags),
-                tests=sorted(tests),
-                state=state,
-            )
+            {
+                "chip": chip,
+                "type": test_type,
+                "job": name,
+                "tags": list(tags),
+                "tests": sorted(tests),
+                "state": state,
+            }
         )
     if hw_jobs:
         jobs.update(fetch_jobs)
@@ -202,7 +202,8 @@ def main():
             for chip, tag in sorted(MISSING_HW_RUNNER_PAIRS):
                 if chip in args.chips and any({chip, tag} <= runner for runner in runners):
                     print(
-                        f"NOTE: Runner pair ({chip}, {tag}) is now online; consider removing it from MISSING_HW_RUNNER_PAIRS",
+                        f"NOTE: Runner pair ({chip}, {tag}) is now online; "
+                        "consider removing it from MISSING_HW_RUNNER_PAIRS",
                         file=sys.stderr,
                     )
         else:

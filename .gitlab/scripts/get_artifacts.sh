@@ -43,7 +43,7 @@ find_artifact_id() {
             echo "ERROR: No live artifact '$name' in GitHub run $BINARIES_RUN_ID" >&2
             return 1
         fi
-        ((page += 1))
+        page=$((page + 1))
     done
 }
 
@@ -67,8 +67,8 @@ if ! unzip -q "$tmp/binaries.zip" -d "$tmp/binaries"; then
     exit 1
 fi
 if [[ -n "${GITHUB_FIRMWARE_SHA:-}" ]]; then
-    if [[ ! -s "$tmp/binaries/sdkconfig.base" || ! -f "$tmp/binaries/firmware-sha" ||
-          "$(cat "$tmp/binaries/firmware-sha")" != "$GITHUB_FIRMWARE_SHA" ]]; then
+    sha_file="$tmp/binaries/firmware-sha"
+    if [[ ! -s "$tmp/binaries/sdkconfig.base" || ! -f "$sha_file" || "$(cat "$sha_file")" != "$GITHUB_FIRMWARE_SHA" ]]; then
         echo "ERROR: '$artifact' is missing build provenance or does not match the requested firmware SHA" >&2
         exit 1
     fi
