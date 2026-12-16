@@ -46,6 +46,22 @@ ZigbeeDoorWindowHandle::ZigbeeDoorWindowHandle(uint8_t endpoint) : ZigbeeEP(endp
   setAttributePersistent(EZB_ZCL_CLUSTER_ID_IAS_ZONE, EZB_ZCL_ATTR_IAS_ZONE_ZONE_ID_ID);
 }
 
+bool ZigbeeDoorWindowHandle::setAttributePersistent(ZigbeeDoorWindowAttribute attribute, bool persistent) {
+  if (attribute != ZIGBEE_DOOR_WINDOW_ZONE_STATUS) {
+    log_e("Unknown door/window attribute");
+    return false;
+  }
+  return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_IAS_ZONE, EZB_ZCL_ATTR_IAS_ZONE_ZONE_STATUS_ID, persistent);
+}
+
+void ZigbeeDoorWindowHandle::restorePersistedState() {
+  uint16_t status = 0;
+  if (!getClusterAttribute(EZB_ZCL_CLUSTER_ID_IAS_ZONE, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_IAS_ZONE_ZONE_STATUS_ID, &status, sizeof(status))) {
+    return;
+  }
+  _zone_status = status;
+}
+
 void ZigbeeDoorWindowHandle::setIASClientEndpoint(uint8_t ep_number) {
   _ias_cie_endpoint = ep_number;
 }

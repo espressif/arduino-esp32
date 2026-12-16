@@ -7,10 +7,16 @@ on:
       - release/v2.x
     paths:
       - "docs/**"
+      - "libraries/*/api_docs.yml"
+      - "libraries/**/*.h"
+      - "cores/esp32/**/*.h"
       - ".github/workflows/docs_build.yml"
   pull_request:
     paths:
       - "docs/**"
+      - "libraries/*/api_docs.yml"
+      - "libraries/**/*.h"
+      - "cores/esp32/**/*.h"
       - ".github/workflows/docs_build.yml"
 
 permissions:
@@ -19,7 +25,7 @@ permissions:
 jobs:
   build-docs:
     name: Build ESP-Docs
-    runs-on: ubuntu-22.04
+    runs-on: ubuntu-latest
     defaults:
       run:
         shell: bash
@@ -33,17 +39,15 @@ jobs:
         with:
           cache-dependency-path: docs/requirements.txt
           cache: "pip"
-          python-version: "3.10"
+          python-version: "3.12"
 
       - name: Build
         run: |
-          sudo apt update
-          sudo apt install python3-pip python3-setuptools
-          # GitHub CI installs pip3 and setuptools outside the path.
-          # Update the path to include them and run.
+          sudo apt-get update
+          sudo apt-get install -y doxygen
           cd ./docs
-          PATH=/home/runner/.local/bin:$PATH pip3 install -r requirements.txt --prefer-binary
-          PATH=/home/runner/.local/bin:$PATH SPHINXOPTS="-W" build-docs -l en
+          pip install -r requirements.txt --prefer-binary
+          SPHINXOPTS="-W" build-docs -l en
 
       - name: Archive Docs
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2

@@ -52,7 +52,8 @@ def test_webserver(dut, ci_job_id):
     LOGGER.info("Client credentials and server IP sent")
 
     # Wait for client to connect
-    m = client.expect(rf"\[CLIENT\] Connected IP={REGEX_IPV4}", timeout=30)
+    m = client.expect(rf"\[CLIENT\] (?:Connected IP={REGEX_IPV4}|(WiFi setup failed:[^\r\n]*))\r?\n", timeout=30)
+    assert m.group(1), m.group(2).decode()
     client_ip = m.group(1).decode()
     LOGGER.info(f"Client connected. IP: {client_ip}")
     assert is_valid_ipv4(client_ip)
@@ -81,6 +82,10 @@ def test_webserver(dut, ci_job_id):
         ("sse_copy_push", 30),
         ("sse_copy_write", 20),
         ("sse_legacy", 20),
+        # HTTPClient redirect and CookieJar checks
+        ("httpclient_redirects", 30),  # relative, scheme-relative, IPv6, and multi-port redirects
+        ("httpclient_cookie_domain", 30),  # RFC 6265 domain/path matching and redirect updates
+        ("httpclient_cookie_parser", 25),  # Set-Cookie attributes, session updates (#9830), HTTP-date formats
         # Request-parsing robustness / security regression checks
         ("auth_bypass", 15),  # report 2: bare Authorization username bypass
         ("digest_auth", 20),  # issue 12915: multi-client digest nonce + stale=true

@@ -11,3 +11,7 @@ platforms:
 
 requires:
   - CONFIG_SOC_DAC_SUPPORTED=y
+
+targets:
+  # DAC1 (GPIO4) has no shared ADC channel on ESP32-S31
+  esp32s31: false

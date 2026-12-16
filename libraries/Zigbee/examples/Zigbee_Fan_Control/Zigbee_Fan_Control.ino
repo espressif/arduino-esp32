@@ -100,6 +100,9 @@ void setup() {
   // Set callback function for fan mode change
   zbFanControl.onFanModeChange(setFan);
 
+  // Optional: keep the fan mode across reboot
+  zbFanControl.setAttributePersistent(ZIGBEE_FAN_MODE);
+
   // Add endpoints to Zigbee Core
   Zigbee.addEndpoint(&zbFanControl);
 
@@ -112,6 +115,8 @@ void setup() {
   } else {
     Serial.println("Zigbee started successfully!");
   }
+  // Optional: apply the stored fan mode
+  zbFanControl.restoreState();
   Serial.println("Connecting to network");
   while (!Zigbee.connected()) {
     Serial.print(".");

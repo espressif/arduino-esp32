@@ -30,6 +30,7 @@
 //#define CAMERA_MODEL_DFRobot_FireBeetle2_ESP32S3 // Has PSRAM
 //#define CAMERA_MODEL_DFRobot_Romeo_ESP32S3 // Has PSRAM
 //#define CAMERA_MODEL_ESP32S31_CAM
+//#define CAMERA_MODEL_DFRobot_ESP32S3_AI_CAM // Has PSRAM (DFR1154)
 #include "camera_pins.h"
 
 #endif  // BOARD_CONFIG_H

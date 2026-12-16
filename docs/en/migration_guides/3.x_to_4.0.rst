@@ -25,7 +25,7 @@ ADC
     // 4.0
     int32_t mv = analogReadMilliVolts(pin);
 
-See :doc:`/api/adc`.
+See :doc:`/libraries/adc`.
 
 BLE
 ---
@@ -211,7 +211,7 @@ LEDC duty functions now match **ESP-IDF**: the valid range for ``ledcWrite()``, 
     ledcAttach(pin, 5000, 8);
     ledcWrite(pin, 256);
 
-See :doc:`/api/ledc`.
+See :doc:`/libraries/ledc`.
 
 Matter
 ------

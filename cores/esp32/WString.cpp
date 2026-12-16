@@ -794,6 +794,23 @@ void String::replace(char find, char replace) {
   }
 }
 
+// String content is length-delimited, not NUL-terminated, so a 'find' containing an
+// embedded NUL must be matched by length. A plain strstr() only ever sees the prefix
+// before that NUL, while the callers below advance the read cursor by the full
+// find.len(): the two views disagree, the cursor can run past the end of the buffer,
+// and the remaining-length arithmetic then underflows.
+static char *findWithin(char *text, unsigned int textLen, const char *find, unsigned int findLen) {
+  if (findLen == 0 || findLen > textLen) {
+    return nullptr;
+  }
+  for (unsigned int i = 0; i <= textLen - findLen; i++) {
+    if (memcmp(text + i, find, findLen) == 0) {
+      return text + i;
+    }
+  }
+  return nullptr;
+}
+
 void String::replace(const String &find, const String &replace) {
   if (len() == 0 || find.len() == 0) {
     return;
@@ -802,27 +819,46 @@ void String::replace(const String &find, const String &replace) {
   char *readFrom = wbuffer();
   char *foundAt;
   if (diff == 0) {
-    while ((foundAt = strstr(readFrom, find.buffer())) != NULL) {
+    unsigned int remaining = len();
+    while ((foundAt = findWithin(readFrom, remaining, find.buffer(), find.len())) != NULL) {
       memmove(foundAt, replace.buffer(), replace.len());
+      remaining -= (foundAt - readFrom) + find.len();
       readFrom = foundAt + replace.len();
     }
   } else if (diff < 0) {
     char *writeTo = wbuffer();
     unsigned int l = len();
-    while ((foundAt = strstr(readFrom, find.buffer())) != NULL) {
+    unsigned int remaining = len();
+    while ((foundAt = findWithin(readFrom, remaining, find.buffer(), find.len())) != NULL) {
       unsigned int n = foundAt - readFrom;
       memmove(writeTo, readFrom, n);
       writeTo += n;
       memmove(writeTo, replace.buffer(), replace.len());
       writeTo += replace.len();
+      remaining -= n + find.len();
       readFrom = foundAt + find.len();
       l += diff;
     }
-    memmove(writeTo, readFrom, strlen(readFrom) + 1);
+    memmove(writeTo, readFrom, len() - (readFrom - buffer()) + 1);
     setLen(l);
   } else {
+    // Preserve aliased operands before moving or overwriting the source.
+    if (&find == this || &replace == this) {
+      const String original(*this);
+      if (original.length() == len()) {
+        this->replace(&find == this ? original : find, &replace == this ? original : replace);
+      }
+      return;
+    }
+
     unsigned int size = len();  // compute size needed for result
-    while ((foundAt = strstr(readFrom, find.buffer())) != NULL) {
+    unsigned int remaining = len();
+    while ((foundAt = findWithin(readFrom, remaining, find.buffer(), find.len())) != NULL) {
+      if (static_cast<unsigned int>(diff) > CAPACITY_MAX - size) {
+        log_w("String.Replace() Insufficient space to replace string");
+        return;
+      }
+      remaining -= (foundAt - readFrom) + find.len();
       readFrom = foundAt + find.len();
       size += diff;
     }
@@ -833,16 +869,25 @@ void String::replace(const String &find, const String &replace) {
       log_w("String.Replace() Insufficient space to replace string");
       return;
     }
-    int index = len() - 1;
-    while (index >= 0 && (index = lastIndexOf(find, index)) >= 0) {
-      readFrom = wbuffer() + index + find.len();
-      memmove(readFrom + diff, readFrom, len() - (readFrom - buffer()));
-      int newLen = len() + diff;
-      memmove(wbuffer() + index, replace.buffer(), replace.len());
-      setLen(newLen);
-      wbuffer()[newLen] = 0;
-      index--;
+
+    // Move the source to the end of the buffer so the same non-overlapping
+    // matches can be replaced from left to right without overwriting unread data.
+    char *writeTo = wbuffer();
+    readFrom = writeTo + (size - len());
+    memmove(readFrom, writeTo, len() + 1);
+    const char *end = writeTo + size;
+    remaining = len();
+    while ((foundAt = findWithin(readFrom, remaining, find.buffer(), find.len())) != NULL) {
+      const unsigned int n = foundAt - readFrom;
+      memmove(writeTo, readFrom, n);
+      writeTo += n;
+      memmove(writeTo, replace.buffer(), replace.len());
+      writeTo += replace.len();
+      remaining -= n + find.len();
+      readFrom = foundAt + find.len();
     }
+    memmove(writeTo, readFrom, end - readFrom + 1);
+    setLen(size);
   }
 }
 

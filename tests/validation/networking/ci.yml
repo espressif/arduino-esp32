@@ -5,6 +5,7 @@ platforms:
   qemu: false
   hardware:
     esp32p4: false # No wifi_router runners using ESP-Hosted
+    esp32s31: false # No S31 wifi_router runner
 
 requires_any:
   - CONFIG_SOC_WIFI_SUPPORTED=y

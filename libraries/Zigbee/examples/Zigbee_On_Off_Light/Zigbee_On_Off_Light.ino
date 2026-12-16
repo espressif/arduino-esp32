@@ -70,6 +70,9 @@ void setup() {
   // Set callback function for light change
   zbLight.onLightChange(setLED);
 
+  // Optional: keep the on/off state across reboot
+  zbLight.setAttributePersistent(ZIGBEE_LIGHT_ON_OFF);
+
   // Add endpoints to Zigbee Core
   Zigbee.addEndpoint(&zbLight);
 
@@ -82,6 +85,8 @@ void setup() {
   } else {
     Serial.println("Zigbee started successfully!");
   }
+  // Optional: apply the stored on/off state
+  zbLight.restoreState();
   Serial.println("Connecting to network");
   while (!Zigbee.connected()) {
     Serial.print(".");

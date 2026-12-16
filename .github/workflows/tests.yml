@@ -114,6 +114,9 @@ jobs:
       (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') &&
       contains(fromJSON('["success", "failure"]'), needs.call-build-tests.result)
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write
     env:
       CCACHE_DIR: ${{ github.workspace }}/.ccache
       CCACHE_MAXSIZE: 2G
@@ -159,13 +162,26 @@ jobs:
           ccache -sv
           echo "has_cache=true" >> "$GITHUB_OUTPUT"
 
+      - name: Compute ccache key
+        id: ccache-key
+        if: steps.merge.outputs.has_cache == 'true'
+        run: echo "hash=$(python3 .github/scripts/ccache_key.py)" >> "$GITHUB_OUTPUT"
+
       - name: Save ccache
+        id: save-ccache
         if: steps.merge.outputs.has_cache == 'true'
         continue-on-error: true
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0
         with:
           path: ${{ github.workspace }}/.ccache
-          key: ccache-tests-linux-${{ hashFiles('platform.txt', 'package.json', 'package/package_esp32_index.template.json', 'tools/get.py') }}-${{ github.sha }}
+          key: ccache-tests-linux-${{ steps.ccache-key.outputs.hash }}-${{ github.sha }}
+
+      - name: Prune older cache generations
+        if: steps.merge.outputs.has_cache == 'true' && steps.save-ccache.outcome == 'success'
+        continue-on-error: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: python3 .github/scripts/prune_caches.py --repo "$GITHUB_REPOSITORY" --min-age-hours 0
 
   call-qemu-tests:
     name: QEMU

@@ -63,6 +63,14 @@ The `WebServer::client()` refactor must not break Server-Sent Events: held SSE c
 | `sse_copy_write` | With the server-owned flag (`enableSSE`), events pushed through a saved copy flow while the server holds the stream. |
 | `sse_legacy` | The deprecated `client().setSSE(true)` holds the stream exactly like `enableSSE()`, and `server.isSSE()` sees it. |
 
+### HTTPClient redirect and CookieJar
+
+| Test Function | Property verified |
+|---|---|
+| `httpclient_redirects` | `HTTPClient` redirect handling across relative, scheme-relative (`//host`), canonical, IPv6, and multi-port `Location` targets. |
+| `httpclient_cookie_domain` | `HTTPClient` `CookieJar` domain and path matching per RFC 6265 and cookie refresh across redirects. |
+| `httpclient_cookie_parser` | `HTTPClient` `Set-Cookie` attribute parsing, session cookie updates ([#9830](https://github.com/espressif/arduino-esp32/issues/9830)), and HTTP-date `Expires`/`Date` formats. |
+
 ### Compatibility (limits must not refuse legitimate requests)
 
 The checks above introduce bounds on request size and shape. These cases pin down the request shapes that must keep working, so a future tightening cannot silently break applications.
