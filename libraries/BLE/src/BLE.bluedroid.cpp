@@ -1056,6 +1056,7 @@ BLESecurity BLEClass::getSecurity() {
       _impl->securityBeginHook,
       +[]() {
         if (BLESecurity::Impl *sec = BLESecurity::Impl::instance()) {
+          sec->resetSessionState();
           sec->applySecurityParams();
         }
       }
