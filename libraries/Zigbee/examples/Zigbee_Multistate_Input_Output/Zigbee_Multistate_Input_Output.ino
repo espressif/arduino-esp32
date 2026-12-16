@@ -135,6 +135,11 @@ void setup() {
   zbMultistateDevice.onMultistateOutputChange(onStateChange);
   zbMultistateDeviceCustom.onMultistateOutputChange(onStateChangeCustom);
 
+  // Optional: keep the present value across reboot
+  zbMultistateDevice.setAttributePersistent(ZIGBEE_MULTISTATE_INPUT);
+  zbMultistateDevice.setAttributePersistent(ZIGBEE_MULTISTATE_OUTPUT);
+  zbMultistateDeviceCustom.setAttributePersistent(ZIGBEE_MULTISTATE_OUTPUT);
+
   // Add endpoints to Zigbee Core
   log_d("Add endpoints to Zigbee Core");
   Zigbee.addEndpoint(&zbMultistateDevice);
@@ -149,6 +154,9 @@ void setup() {
   } else {
     Serial.println("Zigbee started successfully!");
   }
+  // Optional: apply the stored output value
+  zbMultistateDevice.restoreState();
+  zbMultistateDeviceCustom.restoreState();
   Serial.println("Connecting to network");
   while (!Zigbee.connected()) {
     Serial.print(".");

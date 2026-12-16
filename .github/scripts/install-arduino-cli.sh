@@ -8,14 +8,14 @@ if [ ! -d "$ARDUINO_IDE_PATH" ] || [ ! -f "$ARDUINO_IDE_PATH/arduino-cli" ]; the
     echo "Installing Arduino CLI on $OS_NAME ..."
     mkdir -p "$ARDUINO_IDE_PATH"
     if [ "$OS_IS_WINDOWS" == "1" ]; then
-        curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 --connect-timeout 30 \
+        curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 --connect-timeout 30 --max-time 300 --speed-time 30 --speed-limit 1024 \
             https://downloads.arduino.cc/arduino-cli/arduino-cli_latest_Windows_64bit.zip -o arduino-cli.zip
-        unzip -q arduino-cli.zip -d "$ARDUINO_IDE_PATH"
-        rm arduino-cli.zip
+        extract_zip arduino-cli.zip "$ARDUINO_IDE_PATH"
+        rm -f arduino-cli.zip
     else
         install_script="$(mktemp)"
         rc=0
-        if curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 --connect-timeout 30 \
+        if curl -fsSL --retry 5 --retry-all-errors --retry-delay 2 --connect-timeout 30 --max-time 300 --speed-time 30 --speed-limit 1024 \
             -o "$install_script" \
             https://raw.githubusercontent.com/arduino/arduino-cli/master/install.sh; then
             BINDIR="$ARDUINO_IDE_PATH" sh "$install_script" || rc=$?

@@ -659,7 +659,6 @@ void BLEServerImplCommon::releaseGattTree() {
     onConnParamsCb = nullptr;
     onIdentityCb = nullptr;
   }
-  pendingDisconnectHandle.store(0xFFFF);
   disconnectSync.give(BTStatus::Fail);
 }
 

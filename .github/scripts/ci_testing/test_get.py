@@ -327,3 +327,101 @@ def test_locked_stdio_isatty_is_false() -> None:
     locked = get._LockedStdio(io.StringIO())
     assert locked.isatty() is False
 
+
+def test_download_file_sets_timeout_and_retries_network_error(tmp_path: Path, monkeypatch) -> None:
+    from urllib.error import URLError
+
+    calls: list[dict] = []
+
+    def fake_urlopen(url, **kwargs):
+        calls.append({"url": url, **kwargs})
+        if len(calls) == 1:
+            raise URLError("timed out")
+        return io.BytesIO(b"payload")
+
+    monkeypatch.setattr(get, "urlopen", fake_urlopen)
+    monkeypatch.setattr(get.time, "sleep", lambda _s: None)
+    dest = tmp_path / "tool.tar.gz"
+    get.download_file("https://example.invalid/tool.tar.gz", str(dest))
+    assert dest.read_bytes() == b"payload"
+    assert len(calls) == 2
+    assert all(call["timeout"] == 60 for call in calls)
+
+
+def test_download_file_requests_sets_timeout_and_retries(tmp_path: Path, monkeypatch) -> None:
+    import types
+
+    class FakeRequestException(Exception):
+        pass
+
+    class FakeResponse:
+        def __init__(self, chunks: list[bytes]) -> None:
+            self._chunks = chunks
+
+        def raise_for_status(self) -> None:
+            return None
+
+        def iter_content(self, chunk_size: int = 8192):
+            return iter(self._chunks)
+
+        def close(self) -> None:
+            return None
+
+    calls: list[dict] = []
+
+    def fake_get(url, **kwargs):
+        calls.append({"url": url, **kwargs})
+        if len(calls) == 1:
+            raise FakeRequestException("read timed out")
+        return FakeResponse([b"win-", b"payload"])
+
+    fake_requests = types.SimpleNamespace(RequestException=FakeRequestException, get=fake_get)
+    monkeypatch.setattr(get, "requests", fake_requests, raising=False)
+    monkeypatch.setattr(get.time, "sleep", lambda _s: None)
+    dest = tmp_path / "tool.zip"
+    get.download_file_requests("https://example.invalid/tool.zip", str(dest))
+    assert dest.read_bytes() == b"win-payload"
+    assert len(calls) == 2
+    assert all(call["timeout"] == 60 and call["stream"] is True for call in calls)
+
+
+def test_download_failures_preserve_existing_archive(tmp_path: Path, monkeypatch) -> None:
+    import types
+    from urllib.error import URLError
+
+    monkeypatch.setattr(get.time, "sleep", lambda _s: None)
+
+    dest1 = tmp_path / "existing.tar.gz"
+    dest1.write_bytes(b"good-archive")
+    monkeypatch.setattr(get, "urlopen", lambda _url, **_kw: (_ for _ in ()).throw(URLError("offline")))
+    with pytest.raises(URLError):
+        get.download_file("https://example.invalid/existing.tar.gz", str(dest1))
+    assert dest1.read_bytes() == b"good-archive"
+    assert not (tmp_path / "existing.tar.gz.part").exists()
+
+    class FakeRequestException(Exception):
+        pass
+
+    class FailingStreamResponse:
+        def raise_for_status(self) -> None:
+            return None
+
+        def iter_content(self, chunk_size: int = 8192):
+            yield b"partial"
+            raise FakeRequestException("connection reset")
+
+        def close(self) -> None:
+            return None
+
+    fake_requests = types.SimpleNamespace(
+        RequestException=FakeRequestException,
+        get=lambda _url, **_kw: FailingStreamResponse(),
+    )
+    monkeypatch.setattr(get, "requests", fake_requests, raising=False)
+    dest2 = tmp_path / "existing.zip"
+    dest2.write_bytes(b"good-win-archive")
+    with pytest.raises(FakeRequestException):
+        get.download_file_requests("https://example.invalid/existing.zip", str(dest2))
+    assert dest2.read_bytes() == b"good-win-archive"
+    assert not (tmp_path / "existing.zip.part").exists()
+

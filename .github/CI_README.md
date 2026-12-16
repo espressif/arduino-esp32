@@ -141,7 +141,9 @@ Workflows source the configuration in their setup steps and use the arrays to dy
   - `.github/scripts/assign_chunks.py`
   - `.github/scripts/merge_sketch_costs.py`
   - `.github/scripts/ci_chunking/**`
+  - `.github/scripts/ccache_key.py`
   - `.github/scripts/merge_ccache.py`
+  - `.github/scripts/prune_caches.py`
   - `.github/scripts/socs_config.sh`
   - `!*.md`
   - `!*.txt`
@@ -165,7 +167,7 @@ Workflows source the configuration in their setup steps and use the arrays to dy
    - Parse C/C++ dependencies using ctags
    - Build forward/reverse dependency graphs
    - Determine affected sketches from changed files
-6. **Lookup Linux ccache** - `actions/cache/restore` with `lookup-only` on the same `ccache-linux-{platform-hash}-` key the build jobs restore. Hit (exact SHA or prefix) → `--mode warm`; miss → `--mode cold`.
+6. **Compute & lookup Linux ccache** - `.github/scripts/ccache_key.py` hashes only C/C++ compilation inputs (`esp32-arduino-libs` and `*-gcc`/`*-clang` entries in `package_esp32_index.template.json`, plus compile properties in `platform.txt`; non-compiler tools like `esptool_py`/`openocd`/`gdb`/`mkspiffs`/`mklittlefs`, upload/debug recipes, `package.json`, and `tools/get.py` are ignored). `actions/cache/restore` runs `lookup-only` on `ccache-linux-{ccache-hash}-`: hit → `--mode warm`; miss → `--mode cold`.
 7. **Assign chunks** - `assign_chunks.py` packs the affected list with LPT. Costs come from `size_test/<branch>/sketch_costs.json` on gh-pages (in-repo `fallback_costs.json` if that file is missing) and are aggregated **per library family** (median per-target time of that family's sketches), not taken per sketch: a single measured sketch is dominated by whether it happened to be the first one built for its target in the run that sampled it, since that build pays for the family's static libraries. Family-level costs track the marginal work the packer actually controls. Per-sketch values are only used when a family has no samples. Writes `chunk_N.txt`.
 8. Upload `affected_sketches.txt`, `chunk_*.txt`, and debug artifacts
 
@@ -267,11 +269,11 @@ FQBNs are resolved at runtime via `default_upload_test_fqbn()` in `sketch_utils.
 **Steps:**
 1. Checkout repository
 2. Setup Python 3.x
-3. **Get libs cache** - Restores cached tools and libraries
-   - Key: `libs-{os}-{arch}-{hash(package_esp32_index.template.json, tools/get.py)}`
+3. **Get libs cache** - Restores cached tools and libraries (`actions/cache/restore`; saved only by chunk `0` on `push` to `master`/`release/*` when `cache-hit != 'true'`, never saved on PRs)
+   - Key: `libs-{os}-{arch}-{hash(package_esp32_index.template.json)}` (prefix fallback `libs-{os}-{arch}-`)
    - Includes: extracted `esp32-arduino-libs`, esptool, and toolchains (`tools/dist` archives are not cached)
-   - On a cache hit, CI sets `ESP32_LIBS_CACHE_HIT=1` so `get.py --skip-verify` skips download, hashing, and member checks when `.package_checksum` matches. Local/default runs still verify even when `.package_checksum` matches.
-4. Install `ccache` and restore `${{ github.workspace }}/.ccache` (`ccache-linux-{platform-hash}-{sha}`, prefix restore-keys without sha)
+   - On an exact or prefix restore (`cache-matched-key != ''`), CI sets `ESP32_LIBS_CACHE_HIT=1` so `get.py --skip-verify` skips download, hashing, and member checks for tools whose `.package_checksum` already matches, while downloading and member-checking only newly updated tools. Local/default runs still verify even when `.package_checksum` matches.
+4. Install `ccache` and restore `${{ github.workspace }}/.ccache` (`ccache-linux-{ccache-hash}-{sha}`, prefix restore-key `ccache-linux-{ccache-hash}-`, plus a PR-only fallback `ccache-linux-` so incremental `esp32-arduino-libs` PRs still get hits on unchanged SoCs/TUs without polluting `master`'s store)
 5. Set log level (none/error/warn/info/debug/verbose)
 6. Download affected sketches list (`chunk_{n}.txt` is the pre-assigned membership)
 7. **Build sketches** - Runs `on-push.sh` with `-f chunk_{n}.txt -i {n} -m 1` (`ccache -z` before, `ccache -sv` after). `-f` is the assigned set; `-i` names `cli_compile_{n}.json`.
@@ -292,11 +294,11 @@ The build script sources `socs_config.sh` and iterates through `CORE_SOCS` (ALL_
 - **Caching**: Libraries and tools cached between runs. Linux compile jobs restore a 2 GB `ccache` (content-hashed, depend mode, no `CCACHE_BASEDIR` — Ninja runs in `~/.arduino/build.tmp`). On master/release, `merge-ccache` unions every chunk's store and saves one key. Merged-cache warm vs fill (fork runs 40210957855 / 40207997338): Linux wall 34.3 → 27.7 min (−19%), average 23.5 → 14.7 min (−37%), 100% hits, store 1.1 GB. Windows (~35 min) was the wall before Windows ccache.
 - **Cache budget**: the repository has a 10 GB Actions cache quota and evicts least-recently-used entries above it. A warm run is ~2-4 min per chunk, a cold one ~25-50 min, so losing the merged `ccache-linux-*` entry costs an order of magnitude more than any chunking refinement. Keeping the ccache large matters more than bounding it: a 512 M cap measured in a fork gave 2% hits and 26 min average chunks, against 100% hits and 12 min with 2 G — and the cap is not even enforced on the merged union, which came back at 1.1-1.3 GB. Free quota by pruning, not by shrinking.
 
-#### Cache pruning (inside `merge-ccache`)
+#### Cache pruning (inside `merge-ccache` and `merge-tests-ccache`)
 
-Every push saves a new `ccache-<family>-<prefix>-<sha>` generation (~1.3-1.6 GB). Restore keys always resolve to the newest generation, and every generation is a complete build (pushes rebuild all sketches), so older generations are dead weight. GitHub only deletes caches unused for 7 days and, above 10 GB, evicts by last access — a branch that has been quiet for a few hours loses its newest generation to the churn (measured: master's 1.3 GB cache saved at 23:18 was gone by 02:36 while toolchain caches kept being written).
+Every push saves a new `ccache-<family>-<ccache-hash>-<sha>` generation (~1.3-1.9 GB), and tool updates save a new `libs-<os>-<arch>-<hash>` entry (~1.9 GB). Restore keys always resolve to the newest generation on a branch, and every generation is a complete build (pushes rebuild all sketches), so older generations — including ones from an earlier `<ccache-hash>` or `libs` checksum — are dead weight. GitHub only deletes caches unused for 7 days and, above 10 GB, evicts by last access — a branch that has been quiet for a few hours loses its newest generation to the churn (measured: master's 1.3 GB cache saved at 23:18 was gone by 02:36 while toolchain caches kept being written).
 
-`merge-ccache` therefore runs `.github/scripts/prune_caches.py` right after a successful save: it keeps exactly one generation per `(ref, key prefix)` and deletes the superseded one. The newest generation is never deleted, nothing younger than `--min-age-hours` (0 for this call), and no key outside `ccache-*` is touched. Abandoned branches and legacy `test-*-bin` caches need no handling — the 7-day inactivity cleanup takes them. Run the script with `--dry-run` to inspect the plan; `GITHUB_TOKEN` needs `actions: write`.
+`merge-ccache` (and `merge-tests-ccache` on schedule/dispatch) therefore runs `.github/scripts/prune_caches.py` right after a successful save: it keeps exactly one generation per `(ref, family)` for `ccache-*` and `libs-*` and deletes superseded ones. The newest generation is never deleted, nothing younger than `--min-age-hours` (0 for this call), and no key outside `ccache-*` / `libs-*` is touched. Abandoned branches and legacy `test-*-bin` caches need no handling — the 7-day inactivity cleanup takes them. Run the script with `--dry-run` to inspect the plan; `GITHUB_TOKEN` needs `actions: write`.
 
 #### 3. `build-arduino-win-mac`
 **Runs on:** Windows-latest, macOS-latest
@@ -311,7 +313,7 @@ Every push saves a new `ccache-<family>-<prefix>-<sha>` generation (~1.3-1.6 GB)
 1. Checkout repository
 2. Setup Python 3.x
 3. Install yq and ccache (Windows only - macOS/Linux have yq by default)
-4. Restore `${{ github.workspace }}/.ccache` on Windows (`ccache-windows-{platform-hash}-{sha}`, prefix restore-keys without sha)
+4. Restore `${{ github.workspace }}/.ccache` on Windows (`ccache-windows-{ccache-hash}-{sha}`, prefix restore-key `ccache-windows-{ccache-hash}-`, plus PR-only fallback `ccache-windows-`)
 5. **Build preset sketches** - Runs `on-push.sh` without parameters (`ccache -z` before, `ccache -sv` after on Windows)
    - Builds hardcoded list of representative sketches
    - Tests WiFiClientSecure, BLE Server, Camera, Insights examples
@@ -335,7 +337,7 @@ Every push saves a new `ccache-<family>-<prefix>-<sha>` generation (~1.3-1.6 GB)
 1. Download `ccache_chunk_*` artifacts
 2. Run `merge_ccache.py` (hex buckets only; skip `tmp` / stats / `CACHEDIR.TAG`)
 3. `ccache -c` with `CCACHE_MAXSIZE=2G`
-4. Save `ccache-linux-{platform-hash}-{sha}`
+4. Save `ccache-linux-{ccache-hash}-{sha}`
 
 #### 5. `save-baseline-artifacts`
 **Runs on:** Ubuntu-latest
@@ -451,7 +453,7 @@ The main workflow coordinates the initial testing stages using GitHub Actions wo
    - **Calls `tests_qemu.yml`**: QEMU tests (disabled by default - Wokwi provides better coverage)
    - Runs in parallel for faster feedback
    - Both have access to PR context and can download artifacts
-   - On schedule / workflow_dispatch, **Merge tests ccache** unions `ccache_tests_*` artifacts and saves `ccache-tests-linux-{platform-hash}-{sha}` (2 GB). PRs restore that key and do not save.
+   - On schedule / workflow_dispatch, **Merge tests ccache** unions `ccache_tests_*` artifacts, saves `ccache-tests-linux-{ccache-hash}-{sha}` (2 GB), and runs `prune_caches.py`. PRs restore that key (with a PR-only `ccache-tests-linux-` fallback) and do not save.
 
 4. **Triggers Downstream**:
    - Completion triggers `tests_hw_wokwi.yml` via workflow_run
@@ -491,7 +493,7 @@ Each build produces binaries organized by chip and test type, including:
 
 **Caching Strategy:**
 - Build artifacts are cached with a key based on PR number and commit SHA. Re-runs of the same commit skip compilation.
-- When a compile does run, the job restores a tests-only `ccache` (`ccache-tests-linux-{platform-hash}-{sha}`, prefix restore-keys without sha, 2 GB, same `CCACHE_*` env as `push.yml`). It does not restore the Compilation Tests store: test argv includes `-I{sketch}` and `-include {per-test build_opt.h}`, so those hashes never match example sketches.
+- When a compile does run, the job restores a tests-only `ccache` (`ccache-tests-linux-{ccache-hash}-{sha}`, prefix restore-key `ccache-tests-linux-{ccache-hash}-`, plus PR-only `ccache-tests-linux-` fallback, 2 GB, same `CCACHE_*` env as `push.yml`). It does not restore the Compilation Tests store: test argv includes `-I{sketch}` and `-include {per-test build_opt.h}`, so those hashes never match example sketches.
 - Schedule and workflow_dispatch upload each job `.ccache` as `ccache_tests_{chip}_{type}` (1-day artifact) and merge into one GHA key. PRs restore only. Seed with a dispatch (or wait for the nightly); the next Runtime Tests run then hits the same test TUs. `fqbn_append` and first-seen `.ino` files still miss until compiled once under this store.
 
 ---

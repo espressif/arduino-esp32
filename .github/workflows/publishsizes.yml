@@ -161,7 +161,7 @@ jobs:
 
       - name: Report results
         if: steps.baseline.outputs.found == 'true'
-        uses: P-R-O-C-H-Y/report-size-deltas@3e741626787396c07fda439f78212e469c7315ae # sizes_v2
+        uses: P-R-O-C-H-Y/report-size-deltas@957ca8ee7566046a6f4c8302b10cfa06e9da633e # sizes_v2
         with:
           sketches-reports-source: ${{ env.SKETCHES_REPORTS_PATH }}
           github-token: ${{ env.GITHUB_TOKEN }}
