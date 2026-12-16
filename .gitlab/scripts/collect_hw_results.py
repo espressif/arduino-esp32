@@ -21,17 +21,10 @@ def extract_results(archive, target, test_type, tests):
                 or path.parts[:2] != ("tests", test_type)
                 or path.parts[2] not in tests
                 or path.parts[3] != target
-                or not (
-                    path.suffix == ".xml"
-                    or (path.suffix == ".json" and path.name.startswith("result_"))
-                )
+                or not (path.suffix == ".xml" or (path.suffix == ".json" and path.name.startswith("result_")))
             ):
                 continue
-            if (
-                path in seen
-                or ".." in path.parts
-                or stat.S_ISLNK(info.external_attr >> 16)
-            ):
+            if path in seen or ".." in path.parts or stat.S_ISLNK(info.external_attr >> 16):
                 raise ValueError(f"Invalid result path {path}")
             seen.add(path)
             file = Path(*path.parts)
@@ -39,12 +32,8 @@ def extract_results(archive, target, test_type, tests):
 
 
 def collect(api, project, parent, plan, out, summary):
-    groups = {
-        group["job"]: group for group in plan["groups"] if group["state"] == "scheduled"
-    }
-    fetch_jobs = {
-        f"fetch-{group['chip']}-{group['type']}" for group in groups.values()
-    }
+    groups = {group["job"]: group for group in plan["groups"] if group["state"] == "scheduled"}
+    fetch_jobs = {f"fetch-{group['chip']}-{group['type']}" for group in groups.values()}
     if groups:
         fetch_jobs.add("fetch-tools")
     fetch_statuses = {}
@@ -111,9 +100,7 @@ def collect(api, project, parent, plan, out, summary):
                         copyfileobj(source, dest)
                     have_xml |= file.suffix == ".xml"
                 if not have_xml:
-                    raise ValueError(
-                        "archive has no JUnit results for the assigned tests"
-                    )
+                    raise ValueError("archive has no JUnit results for the assigned tests")
                 files.rename(out / str(jid))
                 attempt["collected"] = True
         except (OSError, ValueError, RuntimeError, zipfile.BadZipFile) as exc:
@@ -138,9 +125,7 @@ def collect(api, project, parent, plan, out, summary):
             details = ", ".join(f"#{jid}: {status}" for jid, status in attempts)
             summary["errors"].append(f"Fetch job {fetch_name} failed ({details})")
     missing_jobs = groups.keys() - {attempt["job"] for attempt in summary["attempts"]}
-    summary["errors"].extend(
-        f"No job found for {name}" for name in sorted(missing_jobs)
-    )
+    summary["errors"].extend(f"No job found for {name}" for name in sorted(missing_jobs))
 
 
 def main():
@@ -149,9 +134,7 @@ def main():
         plan = json.loads(Path("runtime-hw-plan.json").read_text())
         summary["plan"] = plan
         if plan["missing_binaries"] or plan.get("error"):
-            summary["errors"].append(
-                "Hardware generation incomplete; see runtime-hw-plan.json"
-            )
+            summary["errors"].append("Hardware generation incomplete; see runtime-hw-plan.json")
     except (OSError, ValueError, KeyError) as exc:
         plan = {"groups": []}
         summary["errors"].append(f"Could not read hardware plan: {exc}")

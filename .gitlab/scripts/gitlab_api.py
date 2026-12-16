@@ -16,11 +16,7 @@ class GitLabAPI:
     def __init__(self):
         self.base = os.environ["CI_API_V4_URL"].rstrip("/")
         token = os.environ.get("GITLAB_API_TOKEN") or os.environ.get("PRIVATE_TOKEN")
-        self.auth = (
-            ("PRIVATE-TOKEN", token)
-            if token
-            else ("JOB-TOKEN", os.environ["CI_JOB_TOKEN"])
-        )
+        self.auth = ("PRIVATE-TOKEN", token) if token else ("JOB-TOKEN", os.environ["CI_JOB_TOKEN"])
 
     def get(self, path, output=None):
         req = Request(f"{self.base}/{path}")
@@ -49,9 +45,7 @@ class GitLabAPI:
         while True:
             query = urlencode(dict(params, per_page=100, page=page))
             entries = self.get(f"{path}?{query}")
-            if not isinstance(entries, list) or not all(
-                isinstance(entry, dict) for entry in entries
-            ):
+            if not isinstance(entries, list) or not all(isinstance(entry, dict) for entry in entries):
                 raise GitLabError(f"GET {path}: invalid list on page {page}")
             yield from entries
             if len(entries) < 100:

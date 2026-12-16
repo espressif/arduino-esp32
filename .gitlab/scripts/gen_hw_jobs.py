@@ -31,13 +31,8 @@ RUNNER_STATES = {"online", "offline", "stale", "never_contacted", "not_connected
 
 def online_runner_tags(api, project, protected):
     def online(runner):
-        if (
-            runner.get("status") not in RUNNER_STATES
-            or type(runner.get("paused")) is not bool
-        ):
-            raise GitLabError(
-                f"Unknown status or pause state for runner #{runner.get('id')}"
-            )
+        if runner.get("status") not in RUNNER_STATES or type(runner.get("paused")) is not bool:
+            raise GitLabError(f"Unknown status or pause state for runner #{runner.get('id')}")
         return runner["status"] == "online" and not runner["paused"]
 
     tags = []
@@ -52,9 +47,7 @@ def online_runner_tags(api, project, protected):
             or details.get("access_level") not in {"ref_protected", "not_protected"}
         ):
             raise GitLabError(f"Invalid details for runner #{runner['id']}")
-        if online(details) and (
-            details["access_level"] == "not_protected" or protected
-        ):
+        if online(details) and (details["access_level"] == "not_protected" or protected):
             tags.append(set(details["tag_list"]))
     return tags
 
@@ -66,10 +59,7 @@ def discover_groups(chips, types, binaries, missing, dry_run):
             for chip in chips:
                 if f"{chip}:{test_type}" in missing:
                     continue
-                if (
-                    config.get("targets", {}).get(chip) is False
-                    or not platform_allowed(config, "hardware", chip)
-                ):
+                if config.get("targets", {}).get(chip) is False or not platform_allowed(config, "hardware", chip):
                     continue
                 if not dry_run:
                     pair = binaries / chip / test_type
@@ -86,9 +76,7 @@ def discover_groups(chips, types, binaries, missing, dry_run):
                     buildable = False
                     for idx in range(count):
                         texts = build_sdkconfigs(pair, sketch, config, idx, count)
-                        if not texts or not all(
-                            requirements_met(config, text, chip) for text in texts
-                        ):
+                        if not texts or not all(requirements_met(config, text, chip) for text in texts):
                             continue
                         if not config_built(pair, sketch, config, idx, count, chip):
                             continue
@@ -125,25 +113,17 @@ def plan_jobs(
         if any(tagset <= runner for runner in runners):
             eco_tags = tagset | {"eco_default"}
             job = copy.deepcopy(template)
-            job["tags"] = sorted(
-                eco_tags if any(eco_tags <= runner for runner in runners) else tagset
-            )
-            job["variables"].update(
-                TEST_CHIP=chip, TEST_TYPE=test_type, TEST_LIST="\n".join(sorted(tests))
-            )
+            job["tags"] = sorted(eco_tags if any(eco_tags <= runner for runner in runners) else tagset)
+            job["variables"].update(TEST_CHIP=chip, TEST_TYPE=test_type, TEST_LIST="\n".join(sorted(tests)))
             needs = []
             if fetch_template is not None:
                 fetch_name = f"fetch-{chip}-{test_type}"
                 if fetch_name not in fetch_jobs:
                     fetch_job = copy.deepcopy(fetch_template)
-                    fetch_job.setdefault("variables", {}).update(
-                        TEST_CHIP=chip, TEST_TYPE=test_type
-                    )
+                    fetch_job.setdefault("variables", {}).update(TEST_CHIP=chip, TEST_TYPE=test_type)
                     fetch_jobs[fetch_name] = fetch_job
                 needs.append({"job": fetch_name, "artifacts": True})
-                job["variables"]["FETCHED_BINARIES_DIR"] = (
-                    f"hw-binaries/{chip}/{test_type}"
-                )
+                job["variables"]["FETCHED_BINARIES_DIR"] = f"hw-binaries/{chip}/{test_type}"
             if tools_template is not None:
                 if "fetch-tools" not in fetch_jobs:
                     fetch_jobs["fetch-tools"] = copy.deepcopy(tools_template)
@@ -187,16 +167,12 @@ def parse_items(value):
 
 
 def main():
-    parser = argparse.ArgumentParser(
-        description="Generate the hardware child pipeline and scheduling manifest."
-    )
+    parser = argparse.ArgumentParser(description="Generate the hardware child pipeline and scheduling manifest.")
     parser.add_argument("--chips", required=True, type=parse_items)
     parser.add_argument("--types", default="validation", type=parse_items)
     parser.add_argument("--out", required=True, type=Path)
     parser.add_argument("--plan", default=Path("runtime-hw-plan.json"), type=Path)
-    parser.add_argument(
-        "--missing-binaries", action="append", default=[], metavar="CHIP:TYPE"
-    )
+    parser.add_argument("--missing-binaries", action="append", default=[], metavar="CHIP:TYPE")
     parser.add_argument("--binaries", type=Path)
     parser.add_argument(
         "--dry-run",
@@ -212,9 +188,7 @@ def main():
             for test_type in args.types:
                 if not (args.binaries / chip / test_type / "sdkconfig.base").is_file():
                     missing.add(f"{chip}:{test_type}")
-    groups = discover_groups(
-        args.chips, args.types, args.binaries, missing, args.dry_run
-    )
+    groups = discover_groups(args.chips, args.types, args.binaries, missing, args.dry_run)
     manifest = {"missing_binaries": sorted(missing)}
     try:
         if args.dry_run:
@@ -237,9 +211,7 @@ def main():
         manifest["error"] = f"Could not enumerate eligible GitLab runners: {exc}"
         print(f"ERROR: {manifest['error']}", file=sys.stderr)
         runners = []
-    templates = yaml.safe_load(
-        (ROOT / ".gitlab/workflows/hw_test_template.yml").read_text()
-    )
+    templates = yaml.safe_load((ROOT / ".gitlab/workflows/hw_test_template.yml").read_text())
     jobs, manifest["groups"] = plan_jobs(
         groups,
         runners,
