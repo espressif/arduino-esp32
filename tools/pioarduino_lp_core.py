@@ -177,7 +177,13 @@ def _write_header(readelf: Path, elf: Path, binary: Path, header: Path, chip: st
         addr = _hp_address(int(match.group("address"), 16), chip)
         size = int(match.group("size"))
         name = "ulp_" + match.group("name")
-        if size > 4:
+        if size == 1:
+            macros.append(f"#define {name} (*(volatile uint8_t *)0x{addr:08x})")
+        elif size == 2:
+            macros.append(f"#define {name} (*(volatile uint16_t *)0x{addr:08x})")
+        elif size == 3:
+            macros.append(f"#define {name} ((volatile uint8_t *)0x{addr:08x})")
+        elif size > 4:
             macros.append(f"#define {name} ((volatile uint32_t *)0x{addr:08x})")
         else:
             macros.append(f"#define {name} (*(volatile uint32_t *)0x{addr:08x})")
