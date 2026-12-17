@@ -1,6 +1,4 @@
-targets:
-  esp32: false
-  esp32c3: false
-  esp32h2: false
-  esp32s2: false
-  esp32s3: false
+requires:
+  - CONFIG_ULP_COPROC_TYPE_LP_CORE=y
+  - CONFIG_SOC_RTCIO_INPUT_OUTPUT_SUPPORTED=y
+  - CONFIG_SOC_RTCIO_WAKE_SUPPORTED=y

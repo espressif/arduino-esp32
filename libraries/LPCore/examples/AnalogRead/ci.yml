@@ -1,9 +1,4 @@
-targets:
-  esp32: false
-  esp32c3: false
-  esp32c5: false
-  esp32c6: false
-  esp32h2: false
-  esp32s2: false
-  esp32s3: false
-  esp32s31: false
+requires:
+  - CONFIG_ULP_COPROC_TYPE_LP_CORE=y
+  - CONFIG_SOC_LP_ADC_SUPPORTED=y
+  - CONFIG_SOC_ULP_LP_UART_SUPPORTED=y
