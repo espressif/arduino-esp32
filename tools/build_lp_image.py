@@ -16,6 +16,7 @@ uses the checkout tree so it can still be run by hand.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import re
 import shutil
@@ -208,6 +209,24 @@ def linked_image_size(log: str, script: Path) -> int | None:
 
 def newest(paths: list[Path]) -> float:
     return max(path.stat().st_mtime for path in paths)
+
+
+def source_stamp(source: Path, headers: list[Path]) -> str:
+    """Fingerprint of the LP source path and the headers next to it.
+
+    File times go backward on a git checkout or when another sketch reuses
+    --out with an older copy. The cached ELF is then newer than those inputs
+    and would be reused. The path and the bytes do not.
+    """
+    paths = {source.resolve()}
+    paths.update(path.resolve() for path in headers)
+    digest = hashlib.sha256()
+    for path in sorted(paths, key=str):
+        digest.update(str(path).encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(path.read_bytes())
+        digest.update(b"\0")
+    return digest.hexdigest() + "\n"
 
 
 def local_header_inputs(source_dir: Path) -> list[Path]:
@@ -425,7 +444,7 @@ def lp_core_available(chip: str, sdk: Path | None) -> bool:
 def write_stub(header: Path, other_chip: bool = False) -> None:
     header.parent.mkdir(parents=True, exist_ok=True)
     # The ULP RISC-V hook keeps ulp_riscv.elf in the same build directory.
-    for name in ("ulp.elf", "ulp.bin"):
+    for name in ("ulp.elf", "ulp.bin", "lp_core_source.sha256"):
         image = header.parent / name
         if image.is_file():
             image.unlink()
@@ -459,21 +478,26 @@ def build(gcc: Path, chip: str, chip_root: Path, source: Path, out_dir: Path) ->
         die(f"LP runtime archive is missing: {archive}")
     if not lp_headers.is_dir():
         die(f"LP headers are missing: {lp_headers}")
+    headers = local_header_inputs(source.parent)
     inputs = [source, tool_path(), script, archive, sdk_dir / "sdkconfig.h"]
-    inputs.extend(local_header_inputs(source.parent))
+    inputs.extend(headers)
     elf = out_dir / "ulp.elf"
     binary = out_dir / "ulp.bin"
     header = out_dir / "lp_core_image.h"
+    stamp = out_dir / "lp_core_source.sha256"
+    expected = source_stamp(source, headers)
     header_text = header.read_text(encoding="utf-8", errors="replace") if header.is_file() else ""
     header_ready = (
         "static const uint8_t lp_core_image[] __attribute__((used, retain))" in header_text
         and "lp_core_hold_reserve" in header_text
         and f"/* Chip variant: {chip} */" in header_text
     )
+    stamp_ready = stamp.is_file() and stamp.read_text(encoding="utf-8") == expected
     if (
         elf.is_file()
         and binary.is_file()
         and header_ready
+        and stamp_ready
         and newest(inputs) <= elf.stat().st_mtime <= binary.stat().st_mtime <= header.stat().st_mtime
     ):
         size = binary.stat().st_size
@@ -491,6 +515,7 @@ def build(gcc: Path, chip: str, chip_root: Path, source: Path, out_dir: Path) ->
     if size > reserve:
         die(f"image is {size} bytes, larger than the {reserve} byte reserve")
     write_header(readelf, elf, binary, header, chip)
+    write_lf(stamp, expected)
 
 
 def main() -> None:
