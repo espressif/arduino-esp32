@@ -115,13 +115,24 @@ def _include_dirs(libs_dir: Path, chip: str, sdk_dir: Path, source_dir: Path) ->
     return unique
 
 
-def _local_header_inputs(source_dir: Path) -> list[Path]:
+def _local_header_inputs(source_dir: Path, skip_dir: Path | None = None) -> list[Path]:
+    """Headers next to the LP source. skip_dir is the PlatformIO build tree.
+
+    When arduino_ulp_lp_code.h lives in the project root, that tree contains
+    .pio/build and the generated lp_core_image.h. Listing that header as an
+    input makes the command depend on its own output.
+    """
     header_suffixes = {".h", ".hh", ".hpp", ".hxx", ".inc"}
-    return [
-        path
-        for path in source_dir.rglob("*")
-        if path.is_file() and path.suffix.lower() in header_suffixes
-    ]
+    skipped = skip_dir.resolve() if skip_dir is not None else None
+    found = []
+    for path in source_dir.rglob("*"):
+        if not path.is_file() or path.suffix.lower() not in header_suffixes:
+            continue
+        resolved = path.resolve()
+        if skipped is not None and (resolved == skipped or skipped in resolved.parents):
+            continue
+        found.append(path)
+    return found
 
 
 def _quote_rsp_arg(arg: str) -> str:
@@ -359,7 +370,8 @@ def configure_lp_core(env, chip_variant: str, framework_libs_dir: str | None) ->
 
     libs_dir = Path(framework_libs_dir)
     inputs: list = [str(lp_source), str(Path(__file__).resolve()), env.Value(chip_variant)]
-    for path in _local_header_inputs(lp_source.parent):
+    build_dir = Path(env.subst("$BUILD_DIR"))
+    for path in _local_header_inputs(lp_source.parent, build_dir):
         if path.resolve() != lp_source:
             inputs.append(str(path))
 
