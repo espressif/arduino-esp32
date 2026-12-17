@@ -17,6 +17,8 @@
 
 #define LUX_THRESHOLD_LOW           5
 #define LUX_THRESHOLD_HIGH          1000
+/* Continuous high-resolution mode. The data register stays 0 until this measurement finishes. */
+#define BH1750_H_RES_MEASURE_US     180000
 
 /* lux is ulp_lux in the sketch. The flags stay in the LP image.
  * threshold_state is 0 in range, 1 below 5 lux, and 2 above 1000 lux. */
@@ -78,6 +80,7 @@ int main(void) {
         continue;
       }
       res_update_done = 1;
+      ulp_lp_core_delay_us(BH1750_H_RES_MEASURE_US);
     }
 
     bh1750_read();

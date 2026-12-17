@@ -39,7 +39,7 @@ Use the SDA and SCL column for the selected chip. The sketch prints the pins it 
 
 On a cold boot the sketch calls `lp_core_i2c_master_init()` on `LP_I2C_NUM_0`, loads the image, and starts it with `ULP_LP_CORE_WAKEUP_SOURCE_HP_CPU`, so the LP core keeps running across deep sleep. After an LP wake the sketch prints `ulp_lux` and sleeps again.
 
-`main()` uses `lp_core_i2c_master_write_to_device()` to power the BH1750 and `lp_core_i2c_master_read_from_device()` to read it (`ulp_lp_core_i2c.h`). A NACK returns `ESP_ERR_INVALID_RESPONSE` and does not wake the main CPU. The first reading below 5 lux, or the first above 1000 lux, calls `ulp_lp_core_wakeup_main_processor()`. Further readings on that same side do not.
+`main()` uses `lp_core_i2c_master_write_to_device()` to power the BH1750 and `lp_core_i2c_master_read_from_device()` to read it (`ulp_lp_core_i2c.h`). After the high-resolution mode command it waits 180 ms, which is the longest that conversion takes. The data register is 0 until then, and that 0 is not a light reading. A NACK returns `ESP_ERR_INVALID_RESPONSE` and does not wake the main CPU. The first reading below 5 lux, or the first above 1000 lux, calls `ulp_lp_core_wakeup_main_processor()`. Further readings on that same side do not.
 
 These headers ship with the chip libraries. The same calls are described in the [LP Core API](https://docs.espressif.com/projects/arduino-esp32/en/latest/libraries/lp_core.html) and in the [ESP-IDF LP core guide](https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32c6/api-reference/system/ulp-lp-core.html).
 
