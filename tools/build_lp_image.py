@@ -394,7 +394,12 @@ def build(gcc: Path, chip: str, chip_root: Path, source: Path, out_dir: Path) ->
         and "lp_core_hold_reserve" in header_text
         and f"/* Chip variant: {chip} */" in header_text
     )
-    if elf.is_file() and binary.is_file() and header_ready and newest(inputs) <= elf.stat().st_mtime:
+    if (
+        elf.is_file()
+        and binary.is_file()
+        and header_ready
+        and newest(inputs) <= elf.stat().st_mtime <= binary.stat().st_mtime <= header.stat().st_mtime
+    ):
         size = binary.stat().st_size
         print(f"lp core image {size} bytes (unchanged)")
         return
