@@ -6,6 +6,11 @@ arduino_ulp_lp_code.h, the script compiles that file with riscv32-esp-elf-gcc
 and links it with the prebuilt libulp_lp_core.a and lp_core_riscv.ld from the
 chip libraries. It writes lp_core_image.h. When the file is absent, the script
 writes a stub header and does not link an image.
+
+The hook passes --sdk with compiler.sdk.path. In a git checkout that directory
+is tools/esp32-arduino-libs/<chip>. A Boards Manager install puts the same
+layout in a per-chip libs package, outside this core. Without --sdk the script
+uses the checkout tree so it can still be run by hand.
 """
 
 import argparse
@@ -97,10 +102,18 @@ def base_chip(chip: str) -> str:
     return chip.split("_", 1)[0]
 
 
-def sdkconfig_dir(chip: str) -> Path:
-    chip_root = LIBS / chip
-    if not chip_root.is_dir():
-        die(f"chip libraries are missing: {chip_root}")
+def resolve_chip_root(chip: str, sdk: Path | None) -> Path | None:
+    """Directory that holds this chip's include/, lib/, and ld/ trees."""
+    if sdk is not None:
+        root = sdk.expanduser()
+        if not root.is_dir():
+            die(f"--sdk is not a directory: {sdk}")
+        return root
+    root = LIBS / chip
+    return root if root.is_dir() else None
+
+
+def sdkconfig_dir(chip_root: Path) -> Path:
     preferred = chip_root / "qio_qspi" / "include" / "sdkconfig.h"
     if preferred.is_file():
         return preferred.parent
@@ -120,9 +133,9 @@ def config_enabled(text: str, name: str) -> bool:
     return value not in (None, "0")
 
 
-def include_dirs(chip: str, sdk_dir: Path, source_dir: Path) -> list[Path]:
-    inc = LIBS / chip / "include"
-    flags_inc = LIBS / chip / "flags" / "includes"
+def include_dirs(chip: str, chip_root: Path, sdk_dir: Path, source_dir: Path) -> list[Path]:
+    inc = chip_root / "include"
+    flags_inc = chip_root / "flags" / "includes"
     # LP-only headers stay off the HP include list. This compile is the one place they are visible.
     dirs = [sdk_dir, source_dir, inc / "ulp" / "lp_core" / "lp_core" / "include"]
     if flags_inc.is_file():
@@ -207,9 +220,9 @@ def compile_one(gcc: Path, source: Path, includes: list[Path], out_dir: Path) ->
     return obj
 
 
-def link_image(gcc: Path, chip: str, script: Path, sketch_obj: Path, archive: Path, elf: Path, reserve: int, sdk_text: str) -> None:
+def link_image(gcc: Path, chip: str, chip_root: Path, script: Path, sketch_obj: Path, archive: Path, elf: Path, reserve: int, sdk_text: str) -> None:
     mcu = base_chip(chip)
-    peripherals = LIBS / chip / "ld" / f"{mcu}.peripherals.ld"
+    peripherals = chip_root / "ld" / f"{mcu}.peripherals.ld"
     if not peripherals.is_file():
         die(f"peripherals linker script is missing: {peripherals}")
     # Whole-archive keeps the runtime startup and lets a strong sketch ISR replace a weak one.
@@ -231,7 +244,7 @@ def link_image(gcc: Path, chip: str, script: Path, sketch_obj: Path, archive: Pa
         "-Wl,--no-whole-archive",
     ]
     if config_enabled(sdk_text, "CONFIG_ESP_ROM_HAS_LP_ROM"):
-        rom = LIBS / chip / "ld"
+        rom = chip_root / "ld"
         for name in (f"{mcu}lp.rom.ld", f"{mcu}lp.rom.newlib.ld", f"{mcu}lp.rom.version.ld", f"{mcu}lp.rom.api.ld"):
             path = rom / name
             if not path.is_file():
@@ -297,15 +310,15 @@ void lp_core_hold_reserve(void);
     header.write_text(text, encoding="utf-8", newline="\n")
 
 
-def lp_core_available(chip: str) -> bool:
+def lp_core_available(chip: str, sdk: Path | None) -> bool:
     """True when this chip's libraries publish an LP-core image.
 
     ESP32-S2 and ESP32-S3 ship a RISC-V ULP instead. Their sketches use the
     same arduino_ulp_lp_code.h name, and the ULP hook links that file. This
     script must leave those builds alone.
     """
-    chip_root = LIBS / chip
-    if not chip_root.is_dir():
+    chip_root = resolve_chip_root(chip, sdk)
+    if chip_root is None:
         return False
     preferred = chip_root / "qio_qspi" / "include" / "sdkconfig.h"
     if preferred.is_file():
@@ -343,16 +356,16 @@ def write_stub(header: Path, other_chip: bool = False) -> None:
     print(f"no LP program in this sketch ({header})")
 
 
-def build(gcc: Path, chip: str, source: Path, out_dir: Path) -> None:
-    sdk_dir = sdkconfig_dir(chip)
+def build(gcc: Path, chip: str, chip_root: Path, source: Path, out_dir: Path) -> None:
+    sdk_dir = sdkconfig_dir(chip_root)
     sdk_text = (sdk_dir / "sdkconfig.h").read_text(encoding="utf-8", errors="replace")
     reserve_text = config_value(sdk_text, "CONFIG_ULP_COPROC_RESERVE_MEM")
     if reserve_text is None:
         die("CONFIG_ULP_COPROC_RESERVE_MEM is not set in sdkconfig.h")
     reserve = int(reserve_text, 0)
-    script = LIBS / chip / "ld" / "lp_core_riscv.ld"
-    archive = LIBS / chip / "lib" / "libulp_lp_core.a"
-    lp_headers = LIBS / chip / "include" / "ulp" / "lp_core" / "lp_core" / "include"
+    script = chip_root / "ld" / "lp_core_riscv.ld"
+    archive = chip_root / "lib" / "libulp_lp_core.a"
+    lp_headers = chip_root / "include" / "ulp" / "lp_core" / "lp_core" / "include"
     if not script.is_file():
         die(f"LP linker script is missing: {script}")
     if not archive.is_file():
@@ -375,9 +388,9 @@ def build(gcc: Path, chip: str, source: Path, out_dir: Path) -> None:
         print(f"lp core image {size} bytes (unchanged)")
         return
     out_dir.mkdir(parents=True, exist_ok=True)
-    includes = include_dirs(chip, sdk_dir, source.parent)
+    includes = include_dirs(chip, chip_root, sdk_dir, source.parent)
     sketch_obj = compile_one(gcc, source, includes, out_dir)
-    link_image(gcc, chip, script, sketch_obj, archive, elf, reserve, sdk_text)
+    link_image(gcc, chip, chip_root, script, sketch_obj, archive, elf, reserve, sdk_text)
     objcopy = gcc.with_name("riscv32-esp-elf-objcopy.exe" if gcc.suffix == ".exe" else "riscv32-esp-elf-objcopy")
     readelf = gcc.with_name("riscv32-esp-elf-readelf.exe" if gcc.suffix == ".exe" else "riscv32-esp-elf-readelf")
     run([str(objcopy), "-O", "binary", str(elf), str(binary)], out_dir)
@@ -394,15 +407,19 @@ def main() -> None:
     parser.add_argument("--out", type=Path, required=True, help="directory for ulp.elf, ulp.bin, and lp_core_image.h")
     parser.add_argument("--chip", default="esp32c6", help="LP-core chip. Default: esp32c6")
     parser.add_argument("--gcc", type=Path, help="riscv32-esp-elf-gcc resolved by the Arduino platform")
+    parser.add_argument("--sdk", type=Path, help="chip library directory (compiler.sdk.path)")
     parser.add_argument("--disable", action="store_true", help="write the stub header and do not link an image")
     args = parser.parse_args()
     if args.disable or args.source is None or not args.source.is_file():
         write_stub(args.out / "lp_core_image.h")
         return
-    if not lp_core_available(args.chip):
+    if not lp_core_available(args.chip, args.sdk):
         write_stub(args.out / "lp_core_image.h", other_chip=True)
         return
-    build(find_gcc(args.gcc), args.chip, args.source.resolve(), args.out.resolve())
+    chip_root = resolve_chip_root(args.chip, args.sdk)
+    if chip_root is None:
+        die(f"chip libraries are missing: {LIBS / args.chip}")
+    build(find_gcc(args.gcc), args.chip, chip_root, args.source.resolve(), args.out.resolve())
 
 
 if __name__ == "__main__":
