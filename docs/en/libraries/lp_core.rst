@@ -188,7 +188,7 @@ When the sketch sets ``lp_timer_sleep_duration_us``, returning from ``main()`` a
 ``ulp_lp_core_touch.h``
 ***********************
 
-The main CPU starts the touch controller and its filter before the image runs. ``lp_core_touch_pad_read_benchmark(int channel, uint32_t *benchmark)`` reads the idle level. ``lp_core_touch_pad_filter_read_smooth(int channel, uint32_t *smooth)`` reads the filtered level. Each buffer holds one word per enabled sample frequency. The touch examples compare the first frequency: ``smooth[0] - benchmark[0]`` above the example threshold.
+The main CPU starts the touch controller and its filter before the image runs. ``lp_core_touch_pad_read_benchmark(int channel, uint32_t *benchmark)`` reads the idle level. ``lp_core_touch_pad_filter_read_smooth(int channel, uint32_t *smooth)`` reads the filtered level. Each buffer holds one word per enabled sample frequency. The touch example compares the first frequency: ``smooth[0] - benchmark[0]`` above the example threshold.
 
 ``ulp_lp_core_mailbox.h``
 *************************
@@ -208,7 +208,6 @@ The examples are in ``libraries/LPCore/examples``:
 * ``SPI_TemperatureHumiditySensor`` — a BME280 on LP SPI. Temperature above 30 °C wakes the main CPU. ESP32-P4 and ESP32-S31.
 * ``Mailbox`` — the two cores exchange messages. ESP32-P4 and ESP32-S31.
 * ``AnalogRead`` — the LP ADC reads two pins and prints them on the LP UART. ESP32-P4.
-* ``TouchButton_P4`` — a debounced touch on GPIO2 wakes the main CPU. ESP32-P4.
-* ``TouchButton_S31`` — a debounced touch on GPIO6 wakes the main CPU. ESP32-S31.
+* ``TouchButton`` — a debounced touch wakes the main CPU (GPIO2 on ESP32-P4, GPIO6 on ESP32-S31). ESP32-P4 and ESP32-S31.
 
 Open the example ``.ino``. ``arduino_ulp_lp_code.h`` is a second tab and stays in the sketch folder. Select a board from that example's supported-targets table, upload, and open the Serial Monitor at 115200 baud. Examples that print from the LP core also need a USB-to-UART adapter on the LP UART pins listed in the example.

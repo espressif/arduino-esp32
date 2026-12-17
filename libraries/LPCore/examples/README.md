@@ -13,7 +13,7 @@ A sketch that uses a peripheral the selected chip does not have stops on `#error
 | ESP32-C5 | Yes | GPIO, timer, LP I2C, LP UART |
 | ESP32-C6 | Yes | GPIO, timer, LP I2C, LP UART |
 | ESP32-P4 | Yes | Those, plus LP SPI, LP ADC, LP mailbox, and touch |
-| ESP32-S31 | Yes | Those except LP ADC. Touch is a separate sketch from P4 |
+| ESP32-S31 | Yes | Those except LP ADC |
 | ESP32, ESP32-C2, ESP32-C3, ESP32-C61, ESP32-H2, ESP32-S2, ESP32-S3 | No | Every sketch in this folder is skipped or stops on `#error` |
 
 ## The LP program
@@ -54,8 +54,7 @@ Other sketches use the same rule. `Periodic` shares `ulp_lp_timer_intr_count`. `
 | [SPI_TemperatureHumiditySensor](SPI_TemperatureHumiditySensor/README.md) | P4, S31 | A BME280 on LP SPI. Temperature above 30 °C wakes the main CPU. |
 | [Mailbox](Mailbox/README.md) | P4, S31 | The two cores exchange messages. The printed sum is 2957. |
 | [AnalogRead](AnalogRead/README.md) | P4 | The LP ADC reads two pins and prints them on the LP UART. |
-| [TouchButton_P4](TouchButton_P4/README.md) | P4 | A debounced touch on `GPIO2` wakes the main CPU. The sketch prints that GPIO, then returns to deep sleep. |
-| [TouchButton_S31](TouchButton_S31/README.md) | S31 | A debounced touch on `GPIO6` wakes the main CPU. The sketch prints that GPIO, then returns to deep sleep. |
+| [TouchButton](TouchButton/README.md) | P4, S31 | A debounced touch (`GPIO2` on P4, `GPIO6` on S31) wakes the main CPU. The sketch prints that GPIO, then returns to deep sleep. |
 
 ## Building and Flashing
 

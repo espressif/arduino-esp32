@@ -9,8 +9,8 @@
 
 #include "soc/soc_caps.h"
 
-#if !SOC_LP_CORE_SUPPORTED || !SOC_TOUCH_SENSOR_SUPPORTED || (SOC_TOUCH_SENSOR_VERSION != 3) || !SOC_LP_CORE_CONFIGURABLE_BOOT_ADDR
-#error "TouchButton_S31 LP source requires ESP32-S31: LP core, touch version 3, configurable LP boot address."
+#if !SOC_LP_CORE_SUPPORTED || !SOC_TOUCH_SENSOR_SUPPORTED || (SOC_TOUCH_SENSOR_VERSION != 3)
+#error "TouchButton LP source requires a target with an LP core and touch sensor version 3 (e.g. ESP32-P4 or ESP32-S31)."
 #endif
 
 #include <stdint.h>
@@ -20,7 +20,7 @@
 #define TOUCH_DEBOUNCE      3
 #define TOUCH_PAD_THRESHOLD 100U
 
-/* Channel 0 is GPIO6. Function-Coreboard-1 v1.0 J2 does not break this out. Touch cannot move to another GPIO. */
+/* First touch channel on the target: channel 1 (GPIO2) on ESP32-P4, channel 0 (GPIO6) on ESP32-S31. */
 static const int channel_id = SOC_TOUCH_MIN_CHAN_ID;
 
 /* touch_data is ulp_touch_data in the sketch. One accepted press sets it to 1.

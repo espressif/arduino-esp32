@@ -3,9 +3,8 @@
 
 #if !defined(SOC_LP_CORE_SUPPORTED) || !SOC_LP_CORE_SUPPORTED \
     || !defined(SOC_TOUCH_SENSOR_SUPPORTED) || !SOC_TOUCH_SENSOR_SUPPORTED \
-    || (SOC_TOUCH_SENSOR_VERSION != 3) \
-    || !defined(SOC_LP_CORE_CONFIGURABLE_BOOT_ADDR) || !SOC_LP_CORE_CONFIGURABLE_BOOT_ADDR
-#error "TouchButton_S31 requires ESP32-S31: LP core, touch version 3, configurable LP boot address."
+    || (SOC_TOUCH_SENSOR_VERSION != 3)
+#error "TouchButton requires a target with an LP core and touch sensor version 3 (e.g. ESP32-P4 or ESP32-S31)."
 #endif
 
 #include "esp_bit_defs.h"
@@ -18,8 +17,15 @@
 LP_CORE_IMAGE_DECLARE();
 
 static const int kChannelId = SOC_TOUCH_MIN_CHAN_ID;
-/* GPIO6 is touch channel 0. Function-Coreboard-1 v1.0 does not break it out on J2, and no J2 pin is a touch pad. */
+#if SOC_TOUCH_MIN_CHAN_ID == 0
+/* Channel 0 is GPIO6 on ESP32-S31. Function-Coreboard-1 v1.0 does not break it out on J2, and no J2 pin is a touch pad. */
 static const int kPadGpio = TOUCH_PAD_NUM0_GPIO_NUM;
+#elif SOC_TOUCH_MIN_CHAN_ID == 1
+/* Channel 1 is GPIO2 on ESP32-P4. */
+static const int kPadGpio = TOUCH_PAD_NUM1_GPIO_NUM;
+#else
+#error "Unsupported SOC_TOUCH_MIN_CHAN_ID; define kPadGpio for this target."
+#endif
 
 void halt(const char *message) {
   Serial.println(message);
