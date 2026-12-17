@@ -22,8 +22,10 @@ connect	KEYWORD2
 connected	KEYWORD2
 fd	KEYWORD2
 flush	KEYWORD2
+getCipherSuite	KEYWORD2
 getFingerprintSHA256	KEYWORD2
 getPeerCertificate	KEYWORD2
+getProtocolVersion	KEYWORD2
 lastError	KEYWORD2
 loadCACert	KEYWORD2
 loadCertificate	KEYWORD2

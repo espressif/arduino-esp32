@@ -80,6 +80,8 @@ int start_ssl_client(
 
   int domain = ip.type() == IPv6 ? AF_INET6 : AF_INET;
   log_v("Starting socket (domain %d)", domain);
+  // A byte retained after EOF belongs to the previous connection.
+  ssl_client->peek_buf = -1;
   ssl_client->socket = -1;
 
   ssl_client->socket = lwip_socket(domain, SOCK_STREAM, IPPROTO_TCP);
@@ -199,6 +201,23 @@ int start_ssl_client(
 
   if (ciphersuites != NULL) {
     mbedtls_ssl_conf_ciphersuites(&ssl_client->ssl_conf, ciphersuites);
+#if defined(MBEDTLS_SSL_PROTO_TLS1_2) && defined(MBEDTLS_SSL_PROTO_TLS1_3)
+    bool has_tls12 = false;
+    bool has_tls13 = false;
+    for (const int *id = ciphersuites; *id != 0 && !(has_tls12 && has_tls13); ++id) {
+      const mbedtls_ssl_ciphersuite_t *suite = mbedtls_ssl_ciphersuite_from_id(*id);
+      if (suite != NULL) {
+        has_tls12 |= suite->MBEDTLS_PRIVATE(min_tls_version) <= MBEDTLS_SSL_VERSION_TLS1_2;
+        has_tls13 |= suite->MBEDTLS_PRIVATE(max_tls_version) >= MBEDTLS_SSL_VERSION_TLS1_3;
+      }
+    }
+    // Don't advertise a version for which the caller supplied no ciphersuites.
+    if (has_tls12 && !has_tls13) {
+      mbedtls_ssl_conf_max_tls_version(&ssl_client->ssl_conf, MBEDTLS_SSL_VERSION_TLS1_2);
+    } else if (has_tls13 && !has_tls12) {
+      mbedtls_ssl_conf_min_tls_version(&ssl_client->ssl_conf, MBEDTLS_SSL_VERSION_TLS1_3);
+    }
+#endif
   }
 
   // MBEDTLS_SSL_VERIFY_NONE only when the caller explicitly requested insecure mode.
@@ -342,8 +361,8 @@ int ssl_starttls_handshake(sslclient_context *ssl_client) {
     vTaskDelay(2);  //2 ticks
   }
 
+  log_d("Protocol is %s Ciphersuite is %s", mbedtls_ssl_get_version(&ssl_client->ssl_ctx), mbedtls_ssl_get_ciphersuite(&ssl_client->ssl_ctx));
   if (ssl_client->client_cert.version) {
-    log_d("Protocol is %s Ciphersuite is %s", mbedtls_ssl_get_version(&ssl_client->ssl_ctx), mbedtls_ssl_get_ciphersuite(&ssl_client->ssl_ctx));
     if ((ret = mbedtls_ssl_get_record_expansion(&ssl_client->ssl_ctx)) >= 0) {
       log_d("Record expansion is %d", ret);
     } else {
@@ -412,6 +431,7 @@ void stop_ssl_socket(sslclient_context *ssl_client) {
   // reset embedded pointers to zero
   memset(ssl_client, 0, sizeof(sslclient_context));
 
+  ssl_client->socket = -1;
   ssl_client->handshake_timeout = handshake_timeout;
   ssl_client->socket_timeout = socket_timeout;
   ssl_client->last_error = last_err;
@@ -419,17 +439,31 @@ void stop_ssl_socket(sslclient_context *ssl_client) {
   ssl_client->peek_buf = -1;
 }
 
+static int read_ssl_data(mbedtls_ssl_context *ctx, uint8_t *data, size_t length) {
+#if defined(MBEDTLS_SSL_PROTO_TLS1_3) && defined(MBEDTLS_SSL_SESSION_TICKETS)
+  static constexpr int max_ticket_steps = 16;
+  for (int step = 1; step < max_ticket_steps; ++step) {
+    bool had_pending_ticket = ctx->MBEDTLS_PRIVATE(state) == MBEDTLS_SSL_TLS1_3_NEW_SESSION_TICKET;
+    int ret = mbedtls_ssl_read(ctx, data, length);
+    // The first step queues a ticket and returns WANT_READ even though the record is already buffered.
+    // The next step parses it and may signal that a ticket was received. Neither step delivers app data.
+    bool queued_ticket = ret == MBEDTLS_ERR_SSL_WANT_READ && !had_pending_ticket && ctx->MBEDTLS_PRIVATE(state) == MBEDTLS_SSL_TLS1_3_NEW_SESSION_TICKET;
+    if (ret != MBEDTLS_ERR_SSL_RECEIVED_NEW_SESSION_TICKET && !queued_ticket) {
+      return ret;
+    }
+  }
+#endif
+  return mbedtls_ssl_read(ctx, data, length);
+}
+
 int data_to_read(sslclient_context *ssl_client) {
-  int ret, res;
-  ret = mbedtls_ssl_read(&ssl_client->ssl_ctx, NULL, 0);
-  //log_e("RET: %i",ret);   //for low level debug
-  res = mbedtls_ssl_get_bytes_avail(&ssl_client->ssl_ctx);
-  //log_e("RES: %i",res);    //for low level debug
-  if (ret != MBEDTLS_ERR_SSL_WANT_READ && ret != MBEDTLS_ERR_SSL_WANT_WRITE && ret < 0) {
+  int ret = read_ssl_data(&ssl_client->ssl_ctx, nullptr, 0);
+  if (ret < 0 && !ssl_io_should_retry(ret)) {
     return handle_error(ret);
   }
-
-  return res;
+  int buffered = mbedtls_ssl_get_bytes_avail(&ssl_client->ssl_ctx);
+  // A zero-length probe also returns zero when it buffers application data.
+  return ret == 0 && buffered == 0 ? MBEDTLS_ERR_SSL_CONN_EOF : buffered;
 }
 
 int send_ssl_data(sslclient_context *ssl_client, const uint8_t *data, size_t len) {
@@ -459,7 +493,12 @@ int send_ssl_data(sslclient_context *ssl_client, const uint8_t *data, size_t len
       return -1;
     }
 
-    if (ret != MBEDTLS_ERR_SSL_WANT_READ && ret != MBEDTLS_ERR_SSL_WANT_WRITE && ret < 0) {
+#if defined(MBEDTLS_SSL_PROTO_TLS1_3) && defined(MBEDTLS_SSL_SESSION_TICKETS)
+    if (ret == MBEDTLS_ERR_SSL_RECEIVED_NEW_SESSION_TICKET) {
+      continue;  // The ticket was consumed; retry the same write without waiting for socket I/O.
+    }
+#endif
+    if (ret < 0 && !ssl_io_should_retry(ret)) {
       log_v("Handling error %d", ret);
       return handle_error(ret);
     }
@@ -520,9 +559,7 @@ int send_net_data(sslclient_context *ssl_client, const uint8_t *data, size_t len
 }
 
 int get_ssl_receive(sslclient_context *ssl_client, uint8_t *data, int length) {
-  int ret = mbedtls_ssl_read(&ssl_client->ssl_ctx, data, length);
-  // log_v( "%d bytes SSL read", ret);   //for low level debug
-  return ret;
+  return read_ssl_data(&ssl_client->ssl_ctx, data, length);
 }
 
 static bool parseHexNibble(char pb, uint8_t *res) {
