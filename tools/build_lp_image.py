@@ -157,12 +157,17 @@ def include_dirs(chip: str, chip_root: Path, sdk_dir: Path, source_dir: Path) ->
     return unique
 
 
+def quote_rsp_arg(arg: str) -> str:
+    escaped = arg.replace("\\", "/").replace('"', '\\"')
+    return f'"{escaped}"'
+
+
 def run(cmd: list[str], cwd: Path, check: bool = True) -> subprocess.CompletedProcess[str]:
     # Windows rejects a command line past 32767 characters. The chip include
     # list is that long, so the compiler reads it from a response file.
     if sum(len(part) + 1 for part in cmd) > 8000:
         rsp = cwd / "compiler_args.rsp"
-        lines = [part.replace("\\", "/") for part in cmd[1:]]
+        lines = [quote_rsp_arg(part) for part in cmd[1:]]
         rsp.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
         cmd = [cmd[0], f"@{rsp}"]
     result = subprocess.run(cmd, cwd=cwd, text=True, capture_output=True)
