@@ -318,7 +318,10 @@ void lp_core_hold_reserve(void) {
   s_lp_core_reserve_held = true;
 }
 
-#if defined(CONFIG_ULP_COPROC_TYPE_LP_CORE)
+/* ARDUINO_CORE_BUILD is set only while the Arduino IDE or PlatformIO compiles this
+ * core. An ESP-IDF component build embeds its LP image with ulp_embed_binary()
+ * and never calls lp_core_hold_reserve(), so it keeps the reserve. */
+#if defined(CONFIG_ULP_COPROC_TYPE_LP_CORE) && defined(ARDUINO_CORE_BUILD)
 static void lp_core_release_reserve(void) {
   if (s_lp_core_reserve_held) {
     return;
