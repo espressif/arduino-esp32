@@ -35,7 +35,7 @@
 #include "lwip/netif.h"
 
 #include <openthread/instance.h>
-// PR #12318 removed otInstanceIsInitialized() in OpenThread API version 630 
+// PR #12318 removed otInstanceIsInitialized() in OpenThread API version 630
 // https://github.com/openthread/openthread/pull/12318
 // so we need to define a compatible version for newer versions
 #if defined(OPENTHREAD_API_VERSION) && (OPENTHREAD_API_VERSION >= 630)
