@@ -11,6 +11,9 @@ on:
         type: string
         description: "Chip to build tests for"
         required: true
+      sketches:
+        type: string
+        description: "Build only these comma-separated sketches; empty builds all"
 
 permissions:
   contents: read
@@ -30,6 +33,7 @@ jobs:
       CCACHE_NOHASHDIR: 1
       CCACHE_DEPEND: 1
       CCACHE_SLOPPINESS: include_file_mtime,include_file_ctime,time_macros
+      FIRMWARE_SHA: ${{ github.event.pull_request.head.sha || github.sha }}
     steps:
       # Reuse the binaries this job already uploaded for the same PR commit
       # instead of keeping a per-PR copy in the Actions cache. The cache shares
@@ -92,18 +96,25 @@ jobs:
         id: check-build
         run: |
           enabled=true
-          if [[ "${{ steps.download-binaries.outcome }}" == "success" ]]; then
+          binary_dir="$HOME/.arduino/tests/${{ inputs.chip }}"
+          if [[ "${{ steps.download-binaries.outcome }}" == "success" &&
+                -f "$binary_dir/build-complete" &&
+                -f "$binary_dir/sdkconfig.base" && -f "$binary_dir/firmware-sha" &&
+                "$(cat "$binary_dir/firmware-sha")" == "$FIRMWARE_SHA" ]]; then
             echo "Already built, skipping"
             enabled=false
+          else
+            rm -rf -- "$binary_dir"
           fi
 
-          echo "enabled=$enabled" >> $GITHUB_OUTPUT
+          echo "enabled=$enabled" >> "$GITHUB_OUTPUT"
 
       - name: Checkout user repository
         if: ${{ steps.check-build.outputs.enabled == 'true' }}
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           persist-credentials: false
+          ref: ${{ env.FIRMWARE_SHA }}
 
       - name: Get libs cache
         id: libs-cache
@@ -155,8 +166,21 @@ jobs:
 
       - name: Build sketches
         if: ${{ steps.check-build.outputs.enabled == 'true' }}
+        env:
+          RUNTIME_BUILD_METADATA: "1"
+          TEST_SKETCHES: ${{ inputs.sketches }}
+          TEST_TYPE: ${{ inputs.type }}
+          TEST_CHIP: ${{ inputs.chip }}
         run: |
-          bash .github/scripts/tests_build.sh -c -type ${{ inputs.type }} -t ${{ inputs.chip }}
+          if [[ -n "$TEST_SKETCHES" ]]; then
+            bash .github/scripts/tests_build.sh -s "$TEST_SKETCHES" -type "$TEST_TYPE" -t "$TEST_CHIP"
+          else
+            bash .github/scripts/tests_build.sh -c -type "$TEST_TYPE" -t "$TEST_CHIP"
+          fi
+
+      - name: Mark build complete
+        if: success() && steps.check-build.outputs.enabled == 'true'
+        run: touch "$HOME/.arduino/tests/${{ inputs.chip }}/build-complete"
 
       - name: Save libs cache
         if: >
@@ -200,6 +224,7 @@ jobs:
           overwrite: true
 
       - name: Upload ${{ inputs.chip }} ${{ inputs.type }} binaries as artifacts
+        if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: test-bin-${{ inputs.chip }}-${{ inputs.type }}
@@ -208,10 +233,42 @@ jobs:
           # the same PR commit). Long enough for a pending-merge PR to be
           # retried, short enough not to accumulate.
           retention-days: 30
+          if-no-files-found: error
           path: |
+            ~/.arduino/tests/${{ inputs.chip }}/build-complete
+            ~/.arduino/tests/${{ inputs.chip }}/sdkconfig.base
+            ~/.arduino/tests/${{ inputs.chip }}/firmware-sha
             ~/.arduino/tests/${{ inputs.chip }}/**/build*.tmp/*.bin
             ~/.arduino/tests/${{ inputs.chip }}/**/build*.tmp/*.elf
             ~/.arduino/tests/${{ inputs.chip }}/**/build*.tmp/*.json
             ~/.arduino/tests/${{ inputs.chip }}/**/build*.tmp/sdkconfig
             ~/.arduino/tests/${{ inputs.chip }}/**/build*.tmp/ci.yml
             ~/.arduino/tests/${{ inputs.chip }}/**/build*.tmp/flash_args
+
+      - name: Prepare build metadata
+        if: ${{ !cancelled() }}
+        env:
+          TEST_CHIP: ${{ inputs.chip }}
+        run: |
+          cd "$HOME/.arduino/tests/$TEST_CHIP"
+          mkdir -p "$RUNNER_TEMP/runtime-build"
+          cp sdkconfig.base firmware-sha "$RUNNER_TEMP/runtime-build/"
+          # A failed compile may still leave an sdkconfig. Record only complete builds.
+          find . -name '*.ino.merged.bin' -type f -size +0c -print0 |
+            while IFS= read -r -d '' bin; do
+              dir=$(dirname "$bin")
+              if [[ -s "$dir/sdkconfig" ]]; then
+                mkdir -p "$RUNNER_TEMP/runtime-build/$dir"
+                cp "$dir/sdkconfig" "$RUNNER_TEMP/runtime-build/$dir/"
+              fi
+            done
+
+      - name: Upload build metadata
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: test-build-info-${{ inputs.chip }}-${{ inputs.type }}
+          path: ${{ runner.temp }}/runtime-build/
+          if-no-files-found: error
+          retention-days: 30
+          overwrite: true
