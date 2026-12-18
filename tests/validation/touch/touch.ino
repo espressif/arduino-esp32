@@ -181,6 +181,12 @@ void test_touch_first_reads(void) {
   check_touch_read_pair(other_pin);
   check_touch_read_pair(pin);
 
+  // A nonzero interrupt threshold restarts the controller without the
+  // benchmark scans that run when a channel is added.
+  touchAttachInterrupt(pin, gotTouch1, 1000);
+  check_touch_read_pair(pin);
+  touchDetachInterrupt(pin);
+
   pinMode(pin, INPUT);
   TEST_ASSERT_NULL(perimanGetPinBus(pin, ESP32_BUS_TYPE_TOUCH));
   check_touch_read_pair(pin);
