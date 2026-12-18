@@ -34,7 +34,6 @@
 #include "esp_openthread_lock.h"
 #include "lwip/netif.h"
 
-#include <openthread/version.h>
 #include <openthread/instance.h>
 // PR #12318 removed otInstanceIsInitialized() in OpenThread API version 630 
 // https://github.com/openthread/openthread/pull/12318
