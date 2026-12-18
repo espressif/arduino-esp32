@@ -417,6 +417,9 @@ def _build_lp_image(env, platform, libs_dir: Path, chip: str, memory_type: str, 
 
     out_dir.mkdir(parents=True, exist_ok=True)
     includes = _include_dirs(libs_dir, chip, sdk_dir, source.parent)
+    project_include = env.subst("$PROJECT_INCLUDE_DIR")
+    if project_include and not project_include.startswith("$"):
+        includes.append(Path(project_include).resolve())
 
     obj = out_dir / "obj" / (source.name + ".obj")
     obj.parent.mkdir(parents=True, exist_ok=True)
