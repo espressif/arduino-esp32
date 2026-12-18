@@ -14,11 +14,19 @@
 
 """Build the LP-core image from arduino_ulp_lp_code.h for PlatformIO."""
 
+from __future__ import annotations
+
 import re
 import subprocess
 import sys
 from os.path import join
 from pathlib import Path
+
+def _write_lf(path: Path, text: str) -> None:
+    """Write UTF-8 text with LF endings. Path.write_text(newline=) needs Python 3.10."""
+    with path.open("w", encoding="utf-8", newline="\n") as handle:
+        handle.write(text)
+
 
 MARCH = "-march=rv32imac_zicsr_zifencei_zaamo_zalrsc"
 CFLAGS = [
@@ -146,7 +154,7 @@ def _run_tool(cmd: list[str], cwd: Path, check: bool = True) -> subprocess.Compl
     if sum(len(part) + 1 for part in cmd) > 8000:
         rsp = cwd / "compiler_args.rsp"
         lines = [_quote_rsp_arg(part) for part in cmd[1:]]
-        rsp.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+        _write_lf(rsp, "\n".join(lines) + "\n")
         cmd = [cmd[0], f"@{rsp}"]
     result = subprocess.run(cmd, cwd=cwd, text=True, capture_output=True)
     if check and result.returncode != 0:
@@ -322,7 +330,7 @@ void lp_core_hold_reserve(void);
 /* The constructor runs in the sketch. The cached core sees the flag and keeps the LP reserve. */
 #define LP_CORE_IMAGE_DECLARE() static const uint8_t lp_core_image[] __attribute__((used, retain)) = {{ {body} }}; static const size_t lp_core_image_len __attribute__((used, retain)) = sizeof(lp_core_image); static void lp_core_hold_reserve_ctor(void) __attribute__((constructor)); static void lp_core_hold_reserve_ctor(void) {{ lp_core_hold_reserve(); }}
 """
-    header.write_text(text, encoding="utf-8", newline="\n")
+    _write_lf(header, text)
 
 
 def _write_stub(header: Path) -> None:
@@ -331,13 +339,12 @@ def _write_stub(header: Path) -> None:
         image = header.parent / name
         if image.is_file():
             image.unlink()
-    header.write_text(
+    _write_lf(
+        header,
         """#pragma once
 /* This sketch has no arduino_ulp_lp_code.h, so there is no LP-core image. */
 #define LP_CORE_IMAGE_DECLARE() _Static_assert(0, "Add arduino_ulp_lp_code.h to the sketch folder before using LP_CORE_IMAGE_DECLARE().")
 """,
-        encoding="utf-8",
-        newline="\n",
     )
 
 
