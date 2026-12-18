@@ -529,6 +529,11 @@ def configure_lp_core(env, chip_variant: str, framework_libs_dir: str | None) ->
     for extra in (
         libs_dir / chip_variant / "ld" / "lp_core_riscv.ld",
         libs_dir / chip_variant / "lib" / "libulp_lp_core.a",
+        libs_dir / chip_variant / "ld" / f"{_base_chip(chip_variant)}.peripherals.ld",
+        libs_dir / chip_variant / "ld" / f"{_base_chip(chip_variant)}lp.rom.ld",
+        libs_dir / chip_variant / "ld" / f"{_base_chip(chip_variant)}lp.rom.newlib.ld",
+        libs_dir / chip_variant / "ld" / f"{_base_chip(chip_variant)}lp.rom.version.ld",
+        libs_dir / chip_variant / "ld" / f"{_base_chip(chip_variant)}lp.rom.api.ld",
     ):
         if extra.is_file():
             inputs.append(str(extra))
