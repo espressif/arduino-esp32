@@ -433,13 +433,20 @@ def configure_lp_core(env, chip_variant: str, framework_libs_dir: str | None) ->
         raise RuntimeError("framework-arduinoespressif32-libs package directory was not found")
 
     libs_dir = Path(framework_libs_dir)
+    sdk_dir = _sdkconfig_dir(libs_dir, chip_variant, memory_type)
+    if sdk_dir is not None:
+        sdk_text = (sdk_dir / "sdkconfig.h").read_text(encoding="utf-8", errors="replace")
+        # ESP32-S2 and ESP32-S3 ship a RISC-V ULP and use this same filename.
+        # The ULP hook links that file, so this builder has to leave it alone.
+        if not _config_enabled(sdk_text, "CONFIG_ULP_COPROC_TYPE_LP_CORE"):
+            return
+
     inputs: list = [str(lp_source), str(Path(__file__).resolve()), env.Value(chip_variant)]
     build_dir = Path(env.subst("$BUILD_DIR"))
     for path in _local_header_inputs(lp_source.parent, build_dir):
         if path.resolve() != lp_source:
             inputs.append(str(path))
 
-    sdk_dir = _sdkconfig_dir(libs_dir, chip_variant, memory_type)
     if sdk_dir is not None:
         inputs.append(str(sdk_dir / "sdkconfig.h"))
     for extra in (
