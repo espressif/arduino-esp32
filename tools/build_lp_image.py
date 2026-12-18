@@ -211,17 +211,19 @@ def newest(paths: list[Path]) -> float:
     return max(path.stat().st_mtime for path in paths)
 
 
-def source_stamp(source: Path, headers: list[Path]) -> str:
-    """Fingerprint of the generator, the LP source, and the headers next to it.
+def source_stamp(source: Path, headers: list[Path], sdk_files: list[Path]) -> str:
+    """Fingerprint of the generator, the LP source, the sketch headers, and the SDK inputs.
 
     File times go backward on a git checkout, a package install, or when
     another sketch reuses --out with an older copy. The cached ELF is then
     newer than those inputs and would be reused. The path and the bytes do
-    not. The running script or exe is included so an older tool timestamp
-    cannot keep a header written by the previous generator.
+    not. sdkconfig.h, the LP linker script, and libulp_lp_core.a are included
+    so an older chip-library timestamp cannot keep an image linked against
+    the previous runtime, layout, or reserve.
     """
     paths = {source.resolve(), tool_path()}
     paths.update(path.resolve() for path in headers)
+    paths.update(path.resolve() for path in sdk_files)
     digest = hashlib.sha256()
     for path in sorted(paths, key=str):
         digest.update(str(path).encode("utf-8"))
@@ -526,13 +528,14 @@ def build(gcc: Path, chip: str, chip_root: Path, source: Path, out_dir: Path) ->
     if not lp_headers.is_dir():
         die(f"LP headers are missing: {lp_headers}")
     headers = local_header_inputs(source.parent, out_dir)
-    inputs = [source, tool_path(), script, archive, sdk_dir / "sdkconfig.h"]
+    sdk_files = [script, archive, sdk_dir / "sdkconfig.h"]
+    inputs = [source, tool_path(), *sdk_files]
     inputs.extend(headers)
     elf = out_dir / "ulp.elf"
     binary = out_dir / "ulp.bin"
     header = out_dir / "lp_core_image.h"
     stamp = out_dir / "lp_core_source.sha256"
-    expected = source_stamp(source, headers)
+    expected = source_stamp(source, headers, sdk_files)
     header_text = header.read_text(encoding="utf-8", errors="replace") if header.is_file() else ""
     header_ready = (
         "static const uint8_t lp_core_image[] __attribute__((used, retain))" in header_text
