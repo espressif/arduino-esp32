@@ -1,5 +1,6 @@
 #include <Arduino.h>
 #include <unity.h>
+#include "esp32-hal-periman.h"
 #include "soc/soc_caps.h"
 #include "hal/touch_sensor_ll.h"
 #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(6, 0, 0)
@@ -160,6 +161,35 @@ void tearDown(void) {
   delay(100);
 }
 
+#if SOC_TOUCH_SENSOR_VERSION == 2
+static void check_touch_read_pair(uint8_t pin) {
+  const touch_value_t first = touchRead(pin);
+  const touch_value_t second = touchRead(pin);
+
+  TEST_ASSERT_NOT_EQUAL_MESSAGE(0, first, "First touch read failed");
+  TEST_ASSERT_NOT_EQUAL_MESSAGE(0x3FFFFFu, first, "First touch read is not ready");
+  TEST_ASSERT_NOT_EQUAL_MESSAGE(0, second, "Repeated touch read failed");
+  TEST_ASSERT_NOT_EQUAL_MESSAGE(0x3FFFFFu, second, "Repeated touch read is not ready");
+}
+
+void test_touch_first_reads(void) {
+  const uint8_t pin = TOUCH_GPIOS[0];
+  const uint8_t other_pin = TOUCH_GPIOS[1];
+  check_touch_read_pair(pin);
+
+  // Adding a channel restarts scanning for the original pad too.
+  check_touch_read_pair(other_pin);
+  check_touch_read_pair(pin);
+
+  pinMode(pin, INPUT);
+  TEST_ASSERT_NULL(perimanGetPinBus(pin, ESP32_BUS_TYPE_TOUCH));
+  check_touch_read_pair(pin);
+
+  pinMode(pin, INPUT);
+  pinMode(other_pin, INPUT);
+}
+#endif
+
 /*
  * Test Touch read on all available channels - compare values if reading is right
  */
@@ -264,6 +294,9 @@ void setup() {
 #endif
 
   UNITY_BEGIN();
+#if SOC_TOUCH_SENSOR_VERSION == 2
+  RUN_TEST(test_touch_first_reads);
+#endif
   RUN_TEST(test_touch_read);
   RUN_TEST(test_touch_interrtupt);
   RUN_TEST(test_touch_errors);

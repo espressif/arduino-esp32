@@ -147,6 +147,10 @@ bool touchStart() {
     log_e("Touch sensor not enabled!");
     return false;
   }
+#if SOC_TOUCH_SENSOR_VERSION == 2
+  // Restarting the controller invalidates the first-sample state for every pad.
+  memset(smooth_valid, 0, sizeof(smooth_valid));
+#endif
   if (touch_sensor_start_continuous_scanning(touch_sensor_handle) != ESP_OK) {
     log_e("Touch sensor failed to start continuous scanning!");
     return false;
@@ -221,9 +225,6 @@ bool touchBenchmarkThreshold(uint8_t pad) {
 static bool touchDetachBus(void *pin) {
   int8_t pad = digitalPinToTouchChannel((int)(pin - 1));
   channels_initialized[pad] = false;
-#if SOC_TOUCH_SENSOR_VERSION == 2
-  smooth_valid[pad] = false;
-#endif
   //disable touch pad and delete the channel
   if (!touchStop()) {
     log_e("touchStop() failed!");
@@ -357,9 +358,6 @@ static void __touchChannelInit(int pad) {
   }
 
   channels_initialized[pad] = true;
-#if SOC_TOUCH_SENSOR_VERSION == 2
-  smooth_valid[pad] = false;
-#endif
   used_pads++;
 
   if (!touchEnable() || !touchStart()) {
