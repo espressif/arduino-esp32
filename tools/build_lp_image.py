@@ -353,7 +353,8 @@ def dwarf_access(info: str) -> dict[str, tuple[str, int]]:
             return ("scalar", width if isinstance(width, int) else 0)
         if tag == "DW_TAG_array_type":
             kind, width = classify(die.get("type"), seen)
-            if kind == "scalar":
+            # uint32_t values[2][2] is an array of arrays. Keep the innermost scalar width.
+            if kind in ("scalar", "array"):
                 return ("array", width)
             return ("bytes", 1)
         return ("bytes", 1)
