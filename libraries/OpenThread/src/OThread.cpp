@@ -35,6 +35,15 @@
 #include "lwip/netif.h"
 
 #include <openthread/instance.h>
+// otInstanceIsInitialized() has been deprecated in OpenThread 6.0.0
+// so we need to define a compatible version for older versions
+#if defined(OPENTHREAD_API_VERSION) && (OPENTHREAD_API_VERSION >= 600)
+static inline bool otInstanceIsInitializedCompat(otInstance *aInstance) {
+  return aInstance != nullptr;
+}
+#define otInstanceIsInitialized(inst) otInstanceIsInitializedCompat(inst)
+#endif
+
 #include <openthread/ip6.h>
 
 #include "OThreadCoAP.h"
