@@ -285,8 +285,7 @@ def depfile_headers(depfile: Path) -> list[Path]:
         index += 1
     if token:
         headers.append("".join(token))
-    suffixes = {".h", ".hh", ".hpp", ".hxx", ".inc"}
-    return [Path(name) for name in headers if Path(name).suffix.lower() in suffixes and Path(name).is_file()]
+    return [Path(name) for name in headers if Path(name).is_file()]
 
 
 def compile_one(gcc: Path, source: Path, includes: list[Path], out_dir: Path, depfile: Path) -> Path:
