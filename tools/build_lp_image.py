@@ -211,19 +211,20 @@ def newest(paths: list[Path]) -> float:
     return max(path.stat().st_mtime for path in paths)
 
 
-def source_stamp(source: Path, headers: list[Path], sdk_files: list[Path]) -> str:
+def source_stamp(source: Path, headers: list[Path], sdk_files: list[Path], dep_headers: list[Path]) -> str:
     """Fingerprint of the generator, the LP source, the sketch headers, and the SDK inputs.
 
     File times go backward on a git checkout, a package install, or when
     another sketch reuses --out with an older copy. The cached ELF is then
     newer than those inputs and would be reused. The path and the bytes do
-    not. sdkconfig.h, the LP linker script, and libulp_lp_core.a are included
-    so an older chip-library timestamp cannot keep an image linked against
-    the previous runtime, layout, or reserve.
+    not. sdkconfig.h, the LP linker script, libulp_lp_core.a, and the headers
+    the previous compile included are part of the stamp, so an older chip
+    library cannot keep an image built against a different runtime or helper.
     """
     paths = {source.resolve(), tool_path()}
     paths.update(path.resolve() for path in headers)
     paths.update(path.resolve() for path in sdk_files)
+    paths.update(path.resolve() for path in dep_headers)
     digest = hashlib.sha256()
     for path in sorted(paths, key=str):
         digest.update(str(path).encode("utf-8"))
@@ -253,7 +254,42 @@ def local_header_inputs(source_dir: Path, skip_dir: Path | None = None) -> list[
     return found
 
 
-def compile_one(gcc: Path, source: Path, includes: list[Path], out_dir: Path) -> Path:
+def depfile_headers(depfile: Path) -> list[Path]:
+    """Headers named by a gcc -MMD file. The file is absent before the first compile."""
+    if not depfile.is_file():
+        return []
+    text = depfile.read_text(encoding="utf-8", errors="replace").replace("\\\r\n", " ").replace("\\\n", " ")
+    # The first ": " separates the target from its dependencies. A Windows
+    # target can contain a drive-letter colon, so the separator is ": ".
+    colon = text.find(": ")
+    if colon < 0:
+        return []
+    headers = []
+    token: list[str] = []
+    body = text[colon + 2 :]
+    index = 0
+    while index < len(body):
+        char = body[index]
+        # A backslash before a space escapes that space. Other backslashes are Windows separators.
+        if char == "\\" and index + 1 < len(body) and body[index + 1] == " ":
+            token.append(" ")
+            index += 2
+            continue
+        if char.isspace():
+            if token:
+                headers.append("".join(token))
+                token = []
+            index += 1
+            continue
+        token.append(char)
+        index += 1
+    if token:
+        headers.append("".join(token))
+    suffixes = {".h", ".hh", ".hpp", ".hxx", ".inc"}
+    return [Path(name) for name in headers if Path(name).suffix.lower() in suffixes and Path(name).is_file()]
+
+
+def compile_one(gcc: Path, source: Path, includes: list[Path], out_dir: Path, depfile: Path) -> Path:
     obj = out_dir / "obj" / (source.name + ".obj")
     obj.parent.mkdir(parents=True, exist_ok=True)
     lang = ["-x", "assembler-with-cpp"] if source.suffix.lower() == ".s" else ["-x", "c"]
@@ -262,7 +298,7 @@ def compile_one(gcc: Path, source: Path, includes: list[Path], out_dir: Path) ->
     cmd = [str(gcc), *lang, "-c", *CFLAGS]
     for inc in includes:
         cmd.append(f"-I{inc}")
-    cmd.extend([str(source), "-o", str(obj)])
+    cmd.extend(["-MMD", "-MF", str(depfile), str(source), "-o", str(obj)])
     run(cmd, out_dir)
     return obj
 
@@ -493,7 +529,7 @@ def lp_core_available(chip: str, sdk: Path | None) -> bool:
 def write_stub(header: Path, other_chip: bool = False) -> None:
     header.parent.mkdir(parents=True, exist_ok=True)
     # The ULP RISC-V hook keeps ulp_riscv.elf in the same build directory.
-    for name in ("ulp.elf", "ulp.bin", "lp_core_source.sha256"):
+    for name in ("ulp.elf", "ulp.bin", "ulp.d", "lp_core_source.sha256"):
         image = header.parent / name
         if image.is_file():
             image.unlink()
@@ -529,13 +565,15 @@ def build(gcc: Path, chip: str, chip_root: Path, source: Path, out_dir: Path) ->
         die(f"LP headers are missing: {lp_headers}")
     headers = local_header_inputs(source.parent, out_dir)
     sdk_files = [script, archive, sdk_dir / "sdkconfig.h"]
-    inputs = [source, tool_path(), *sdk_files]
+    depfile = out_dir / "ulp.d"
+    dep_headers = depfile_headers(depfile)
+    inputs = [source, tool_path(), *sdk_files, *dep_headers]
     inputs.extend(headers)
     elf = out_dir / "ulp.elf"
     binary = out_dir / "ulp.bin"
     header = out_dir / "lp_core_image.h"
     stamp = out_dir / "lp_core_source.sha256"
-    expected = source_stamp(source, headers, sdk_files)
+    expected = source_stamp(source, headers, sdk_files, dep_headers)
     header_text = header.read_text(encoding="utf-8", errors="replace") if header.is_file() else ""
     header_ready = (
         "static const uint8_t lp_core_image[] __attribute__((used, retain))" in header_text
@@ -547,6 +585,7 @@ def build(gcc: Path, chip: str, chip_root: Path, source: Path, out_dir: Path) ->
         elf.is_file()
         and binary.is_file()
         and header_ready
+        and depfile.is_file()
         and stamp_ready
         and newest(inputs) <= elf.stat().st_mtime <= binary.stat().st_mtime <= header.stat().st_mtime
     ):
@@ -555,7 +594,7 @@ def build(gcc: Path, chip: str, chip_root: Path, source: Path, out_dir: Path) ->
         return
     out_dir.mkdir(parents=True, exist_ok=True)
     includes = include_dirs(chip, chip_root, sdk_dir, source.parent)
-    sketch_obj = compile_one(gcc, source, includes, out_dir)
+    sketch_obj = compile_one(gcc, source, includes, out_dir, depfile)
     link_image(gcc, chip, chip_root, script, sketch_obj, archive, elf, reserve, sdk_text)
     objcopy = gcc.with_name("riscv32-esp-elf-objcopy.exe" if gcc.suffix == ".exe" else "riscv32-esp-elf-objcopy")
     readelf = gcc.with_name("riscv32-esp-elf-readelf.exe" if gcc.suffix == ".exe" else "riscv32-esp-elf-readelf")
@@ -565,7 +604,7 @@ def build(gcc: Path, chip: str, chip_root: Path, source: Path, out_dir: Path) ->
     if size > reserve:
         die(f"image is {size} bytes, larger than the {reserve} byte reserve")
     write_header(readelf, elf, binary, header, chip)
-    write_lf(stamp, expected)
+    write_lf(stamp, source_stamp(source, headers, sdk_files, depfile_headers(depfile)))
 
 
 def main() -> None:

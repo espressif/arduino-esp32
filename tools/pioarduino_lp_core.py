@@ -143,6 +143,39 @@ def _local_header_inputs(source_dir: Path, skip_dir: Path | None = None) -> list
     return found
 
 
+def _depfile_headers(depfile: Path) -> list[Path]:
+    """Headers named by a gcc -MMD file. The file is absent before the first compile."""
+    if not depfile.is_file():
+        return []
+    text = depfile.read_text(encoding="utf-8", errors="replace").replace("\\\r\n", " ").replace("\\\n", " ")
+    colon = text.find(": ")
+    if colon < 0:
+        return []
+    headers = []
+    token: list[str] = []
+    body = text[colon + 2 :]
+    index = 0
+    while index < len(body):
+        char = body[index]
+        # A backslash before a space escapes that space. Other backslashes are Windows separators.
+        if char == "\\" and index + 1 < len(body) and body[index + 1] == " ":
+            token.append(" ")
+            index += 2
+            continue
+        if char.isspace():
+            if token:
+                headers.append("".join(token))
+                token = []
+            index += 1
+            continue
+        token.append(char)
+        index += 1
+    if token:
+        headers.append("".join(token))
+    suffixes = {".h", ".hh", ".hpp", ".hxx", ".inc"}
+    return [Path(name) for name in headers if Path(name).suffix.lower() in suffixes and Path(name).is_file()]
+
+
 def _quote_rsp_arg(arg: str) -> str:
     escaped = arg.replace("\\", "/").replace('"', '\\"')
     return f'"{escaped}"'
@@ -335,7 +368,7 @@ void lp_core_hold_reserve(void);
 
 def _write_stub(header: Path) -> None:
     header.parent.mkdir(parents=True, exist_ok=True)
-    for name in ("ulp.elf", "ulp.bin"):
+    for name in ("ulp.elf", "ulp.bin", "ulp.d"):
         image = header.parent / name
         if image.is_file():
             image.unlink()
@@ -390,7 +423,7 @@ def _build_lp_image(env, platform, libs_dir: Path, chip: str, memory_type: str, 
     lang = ["-x", "assembler-with-cpp"] if source.suffix.lower() == ".s" else ["-x", "c"]
     compile_cmd = [str(gcc), *lang, "-c", *CFLAGS]
     compile_cmd.extend(f"-I{inc}" for inc in includes)
-    compile_cmd.extend([str(source), "-o", str(obj)])
+    compile_cmd.extend(["-MMD", "-MF", str(out_dir / "ulp.d"), str(source), "-o", str(obj)])
     _run_tool(compile_cmd, out_dir)
 
     elf = out_dir / "ulp.elf"
@@ -496,6 +529,8 @@ def configure_lp_core(env, chip_variant: str, framework_libs_dir: str | None) ->
     ):
         if extra.is_file():
             inputs.append(str(extra))
+    for header in _depfile_headers(lp_out_dir / "ulp.d"):
+        inputs.append(str(header))
 
     def _build_action(target, source, env):
         try:
