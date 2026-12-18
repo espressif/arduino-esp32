@@ -229,13 +229,24 @@ def source_stamp(source: Path, headers: list[Path]) -> str:
     return digest.hexdigest() + "\n"
 
 
-def local_header_inputs(source_dir: Path) -> list[Path]:
+def local_header_inputs(source_dir: Path, skip_dir: Path | None = None) -> list[Path]:
+    """Headers next to the LP source. skip_dir is the build directory.
+
+    A build directory inside the sketch contains lp_core_image.h. That header
+    is written after ulp.elf, so counting it as an input makes every later
+    build look stale.
+    """
     header_suffixes = {".h", ".hh", ".hpp", ".hxx", ".inc"}
-    return [
-        path
-        for path in source_dir.rglob("*")
-        if path.is_file() and path.suffix.lower() in header_suffixes
-    ]
+    skipped = skip_dir.resolve() if skip_dir is not None else None
+    found = []
+    for path in source_dir.rglob("*"):
+        if not path.is_file() or path.suffix.lower() not in header_suffixes:
+            continue
+        resolved = path.resolve()
+        if skipped is not None and (resolved == skipped or skipped in resolved.parents):
+            continue
+        found.append(path)
+    return found
 
 
 def compile_one(gcc: Path, source: Path, includes: list[Path], out_dir: Path) -> Path:
@@ -512,7 +523,7 @@ def build(gcc: Path, chip: str, chip_root: Path, source: Path, out_dir: Path) ->
         die(f"LP runtime archive is missing: {archive}")
     if not lp_headers.is_dir():
         die(f"LP headers are missing: {lp_headers}")
-    headers = local_header_inputs(source.parent)
+    headers = local_header_inputs(source.parent, out_dir)
     inputs = [source, tool_path(), script, archive, sdk_dir / "sdkconfig.h"]
     inputs.extend(headers)
     elf = out_dir / "ulp.elf"
