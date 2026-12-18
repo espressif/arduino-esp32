@@ -123,5 +123,5 @@ The callback runs when the coordinator writes system mode or an occupied setpoin
 Example
 -------
 
-.. literalinclude:: ../../../libraries/Zigbee/examples/Zigbee_HVAC/Zigbee_HVAC.ino
+.. literalinclude:: ../../../../libraries/Zigbee/examples/Zigbee_HVAC/Zigbee_HVAC.ino
     :language: arduino
