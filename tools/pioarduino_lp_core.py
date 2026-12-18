@@ -222,7 +222,7 @@ def _hp_address(addr: int, chip: str) -> int:
 
 
 _DIE_RE = re.compile(r"^\s*<\d+><([0-9a-f]+)>: Abbrev Number: \d+ \((DW_TAG_\w+)\)")
-_NAME_RE = re.compile(r"DW_AT_name\s*:\s*(?:\(indirect (?:string|line string), offset: 0x[0-9a-f]+\):\s*)?(\S+)")
+_NAME_RE = re.compile(r"DW_AT_name\s*:\s*(?:\(indirect (?:string|line string), offset: (?:0x)?[0-9a-f]+\):\s*)?(\S+)")
 _TYPE_RE = re.compile(r"DW_AT_type\s*:\s*<0x([0-9a-f]+)>")
 _SIZE_RE = re.compile(r"DW_AT_byte_size\s*:\s*(\d+)")
 _ENCODING_RE = re.compile(r"DW_AT_encoding\s*:\s*(\d+)")
