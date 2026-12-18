@@ -53,7 +53,7 @@ The LP program
 
 ``main()`` runs once each time the LP timer or another wakeup source starts the coprocessor. Returning from ``main()`` halts the LP core until the next wakeup.
 
-A global in ``arduino_ulp_lp_code.h`` is available to the sketch under the name ``ulp_<name>``. A ``static`` variable stays inside the LP image. The access matches the C type: a ``uint16_t readings[3]`` global is a ``volatile uint16_t *``, and a struct is a ``volatile uint8_t *``.
+A global in ``arduino_ulp_lp_code.h`` is available to the sketch under the name ``ulp_<name>``. A ``static`` variable stays inside the LP image. The access matches the C type: a ``uint16_t readings[3]`` global is a ``volatile uint16_t *``, an ``int32_t`` stays an ``int32_t``, a ``float`` stays a ``float``, and a struct is a ``volatile uint8_t *``.
 
 ``AnalogRead`` is the short form. The LP program stores two ADC samples:
 

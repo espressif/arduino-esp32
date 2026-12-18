@@ -184,12 +184,38 @@ _DIE_RE = re.compile(r"^\s*<\d+><([0-9a-f]+)>: Abbrev Number: \d+ \((DW_TAG_\w+)
 _NAME_RE = re.compile(r"DW_AT_name\s*:\s*(?:\(indirect (?:string|line string), offset: 0x[0-9a-f]+\):\s*)?(\S+)")
 _TYPE_RE = re.compile(r"DW_AT_type\s*:\s*<0x([0-9a-f]+)>")
 _SIZE_RE = re.compile(r"DW_AT_byte_size\s*:\s*(\d+)")
+_ENCODING_RE = re.compile(r"DW_AT_encoding\s*:\s*(\d+)")
 _WRAP_TAGS = {"DW_TAG_typedef", "DW_TAG_volatile_type", "DW_TAG_const_type", "DW_TAG_restrict_type"}
-_CTYPE_BY_WIDTH = {1: "uint8_t", 2: "uint16_t", 4: "uint32_t", 8: "uint64_t"}
+_SIGNED_BY_WIDTH = {1: "int8_t", 2: "int16_t", 4: "int32_t", 8: "int64_t"}
+_UNSIGNED_BY_WIDTH = {1: "uint8_t", 2: "uint16_t", 4: "uint32_t", 8: "uint64_t"}
+_FLOAT_BY_WIDTH = {4: "float", 8: "double"}
+_ATE_BOOLEAN = 2
+_ATE_FLOAT = 4
+_ATE_SIGNED = 5
+_ATE_SIGNED_CHAR = 6
+_ATE_UNSIGNED = 7
+_ATE_UNSIGNED_CHAR = 8
 
 
-def _dwarf_access(info: str) -> dict[str, tuple[str, int]]:
-    """Map each external global to ('scalar'|'array'|'bytes', element width)."""
+def _c_type(encoding: object, width: object) -> str | None:
+    """C type for a DWARF base type. A pointer has no encoding and stays unsigned."""
+    if not isinstance(width, int):
+        return None
+    if encoding in (_ATE_SIGNED, _ATE_SIGNED_CHAR):
+        return _SIGNED_BY_WIDTH.get(width)
+    if encoding in (_ATE_UNSIGNED, _ATE_UNSIGNED_CHAR):
+        return _UNSIGNED_BY_WIDTH.get(width)
+    if encoding == _ATE_FLOAT:
+        return _FLOAT_BY_WIDTH.get(width)
+    if encoding == _ATE_BOOLEAN and width == 1:
+        return "bool"
+    if encoding is None:
+        return _UNSIGNED_BY_WIDTH.get(width)
+    return None
+
+
+def _dwarf_access(info: str) -> dict[str, tuple[str, str | None]]:
+    """Map each external global to ('scalar'|'array'|'bytes', C element type)."""
     dies: dict[int, dict[str, object]] = {}
     current: dict[str, object] | None = None
     for line in info.splitlines():
@@ -209,31 +235,38 @@ def _dwarf_access(info: str) -> dict[str, tuple[str, int]]:
         size = _SIZE_RE.search(line)
         if size:
             current["size"] = int(size.group(1))
+        encoding = _ENCODING_RE.search(line)
+        if encoding:
+            current["encoding"] = int(encoding.group(1))
         if "DW_AT_external" in line and re.search(r"DW_AT_external\s*:\s*1\b", line):
             current["external"] = True
 
-    def classify(offset: object, seen: set[int]) -> tuple[str, int]:
+    def classify(offset: object, seen: set[int]) -> tuple[str, str | None]:
         if not isinstance(offset, int) or offset in seen:
-            return ("bytes", 1)
+            return ("bytes", None)
         seen.add(offset)
         die = dies.get(offset)
         if die is None:
-            return ("bytes", 1)
+            return ("bytes", None)
         tag = die["tag"]
         if tag in _WRAP_TAGS:
             return classify(die.get("type"), seen)
         if tag in ("DW_TAG_base_type", "DW_TAG_enumeration_type", "DW_TAG_pointer_type"):
             width = die.get("size", 4 if tag == "DW_TAG_pointer_type" else 0)
-            return ("scalar", width if isinstance(width, int) else 0)
+            encoding = None if tag == "DW_TAG_pointer_type" else die.get("encoding")
+            ctype = _c_type(encoding, width)
+            if ctype is None:
+                return ("bytes", None)
+            return ("scalar", ctype)
         if tag == "DW_TAG_array_type":
-            element, width = classify(die.get("type"), seen)
-            # uint32_t values[2][2] is an array of arrays. Keep the innermost scalar width.
-            if element in ("scalar", "array"):
-                return ("array", width)
-            return ("bytes", 1)
-        return ("bytes", 1)
+            element, ctype = classify(die.get("type"), seen)
+            # uint32_t values[2][2] is an array of arrays. Keep the innermost scalar type.
+            if element in ("scalar", "array") and ctype:
+                return ("array", ctype)
+            return ("bytes", None)
+        return ("bytes", None)
 
-    found: dict[str, tuple[str, int]] = {}
+    found: dict[str, tuple[str, str | None]] = {}
     for die in dies.values():
         if die["tag"] != "DW_TAG_variable" or not die.get("external") or "name" not in die:
             continue
@@ -241,8 +274,7 @@ def _dwarf_access(info: str) -> dict[str, tuple[str, int]]:
     return found
 
 
-def _access_macro(name: str, addr: int, kind: str, width: int) -> str:
-    ctype = _CTYPE_BY_WIDTH.get(width)
+def _access_macro(name: str, addr: int, kind: str, ctype: str | None) -> str:
     if kind == "scalar" and ctype:
         return f"#define {name} (*(volatile {ctype} *)0x{addr:08x})"
     if kind == "array" and ctype:
@@ -266,13 +298,14 @@ def _write_header(readelf: Path, elf: Path, binary: Path, header: Path, chip: st
         if not match or int(match.group("size")) <= 0:
             continue
         addr = _hp_address(int(match.group("address"), 16), chip)
-        kind, width = types.get(match.group("name"), ("bytes", 1))
-        macros.append(_access_macro("ulp_" + match.group("name"), addr, kind, width))
+        kind, ctype = types.get(match.group("name"), ("bytes", None))
+        macros.append(_access_macro("ulp_" + match.group("name"), addr, kind, ctype))
     data = binary.read_bytes()
     body = ", ".join(f"0x{byte:02x}" for byte in data)
     text = f"""#pragma once
 #include <stddef.h>
 #include <stdint.h>
+#include <stdbool.h>
 
 /* Chip variant: {chip} */
 /* Addresses the HP core uses for LP-core globals. */
