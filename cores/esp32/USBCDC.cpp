@@ -21,7 +21,7 @@
 #include "esp32-hal-tinyusb.h"
 #include "rom/ets_sys.h"
 #if CONFIG_IDF_TARGET_ESP32S2
-#include <atomic>
+#include "device/usbd_pvt.h"
 #endif
 
 ESP_EVENT_DEFINE_BASE(ARDUINO_USB_CDC_EVENTS);
@@ -229,20 +229,30 @@ enum {
 };
 
 #if CONFIG_IDF_TARGET_ESP32S2
-static std::atomic<bool> cdc_restart_pending{false};
+static bool cdc_restart_pending = false;
 
-static void cdc_restart_task(void *) {
-  // Let the host finish closing the port before detaching.
-  vTaskDelay(pdMS_TO_TICKS(100));
-
-  // The ROM can reuse the port name. Allow for Arduino CLI's 500 ms wait and 250 ms polling.
+static void cdc_restart_detach(void *task) {
   tud_disconnect();
-  vTaskDelay(pdMS_TO_TICKS(1200));
+  xTaskNotifyGive(static_cast<TaskHandle_t>(task));
+}
+
+static void cdc_restart_finish(void *) {
   usb_persist_restart(RESTART_BOOTLOADER);
 
   // Reconnect if the restart could not be started.
   tud_connect();
   cdc_restart_pending = false;
+}
+
+static void cdc_restart_task(void *) {
+  // Let the host close the port, then detach on the TinyUSB task.
+  vTaskDelay(pdMS_TO_TICKS(100));
+  usbd_defer_func(cdc_restart_detach, xTaskGetCurrentTaskHandle(), false);
+  ulTaskNotifyTake(pdTRUE, portMAX_DELAY);
+
+  // The ROM can reuse the port name. Allow for Arduino CLI's 500 ms wait and 250 ms polling.
+  vTaskDelay(pdMS_TO_TICKS(1200));
+  usbd_defer_func(cdc_restart_finish, NULL, false);
   vTaskDelete(NULL);
 }
 #endif
