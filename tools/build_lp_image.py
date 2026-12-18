@@ -563,7 +563,17 @@ def build(gcc: Path, chip: str, chip_root: Path, source: Path, out_dir: Path) ->
     if not lp_headers.is_dir():
         die(f"LP headers are missing: {lp_headers}")
     headers = local_header_inputs(source.parent, out_dir)
-    sdk_files = [script, archive, sdk_dir / "sdkconfig.h"]
+    sdk_files = [
+        script,
+        archive,
+        sdk_dir / "sdkconfig.h",
+        chip_root / "ld" / f"{base_chip(chip)}.peripherals.ld",
+    ]
+    if config_enabled(sdk_text, "CONFIG_ESP_ROM_HAS_LP_ROM"):
+        sdk_files.extend(
+            chip_root / "ld" / f"{base_chip(chip)}lp.rom{suffix}.ld"
+            for suffix in ("", ".newlib", ".version", ".api")
+        )
     depfile = out_dir / "ulp.d"
     dep_headers = depfile_headers(depfile)
     inputs = [source, tool_path(), *sdk_files, *dep_headers]
