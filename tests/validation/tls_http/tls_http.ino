@@ -17,6 +17,7 @@
 #include <WiFi.h>
 #include <NetworkClientSecure.h>
 #include <HTTPClient.h>
+#include <StreamString.h>
 #include <unity.h>
 
 #define WIFI_TIMEOUT_MS   15000
@@ -32,6 +33,13 @@ static char ca_cert[MAX_CERT_SIZE];
 static size_t ca_cert_len = 0;
 void setUp(void) {}
 void tearDown(void) {}
+
+#ifdef ARDUINO_TEST_TLS13_TICKET_IO
+void test_tls13_ticket_read();
+void test_tls13_ticket_write();
+void test_tls_eof_preserves_peeked_byte();
+void test_tls_reconnect_discards_peeked_byte();
+#endif
 
 static bool connectWiFi() {
   if (WiFi.STA.status() == WL_CONNECTED) {
@@ -80,11 +88,19 @@ void test_tls_with_ca(void) {
 
   NetworkClientSecure client;
   client.setCACert(ca_cert);
+  TEST_ASSERT_NULL(client.getProtocolVersion());
+  TEST_ASSERT_NULL(client.getCipherSuite());
+  uint32_t heap_before = ESP.getFreeHeap();
   bool ok = tlsConnect(client, "postman-echo.com", 443);
   bool connected = ok && client.connected();
+  if (connected) {
+    Serial.printf("TLS_HEAP %s before=%" PRIu32 " connected=%" PRIu32 "\n", client.getProtocolVersion(), heap_before, ESP.getFreeHeap());
+  }
   client.stop();
   TEST_ASSERT_TRUE_MESSAGE(ok, "TLS connect with CA failed");
   TEST_ASSERT_TRUE(connected);
+  TEST_ASSERT_NULL(client.getProtocolVersion());
+  TEST_ASSERT_NULL(client.getCipherSuite());
 }
 
 void test_tls_insecure(void) {
@@ -150,14 +166,21 @@ void test_tls_ciphers_restrict_connect(void) {
   TEST_ASSERT_TRUE_MESSAGE(ca_cert_len > 0, "No CA cert received from test driver");
   TEST_ASSERT_TRUE_MESSAGE(connectWiFi(), "WiFi connect failed");
 
-  NetworkClientSecure client;
-  client.setCACert(ca_cert);
-  client.setCiphers(cipher_list_standard);
-  bool ok = tlsConnect(client, "postman-echo.com", 443);
-  bool connected = ok && client.connected();
-  client.stop();
+  bool ok, connected, tls12, has_suite;
+  {
+    NetworkClientSecure client;
+    client.setCACert(ca_cert);
+    client.setCiphers(cipher_list_standard);
+    ok = tlsConnect(client, "postman-echo.com", 443);
+    connected = ok && client.connected();
+    const char *version = client.getProtocolVersion();
+    tls12 = version && strcmp(version, "TLSv1.2") == 0;
+    has_suite = client.getCipherSuite() != nullptr;
+  }
   TEST_ASSERT_TRUE_MESSAGE(ok, "TLS connect with restricted ciphersuite list failed");
   TEST_ASSERT_TRUE(connected);
+  TEST_ASSERT_TRUE_MESSAGE(tls12, "TLS 1.2-only cipher list negotiated the wrong protocol");
+  TEST_ASSERT_TRUE(has_suite);
 }
 
 void test_tls_ciphers_unsupported_fails(void) {
@@ -192,7 +215,153 @@ void test_tls_ciphers_reset_to_default(void) {
   TEST_ASSERT_TRUE(connected);
 }
 
+#ifdef MBEDTLS_SSL_PROTO_TLS1_3
+void test_tls13_negotiation_and_http(void) {
+  TEST_ASSERT_TRUE_MESSAGE(connectWiFi(), "WiFi connect failed");
+
+  // Count connects so an HTTPClient reconnect cannot hide loss of the original session.
+  class TrackingClient : public NetworkClientSecure {
+  public:
+    using NetworkClientSecure::connect;
+    int connects = 0;
+    int connect(const char *host, uint16_t port, int32_t timeout) override {
+      ++connects;
+      return NetworkClientSecure::connect(host, port, timeout);
+    }
+  };
+  bool begun, ok, tls13, has_suite, connected;
+  int available, byte;
+  int status[2] = {};
+  bool has_body[2] = {};
+  bool reused[2] = {};
+  {
+    TrackingClient client;
+    client.setCACert(ca_cert);
+    client.setHandshakeTimeout(HANDSHAKE_TIMEOUT);
+    HTTPClient http;
+    http.setReuse(true);
+    http.setTimeout(HTTP_TIMEOUT);
+    begun = http.begin(client, "https://postman-echo.com/get");
+    ok = begun && tlsConnect(client, "postman-echo.com", 443);
+    const char *version = client.getProtocolVersion();
+    tls13 = version && strcmp(version, "TLSv1.3") == 0;
+    has_suite = client.getCipherSuite() != nullptr;
+    available = ok ? client.available() : -1;
+    byte = ok ? client.read() : -1;
+    connected = ok && client.connected();
+    if (connected) {
+      int connects = client.connects;
+      for (int request = 0; request < 2; ++request) {
+        status[request] = http.GET();
+        has_body[request] = status[request] == 200 && http.getString().indexOf("postman-echo.com") >= 0;
+        reused[request] = connects == client.connects;
+      }
+    }
+    http.end();
+  }
+  TEST_ASSERT_TRUE(begun);
+  TEST_ASSERT_TRUE_MESSAGE(ok, "TLS 1.3 connect failed");
+  TEST_ASSERT_TRUE_MESSAGE(tls13, "Expected to negotiate TLS 1.3");
+  TEST_ASSERT_TRUE(has_suite);
+  TEST_ASSERT_EQUAL(0, available);
+  TEST_ASSERT_EQUAL(-1, byte);  // Single-byte read() keeps its no-data sentinel.
+  TEST_ASSERT_TRUE(connected);
+  for (int request = 0; request < 2; ++request) {
+    TEST_ASSERT_EQUAL(200, status[request]);
+    TEST_ASSERT_TRUE(has_body[request]);
+    TEST_ASSERT_TRUE_MESSAGE(reused[request], "HTTPClient reopened the TLS connection");
+  }
+}
+
+void test_tls13_ciphers_restrict(void) {
+  static const int cipher_list[] = {MBEDTLS_TLS1_3_AES_128_GCM_SHA256, MBEDTLS_TLS1_3_AES_256_GCM_SHA384, 0};
+  TEST_ASSERT_TRUE_MESSAGE(connectWiFi(), "WiFi connect failed");
+
+  bool ok, tls13;
+  int id;
+  {
+    NetworkClientSecure client;
+    client.setCACert(ca_cert);
+    client.setCiphers(cipher_list);
+    ok = tlsConnect(client, "postman-echo.com", 443);
+    const char *version = client.getProtocolVersion();
+    tls13 = version && strcmp(version, "TLSv1.3") == 0;
+    const char *suite = client.getCipherSuite();
+    id = suite ? mbedtls_ssl_get_ciphersuite_id(suite) : 0;
+  }
+  TEST_ASSERT_TRUE_MESSAGE(ok, "TLS 1.3-only cipher list failed");
+  TEST_ASSERT_TRUE_MESSAGE(tls13, "TLS 1.3-only cipher list negotiated the wrong protocol");
+  TEST_ASSERT_TRUE(id == cipher_list[0] || id == cipher_list[1]);
+}
+#endif
+
+#ifdef MBEDTLS_SSL_KEEP_PEER_CERTIFICATE
+void test_tls_peer_certificate_fingerprint(void) {
+  TEST_ASSERT_TRUE_MESSAGE(connectWiFi(), "WiFi connect failed");
+
+  bool ok, has_cert, has_fingerprint;
+  {
+    NetworkClientSecure client;
+    client.setCACert(ca_cert);
+    ok = tlsConnect(client, "postman-echo.com", 443);
+    has_cert = ok && client.getPeerCertificate() != nullptr;
+    uint8_t fingerprint[32];
+    has_fingerprint = has_cert && client.getFingerprintSHA256(fingerprint);
+  }
+  TEST_ASSERT_TRUE_MESSAGE(ok, "TLS connect failed");
+  TEST_ASSERT_TRUE(has_cert);
+  TEST_ASSERT_TRUE(has_fingerprint);
+}
+#endif
+
 // ==================== HTTP Client Tests ====================
+
+void test_http_streams_partial_body(void) {
+  class FragmentedClient : public NetworkClient {
+  public:
+    explicit FragmentedClient(const StreamString &dest) : _dest(dest) {}
+    int available() override {
+      return _offset < 2;
+    }
+    uint8_t connected() override {
+      return available();
+    }
+    int read(uint8_t *buf, size_t size) override {
+      if (!size || !available()) {
+        return 0;
+      }
+      if (_offset == 1) {
+        forwarded_first_byte = _dest == "A";
+      }
+      buf[0] = 'A' + _offset++;
+      return 1;
+    }
+    bool forwarded_first_byte = false;
+
+  private:
+    const StreamString &_dest;
+    int _offset = 0;
+  };
+  class StreamingClient : public HTTPClient {
+  public:
+    using HTTPClient::writeToStreamDataBlock;
+  };
+
+  int written;
+  bool forwarded_first_byte, complete_body;
+  {
+    StreamString dest;
+    FragmentedClient source(dest);
+    StreamingClient http;
+    http.begin(source, "http://example.test");
+    written = http.writeToStreamDataBlock(&dest, 2);
+    forwarded_first_byte = source.forwarded_first_byte;
+    complete_body = dest == "AB";
+  }
+  TEST_ASSERT_EQUAL(2, written);
+  TEST_ASSERT_TRUE_MESSAGE(forwarded_first_byte, "The first fragment was not forwarded before reading the next one");
+  TEST_ASSERT_TRUE(complete_body);
+}
 
 void test_http_get(void) {
   TEST_ASSERT_TRUE_MESSAGE(ca_cert_len > 0, "No CA cert received from test driver");
@@ -416,6 +585,16 @@ void setup() {
   }
 
   readCredentialsAndCert();
+#ifdef MBEDTLS_SSL_PROTO_TLS1_3
+  Serial.println("TLS13_ENABLED=1");
+#else
+  Serial.println("TLS13_ENABLED=0");
+#endif
+#ifdef ARDUINO_TEST_TLS13_TICKET_IO
+  Serial.println("TLS13_TICKET_IO=1");
+#else
+  Serial.println("TLS13_TICKET_IO=0");
+#endif
   warmupGateway();
 
   UNITY_BEGIN();
@@ -426,6 +605,20 @@ void setup() {
   RUN_TEST(test_tls_ciphers_restrict_connect);
   RUN_TEST(test_tls_ciphers_unsupported_fails);
   RUN_TEST(test_tls_ciphers_reset_to_default);
+#ifdef MBEDTLS_SSL_PROTO_TLS1_3
+  RUN_TEST(test_tls13_negotiation_and_http);
+  RUN_TEST(test_tls13_ciphers_restrict);
+#endif
+#ifdef ARDUINO_TEST_TLS13_TICKET_IO
+  RUN_TEST(test_tls13_ticket_read);
+  RUN_TEST(test_tls13_ticket_write);
+  RUN_TEST(test_tls_eof_preserves_peeked_byte);
+  RUN_TEST(test_tls_reconnect_discards_peeked_byte);
+#endif
+#ifdef MBEDTLS_SSL_KEEP_PEER_CERTIFICATE
+  RUN_TEST(test_tls_peer_certificate_fingerprint);
+#endif
+  RUN_TEST(test_http_streams_partial_body);
   RUN_TEST(test_http_get);
   RUN_TEST(test_http_post);
   RUN_TEST(test_http_custom_header);
