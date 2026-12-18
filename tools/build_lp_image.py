@@ -212,13 +212,15 @@ def newest(paths: list[Path]) -> float:
 
 
 def source_stamp(source: Path, headers: list[Path]) -> str:
-    """Fingerprint of the LP source path and the headers next to it.
+    """Fingerprint of the generator, the LP source, and the headers next to it.
 
-    File times go backward on a git checkout or when another sketch reuses
-    --out with an older copy. The cached ELF is then newer than those inputs
-    and would be reused. The path and the bytes do not.
+    File times go backward on a git checkout, a package install, or when
+    another sketch reuses --out with an older copy. The cached ELF is then
+    newer than those inputs and would be reused. The path and the bytes do
+    not. The running script or exe is included so an older tool timestamp
+    cannot keep a header written by the previous generator.
     """
-    paths = {source.resolve()}
+    paths = {source.resolve(), tool_path()}
     paths.update(path.resolve() for path in headers)
     digest = hashlib.sha256()
     for path in sorted(paths, key=str):
