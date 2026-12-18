@@ -58,6 +58,10 @@ static float heat_setpoint = 20.0f;
 static float cool_setpoint = 26.0f;
 static float room_c = 18.0f;
 static uint16_t last_running_state = HVAC_RUNNING_OFF;
+// Written by the Zigbee task, read from loop().
+static ZigbeeHVACSystemMode pending_mode = HVAC_SYSTEM_MODE_OFF;
+static float pending_heat = 20.0f;
+static float pending_cool = 26.0f;
 static volatile bool hvac_dirty = false;
 
 static const char *hvac_mode_name(ZigbeeHVACSystemMode mode) {
@@ -103,11 +107,11 @@ static const char *running_name(uint16_t state) {
   return "idle";
 }
 
-// Runs in the Zigbee task. Set a flag and return. LED and serial run from loop().
+// Runs in the Zigbee task. Store the new values and return. LED and serial run from loop().
 static void on_hvac_change(ZigbeeHVACSystemMode mode, float heating_setpoint, float cooling_setpoint) {
-  (void)mode;
-  (void)heating_setpoint;
-  (void)cooling_setpoint;
+  pending_mode = mode;
+  pending_heat = heating_setpoint;
+  pending_cool = cooling_setpoint;
   hvac_dirty = true;
 }
 
@@ -233,11 +237,10 @@ static void apply_hvac_change() {
     return;
   }
   hvac_dirty = false;
-  ZigbeeHVACSystemMode mode = zbHVAC.getSystemMode();
-  bool mode_changed = mode != hvac_mode;
-  hvac_mode = mode;
-  heat_setpoint = zbHVAC.getOccupiedHeatingSetpoint();
-  cool_setpoint = zbHVAC.getOccupiedCoolingSetpoint();
+  bool mode_changed = pending_mode != hvac_mode;
+  hvac_mode = pending_mode;
+  heat_setpoint = pending_heat;
+  cool_setpoint = pending_cool;
   // Only a new mode relocates the room. A setpoint write, and ZHA's retry of that same write,
   // would otherwise pull the room 2°C below the target every time it is already there.
   if (mode_changed) {
