@@ -34,6 +34,7 @@
 #include "HardwareSerial.h"
 #include "esp_rom_gpio.h"
 #include "esp32-hal-periman.h"
+#include "freertos/semphr.h"
 #include "driver/gpio.h"
 #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 4, 0)
 #include "esp_private/gpio.h"
@@ -785,6 +786,94 @@ void irda_mode_test(void) {
   Serial.println("IRDA mode test successful");
 }
 
+// Pause a UART remap inside the GPIO deinit callback, while another task
+// releases an RX pin belonging to a different UART.
+struct RemapDetachContext {
+  void *gpio_bus;
+  peripheral_bus_deinit_cb_t gpio_deinit;
+  SemaphoreHandle_t done;
+  uint8_t other_rx;
+  bool invoked;
+  bool detached;
+};
+
+static RemapDetachContext *remap_detach_context = nullptr;
+
+static void detach_other_uart_rx(void *arg) {
+  RemapDetachContext *ctx = static_cast<RemapDetachContext *>(arg);
+  ctx->detached = perimanClearPinBus(ctx->other_rx);
+  xSemaphoreGive(ctx->done);
+  vTaskDelete(NULL);
+}
+
+static bool gpio_deinit_during_uart_remap(void *bus) {
+  RemapDetachContext *ctx = remap_detach_context;
+  if (bus != ctx->gpio_bus || ctx->invoked) {
+    return ctx->gpio_deinit(bus);
+  }
+  ctx->invoked = true;
+  if (xTaskCreate(detach_other_uart_rx, "uart_detach", 4096, ctx, 1, NULL) != pdPASS) {
+    return false;
+  }
+  // Do not return or destroy the test context while the worker may still
+  // access it. A timeout indicates an unexpected deadlock.
+  if (xSemaphoreTake(ctx->done, pdMS_TO_TICKS(2000)) != pdTRUE) {
+    log_e("Timed out detaching the other UART during pin remap");
+    abort();
+  }
+  return ctx->gpio_deinit(bus);
+}
+
+void concurrent_uart_pin_detach_test(void) {
+  if (TEST_UART_NUM < 2) {
+    TEST_PASS_MESSAGE("Skipping: test requires 2+ UARTs");
+    return;
+  }
+
+  UARTTestConfig &uart1 = *uart_test_configs[0];
+  UARTTestConfig &uart2 = *uart_test_configs[1];
+  TEST_ASSERT_TRUE(uart1.serial);
+  TEST_ASSERT_TRUE(uart2.serial);
+
+  const int8_t other_rx = uart_get_RxPin(uart2.uart_num);
+  const int8_t other_tx = uart_get_TxPin(uart2.uart_num);
+  TEST_ASSERT_TRUE(other_rx >= 0 && other_tx >= 0 && other_rx != other_tx);
+  TEST_ASSERT_TRUE(NEW_RX1 != other_rx && NEW_RX1 != other_tx);
+  TEST_ASSERT_TRUE(NEW_RX1 != uart_get_RxPin(uart1.uart_num) && NEW_RX1 != uart_get_TxPin(uart1.uart_num));
+
+  // Arrange for the remap to invoke a GPIO deinit callback.
+  pinMode(NEW_RX1, INPUT);
+  RemapDetachContext ctx = {};
+  ctx.gpio_bus = perimanGetPinBus(NEW_RX1, ESP32_BUS_TYPE_GPIO);
+  ctx.gpio_deinit = perimanGetBusDeinit(ESP32_BUS_TYPE_GPIO);
+  TEST_ASSERT_NOT_NULL(ctx.gpio_bus);
+  TEST_ASSERT_TRUE(ctx.gpio_deinit != nullptr);
+  ctx.other_rx = other_rx;
+  ctx.done = xSemaphoreCreateBinary();
+  TEST_ASSERT_NOT_NULL(ctx.done);
+
+  remap_detach_context = &ctx;
+  bool installed = perimanSetBusDeinit(ESP32_BUS_TYPE_GPIO, gpio_deinit_during_uart_remap);
+  bool remapped = installed && uart1.serial.setPins(NEW_RX1, -1);
+
+  // Restore the callback and release test resources before Unity assertions.
+  bool restored = perimanSetBusDeinit(ESP32_BUS_TYPE_GPIO, ctx.gpio_deinit);
+  remap_detach_context = nullptr;
+  vSemaphoreDelete(ctx.done);
+
+  TEST_ASSERT_TRUE(installed && restored);
+  TEST_ASSERT_TRUE(ctx.invoked);
+  TEST_ASSERT_TRUE(remapped);
+  TEST_ASSERT_TRUE(ctx.detached);
+  TEST_ASSERT_EQUAL(ESP32_BUS_TYPE_INIT, perimanGetPinBusType(other_rx));
+  TEST_ASSERT_EQUAL(-1, uart_get_RxPin(uart2.uart_num));
+  TEST_ASSERT_EQUAL(other_tx, uart_get_TxPin(uart2.uart_num));
+  TEST_ASSERT_TRUE(uart2.serial);
+  TEST_ASSERT_TRUE(uart1.serial);
+  TEST_ASSERT_EQUAL(NEW_RX1, uart_get_RxPin(uart1.uart_num));
+  TEST_ASSERT_EQUAL(ESP32_BUS_TYPE_UART_RX, perimanGetPinBusType(NEW_RX1));
+}
+
 // This test checks that moving both UART RX and TX pins to another UART terminates the source UART
 void inter_uart_pin_move_test(void) {
   if (TEST_UART_NUM < 2) {
@@ -1267,6 +1356,7 @@ void setup() {
   RUN_TEST(periman_test);
   RUN_TEST(change_pins_test);
   RUN_TEST(irda_mode_test);
+  RUN_TEST(concurrent_uart_pin_detach_test);
   RUN_TEST(inter_uart_pin_move_test);
   RUN_TEST(same_uart_pin_swap_test);
   RUN_TEST(move_rx_tx_to_cts_rts_test);

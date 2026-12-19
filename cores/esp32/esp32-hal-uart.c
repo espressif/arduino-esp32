@@ -1160,17 +1160,10 @@ bool uartSetPins(uint8_t uart_num, int8_t rxPin, int8_t txPin, int8_t ctsPin, in
     return true;
   }
 
-  // mute bus detaching callbacks to avoid terminating the UART driver when both RX and TX pins are detached
-  peripheral_bus_deinit_cb_t rxDeinit = perimanGetBusDeinit(ESP32_BUS_TYPE_UART_RX);
-  peripheral_bus_deinit_cb_t txDeinit = perimanGetBusDeinit(ESP32_BUS_TYPE_UART_TX);
-  peripheral_bus_deinit_cb_t rxTxDeinit = perimanGetBusDeinit(ESP32_BUS_TYPE_UART_RX_TX);
-  peripheral_bus_deinit_cb_t ctsDeinit = perimanGetBusDeinit(ESP32_BUS_TYPE_UART_CTS);
-  peripheral_bus_deinit_cb_t rtsDeinit = perimanGetBusDeinit(ESP32_BUS_TYPE_UART_RTS);
-  perimanClearBusDeinit(ESP32_BUS_TYPE_UART_RX);
-  perimanClearBusDeinit(ESP32_BUS_TYPE_UART_TX);
-  perimanClearBusDeinit(ESP32_BUS_TYPE_UART_RX_TX);
-  perimanClearBusDeinit(ESP32_BUS_TYPE_UART_CTS);
-  perimanClearBusDeinit(ESP32_BUS_TYPE_UART_RTS);
+  // _uartDetachPins() and _uartDetachSharedPin() clear the stored pins before
+  // releasing PeriMan ownership. The UART detach callbacks therefore return
+  // without terminating a driver for these internal releases. Keep callbacks
+  // registered so independent tasks can still detach other UART pins.
 
   // Track original pins to detect if current UART lost RX/TX capability
   int8_t originalRxPin = uart->_rxPin;
@@ -1307,23 +1300,6 @@ bool uartSetPins(uint8_t uart_num, int8_t rxPin, int8_t txPin, int8_t ctsPin, in
   if ((originalRxPin >= 0 || originalTxPin >= 0) && rxPin < 0 && txPin < 0 && uart->_rxPin < 0 && uart->_txPin < 0) {
     log_d("UART%d marked for termination (RX/TX pins removed)", uart_num);
     terminateCurrentUart = true;
-  }
-
-  // Restore peripheral manager callbacks after all pin operations
-  if (rxDeinit != NULL) {
-    perimanSetBusDeinit(ESP32_BUS_TYPE_UART_RX, rxDeinit);
-  }
-  if (txDeinit != NULL) {
-    perimanSetBusDeinit(ESP32_BUS_TYPE_UART_TX, txDeinit);
-  }
-  if (rxTxDeinit != NULL) {
-    perimanSetBusDeinit(ESP32_BUS_TYPE_UART_RX_TX, rxTxDeinit);
-  }
-  if (ctsDeinit != NULL) {
-    perimanSetBusDeinit(ESP32_BUS_TYPE_UART_CTS, ctsDeinit);
-  }
-  if (rtsDeinit != NULL) {
-    perimanSetBusDeinit(ESP32_BUS_TYPE_UART_RTS, rtsDeinit);
   }
 
   UART_MUTEX_UNLOCK();
