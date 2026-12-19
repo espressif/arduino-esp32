@@ -22,6 +22,11 @@
 #include <math.h>
 #include <inttypes.h>
 
+#if defined(UAC_USE_SYNCHRONOUS_MIC)
+#include "USBAudioCardSyncMic.h"
+#include "device/dcd.h"
+#endif
+
 ESP_EVENT_DEFINE_BASE(ARDUINO_USB_AUDIO_CARD_EVENTS);
 esp_err_t arduino_usb_event_post(esp_event_base_t event_base, int32_t event_id, void *event_data, size_t event_data_size, TickType_t ticks_to_wait);
 esp_err_t arduino_usb_event_handler_register_with(esp_event_base_t event_base, int32_t event_id, esp_event_handler_t event_handler, void *event_handler_arg);
@@ -38,6 +43,98 @@ static int16_t _volume[3] = {0, 0, 0};
 static int32_t *_spk_buf = NULL;  //[CFG_TUD_AUDIO_FUNC_1_EP_OUT_SW_BUF_SZ / 4]
 static arduino_usb_audio_card_data_handler_t _cb = NULL;
 static USBAudioCard *_uac = NULL;
+
+#if defined(UAC_USE_SYNCHRONOUS_MIC)
+static constexpr uint16_t _usb_frames_per_second = 1000;
+static constexpr uint16_t _usb_microframes_per_frame = 8;
+static constexpr uint16_t _sync_mic_max_samples_per_frame = 48;
+static uint16_t _sync_mic_samples_per_frame = 0;
+static USBAudioCardSyncMicQueue _sync_mic_queue;
+#endif
+
+static bool _mic_is_synchronous() {
+#if defined(UAC_USE_SYNCHRONOUS_MIC)
+  return _sync_mic_samples_per_frame != 0;
+#else
+  return false;
+#endif
+}
+
+static uint8_t _mic_sync_type() {
+  return _mic_is_synchronous() ? TUSB_ISO_EP_ATT_SYNCHRONOUS : TUSB_ISO_EP_ATT_ASYNCHRONOUS;
+}
+
+#if defined(UAC_USE_SYNCHRONOUS_MIC)
+void arduino_usb_audio_umount_cb(void) {
+  _sync_mic_queue.setStreaming(false);
+}
+
+#if TUD_OPT_HIGH_SPEED && ARDUINO_USB_PORT == 0
+extern "C" void arduino_usb_audio_set_descriptor_speed(uint8_t *config, uint16_t length, tusb_speed_t speed) {
+  if (!_mic_is_synchronous()) {
+    return;
+  }
+  // Arduino builds the configuration before the bus negotiates its speed.
+  // TinyUSB needs room for one extra sample even though we send fixed packets.
+  bool mic_stream = false;
+  for (uint16_t offset = 0; offset + 2 <= length;) {
+    uint8_t *desc = config + offset;
+    const uint8_t size = desc[0];
+    if (size < 2 || size > length - offset) {
+      return;
+    }
+    if (desc[1] == TUSB_DESC_INTERFACE && size >= 9) {
+      mic_stream = desc[2] == _itf_num + 1 && desc[3] != 0;
+    } else if (mic_stream && desc[1] == TUSB_DESC_ENDPOINT && size >= 7 && (desc[2] & TUSB_DIR_IN_MASK) && (desc[3] & 3) == TUSB_XFER_ISOCHRONOUS) {
+      const uint16_t bytes = TUD_AUDIO_EP_SIZE(speed == TUSB_SPEED_HIGH, _sample_rate, _bytes_per_sample, _mic_channels);
+      desc[4] = tu_u16_low(bytes);
+      desc[5] = tu_u16_high(bytes);
+      return;
+    }
+    offset += size;
+  }
+}
+#endif
+
+extern "C" void tud_event_hook_cb(uint8_t, uint32_t event_id, bool) {
+  // TinyUSB resets its audio interfaces without calling tud_umount_cb on bus reset.
+  switch (event_id) {
+#if defined(DCD_EVENT_BUS_RESET)
+    case DCD_EVENT_BUS_RESET_START:
+#endif
+    case DCD_EVENT_BUS_RESET:
+      _sync_mic_queue.setStreaming(false);
+      break;
+    default:
+      break;
+  }
+}
+
+extern "C" bool tud_audio_tx_done_isr(uint8_t, uint16_t, uint8_t func, uint8_t, uint8_t) {
+  if (func != 0 || !_mic_is_synchronous()) {
+    return true;
+  }
+  tu_fifo_t *fifo = tud_audio_n_get_ep_in_ff(func);
+  if (fifo == nullptr) {
+    return true;
+  }
+  // TinyUSB has scheduled an IN transfer. Keep one nominal packet in its FIFO
+  // for the following interval, so its stock controller sees no level variation.
+  const uint8_t intervals_per_ms = tud_speed_get() == TUSB_SPEED_HIGH ? _usb_microframes_per_frame : 1;
+  const uint16_t samples = _sync_mic_samples_per_frame / intervals_per_ms;
+  const uint16_t packet_bytes = samples * sizeof(int16_t);
+  tud_audio_n_set_ep_in_fifo_threshold(func, packet_bytes);
+  const uint16_t queued = tu_fifo_count(fifo);
+  if (queued >= packet_bytes) {
+    return true;
+  }
+  int16_t packet[_sync_mic_max_samples_per_frame]{};
+  const uint16_t missing_samples = (packet_bytes - queued) / sizeof(int16_t);
+  _sync_mic_queue.readPacket(packet, missing_samples, intervals_per_ms);
+  tud_audio_n_write(func, packet, missing_samples * sizeof(int16_t));
+  return true;
+}
+#endif
 
 // The multi-rate state is opt-in via UAC_USE_MULTIPLE_RATES. The UAC1 descriptor
 // builders that follow are enabled only for the selected full-speed port; the
@@ -133,15 +230,16 @@ static_assert(
     return sizeof(descriptor);                                                                                                           \
   }
 
-#define _UAC10_CASE_MICROPHONE(_n)                                                                                                                         \
-  case _n:                                                                                                                                                 \
-  {                                                                                                                                                        \
-    uint8_t descriptor[TUD_AUDIO10_MICROPHONE_DESC_LEN(_n)] = {TUD_AUDIO10_MICROPHONE_DESCRIPTOR(                                                          \
-      _itf_num, str_index, (uint8_t)(ep_num | 0x80), _max_sample_rate, _mic_channels, _bytes_per_sample, _bits_per_sample, _UAC10_FREQS(_n, _sample_rates) \
-    )};                                                                                                                                                    \
-    *itf += 2;                                                                                                                                             \
-    memcpy(dst, descriptor, sizeof(descriptor));                                                                                                           \
-    return sizeof(descriptor);                                                                                                                             \
+#define _UAC10_CASE_MICROPHONE(_n)                                                                                                           \
+  case _n:                                                                                                                                   \
+  {                                                                                                                                          \
+    uint8_t descriptor[TUD_AUDIO10_MICROPHONE_DESC_LEN(_n)] = {TUD_AUDIO10_MICROPHONE_DESCRIPTOR_WITH_SYNC(                                  \
+      _itf_num, str_index, (uint8_t)(ep_num | 0x80), _mic_sync_type(), _max_sample_rate, _mic_channels, _bytes_per_sample, _bits_per_sample, \
+      _UAC10_FREQS(_n, _sample_rates)                                                                                                        \
+    )};                                                                                                                                      \
+    *itf += 2;                                                                                                                               \
+    memcpy(dst, descriptor, sizeof(descriptor));                                                                                             \
+    return sizeof(descriptor);                                                                                                               \
   }
 
 static uint16_t _uac10_headset_stereo(uint8_t *dst, uint8_t *itf, uint8_t str_index) {
@@ -263,13 +361,18 @@ uint16_t tusb_audio_load_descriptor(uint8_t *dst, uint8_t *itf) {
     TU_VERIFY(ep_num != 0);
     uint8_t int_ep_num = tinyusb_get_free_in_endpoint();
     TU_VERIFY(int_ep_num != 0);
-    uint8_t descriptor[TUD_AUDIO20_MICROPHONE_DESC_LEN] = {
-      // Interface number, string index, EP Out & EP In & EP Interrupt address, max sample rate, speaker channels, mic channels, bytes per sample RX/TX, bits used per sample RX/TX
-      TUD_AUDIO20_MICROPHONE_DESCRIPTOR(
-        _itf_num, str_index, (uint8_t)(ep_num | 0x80), (uint8_t)(int_ep_num | 0x80), CFG_TUD_AUDIO_MAX_SAMPLE_RATE, _mic_channels, _bytes_per_sample,
-        _bits_per_sample
-      )
-    };
+    const bool synchronous = _mic_is_synchronous();
+    const uint8_t clock_attributes =
+      synchronous ? (AUDIO20_CLOCK_SOURCE_ATT_INT_FIX_CLK | AUDIO20_CLOCK_SOURCE_ATT_CLK_SYC_SOF) : AUDIO20_CLOCK_SOURCE_ATT_INT_PRO_CLK;
+    const uint8_t frequency_control = synchronous ? AUDIO20_CTRL_R : AUDIO20_CTRL_RW;
+    const uint8_t clock_controls = (frequency_control << AUDIO20_CLOCK_SOURCE_CTRL_CLK_FRQ_POS) | (AUDIO20_CTRL_R << AUDIO20_CLOCK_SOURCE_CTRL_CLK_VAL_POS);
+    // Use the full-speed limit until TinyUSB requests the configuration at the negotiated speed.
+    const uint32_t max_rate = synchronous ? _sample_rate : CFG_TUD_AUDIO_MAX_SAMPLE_RATE;
+    const uint16_t max_packet_bytes = TUD_AUDIO_EP_SIZE(!synchronous, max_rate, _bytes_per_sample, _mic_channels);
+    uint8_t descriptor[TUD_AUDIO20_MICROPHONE_DESC_LEN] = {TUD_AUDIO20_MICROPHONE_DESCRIPTOR_WITH_SYNC(
+      _itf_num, str_index, (uint8_t)(ep_num | 0x80), (uint8_t)(int_ep_num | 0x80), _mic_sync_type(), clock_attributes, clock_controls, max_packet_bytes,
+      _mic_channels, _bytes_per_sample, _bits_per_sample
+    )};
     *itf += 2;
     memcpy(dst, descriptor, TUD_AUDIO20_MICROPHONE_DESC_LEN);
     return TUD_AUDIO20_MICROPHONE_DESC_LEN;
@@ -346,9 +449,13 @@ uint16_t tusb_audio_load_descriptor(uint8_t *dst, uint8_t *itf) {
     // Microphone(s)
     uint8_t ep_num = tinyusb_get_free_in_endpoint();
     TU_VERIFY(ep_num != 0);
+    // The descriptor macro reserves an extra sample for TinyUSB's size check.
+    const uint32_t max_rate = _mic_is_synchronous() ? _sample_rate : 48000;
     uint8_t descriptor[TUD_AUDIO10_MICROPHONE_DESC_LEN(1)] = {
       // Interface number, string index, EP In address, max sample rate, microphone channels, bytes per sample RX/TX, bits used per sample RX/TX, sample rate
-      TUD_AUDIO10_MICROPHONE_DESCRIPTOR(_itf_num, str_index, (uint8_t)(ep_num | 0x80), 48000, _mic_channels, _bytes_per_sample, _bits_per_sample, _sample_rate)
+      TUD_AUDIO10_MICROPHONE_DESCRIPTOR_WITH_SYNC(
+        _itf_num, str_index, (uint8_t)(ep_num | 0x80), _mic_sync_type(), max_rate, _mic_channels, _bytes_per_sample, _bits_per_sample, _sample_rate
+      )
     };
     *itf += 2;
     memcpy(dst, descriptor, TUD_AUDIO10_MICROPHONE_DESC_LEN(1));
@@ -359,12 +466,20 @@ uint16_t tusb_audio_load_descriptor(uint8_t *dst, uint8_t *itf) {
   return 0;
 }
 
+static constexpr size_t _uacSpkBufSize = 2 * CFG_TUD_AUDIO_FUNC_1_EP_OUT_SZ_MAX;
+static constexpr size_t _uacSpkMaxReads = (CFG_TUD_AUDIO_FUNC_1_EP_OUT_SW_BUF_SZ + _uacSpkBufSize - 1) / _uacSpkBufSize;
 TaskHandle_t _uacReceiveTaskHandle = NULL;
 void _uacReceiveTask(void *pvParameters) {
   for (;;) {
-    uint16_t len = tud_audio_read(_spk_buf, CFG_TUD_AUDIO_FUNC_1_EP_OUT_SW_BUF_SZ);
-    if (len > 0 && _cb != NULL) {
-      _cb(_spk_buf, len);
+    // Drain up to one FIFO's worth per poll so incoming data can't prevent the task from sleeping.
+    for (size_t i = 0; i < _uacSpkMaxReads; ++i) {
+      uint16_t len = tud_audio_read(_spk_buf, _uacSpkBufSize);
+      if (len > 0 && _cb != NULL) {
+        _cb(_spk_buf, len);
+      }
+      if (len < _uacSpkBufSize) {
+        break;
+      }
     }
     delay(2);
   }
@@ -387,18 +502,19 @@ bool tud_audio_set_req_ep_cb(uint8_t rhport, tusb_control_request_t const *p_req
 #else
   uint8_t ctrlSel = TU_U16_HIGH(p_request->wValue);
   if (ctrlSel == AUDIO10_EP_CTRL_SAMPLING_FREQ && p_request->bRequest == AUDIO10_CS_REQ_SET_CUR && p_request->wLength == 3) {
-#ifdef UAC_USE_MULTIPLE_RATES
     uint32_t rate = (uint32_t)pBuff[0] | ((uint32_t)pBuff[1] << 8) | ((uint32_t)pBuff[2] << 16);
+    if (_mic_is_synchronous() && rate != _sample_rate) {
+      log_w("Cannot change the synchronous microphone rate from %" PRIu32 " Hz to %" PRIu32 " Hz", _sample_rate, rate);
+      return false;
+    }
+#ifdef UAC_USE_MULTIPLE_RATES
     if (!_is_sample_rate_supported(rate)) {
       log_w("Sample rate %" PRIu32 " is not in the advertised list, rejecting", rate);
       return false;
     }
+#endif
     _sample_rate = rate;
     log_d("EP set current freq: %" PRIu32, _sample_rate);
-#else
-    _sample_rate = tu_unaligned_read32(pBuff) & 0x00FFFFFF;
-    log_d("EP set current freq: %" PRIu32, _sample_rate);
-#endif  // UAC_USE_MULTIPLE_RATES
     // Send SAMPLE RATE Event
     arduino_usb_audio_card_event_data_t p;
     p.sample_rate.rate = _sample_rate;
@@ -581,6 +697,10 @@ bool tud_audio_set_req_entity_cb(uint8_t rhport, tusb_control_request_t const *p
     return false;
   } else if (entityID == UAC2_ENTITY_CLOCK && p_request->bRequest == AUDIO20_CS_REQ_CUR) {
     if (ctrlSel == AUDIO20_CS_CTRL_SAM_FREQ) {
+      if (_mic_is_synchronous()) {
+        log_w("The synchronous microphone clock is read-only");
+        return false;
+      }
       TU_VERIFY(p_request->wLength == sizeof(audio20_control_cur_4_t));
       uint32_t rate = tu_le32toh((uint32_t)((audio20_control_cur_4_t const *)buf)->bCur);
 #ifdef UAC_USE_MULTIPLE_RATES
@@ -650,16 +770,15 @@ bool tud_audio_set_itf_cb(uint8_t rhport, tusb_control_request_t const *p_reques
   uint8_t const itf = tu_u16_low(tu_le16toh(p_request->wIndex)) - _itf_num;
   uint8_t const alt = tu_u16_low(tu_le16toh(p_request->wValue));
   log_d("Set interface %d alt %d", itf, alt);
-  // Send Interface Event
   arduino_usb_audio_card_event_data_t p;
-  if (_spk_channels > 0 && itf == 1) {
-    p.interface_enable.interface = UAC_INTERFACE_SPK;
-  } else if (_spk_channels == 0 && itf == 1) {
-    p.interface_enable.interface = UAC_INTERFACE_MIC;
-  } else {
-    p.interface_enable.interface = UAC_INTERFACE_MIC;
-  }
+  p.interface_enable.interface = _spk_channels > 0 && itf == 1 ? UAC_INTERFACE_SPK : UAC_INTERFACE_MIC;
   p.interface_enable.enable = alt != 0;
+#if defined(UAC_USE_SYNCHRONOUS_MIC)
+  // In microphone-only mode, the streaming interface follows the control interface.
+  if (_mic_is_synchronous() && itf == 1) {
+    _sync_mic_queue.setStreaming(p.interface_enable.enable);
+  }
+#endif
   arduino_usb_event_post(
     ARDUINO_USB_AUDIO_CARD_EVENTS, ARDUINO_USB_AUDIO_CARD_INTERFACE_ENABLE_EVENT, &p, sizeof(arduino_usb_audio_card_event_data_t), portMAX_DELAY
   );
@@ -676,6 +795,10 @@ USBAudioCard::USBAudioCard(
 USBAudioCard::USBAudioCard(uint32_t sample_rate, UAC_Bits_Per_Sample bps, UAC_SPK_Channels spk_channels, UAC_MIC_Channels mic_channels) {
 #endif  // defined(UAC_USE_MULTIPLE_RATES)
   if (_uac == NULL) {
+    if (tud_inited()) {
+      log_e("Construct the USB audio card before starting USB");
+      return;
+    }
     if ((uint8_t)spk_channels > 2) {
       log_e("Maximum of 2 speaker channels supported!");
       return;
@@ -824,19 +947,90 @@ USBAudioCard::USBAudioCard(uint32_t sample_rate, UAC_Bits_Per_Sample bps, UAC_SP
 }
 
 USBAudioCard::~USBAudioCard() {
+  if (_uac != this) {
+    return;
+  }
   end();
+#if defined(UAC_USE_SYNCHRONOUS_MIC)
+  if (!tud_inited()) {
+    _sync_mic_samples_per_frame = 0;
+    _sync_mic_queue.setStreaming(false);
+  }
+#endif
   _uac = NULL;
 }
 
+bool USBAudioCard::enableSynchronousMic() {
+#if defined(UAC_USE_SYNCHRONOUS_MIC)
+  if (_uac != this) {
+    log_e("No registered USB audio card for synchronous microphone mode");
+    return false;
+  }
+  if (tud_inited()) {
+    log_e("Enable synchronous microphone mode before starting USB");
+    return false;
+  }
+  if (_spk_channels != 0 || _mic_channels != 1 || _bits_per_sample != 16) {
+    log_e("Synchronous microphone mode requires a 16-bit mono microphone and no speakers");
+    return false;
+  }
+#if defined(UAC_USE_MULTIPLE_RATES)
+  if (_num_sample_rates != 1) {
+    log_e("Synchronous microphone mode requires one fixed sample rate");
+    return false;
+  }
+#endif
+  constexpr uint32_t min_rate = 8000;
+  constexpr uint32_t max_rate = _sync_mic_max_samples_per_frame * _usb_frames_per_second;
+  if (_sample_rate < min_rate || _sample_rate > max_rate || _sample_rate % _usb_frames_per_second != 0) {
+    log_e("Synchronous microphone rate %" PRIu32 " Hz must be a whole kHz from 8 to 48 kHz", _sample_rate);
+    return false;
+  }
+  const uint16_t samples_per_frame = _sample_rate / _usb_frames_per_second;
+#if TUD_OPT_HIGH_SPEED && ARDUINO_USB_PORT == 0
+  if (samples_per_frame % _usb_microframes_per_frame != 0) {
+    log_e("Synchronous microphone rate %" PRIu32 " Hz must be a multiple of 8 kHz for high-speed USB", _sample_rate);
+    return false;
+  }
+#endif
+  if (TUD_AUDIO_EP_SIZE(false, _sample_rate, _bytes_per_sample, _mic_channels) > CFG_TUD_AUDIO_FUNC_1_EP_IN_SZ_MAX) {
+    log_e("Synchronous microphone rate %" PRIu32 " Hz exceeds the SDK full-speed IN endpoint buffer size", _sample_rate);
+    return false;
+  }
+  _sync_mic_samples_per_frame = samples_per_frame;
+  log_d("Synchronous USB microphone configured at %" PRIu32 " Hz", _sample_rate);
+  return true;
+#else
+  log_e("Build with -DUAC_USE_SYNCHRONOUS_MIC to enable synchronous microphone mode");
+  return false;
+#endif
+}
+
+void USBAudioCard::setTaskStackSize(uint32_t size) {
+  if (size == 0) {
+    log_e("Receive task stack size must be greater than zero");
+    return;
+  }
+  if (_uacReceiveTaskHandle != NULL) {
+    log_e("Receive task already running. Set its stack size before begin() or after end()");
+    return;
+  }
+  _rxTaskStackSize = size;
+}
+
 bool USBAudioCard::begin() {
+  if (_uac != this) {
+    log_e("Cannot begin an unregistered USB audio card");
+    return false;
+  }
   if (_spk_channels > 0 && _spk_buf == NULL) {
-    _spk_buf = (int32_t *)malloc(CFG_TUD_AUDIO_FUNC_1_EP_OUT_SW_BUF_SZ);
+    _spk_buf = (int32_t *)malloc(_uacSpkBufSize);
     if (_spk_buf == NULL) {
       log_e("Failed to allocate speaker data buffer!");
       return false;
     }
     // spawn receive task
-    BaseType_t created = xTaskCreate(_uacReceiveTask, "uacReceiveTask", 8092, this, 5, &_uacReceiveTaskHandle);
+    BaseType_t created = xTaskCreate(_uacReceiveTask, "uacReceiveTask", _rxTaskStackSize, this, 5, &_uacReceiveTaskHandle);
     if (created != pdPASS || _uacReceiveTaskHandle == NULL) {
       log_e("Failed to create receive task!");
       free(_spk_buf);
@@ -1021,6 +1215,11 @@ void USBAudioCard::onData(arduino_usb_audio_card_data_handler_t callback) {
 
 uint16_t USBAudioCard::write(const void *data, uint16_t len) {
   if (_uac != NULL) {
+#if defined(UAC_USE_SYNCHRONOUS_MIC)
+    if (_mic_is_synchronous()) {
+      return tud_mounted() ? _sync_mic_queue.write(data, len) : 0;
+    }
+#endif
     return tud_audio_write(data, len);
   }
   return 0;

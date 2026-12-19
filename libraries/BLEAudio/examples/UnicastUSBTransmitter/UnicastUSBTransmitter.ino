@@ -8,7 +8,7 @@
  *
  * Pair with: UnicastUSBReceiver (all-USB loopback with two boards),
  * or UnicastSpeaker to hear PC audio on a DAC speaker.
- * Hardware: any LE Audio-capable board with native USB (e.g. ESP32-S31).
+ * Hardware: any LE Audio-capable board with native USB (e.g. ESP32-H4, ESP32-S31).
  * Wiring: connect the board's native USB port (not the UART bridge) to the PC
  * and pick it as the playback device.
  */
@@ -18,35 +18,36 @@
 #include <BLEAudio.h>
 #include "USB.h"
 #include "USBAudioCard.h"
+#include "tusb.h"
+
+SET_LOOP_TASK_STACK_SIZE(4096);
 
 // --- Tweakables -----------------------------------------------------------
 // Default target is the matching receiver example (PC -> USB -> LE Audio ->
 // USB mic -> PC loopback). Use "LE Audio Speaker" to play on a DAC speaker.
 static const char *TARGET_NAME = "LE Audio USB Rx";
 
-// USB runs at a fixed rate, so request the matching 48 kHz LC3 preset.
-static constexpr uint32_t kUsbRateHz = 48000;
-static constexpr uint32_t kUsbRingBytes = 32768;
-static constexpr uint32_t kUsbRingMask = kUsbRingBytes - 1;
+// Match the USB rate to the LC3 preset to avoid resampling.
+static constexpr uint32_t kUsbRateHz = 24000;
+// The recorder can process three pending ticks plus one catch-up frame at once.
+static constexpr size_t kUsbPrefillFrames = 4;
+static constexpr size_t kUsbLowWaterFrames = 2;
+static constexpr size_t kUsbHighWaterFrames = 5;
 
 // --- LE Audio roles -------------------------------------------------------
 BLEAudio audio;
 BLEAudioUnicastClient audioClient;
 BLEAudioRecorder recorder;
-// USBAudioCard() declares the USB device: 48 kHz, 16-bit, stereo speaker from the PC, no mic.
-USBAudioCard uac(kUsbRateHz, UAC_BPS_16, UAC_SPK_STEREO, UAC_MIC_NONE);
+// The USB speaker and the LC3 stream both use 16-bit mono PCM.
+USBAudioCard uac(kUsbRateHz, UAC_BPS_16, UAC_SPK_MONO, UAC_MIC_NONE);
 
 static BTAddress peerAddress;
 // Bluetooth-task callbacks only set these. loop() does the real work.
 static volatile bool pendingConnect = false;
 static volatile bool pendingStart = false;
 static volatile bool pendingStop = false;
-
-// Byte ring: USB task writes stereo int16 PCM, codec task reads it.
-// Single producer / single consumer. overruns drop the oldest data.
-static uint8_t usbRing[kUsbRingBytes];
-static volatile uint32_t usbRingRead = 0;
-static volatile uint32_t usbRingWrite = 0;
+// The PCM callback owns this while the recorder task is running.
+static bool usbPcmPrimed = false;
 
 void halt(const char *what, BTStatus st) {
   Serial.printf("%s failed: %s\n", what, st.toString());
@@ -55,51 +56,37 @@ void halt(const char *what, BTStatus st) {
   }
 }
 
-// PC playback data (USB task). Never blocks: drops oldest audio when full.
-void onUsbPlayback(void *data, uint16_t len) {
-  if (data == nullptr || len == 0) {
-    return;
-  }
-  const uint8_t *src = (const uint8_t *)data;
-  uint32_t w = usbRingWrite;
-  uint32_t r = usbRingRead;
-  if (len >= kUsbRingBytes) {
-    src += len - (kUsbRingBytes - 1);  // keep only the newest window
-    len = kUsbRingBytes - 1;
-    r = w;
-  } else if (len > (kUsbRingBytes - 1 - ((w - r) & kUsbRingMask))) {
-    r = w + len - (kUsbRingBytes - 1);  // full: drop oldest, keep latency low
-  }
-  uint32_t wp = w & kUsbRingMask;
-  uint32_t first = kUsbRingBytes - wp;
-  if (first > len) {
-    first = len;
-  }
-  memcpy(&usbRing[wp], src, first);
-  memcpy(&usbRing[0], src + first, len - first);
-  usbRingWrite = w + len;
-  usbRingRead = r;
-}
-
-// Recorder PCM source (codec task): downmix stereo USB frames to mono.
-// Always returns a full buffer. Missing frames are silence.
+// Use TinyUSB's playback FIFO as the buffer. Prime at startup or after an
+// underrun; the recorder pads short reads with silence.
 size_t onUsbPcmSource(int16_t *pcm, size_t maxSamples) {
-  uint32_t r = usbRingRead;
-  // 4 bytes per stereo frame. availFrames = buffered frames the recorder may consume.
-  uint32_t availFrames = ((usbRingWrite - r) & kUsbRingMask) / 4;
-  size_t n = maxSamples < availFrames ? maxSamples : (size_t)availFrames;
-  for (size_t i = 0; i < n; i++) {
-    uint32_t o = (r + i * 4) & kUsbRingMask;
-    int16_t left = (int16_t)(usbRing[o] | (usbRing[(o + 1) & kUsbRingMask] << 8));
-    int16_t right = (int16_t)(usbRing[(o + 2) & kUsbRingMask] | (usbRing[(o + 3) & kUsbRingMask] << 8));
-    pcm[i] = (int16_t)(((int32_t)left + (int32_t)right) / 2);
+  const size_t bytes = maxSamples * sizeof(*pcm);
+  const size_t available = tud_audio_available();
+  if (!usbPcmPrimed && available < kUsbPrefillFrames * bytes) {
+    return 0;
   }
-  if (n < maxSamples) {
-    // Underrun: pad with silence so the LC3 frame is always full.
-    memset(pcm + n, 0, (maxSamples - n) * sizeof(int16_t));
+
+  // USB and BLE run on separate clocks. Adjust by one sample outside the
+  // normal FIFO range. Leave exact one-frame reads alone during catch-up.
+  const bool stretch = maxSamples >= 3 && available > bytes && available < kUsbLowWaterFrames * bytes;
+  const size_t wanted = maxSamples - stretch;
+  const size_t samplesRead = tud_audio_read(pcm, wanted * sizeof(*pcm)) / sizeof(*pcm);
+  usbPcmPrimed = samplesRead == wanted;
+  if (!usbPcmPrimed || maxSamples < 3) {
+    return samplesRead;
   }
-  usbRingRead = r + (uint32_t)(n * 4);
-  // Always report full: the recorder encodes maxSamples every frame.
+
+  const size_t middle = maxSamples / 2;
+  if (stretch) {
+    memmove(pcm + middle + 1, pcm + middle, (wanted - middle) * sizeof(*pcm));
+    pcm[middle] = (int32_t(pcm[middle - 1]) + pcm[middle + 1]) / 2;
+  } else if (available > kUsbHighWaterFrames * bytes) {
+    int16_t extra;
+    if (tud_audio_read(&extra, sizeof(extra)) == sizeof(extra)) {
+      pcm[middle] = (int32_t(pcm[middle]) + pcm[middle + 1]) / 2;
+      memmove(pcm + middle + 1, pcm + middle + 2, (maxSamples - middle - 2) * sizeof(*pcm));
+      pcm[maxSamples - 1] = extra;
+    }
+  }
   return maxSamples;
 }
 
@@ -146,7 +133,7 @@ static void usbEventCallback(void *arg, esp_event_base_t event_base, int32_t eve
     }
   } else if (event_base == ARDUINO_USB_AUDIO_CARD_EVENTS) {
     auto *data = (arduino_usb_audio_card_event_data_t *)event_data;
-    // Track whether the PC opened our speaker interface (Informational. The ring absorbs gaps).
+    // Report whether the PC opened the speaker interface.
     if (event_id == ARDUINO_USB_AUDIO_CARD_INTERFACE_ENABLE_EVENT && data->interface_enable.interface == UAC_INTERFACE_SPK) {
       Serial.printf("USB speaker %s\n", data->interface_enable.enable ? "opened by PC" : "closed");
     }
@@ -166,7 +153,7 @@ void setup() {
   }
 
   // 2. Create the roles (engine starts lazily on the first create*()).
-  // Fixed 48 kHz to match USB (no resampling): one stream we send (Tx).
+  // Fixed 24 kHz to match USB (no resampling): one stream we send (Tx).
 
   // getAudioController() returns the handle to the shared LE Audio engine.
   audio = BLE.getAudioController();
@@ -186,9 +173,9 @@ void setup() {
     halt("createUnicastClient", BTStatus::InvalidState);
   }
 
-  // setPreset() fixes the LC3 codec + QoS of our streams: 48 kHz, 10 ms frames (matches USB).
+  // setPreset() fixes the LC3 codec + QoS: 24 kHz, 10 ms frames.
   // setSinkStreams(1) requests one stream we send, per sink (capped by the sink's ASE count).
-  st = audioClient.setPreset(BLEAudioCodecPreset::LC3_48_2_1);
+  st = audioClient.setPreset(BLEAudioCodecPreset::LC3_24_2_1);
   if (!st) {
     halt("setPreset", st);
   }
@@ -239,17 +226,12 @@ void setup() {
   // uac.onEvent() registers for USB audio events (interface open/close, sample rate).
   uac.onEvent(usbEventCallback);
 
-  // uac.onData() registers the callback receiving each PC playback packet (USB task).
-  uac.onData(onUsbPlayback);
-
-  // uac.begin() starts the USB audio device (descriptors + endpoints).
-  if (!uac.begin()) {
-    Serial.println("USB audio begin failed. Check USB-OTG support");
-  }
-
-  // USB.onEvent()/USB.begin() register stack events and start the native USB stack.
+  // The USBAudioCard constructor registered the descriptor. onUsbPcmSource()
+  // reads the FIFO directly, so skip uac.begin() and its receive task.
   USB.onEvent(usbEventCallback);
-  USB.begin();
+  if (!USB.begin()) {
+    halt("USB.begin", BTStatus::Fail);
+  }
 
   // 5. Find the sink to send to.
 
@@ -271,6 +253,9 @@ void loop() {
   // Connect from loop(): the scan callback runs on the Bluetooth task.
   if (pendingConnect) {
     pendingConnect = false;
+    // Release cached scan results and duplicate history before opening the link.
+    BLE.getScan().clearResults();
+    BLE.getScan().clearDuplicateCache();
     // audio.connect() opens the ACL through the audio engine (not BLEClient):
     // the engine then encrypts the link and discovers the peer's GATT table.
     if (!audio.connect(peerAddress)) {
@@ -285,6 +270,9 @@ void loop() {
     // attach() binds the Tx stream: the recorder will encode USB PCM into it.
     BTStatus st = recorder.attach(audioClient.stream(BLEAudioStream::Direction::Tx));
     if (st) {
+      if (!recorder.isRunning()) {
+        usbPcmPrimed = false;
+      }
       // startCapture() spawns the LC3 encode task. Sending follows the stream's start/stop.
       st = recorder.startCapture();
     }
