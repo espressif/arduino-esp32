@@ -1,28 +1,28 @@
 {
-  "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e",
+  "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b",
   "tests_failed": true,
   "test_data": {
     "hardware": {
       "adc_pwm": {
         "esp32": {
           "failures": 0,
-          "total": 19,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c3": {
           "failures": 0,
-          "total": 19,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c5": {
           "failures": 0,
-          "total": 19,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c6": {
           "failures": 0,
-          "total": 19,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32h2": {
           "failures": 0,
@@ -31,45 +31,45 @@
         },
         "esp32p4": {
           "failures": 0,
-          "total": 19,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s2": {
           "failures": 0,
-          "total": 19,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s3": {
           "failures": 0,
-          "total": 19,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         }
       },
       "ble": {
         "esp32": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32c3": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32c5": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32c6": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32h2": {
-          "failures": 1,
+          "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32s3": {
           "failures": 0,
@@ -81,27 +81,27 @@
         "esp32": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32c3": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32c5": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32c6": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32h2": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32s3": {
           "failures": 0,
@@ -113,27 +113,27 @@
         "esp32": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32c3": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32c5": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32c6": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32h2": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32s3": {
           "failures": 0,
@@ -145,7 +145,7 @@
         "esp32": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         }
       },
       "bt_inuse_override": {
@@ -184,22 +184,22 @@
         "esp32": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32c3": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32c5": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32c6": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32h2": {
           "failures": 0,
@@ -209,29 +209,29 @@
         "esp32s3": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         }
       },
       "clock": {
         "esp32": {
           "failures": 0,
-          "total": 7,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c3": {
           "failures": 0,
-          "total": 7,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c5": {
           "failures": 0,
-          "total": 7,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c6": {
           "failures": 0,
-          "total": 7,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32h2": {
           "failures": 0,
@@ -240,79 +240,79 @@
         },
         "esp32p4": {
           "failures": 0,
-          "total": 7,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s2": {
           "failures": 0,
-          "total": 7,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s3": {
           "failures": 0,
-          "total": 7,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         }
       },
       "dac": {
         "esp32": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32s2": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         }
       },
       "democfg": {
         "esp32": {
           "failures": 0,
           "total": 2,
-          "errors": 0
+          "errors": 2
         },
         "esp32c5": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32c6": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32s2": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32s3": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         }
       },
       "eeprom": {
         "esp32": {
           "failures": 0,
-          "total": 38,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c3": {
           "failures": 0,
-          "total": 38,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c5": {
           "failures": 0,
-          "total": 38,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c6": {
           "failures": 0,
-          "total": 38,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32h2": {
           "failures": 0,
@@ -321,45 +321,45 @@
         },
         "esp32p4": {
           "failures": 0,
-          "total": 38,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s2": {
           "failures": 0,
-          "total": 38,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s3": {
           "failures": 0,
-          "total": 38,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         }
       },
       "esp_now": {
         "esp32": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32c3": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32c5": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32c6": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32s2": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32s3": {
           "failures": 0,
@@ -370,35 +370,35 @@
       "ethernet": {
         "esp32": {
           "failures": 0,
-          "total": 10,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32p4": {
           "failures": 0,
-          "total": 10,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         }
       },
       "fs": {
         "esp32": {
           "failures": 0,
-          "total": 64,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c3": {
           "failures": 0,
-          "total": 64,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c5": {
           "failures": 0,
-          "total": 64,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c6": {
           "failures": 0,
-          "total": 64,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32h2": {
           "failures": 0,
@@ -407,40 +407,40 @@
         },
         "esp32p4": {
           "failures": 0,
-          "total": 64,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s2": {
           "failures": 0,
-          "total": 64,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s3": {
           "failures": 0,
-          "total": 64,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         }
       },
       "hash": {
         "esp32": {
           "failures": 0,
-          "total": 115,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c3": {
           "failures": 0,
-          "total": 115,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c5": {
           "failures": 0,
-          "total": 115,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c6": {
           "failures": 0,
-          "total": 115,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32h2": {
           "failures": 0,
@@ -449,40 +449,40 @@
         },
         "esp32p4": {
           "failures": 0,
-          "total": 115,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s2": {
           "failures": 0,
-          "total": 115,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s3": {
           "failures": 0,
-          "total": 115,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         }
       },
       "hello_world": {
         "esp32": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32c3": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32c5": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32c6": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32h2": {
           "failures": 0,
@@ -492,118 +492,81 @@
         "esp32p4": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32s2": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32s3": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         }
       },
       "i2s": {
         "esp32": {
           "failures": 0,
-          "total": 38,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c3": {
           "failures": 0,
-          "total": 43,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c5": {
           "failures": 0,
-          "total": 43,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c6": {
           "failures": 0,
-          "total": 43,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32h2": {
           "failures": 0,
-          "total": 43,
-          "errors": 0
-        },
-        "esp32p4": {
-          "failures": 0,
-          "total": 43,
-          "errors": 0
-        },
-        "esp32s2": {
-          "failures": 0,
-          "total": 38,
-          "errors": 0
-        },
-        "esp32s3": {
-          "failures": 1,
           "total": 1,
-          "errors": 0
-        }
-      },
-      "mdns_cleanup": {
-        "esp32": {
-          "failures": 0,
-          "total": 6,
-          "errors": 0
-        },
-        "esp32c3": {
-          "failures": 0,
-          "total": 6,
-          "errors": 0
-        },
-        "esp32c5": {
-          "failures": 0,
-          "total": 6,
-          "errors": 0
-        },
-        "esp32c6": {
-          "failures": 0,
-          "total": 6,
-          "errors": 0
+          "errors": 1
         },
         "esp32p4": {
           "failures": 0,
-          "total": 6,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s2": {
           "failures": 0,
-          "total": 6,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s3": {
           "failures": 0,
-          "total": 6,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         }
       },
       "multitasking": {
         "esp32": {
           "failures": 0,
-          "total": 10,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c3": {
           "failures": 0,
-          "total": 9,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c5": {
           "failures": 0,
-          "total": 9,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c6": {
           "failures": 0,
-          "total": 9,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32h2": {
           "failures": 0,
@@ -612,40 +575,40 @@
         },
         "esp32p4": {
           "failures": 0,
-          "total": 10,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s2": {
           "failures": 0,
-          "total": 9,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s3": {
           "failures": 0,
-          "total": 10,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         }
       },
       "network_client": {
         "esp32": {
           "failures": 0,
-          "total": 29,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c3": {
           "failures": 0,
-          "total": 29,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c5": {
           "failures": 0,
-          "total": 29,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c6": {
           "failures": 0,
-          "total": 29,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32h2": {
           "failures": 0,
@@ -654,72 +617,72 @@
         },
         "esp32p4": {
           "failures": 0,
-          "total": 29,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s2": {
           "failures": 0,
-          "total": 29,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s3": {
           "failures": 0,
-          "total": 29,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         }
       },
       "networking": {
         "esp32": {
           "failures": 0,
-          "total": 30,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c3": {
           "failures": 0,
-          "total": 30,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c5": {
           "failures": 0,
-          "total": 30,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c6": {
-          "failures": 1,
-          "total": 30,
-          "errors": 0
+          "failures": 0,
+          "total": 1,
+          "errors": 1
         },
         "esp32s2": {
-          "failures": 1,
-          "total": 30,
-          "errors": 0
+          "failures": 0,
+          "total": 1,
+          "errors": 1
         },
         "esp32s3": {
           "failures": 0,
-          "total": 30,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         }
       },
       "nvs": {
         "esp32": {
           "failures": 0,
-          "total": 56,
-          "errors": 0
+          "total": 2,
+          "errors": 2
         },
         "esp32c3": {
           "failures": 0,
-          "total": 56,
-          "errors": 0
+          "total": 2,
+          "errors": 2
         },
         "esp32c5": {
           "failures": 0,
-          "total": 28,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c6": {
           "failures": 0,
-          "total": 112,
-          "errors": 0
+          "total": 4,
+          "errors": 4
         },
         "esp32h2": {
           "failures": 0,
@@ -728,72 +691,72 @@
         },
         "esp32p4": {
           "failures": 0,
-          "total": 112,
-          "errors": 0
+          "total": 4,
+          "errors": 4
         },
         "esp32s2": {
           "failures": 0,
-          "total": 56,
-          "errors": 0
+          "total": 2,
+          "errors": 2
         },
         "esp32s3": {
           "failures": 0,
-          "total": 84,
-          "errors": 0
+          "total": 3,
+          "errors": 3
         }
       },
       "ota": {
         "esp32": {
           "failures": 0,
-          "total": 72,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c3": {
           "failures": 0,
-          "total": 72,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c5": {
           "failures": 0,
-          "total": 72,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c6": {
-          "failures": 1,
-          "total": 72,
-          "errors": 0
+          "failures": 0,
+          "total": 1,
+          "errors": 1
         },
         "esp32s2": {
-          "failures": 1,
-          "total": 72,
-          "errors": 0
+          "failures": 0,
+          "total": 1,
+          "errors": 1
         },
         "esp32s3": {
           "failures": 0,
-          "total": 72,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         }
       },
       "periman": {
         "esp32": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32c3": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32c5": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32c6": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32h2": {
           "failures": 0,
@@ -803,39 +766,39 @@
         "esp32p4": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32s2": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32s3": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         }
       },
       "power_management": {
         "esp32": {
           "failures": 0,
-          "total": 5,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c3": {
           "failures": 0,
-          "total": 5,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c5": {
           "failures": 0,
-          "total": 5,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c6": {
           "failures": 0,
-          "total": 5,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32h2": {
           "failures": 0,
@@ -844,99 +807,99 @@
         },
         "esp32p4": {
           "failures": 0,
-          "total": 5,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s2": {
           "failures": 0,
-          "total": 5,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s3": {
           "failures": 0,
-          "total": 5,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         }
       },
       "psram": {
         "esp32": {
           "failures": 0,
-          "total": 14,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c5": {
           "failures": 0,
-          "total": 14,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32p4": {
           "failures": 0,
-          "total": 11,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s2": {
           "failures": 0,
-          "total": 14,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s3": {
           "failures": 0,
-          "total": 14,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         }
       },
       "signed_ota": {
         "esp32": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32c3": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32c5": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32c6": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32s2": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32s3": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         }
       },
       "ticker": {
         "esp32": {
           "failures": 0,
-          "total": 19,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c3": {
           "failures": 0,
-          "total": 19,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c5": {
           "failures": 0,
-          "total": 19,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c6": {
           "failures": 0,
-          "total": 19,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32h2": {
           "failures": 0,
@@ -945,40 +908,40 @@
         },
         "esp32p4": {
           "failures": 0,
-          "total": 19,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s2": {
           "failures": 0,
-          "total": 19,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s3": {
           "failures": 0,
-          "total": 19,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         }
       },
       "timer": {
         "esp32": {
           "failures": 0,
-          "total": 10,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c3": {
           "failures": 0,
-          "total": 11,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c5": {
           "failures": 0,
-          "total": 11,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c6": {
           "failures": 0,
-          "total": 11,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32h2": {
           "failures": 0,
@@ -987,94 +950,94 @@
         },
         "esp32p4": {
           "failures": 0,
-          "total": 11,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s2": {
           "failures": 0,
-          "total": 11,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s3": {
           "failures": 0,
-          "total": 11,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         }
       },
       "tls_http": {
         "esp32": {
           "failures": 0,
-          "total": 14,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c3": {
           "failures": 0,
-          "total": 14,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c5": {
           "failures": 0,
-          "total": 14,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c6": {
           "failures": 0,
-          "total": 14,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s2": {
           "failures": 0,
-          "total": 14,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s3": {
           "failures": 0,
-          "total": 14,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         }
       },
       "touch": {
         "esp32": {
           "failures": 0,
-          "total": 3,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32p4": {
           "failures": 0,
-          "total": 3,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s2": {
           "failures": 0,
-          "total": 3,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s3": {
           "failures": 0,
-          "total": 3,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         }
       },
       "uart": {
         "esp32": {
           "failures": 0,
-          "total": 26,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c3": {
           "failures": 0,
-          "total": 25,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c5": {
           "failures": 0,
-          "total": 25,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c6": {
           "failures": 0,
-          "total": 25,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32h2": {
           "failures": 0,
@@ -1083,40 +1046,40 @@
         },
         "esp32p4": {
           "failures": 0,
-          "total": 25,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s2": {
           "failures": 0,
-          "total": 26,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s3": {
           "failures": 0,
-          "total": 25,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         }
       },
       "unity": {
         "esp32": {
           "failures": 0,
-          "total": 44,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c3": {
           "failures": 0,
-          "total": 44,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c5": {
           "failures": 0,
-          "total": 44,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c6": {
           "failures": 0,
-          "total": 44,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32h2": {
           "failures": 0,
@@ -1125,40 +1088,40 @@
         },
         "esp32p4": {
           "failures": 0,
-          "total": 44,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s2": {
           "failures": 0,
-          "total": 44,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s3": {
           "failures": 0,
-          "total": 44,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         }
       },
       "update_partition_label": {
         "esp32": {
           "failures": 0,
-          "total": 14,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c3": {
           "failures": 0,
-          "total": 14,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c5": {
           "failures": 0,
-          "total": 14,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c6": {
           "failures": 0,
-          "total": 14,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32h2": {
           "failures": 0,
@@ -1167,45 +1130,45 @@
         },
         "esp32p4": {
           "failures": 0,
-          "total": 14,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s2": {
           "failures": 0,
-          "total": 14,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s3": {
           "failures": 0,
-          "total": 14,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         }
       },
       "webserver": {
         "esp32": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32c3": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32c5": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32c6": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32s2": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32s3": {
           "failures": 0,
@@ -1216,60 +1179,60 @@
       "wifi": {
         "esp32": {
           "failures": 0,
-          "total": 38,
-          "errors": 0
+          "total": 2,
+          "errors": 2
         },
         "esp32c3": {
           "failures": 0,
-          "total": 19,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c5": {
           "failures": 0,
-          "total": 19,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c6": {
           "failures": 0,
-          "total": 19,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s2": {
           "failures": 0,
-          "total": 38,
-          "errors": 0
+          "total": 2,
+          "errors": 2
         },
         "esp32s3": {
           "failures": 0,
-          "total": 57,
-          "errors": 0
+          "total": 3,
+          "errors": 3
         }
       },
       "wifi_ap": {
         "esp32": {
           "failures": 0,
           "total": 2,
-          "errors": 0
+          "errors": 2
         },
         "esp32c3": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32c5": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32c6": {
           "failures": 0,
           "total": 1,
-          "errors": 0
+          "errors": 1
         },
         "esp32s2": {
           "failures": 0,
           "total": 2,
-          "errors": 0
+          "errors": 2
         },
         "esp32s3": {
           "failures": 0,
@@ -1280,52 +1243,52 @@
       "openthread": {
         "esp32c5": {
           "failures": 0,
-          "total": 25,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32c6": {
           "failures": 0,
-          "total": 25,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32h2": {
           "failures": 0,
-          "total": 25,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         }
       },
       "zigbee": {
         "esp32c5": {
-          "failures": 1,
-          "total": 33,
-          "errors": 0
+          "failures": 0,
+          "total": 1,
+          "errors": 1
         },
         "esp32c6": {
-          "failures": 1,
-          "total": 33,
-          "errors": 0
+          "failures": 0,
+          "total": 1,
+          "errors": 1
         },
         "esp32h2": {
-          "failures": 1,
-          "total": 33,
-          "errors": 0
+          "failures": 0,
+          "total": 1,
+          "errors": 1
         }
       },
       "keyboard_layout": {
         "esp32p4": {
           "failures": 0,
-          "total": 10,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s2": {
           "failures": 0,
-          "total": 10,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         },
         "esp32s3": {
           "failures": 0,
-          "total": 10,
-          "errors": 0
+          "total": 1,
+          "errors": 1
         }
       }
     },
@@ -2096,7 +2059,7 @@
       }
     }
   },
-  "generated_at": "2026-12-18T04:28:05.642196+00:00",
+  "generated_at": "2026-12-19T00:52:18.560959+00:00",
   "cache": {
     "hardware": {
       "ble": {
@@ -3679,550 +3642,550 @@
         "esp32": {
           "total": 17,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630430+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555340+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c3": {
           "total": 17,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630433+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555355+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c6": {
           "total": 17,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630434+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555360+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32h2": {
           "total": 17,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630436+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555362+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32p4": {
           "total": 17,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630438+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555364+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s2": {
           "total": 17,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630440+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555366+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s3": {
           "total": 17,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630442+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555369+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         }
       },
       "fs": {
         "esp32": {
           "total": 64,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630457+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555388+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c3": {
           "total": 64,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630459+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555390+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c6": {
           "total": 64,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630460+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555392+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32h2": {
           "total": 64,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630462+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555394+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32p4": {
           "total": 64,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630464+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555396+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s2": {
           "total": 64,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630466+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555398+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s3": {
           "total": 64,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630468+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555400+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         }
       },
       "gpio": {
         "esp32": {
           "total": 1,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630470+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555403+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c3": {
           "total": 1,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630472+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555405+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c6": {
           "total": 1,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630474+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555407+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32h2": {
           "total": 1,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630476+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555409+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32p4": {
           "total": 1,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630478+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555413+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s2": {
           "total": 1,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630480+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555415+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s3": {
           "total": 1,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630482+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555417+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         }
       },
       "hash": {
         "esp32": {
           "total": 115,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630484+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555420+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c3": {
           "total": 115,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630486+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555422+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c6": {
           "total": 115,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630523+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555424+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32h2": {
           "total": 115,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630525+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555426+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32p4": {
           "total": 115,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630527+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555428+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s2": {
           "total": 115,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630529+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555430+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s3": {
           "total": 115,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630530+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555432+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         }
       },
       "hello_world": {
         "esp32": {
           "total": 1,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630532+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555434+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c3": {
           "total": 1,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630534+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555438+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c6": {
           "total": 1,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630536+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555440+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32h2": {
           "total": 1,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630538+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555442+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32p4": {
           "total": 1,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630539+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555444+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s2": {
           "total": 1,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630541+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555446+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s3": {
           "total": 1,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630542+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555448+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         }
       },
       "i2c_master": {
         "esp32": {
           "total": 8,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630545+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555451+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c3": {
           "total": 8,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630546+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555453+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c6": {
           "total": 8,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630548+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555455+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32h2": {
           "total": 7,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630550+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555457+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32p4": {
           "total": 7,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630551+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555459+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s2": {
           "total": 8,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630553+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555461+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s3": {
           "total": 8,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630554+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555463+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         }
       },
       "keyboard_layout": {
         "esp32p4": {
           "total": 10,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630557+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555467+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s2": {
           "total": 10,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630561+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555469+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s3": {
           "total": 10,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630563+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555471+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         }
       },
       "nvs": {
         "esp32": {
           "total": 54,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630638+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555549+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c3": {
           "total": 54,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630640+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555551+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c6": {
           "total": 108,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630641+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555553+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32h2": {
           "total": 108,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630643+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555556+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32p4": {
           "total": 108,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630645+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555558+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s2": {
           "total": 54,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630646+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555560+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s3": {
           "total": 81,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630648+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555562+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         }
       },
       "psram": {
         "esp32": {
           "total": 14,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630650+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555564+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32p4": {
           "total": 11,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630652+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555567+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s2": {
           "total": 14,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630654+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555570+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s3": {
           "total": 14,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630656+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555572+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         }
       },
       "sdcard": {
         "esp32": {
           "total": 11,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630658+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555575+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c3": {
           "total": 11,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630659+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555577+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c6": {
           "total": 11,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630661+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555579+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32h2": {
           "total": 11,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630663+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555581+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32p4": {
           "total": 11,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630665+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555583+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s2": {
           "total": 11,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630666+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555585+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s3": {
           "total": 11,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630668+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555587+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         }
       },
       "timer": {
         "esp32": {
           "total": 10,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630696+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555619+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c3": {
           "total": 11,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630697+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555621+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c6": {
           "total": 11,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630699+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555623+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32h2": {
           "total": 11,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630700+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555626+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32p4": {
           "total": 11,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630702+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555628+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s2": {
           "total": 11,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630703+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555630+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s3": {
           "total": 11,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630705+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555632+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         }
       },
       "uart": {
         "esp32": {
           "total": 26,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630707+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555634+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c3": {
           "total": 25,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630708+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555636+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c6": {
           "total": 25,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630710+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555639+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32h2": {
           "total": 25,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630712+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555641+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32p4": {
           "total": 25,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630713+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555643+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s2": {
           "total": 26,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630715+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555645+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s3": {
           "total": 25,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630717+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555647+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         }
       },
       "unity": {
         "esp32": {
           "total": 44,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630719+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555649+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c3": {
           "total": 44,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630721+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555654+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c6": {
           "total": 44,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630723+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555656+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32h2": {
           "total": 44,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630724+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555658+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32p4": {
           "total": 44,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630726+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555660+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s2": {
           "total": 44,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630728+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555662+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s3": {
           "total": 44,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630729+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555664+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         }
       },
       "wifi": {
         "esp32": {
           "total": 38,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630757+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555681+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c3": {
           "total": 19,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630761+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555683+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c6": {
           "total": 19,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630763+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555685+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32p4": {
           "total": 1,
@@ -4233,272 +4196,272 @@
         "esp32s2": {
           "total": 38,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630767+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555688+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s3": {
           "total": 57,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630769+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555690+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         }
       },
       "network_client": {
         "esp32": {
           "total": 29,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630595+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555520+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c3": {
           "total": 29,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630597+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555522+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c6": {
           "total": 29,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630616+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555524+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32h2": {
           "total": 29,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630619+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555526+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32p4": {
           "total": 29,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630621+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555528+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s2": {
           "total": 29,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630623+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555531+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s3": {
           "total": 29,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630624+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555533+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         }
       },
       "eeprom": {
         "esp32": {
           "total": 38,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630444+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555371+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c3": {
           "total": 38,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630446+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555375+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c6": {
           "total": 38,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630448+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555377+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32h2": {
           "total": 38,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630450+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555380+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32p4": {
           "total": 38,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630451+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555382+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s2": {
           "total": 38,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630453+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555384+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s3": {
           "total": 38,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630455+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555386+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         }
       },
       "multitasking": {
         "esp32": {
           "total": 10,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630582+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555504+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c3": {
           "total": 9,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630584+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555507+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c6": {
           "total": 9,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630586+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555509+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32h2": {
           "total": 9,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630587+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555511+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32p4": {
           "total": 10,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630589+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555513+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s2": {
           "total": 9,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630591+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555515+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s3": {
           "total": 10,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630593+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555518+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         }
       },
       "ticker": {
         "esp32": {
           "total": 19,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630683+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555604+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c3": {
           "total": 19,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630685+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555607+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c6": {
           "total": 19,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630687+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555609+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32h2": {
           "total": 19,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630688+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555611+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32p4": {
           "total": 19,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630690+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555613+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s2": {
           "total": 19,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630692+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555615+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s3": {
           "total": 19,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630693+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555617+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         }
       },
       "spi": {
         "esp32": {
           "total": 16,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630670+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555589+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c3": {
           "total": 16,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630673+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555592+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c6": {
           "total": 16,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630674+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555594+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32h2": {
           "total": 16,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630676+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555596+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32p4": {
           "total": 16,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630678+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555598+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s2": {
           "total": 16,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630680+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555600+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s3": {
           "total": 16,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630681+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555602+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         }
       },
       "networking": {
         "esp32": {
           "total": 30,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630627+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555535+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c3": {
           "total": 30,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630629+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555537+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c6": {
           "total": 30,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630631+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555540+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32p4": {
           "total": 29,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630633+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555542+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s2": {
           "total": 30,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630635+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555544+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s3": {
           "total": 30,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630636+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555546+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         }
       },
       "tls_http": {
@@ -4531,88 +4494,88 @@
         "esp32": {
           "total": 6,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630565+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555473+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c3": {
           "total": 6,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630568+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555475+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c6": {
           "total": 6,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630570+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555477+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32h2": {
           "total": 6,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630571+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555479+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32p4": {
           "total": 6,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630574+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555481+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s2": {
           "total": 6,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630576+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555483+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s3": {
           "total": 6,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630577+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555485+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         }
       },
       "update_partition_label": {
         "esp32": {
           "total": 14,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630732+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555666+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c3": {
           "total": 14,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630733+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555668+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32c6": {
           "total": 14,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630735+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555670+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32h2": {
           "total": 14,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630737+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555672+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32p4": {
           "total": 14,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630739+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555674+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s2": {
           "total": 14,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630741+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555676+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         },
         "esp32s3": {
           "total": 14,
           "failures": 0,
-          "timestamp": "2026-12-18T04:28:05.630742+00:00",
-          "commit_sha": "82cb74d850654373b5bbf390bc98bb97643de66e"
+          "timestamp": "2026-12-19T00:52:18.555678+00:00",
+          "commit_sha": "77306fc929daf6b2af3a97d7067833d360b2005b"
         }
       }
     }
@@ -9409,4179 +9372,187 @@
     }
   },
   "performance_data": {
-    "esp32s2_ramspeed": {
-      "status": "success",
-      "runs": 3,
-      "settings": "copies=50000,max_test_size=65536",
-      "metrics": {
-        "memcpy_32_mock_avg_rate": {
-          "avg": 40387.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_32_mock_avg_time": {
-          "avg": 38674.67,
-          "unit": "us"
-        },
-        "memcpy_32_system_avg_rate": {
-          "avg": 113221.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_32_system_avg_time": {
-          "avg": 13796.0,
-          "unit": "us"
-        },
-        "memcpy_64_mock_avg_rate": {
-          "avg": 69852.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_64_mock_avg_time": {
-          "avg": 44736.67,
-          "unit": "us"
-        },
-        "memcpy_64_system_avg_rate": {
-          "avg": 159005.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_64_system_avg_time": {
-          "avg": 19653.33,
-          "unit": "us"
-        },
-        "memcpy_128_mock_avg_rate": {
-          "avg": 109921.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_128_mock_avg_time": {
-          "avg": 56858.33,
-          "unit": "us"
-        },
-        "memcpy_128_system_avg_rate": {
-          "avg": 199300.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_128_system_avg_time": {
-          "avg": 31359.67,
-          "unit": "us"
-        },
-        "memcpy_256_mock_avg_rate": {
-          "avg": 154121.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_256_mock_avg_time": {
-          "avg": 81105.0,
-          "unit": "us"
-        },
-        "memcpy_256_system_avg_rate": {
-          "avg": 228203.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_256_system_avg_time": {
-          "avg": 54775.67,
-          "unit": "us"
-        },
-        "memcpy_512_mock_avg_rate": {
-          "avg": 192899.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_512_mock_avg_time": {
-          "avg": 129601.0,
-          "unit": "us"
-        },
-        "memcpy_512_system_avg_rate": {
-          "avg": 246043.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_512_system_avg_time": {
-          "avg": 101608.0,
-          "unit": "us"
-        },
-        "memcpy_1024_mock_avg_rate": {
-          "avg": 220662.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_1024_mock_avg_time": {
-          "avg": 226590.0,
-          "unit": "us"
-        },
-        "memcpy_1024_system_avg_rate": {
-          "avg": 256060.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_1024_system_avg_time": {
-          "avg": 195266.0,
-          "unit": "us"
-        },
-        "memcpy_2048_mock_avg_rate": {
-          "avg": 237773.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_2048_mock_avg_time": {
-          "avg": 420567.67,
-          "unit": "us"
-        },
-        "memcpy_2048_system_avg_rate": {
-          "avg": 261376.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_2048_system_avg_time": {
-          "avg": 382589.33,
-          "unit": "us"
-        },
-        "memcpy_4096_mock_avg_rate": {
-          "avg": 247363.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_4096_mock_avg_time": {
-          "avg": 808524.33,
-          "unit": "us"
-        },
-        "memcpy_4096_system_avg_rate": {
-          "avg": 264117.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_4096_system_avg_time": {
-          "avg": 757236.33,
-          "unit": "us"
-        },
-        "memcpy_8192_mock_avg_rate": {
-          "avg": 252455.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_8192_mock_avg_time": {
-          "avg": 1584435.0,
-          "unit": "us"
-        },
-        "memcpy_8192_system_avg_rate": {
-          "avg": 265510.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_8192_system_avg_time": {
-          "avg": 1506530.67,
-          "unit": "us"
-        },
-        "memcpy_16384_mock_avg_rate": {
-          "avg": 255080.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_16384_mock_avg_time": {
-          "avg": 3136260.0,
-          "unit": "us"
-        },
-        "memcpy_16384_system_avg_rate": {
-          "avg": 266212.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_16384_system_avg_time": {
-          "avg": 3005117.0,
-          "unit": "us"
-        },
-        "memcpy_32768_mock_avg_rate": {
-          "avg": 256414.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_32768_mock_avg_time": {
-          "avg": 6239900.33,
-          "unit": "us"
-        },
-        "memcpy_32768_system_avg_rate": {
-          "avg": 266565.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_32768_system_avg_time": {
-          "avg": 6002283.0,
-          "unit": "us"
-        },
-        "memcpy_65536_mock_avg_rate": {
-          "avg": 257085.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_65536_mock_avg_time": {
-          "avg": 12447214.0,
-          "unit": "us"
-        },
-        "memcpy_65536_system_avg_rate": {
-          "avg": 266742.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_65536_system_avg_time": {
-          "avg": 11996607.0,
-          "unit": "us"
-        },
-        "memset_32_mock_avg_rate": {
-          "avg": 47898.33,
-          "unit": "KiB/s"
-        },
-        "memset_32_mock_avg_time": {
-          "avg": 32610.33,
-          "unit": "us"
-        },
-        "memset_32_system_avg_rate": {
-          "avg": 109873.33,
-          "unit": "KiB/s"
-        },
-        "memset_32_system_avg_time": {
-          "avg": 14216.33,
-          "unit": "us"
-        },
-        "memset_64_mock_avg_rate": {
-          "avg": 84944.33,
-          "unit": "KiB/s"
-        },
-        "memset_64_mock_avg_time": {
-          "avg": 36788.67,
-          "unit": "us"
-        },
-        "memset_64_system_avg_rate": {
-          "avg": 173804.0,
-          "unit": "KiB/s"
-        },
-        "memset_64_system_avg_time": {
-          "avg": 17980.0,
-          "unit": "us"
-        },
-        "memset_128_mock_avg_rate": {
-          "avg": 138424.0,
-          "unit": "KiB/s"
-        },
-        "memset_128_mock_avg_time": {
-          "avg": 45151.0,
-          "unit": "us"
-        },
-        "memset_128_system_avg_rate": {
-          "avg": 245069.0,
-          "unit": "KiB/s"
-        },
-        "memset_128_system_avg_time": {
-          "avg": 25503.0,
-          "unit": "us"
-        },
-        "memset_256_mock_avg_rate": {
-          "avg": 202024.0,
-          "unit": "KiB/s"
-        },
-        "memset_256_mock_avg_time": {
-          "avg": 61873.67,
-          "unit": "us"
-        },
-        "memset_256_system_avg_rate": {
-          "avg": 308253.0,
-          "unit": "KiB/s"
-        },
-        "memset_256_system_avg_time": {
-          "avg": 40551.0,
-          "unit": "us"
-        },
-        "memset_512_mock_avg_rate": {
-          "avg": 262283.0,
-          "unit": "KiB/s"
-        },
-        "memset_512_mock_avg_time": {
-          "avg": 95316.67,
-          "unit": "us"
-        },
-        "memset_512_system_avg_rate": {
-          "avg": 353781.0,
-          "unit": "KiB/s"
-        },
-        "memset_512_system_avg_time": {
-          "avg": 70665.0,
-          "unit": "us"
-        },
-        "memset_1024_mock_avg_rate": {
-          "avg": 308246.67,
-          "unit": "KiB/s"
-        },
-        "memset_1024_mock_avg_time": {
-          "avg": 162207.67,
-          "unit": "us"
-        },
-        "memset_1024_system_avg_rate": {
-          "avg": 382042.33,
-          "unit": "KiB/s"
-        },
-        "memset_1024_system_avg_time": {
-          "avg": 130875.33,
-          "unit": "us"
-        },
-        "memset_2048_mock_avg_rate": {
-          "avg": 337856.67,
-          "unit": "KiB/s"
-        },
-        "memset_2048_mock_avg_time": {
-          "avg": 295983.33,
-          "unit": "us"
-        },
-        "memset_2048_system_avg_rate": {
-          "avg": 397945.0,
-          "unit": "KiB/s"
-        },
-        "memset_2048_system_avg_time": {
-          "avg": 251291.0,
-          "unit": "us"
-        },
-        "memset_4096_mock_avg_rate": {
-          "avg": 354898.0,
-          "unit": "KiB/s"
-        },
-        "memset_4096_mock_avg_time": {
-          "avg": 563541.33,
-          "unit": "us"
-        },
-        "memset_4096_system_avg_rate": {
-          "avg": 406390.0,
-          "unit": "KiB/s"
-        },
-        "memset_4096_system_avg_time": {
-          "avg": 492137.33,
-          "unit": "us"
-        },
-        "memset_8192_mock_avg_rate": {
-          "avg": 364081.33,
-          "unit": "KiB/s"
-        },
-        "memset_8192_mock_avg_time": {
-          "avg": 1098653.67,
-          "unit": "us"
-        },
-        "memset_8192_system_avg_rate": {
-          "avg": 410749.0,
-          "unit": "KiB/s"
-        },
-        "memset_8192_system_avg_time": {
-          "avg": 973830.0,
-          "unit": "us"
-        },
-        "memset_16384_mock_avg_rate": {
-          "avg": 368854.0,
-          "unit": "KiB/s"
-        },
-        "memset_16384_mock_avg_time": {
-          "avg": 2168877.33,
-          "unit": "us"
-        },
-        "memset_16384_system_avg_rate": {
-          "avg": 412967.33,
-          "unit": "KiB/s"
-        },
-        "memset_16384_system_avg_time": {
-          "avg": 1937196.67,
-          "unit": "us"
-        },
-        "memset_32768_mock_avg_rate": {
-          "avg": 371287.0,
-          "unit": "KiB/s"
-        },
-        "memset_32768_mock_avg_time": {
-          "avg": 4309333.67,
-          "unit": "us"
-        },
-        "memset_32768_system_avg_rate": {
-          "avg": 414083.0,
-          "unit": "KiB/s"
-        },
-        "memset_32768_system_avg_time": {
-          "avg": 3863952.67,
-          "unit": "us"
-        },
-        "memset_65536_mock_avg_rate": {
-          "avg": 372516.0,
-          "unit": "KiB/s"
-        },
-        "memset_65536_mock_avg_time": {
-          "avg": 8590222.33,
-          "unit": "us"
-        },
-        "memset_65536_system_avg_rate": {
-          "avg": 414644.67,
-          "unit": "KiB/s"
-        },
-        "memset_65536_system_avg_time": {
-          "avg": 7717445.33,
-          "unit": "us"
-        }
-      }
-    },
-    "esp32p4_ramspeed": {
-      "status": "success",
-      "runs": 3,
-      "settings": "copies=50000,max_test_size=65536",
-      "metrics": {
-        "memcpy_32_mock_avg_rate": {
-          "avg": 128966.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_32_mock_avg_time": {
-          "avg": 12111.67,
-          "unit": "us"
-        },
-        "memcpy_32_system_avg_rate": {
-          "avg": 180533.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_32_system_avg_time": {
-          "avg": 8653.33,
-          "unit": "us"
-        },
-        "memcpy_64_mock_avg_rate": {
-          "avg": 214295.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_64_mock_avg_time": {
-          "avg": 14582.67,
-          "unit": "us"
-        },
-        "memcpy_64_system_avg_rate": {
-          "avg": 280463.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_64_system_avg_time": {
-          "avg": 11148.67,
-          "unit": "us"
-        },
-        "memcpy_128_mock_avg_rate": {
-          "avg": 313791.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_128_mock_avg_time": {
-          "avg": 19917.67,
-          "unit": "us"
-        },
-        "memcpy_128_system_avg_rate": {
-          "avg": 384130.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_128_system_avg_time": {
-          "avg": 16276.33,
-          "unit": "us"
-        },
-        "memcpy_256_mock_avg_rate": {
-          "avg": 410656.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_256_mock_avg_time": {
-          "avg": 30439.0,
-          "unit": "us"
-        },
-        "memcpy_256_system_avg_rate": {
-          "avg": 496057.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_256_system_avg_time": {
-          "avg": 25198.67,
-          "unit": "us"
-        },
-        "memcpy_512_mock_avg_rate": {
-          "avg": 476710.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_512_mock_avg_time": {
-          "avg": 52442.67,
-          "unit": "us"
-        },
-        "memcpy_512_system_avg_rate": {
-          "avg": 535636.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_512_system_avg_time": {
-          "avg": 46674.0,
-          "unit": "us"
-        },
-        "memcpy_1024_mock_avg_rate": {
-          "avg": 531127.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_1024_mock_avg_time": {
-          "avg": 94139.33,
-          "unit": "us"
-        },
-        "memcpy_1024_system_avg_rate": {
-          "avg": 563358.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_1024_system_avg_time": {
-          "avg": 88754.67,
-          "unit": "us"
-        },
-        "memcpy_2048_mock_avg_rate": {
-          "avg": 560490.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_2048_mock_avg_time": {
-          "avg": 178415.0,
-          "unit": "us"
-        },
-        "memcpy_2048_system_avg_rate": {
-          "avg": 584393.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_2048_system_avg_time": {
-          "avg": 171118.33,
-          "unit": "us"
-        },
-        "memcpy_4096_mock_avg_rate": {
-          "avg": 576207.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_4096_mock_avg_time": {
-          "avg": 347096.67,
-          "unit": "us"
-        },
-        "memcpy_4096_system_avg_rate": {
-          "avg": 596390.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_4096_system_avg_time": {
-          "avg": 335350.67,
-          "unit": "us"
-        },
-        "memcpy_8192_mock_avg_rate": {
-          "avg": 584202.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_8192_mock_avg_time": {
-          "avg": 684694.33,
-          "unit": "us"
-        },
-        "memcpy_8192_system_avg_rate": {
-          "avg": 602949.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_8192_system_avg_time": {
-          "avg": 663405.0,
-          "unit": "us"
-        },
-        "memcpy_16384_mock_avg_rate": {
-          "avg": 587721.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_16384_mock_avg_time": {
-          "avg": 1361188.33,
-          "unit": "us"
-        },
-        "memcpy_16384_system_avg_rate": {
-          "avg": 605697.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_16384_system_avg_time": {
-          "avg": 1320791.67,
-          "unit": "us"
-        },
-        "memcpy_32768_mock_avg_rate": {
-          "avg": 589242.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_32768_mock_avg_time": {
-          "avg": 2715348.33,
-          "unit": "us"
-        },
-        "memcpy_32768_system_avg_rate": {
-          "avg": 606433.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_32768_system_avg_time": {
-          "avg": 2638374.67,
-          "unit": "us"
-        },
-        "memcpy_65536_mock_avg_rate": {
-          "avg": 401254.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_65536_mock_avg_time": {
-          "avg": 7974970.0,
-          "unit": "us"
-        },
-        "memcpy_65536_system_avg_rate": {
-          "avg": 413226.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_65536_system_avg_time": {
-          "avg": 7743926.33,
-          "unit": "us"
-        },
-        "memset_32_mock_avg_rate": {
-          "avg": 170622.67,
-          "unit": "KiB/s"
-        },
-        "memset_32_mock_avg_time": {
-          "avg": 9154.67,
-          "unit": "us"
-        },
-        "memset_32_system_avg_rate": {
-          "avg": 313614.33,
-          "unit": "KiB/s"
-        },
-        "memset_32_system_avg_time": {
-          "avg": 4981.0,
-          "unit": "us"
-        },
-        "memset_64_mock_avg_rate": {
-          "avg": 278995.33,
-          "unit": "KiB/s"
-        },
-        "memset_64_mock_avg_time": {
-          "avg": 11201.0,
-          "unit": "us"
-        },
-        "memset_64_system_avg_rate": {
-          "avg": 433489.0,
-          "unit": "KiB/s"
-        },
-        "memset_64_system_avg_time": {
-          "avg": 7214.33,
-          "unit": "us"
-        },
-        "memset_128_mock_avg_rate": {
-          "avg": 438791.67,
-          "unit": "KiB/s"
-        },
-        "memset_128_mock_avg_time": {
-          "avg": 14243.67,
-          "unit": "us"
-        },
-        "memset_128_system_avg_rate": {
-          "avg": 621007.0,
-          "unit": "KiB/s"
-        },
-        "memset_128_system_avg_time": {
-          "avg": 10064.33,
-          "unit": "us"
-        },
-        "memset_256_mock_avg_rate": {
-          "avg": 618577.33,
-          "unit": "KiB/s"
-        },
-        "memset_256_mock_avg_time": {
-          "avg": 20207.67,
-          "unit": "us"
-        },
-        "memset_256_system_avg_rate": {
-          "avg": 740702.0,
-          "unit": "KiB/s"
-        },
-        "memset_256_system_avg_time": {
-          "avg": 16877.33,
-          "unit": "us"
-        },
-        "memset_512_mock_avg_rate": {
-          "avg": 748413.33,
-          "unit": "KiB/s"
-        },
-        "memset_512_mock_avg_time": {
-          "avg": 33404.0,
-          "unit": "us"
-        },
-        "memset_512_system_avg_rate": {
-          "avg": 869824.0,
-          "unit": "KiB/s"
-        },
-        "memset_512_system_avg_time": {
-          "avg": 28741.67,
-          "unit": "us"
-        },
-        "memset_1024_mock_avg_rate": {
-          "avg": 890123.0,
-          "unit": "KiB/s"
-        },
-        "memset_1024_mock_avg_time": {
-          "avg": 56172.0,
-          "unit": "us"
-        },
-        "memset_1024_system_avg_rate": {
-          "avg": 946820.0,
-          "unit": "KiB/s"
-        },
-        "memset_1024_system_avg_time": {
-          "avg": 52808.33,
-          "unit": "us"
-        },
-        "memset_2048_mock_avg_rate": {
-          "avg": 958591.33,
-          "unit": "KiB/s"
-        },
-        "memset_2048_mock_avg_time": {
-          "avg": 104319.67,
-          "unit": "us"
-        },
-        "memset_2048_system_avg_rate": {
-          "avg": 991861.67,
-          "unit": "KiB/s"
-        },
-        "memset_2048_system_avg_time": {
-          "avg": 100821.0,
-          "unit": "us"
-        },
-        "memset_4096_mock_avg_rate": {
-          "avg": 996935.67,
-          "unit": "KiB/s"
-        },
-        "memset_4096_mock_avg_time": {
-          "avg": 200614.67,
-          "unit": "us"
-        },
-        "memset_4096_system_avg_rate": {
-          "avg": 1015080.33,
-          "unit": "KiB/s"
-        },
-        "memset_4096_system_avg_time": {
-          "avg": 197028.67,
-          "unit": "us"
-        },
-        "memset_8192_mock_avg_rate": {
-          "avg": 1017280.33,
-          "unit": "KiB/s"
-        },
-        "memset_8192_mock_avg_time": {
-          "avg": 393205.0,
-          "unit": "us"
-        },
-        "memset_8192_system_avg_rate": {
-          "avg": 1026880.0,
-          "unit": "KiB/s"
-        },
-        "memset_8192_system_avg_time": {
-          "avg": 389529.33,
-          "unit": "us"
-        },
-        "memset_16384_mock_avg_rate": {
-          "avg": 1027775.67,
-          "unit": "KiB/s"
-        },
-        "memset_16384_mock_avg_time": {
-          "avg": 778379.67,
-          "unit": "us"
-        },
-        "memset_16384_system_avg_rate": {
-          "avg": 1032654.67,
-          "unit": "KiB/s"
-        },
-        "memset_16384_system_avg_time": {
-          "avg": 774702.0,
-          "unit": "us"
-        },
-        "memset_32768_mock_avg_rate": {
-          "avg": 1033105.0,
-          "unit": "KiB/s"
-        },
-        "memset_32768_mock_avg_time": {
-          "avg": 1548728.67,
-          "unit": "us"
-        },
-        "memset_32768_system_avg_rate": {
-          "avg": 1035562.0,
-          "unit": "KiB/s"
-        },
-        "memset_32768_system_avg_time": {
-          "avg": 1545054.33,
-          "unit": "us"
-        },
-        "memset_65536_mock_avg_rate": {
-          "avg": 1031740.0,
-          "unit": "KiB/s"
-        },
-        "memset_65536_mock_avg_time": {
-          "avg": 3101555.33,
-          "unit": "us"
-        },
-        "memset_65536_system_avg_rate": {
-          "avg": 1033535.33,
-          "unit": "KiB/s"
-        },
-        "memset_65536_system_avg_time": {
-          "avg": 3096167.0,
-          "unit": "us"
-        }
-      }
-    },
-    "esp32c6_ramspeed": {
-      "status": "success",
-      "runs": 3,
-      "settings": "copies=50000,max_test_size=65536",
-      "metrics": {
-        "memcpy_32_mock_avg_rate": {
-          "avg": 42406.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_32_mock_avg_time": {
-          "avg": 36833.33,
-          "unit": "us"
-        },
-        "memcpy_32_system_avg_rate": {
-          "avg": 71502.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_32_system_avg_time": {
-          "avg": 21845.33,
-          "unit": "us"
-        },
-        "memcpy_64_mock_avg_rate": {
-          "avg": 66893.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_64_mock_avg_time": {
-          "avg": 46715.67,
-          "unit": "us"
-        },
-        "memcpy_64_system_avg_rate": {
-          "avg": 105626.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_64_system_avg_time": {
-          "avg": 29585.33,
-          "unit": "us"
-        },
-        "memcpy_128_mock_avg_rate": {
-          "avg": 94407.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_128_mock_avg_time": {
-          "avg": 66202.0,
-          "unit": "us"
-        },
-        "memcpy_128_system_avg_rate": {
-          "avg": 149300.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_128_system_avg_time": {
-          "avg": 41862.0,
-          "unit": "us"
-        },
-        "memcpy_256_mock_avg_rate": {
-          "avg": 118578.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_256_mock_avg_time": {
-          "avg": 105415.33,
-          "unit": "us"
-        },
-        "memcpy_256_system_avg_rate": {
-          "avg": 190933.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_256_system_avg_time": {
-          "avg": 65467.67,
-          "unit": "us"
-        },
-        "memcpy_512_mock_avg_rate": {
-          "avg": 136199.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_512_mock_avg_time": {
-          "avg": 183553.0,
-          "unit": "us"
-        },
-        "memcpy_512_system_avg_rate": {
-          "avg": 209451.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_512_system_avg_time": {
-          "avg": 119359.0,
-          "unit": "us"
-        },
-        "memcpy_1024_mock_avg_rate": {
-          "avg": 147264.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_1024_mock_avg_time": {
-          "avg": 339525.0,
-          "unit": "us"
-        },
-        "memcpy_1024_system_avg_rate": {
-          "avg": 218764.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_1024_system_avg_time": {
-          "avg": 228556.33,
-          "unit": "us"
-        },
-        "memcpy_2048_mock_avg_rate": {
-          "avg": 153390.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_2048_mock_avg_time": {
-          "avg": 651928.67,
-          "unit": "us"
-        },
-        "memcpy_2048_system_avg_rate": {
-          "avg": 223888.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_2048_system_avg_time": {
-          "avg": 446649.33,
-          "unit": "us"
-        },
-        "memcpy_4096_mock_avg_rate": {
-          "avg": 156705.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_4096_mock_avg_time": {
-          "avg": 1276277.33,
-          "unit": "us"
-        },
-        "memcpy_4096_system_avg_rate": {
-          "avg": 228412.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_4096_system_avg_time": {
-          "avg": 875605.67,
-          "unit": "us"
-        },
-        "memcpy_8192_mock_avg_rate": {
-          "avg": 158399.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_8192_mock_avg_time": {
-          "avg": 2525254.33,
-          "unit": "us"
-        },
-        "memcpy_8192_system_avg_rate": {
-          "avg": 230693.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_8192_system_avg_time": {
-          "avg": 1733898.33,
-          "unit": "us"
-        },
-        "memcpy_16384_mock_avg_rate": {
-          "avg": 159271.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_16384_mock_avg_time": {
-          "avg": 5022876.33,
-          "unit": "us"
-        },
-        "memcpy_16384_system_avg_rate": {
-          "avg": 231916.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_16384_system_avg_time": {
-          "avg": 3449515.67,
-          "unit": "us"
-        },
-        "memcpy_32768_mock_avg_rate": {
-          "avg": 159704.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_32768_mock_avg_time": {
-          "avg": 10018468.67,
-          "unit": "us"
-        },
-        "memcpy_32768_system_avg_rate": {
-          "avg": 232301.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_32768_system_avg_time": {
-          "avg": 6887609.33,
-          "unit": "us"
-        },
-        "memcpy_65536_mock_avg_rate": {
-          "avg": 159924.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_65536_mock_avg_time": {
-          "avg": 20009431.33,
-          "unit": "us"
-        },
-        "memcpy_65536_system_avg_rate": {
-          "avg": 234863.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_65536_system_avg_time": {
-          "avg": 13624919.67,
-          "unit": "us"
-        },
-        "memset_32_mock_avg_rate": {
-          "avg": 48650.67,
-          "unit": "KiB/s"
-        },
-        "memset_32_mock_avg_time": {
-          "avg": 32106.0,
-          "unit": "us"
-        },
-        "memset_32_system_avg_rate": {
-          "avg": 65284.0,
-          "unit": "KiB/s"
-        },
-        "memset_32_system_avg_time": {
-          "avg": 23926.0,
-          "unit": "us"
-        },
-        "memset_64_mock_avg_rate": {
-          "avg": 83546.33,
-          "unit": "KiB/s"
-        },
-        "memset_64_mock_avg_time": {
-          "avg": 37404.33,
-          "unit": "us"
-        },
-        "memset_64_system_avg_rate": {
-          "avg": 112824.67,
-          "unit": "KiB/s"
-        },
-        "memset_64_system_avg_time": {
-          "avg": 27697.67,
-          "unit": "us"
-        },
-        "memset_128_mock_avg_rate": {
-          "avg": 134719.67,
-          "unit": "KiB/s"
-        },
-        "memset_128_mock_avg_time": {
-          "avg": 46392.67,
-          "unit": "us"
-        },
-        "memset_128_system_avg_rate": {
-          "avg": 177275.67,
-          "unit": "KiB/s"
-        },
-        "memset_128_system_avg_time": {
-          "avg": 35255.67,
-          "unit": "us"
-        },
-        "memset_256_mock_avg_rate": {
-          "avg": 191244.0,
-          "unit": "KiB/s"
-        },
-        "memset_256_mock_avg_time": {
-          "avg": 65361.33,
-          "unit": "us"
-        },
-        "memset_256_system_avg_rate": {
-          "avg": 248215.67,
-          "unit": "KiB/s"
-        },
-        "memset_256_system_avg_time": {
-          "avg": 50359.33,
-          "unit": "us"
-        },
-        "memset_512_mock_avg_rate": {
-          "avg": 242744.67,
-          "unit": "KiB/s"
-        },
-        "memset_512_mock_avg_time": {
-          "avg": 102988.67,
-          "unit": "us"
-        },
-        "memset_512_system_avg_rate": {
-          "avg": 310272.0,
-          "unit": "KiB/s"
-        },
-        "memset_512_system_avg_time": {
-          "avg": 80574.33,
-          "unit": "us"
-        },
-        "memset_1024_mock_avg_rate": {
-          "avg": 279625.67,
-          "unit": "KiB/s"
-        },
-        "memset_1024_mock_avg_time": {
-          "avg": 178810.0,
-          "unit": "us"
-        },
-        "memset_1024_system_avg_rate": {
-          "avg": 354597.0,
-          "unit": "KiB/s"
-        },
-        "memset_1024_system_avg_time": {
-          "avg": 141005.0,
-          "unit": "us"
-        },
-        "memset_2048_mock_avg_rate": {
-          "avg": 303159.0,
-          "unit": "KiB/s"
-        },
-        "memset_2048_mock_avg_time": {
-          "avg": 329859.0,
-          "unit": "us"
-        },
-        "memset_2048_system_avg_rate": {
-          "avg": 381870.33,
-          "unit": "KiB/s"
-        },
-        "memset_2048_system_avg_time": {
-          "avg": 261868.67,
-          "unit": "us"
-        },
-        "memset_4096_mock_avg_rate": {
-          "avg": 316412.0,
-          "unit": "KiB/s"
-        },
-        "memset_4096_mock_avg_time": {
-          "avg": 632086.0,
-          "unit": "us"
-        },
-        "memset_4096_system_avg_rate": {
-          "avg": 397141.0,
-          "unit": "KiB/s"
-        },
-        "memset_4096_system_avg_time": {
-          "avg": 503599.0,
-          "unit": "us"
-        },
-        "memset_8192_mock_avg_rate": {
-          "avg": 323518.67,
-          "unit": "KiB/s"
-        },
-        "memset_8192_mock_avg_time": {
-          "avg": 1236402.67,
-          "unit": "us"
-        },
-        "memset_8192_system_avg_rate": {
-          "avg": 405254.67,
-          "unit": "KiB/s"
-        },
-        "memset_8192_system_avg_time": {
-          "avg": 987032.0,
-          "unit": "us"
-        },
-        "memset_16384_mock_avg_rate": {
-          "avg": 327205.0,
-          "unit": "KiB/s"
-        },
-        "memset_16384_mock_avg_time": {
-          "avg": 2444943.67,
-          "unit": "us"
-        },
-        "memset_16384_system_avg_rate": {
-          "avg": 409433.0,
-          "unit": "KiB/s"
-        },
-        "memset_16384_system_avg_time": {
-          "avg": 1953918.33,
-          "unit": "us"
-        },
-        "memset_32768_mock_avg_rate": {
-          "avg": 329071.0,
-          "unit": "KiB/s"
-        },
-        "memset_32768_mock_avg_time": {
-          "avg": 4862164.67,
-          "unit": "us"
-        },
-        "memset_32768_system_avg_rate": {
-          "avg": 411555.0,
-          "unit": "KiB/s"
-        },
-        "memset_32768_system_avg_time": {
-          "avg": 3887688.33,
-          "unit": "us"
-        },
-        "memset_65536_mock_avg_rate": {
-          "avg": 330018.0,
-          "unit": "KiB/s"
-        },
-        "memset_65536_mock_avg_time": {
-          "avg": 9696421.0,
-          "unit": "us"
-        },
-        "memset_65536_system_avg_rate": {
-          "avg": 412624.0,
-          "unit": "KiB/s"
-        },
-        "memset_65536_system_avg_time": {
-          "avg": 7755235.0,
-          "unit": "us"
-        }
-      }
-    },
-    "esp32_ramspeed": {
-      "status": "success",
-      "runs": 3,
-      "settings": "copies=50000,max_test_size=65536",
-      "metrics": {
-        "memcpy_32_mock_avg_rate": {
-          "avg": 34417.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_32_mock_avg_time": {
-          "avg": 45382.67,
-          "unit": "us"
-        },
-        "memcpy_32_system_avg_rate": {
-          "avg": 95585.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_32_system_avg_time": {
-          "avg": 16341.33,
-          "unit": "us"
-        },
-        "memcpy_64_mock_avg_rate": {
-          "avg": 60991.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_64_mock_avg_time": {
-          "avg": 51236.0,
-          "unit": "us"
-        },
-        "memcpy_64_system_avg_rate": {
-          "avg": 126495.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_64_system_avg_time": {
-          "avg": 24704.33,
-          "unit": "us"
-        },
-        "memcpy_128_mock_avg_rate": {
-          "avg": 99289.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_128_mock_avg_time": {
-          "avg": 62946.67,
-          "unit": "us"
-        },
-        "memcpy_128_system_avg_rate": {
-          "avg": 150821.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_128_system_avg_time": {
-          "avg": 41439.67,
-          "unit": "us"
-        },
-        "memcpy_256_mock_avg_rate": {
-          "avg": 144727.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_256_mock_avg_time": {
-          "avg": 86369.33,
-          "unit": "us"
-        },
-        "memcpy_256_system_avg_rate": {
-          "avg": 166870.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_256_system_avg_time": {
-          "avg": 74908.33,
-          "unit": "us"
-        },
-        "memcpy_512_mock_avg_rate": {
-          "avg": 187672.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_512_mock_avg_time": {
-          "avg": 133210.67,
-          "unit": "us"
-        },
-        "memcpy_512_system_avg_rate": {
-          "avg": 176246.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_512_system_avg_time": {
-          "avg": 141846.67,
-          "unit": "us"
-        },
-        "memcpy_1024_mock_avg_rate": {
-          "avg": 220363.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_1024_mock_avg_time": {
-          "avg": 226897.67,
-          "unit": "us"
-        },
-        "memcpy_1024_system_avg_rate": {
-          "avg": 181331.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_1024_system_avg_time": {
-          "avg": 275737.67,
-          "unit": "us"
-        },
-        "memcpy_2048_mock_avg_rate": {
-          "avg": 241386.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_2048_mock_avg_time": {
-          "avg": 414272.33,
-          "unit": "us"
-        },
-        "memcpy_2048_system_avg_rate": {
-          "avg": 183996.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_2048_system_avg_time": {
-          "avg": 543487.33,
-          "unit": "us"
-        },
-        "memcpy_4096_mock_avg_rate": {
-          "avg": 253479.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_4096_mock_avg_time": {
-          "avg": 789019.0,
-          "unit": "us"
-        },
-        "memcpy_4096_system_avg_rate": {
-          "avg": 185332.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_4096_system_avg_time": {
-          "avg": 1079136.0,
-          "unit": "us"
-        },
-        "memcpy_8192_mock_avg_rate": {
-          "avg": 259991.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_8192_mock_avg_time": {
-          "avg": 1538507.0,
-          "unit": "us"
-        },
-        "memcpy_8192_system_avg_rate": {
-          "avg": 186046.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_8192_system_avg_time": {
-          "avg": 2150000.0,
-          "unit": "us"
-        },
-        "memcpy_16384_mock_avg_rate": {
-          "avg": 263375.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_16384_mock_avg_time": {
-          "avg": 3037486.67,
-          "unit": "us"
-        },
-        "memcpy_16384_system_avg_rate": {
-          "avg": 186403.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_16384_system_avg_time": {
-          "avg": 4291763.33,
-          "unit": "us"
-        },
-        "memcpy_32768_mock_avg_rate": {
-          "avg": 265100.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_32768_mock_avg_time": {
-          "avg": 6035444.67,
-          "unit": "us"
-        },
-        "memcpy_32768_system_avg_rate": {
-          "avg": 186582.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_32768_system_avg_time": {
-          "avg": 8575318.0,
-          "unit": "us"
-        },
-        "memcpy_65536_mock_avg_rate": {
-          "avg": 265971.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_65536_mock_avg_time": {
-          "avg": 12031357.33,
-          "unit": "us"
-        },
-        "memcpy_65536_system_avg_rate": {
-          "avg": 186670.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_65536_system_avg_time": {
-          "avg": 17142461.33,
-          "unit": "us"
-        },
-        "memset_32_mock_avg_rate": {
-          "avg": 39517.33,
-          "unit": "KiB/s"
-        },
-        "memset_32_mock_avg_time": {
-          "avg": 39526.67,
-          "unit": "us"
-        },
-        "memset_32_system_avg_rate": {
-          "avg": 120196.67,
-          "unit": "KiB/s"
-        },
-        "memset_32_system_avg_time": {
-          "avg": 12995.33,
-          "unit": "us"
-        },
-        "memset_64_mock_avg_rate": {
-          "avg": 71501.0,
-          "unit": "KiB/s"
-        },
-        "memset_64_mock_avg_time": {
-          "avg": 43705.33,
-          "unit": "us"
-        },
-        "memset_64_system_avg_rate": {
-          "avg": 207177.0,
-          "unit": "KiB/s"
-        },
-        "memset_64_system_avg_time": {
-          "avg": 15083.67,
-          "unit": "us"
-        },
-        "memset_128_mock_avg_rate": {
-          "avg": 120023.0,
-          "unit": "KiB/s"
-        },
-        "memset_128_mock_avg_time": {
-          "avg": 52073.0,
-          "unit": "us"
-        },
-        "memset_128_system_avg_rate": {
-          "avg": 324365.67,
-          "unit": "KiB/s"
-        },
-        "memset_128_system_avg_time": {
-          "avg": 19268.33,
-          "unit": "us"
-        },
-        "memset_256_mock_avg_rate": {
-          "avg": 181675.67,
-          "unit": "KiB/s"
-        },
-        "memset_256_mock_avg_time": {
-          "avg": 68803.67,
-          "unit": "us"
-        },
-        "memset_256_system_avg_rate": {
-          "avg": 452259.0,
-          "unit": "KiB/s"
-        },
-        "memset_256_system_avg_time": {
-          "avg": 27639.0,
-          "unit": "us"
-        },
-        "memset_512_mock_avg_rate": {
-          "avg": 244461.33,
-          "unit": "KiB/s"
-        },
-        "memset_512_mock_avg_time": {
-          "avg": 102265.33,
-          "unit": "us"
-        },
-        "memset_512_system_avg_rate": {
-          "avg": 563485.67,
-          "unit": "KiB/s"
-        },
-        "memset_512_system_avg_time": {
-          "avg": 44366.67,
-          "unit": "us"
-        },
-        "memset_1024_mock_avg_rate": {
-          "avg": 295521.33,
-          "unit": "KiB/s"
-        },
-        "memset_1024_mock_avg_time": {
-          "avg": 169192.0,
-          "unit": "us"
-        },
-        "memset_1024_system_avg_rate": {
-          "avg": 642249.67,
-          "unit": "KiB/s"
-        },
-        "memset_1024_system_avg_time": {
-          "avg": 77851.33,
-          "unit": "us"
-        },
-        "memset_2048_mock_avg_rate": {
-          "avg": 329997.33,
-          "unit": "KiB/s"
-        },
-        "memset_2048_mock_avg_time": {
-          "avg": 303032.67,
-          "unit": "us"
-        },
-        "memset_2048_system_avg_rate": {
-          "avg": 690607.33,
-          "unit": "KiB/s"
-        },
-        "memset_2048_system_avg_time": {
-          "avg": 144800.0,
-          "unit": "us"
-        },
-        "memset_4096_mock_avg_rate": {
-          "avg": 350420.0,
-          "unit": "KiB/s"
-        },
-        "memset_4096_mock_avg_time": {
-          "avg": 570743.0,
-          "unit": "us"
-        },
-        "memset_4096_system_avg_rate": {
-          "avg": 717598.67,
-          "unit": "KiB/s"
-        },
-        "memset_4096_system_avg_time": {
-          "avg": 278707.0,
-          "unit": "us"
-        },
-        "memset_8192_mock_avg_rate": {
-          "avg": 361631.67,
-          "unit": "KiB/s"
-        },
-        "memset_8192_mock_avg_time": {
-          "avg": 1106096.0,
-          "unit": "us"
-        },
-        "memset_8192_system_avg_rate": {
-          "avg": 732000.33,
-          "unit": "KiB/s"
-        },
-        "memset_8192_system_avg_time": {
-          "avg": 546447.33,
-          "unit": "us"
-        },
-        "memset_16384_mock_avg_rate": {
-          "avg": 367514.33,
-          "unit": "KiB/s"
-        },
-        "memset_16384_mock_avg_time": {
-          "avg": 2176781.33,
-          "unit": "us"
-        },
-        "memset_16384_system_avg_rate": {
-          "avg": 739450.0,
-          "unit": "KiB/s"
-        },
-        "memset_16384_system_avg_time": {
-          "avg": 1081884.67,
-          "unit": "us"
-        },
-        "memset_32768_mock_avg_rate": {
-          "avg": 370526.0,
-          "unit": "KiB/s"
-        },
-        "memset_32768_mock_avg_time": {
-          "avg": 4318183.0,
-          "unit": "us"
-        },
-        "memset_32768_system_avg_rate": {
-          "avg": 743225.33,
-          "unit": "KiB/s"
-        },
-        "memset_32768_system_avg_time": {
-          "avg": 2152777.67,
-          "unit": "us"
-        },
-        "memset_65536_mock_avg_rate": {
-          "avg": 372050.0,
-          "unit": "KiB/s"
-        },
-        "memset_65536_mock_avg_time": {
-          "avg": 8600980.0,
-          "unit": "us"
-        },
-        "memset_65536_system_avg_rate": {
-          "avg": 745126.67,
-          "unit": "KiB/s"
-        },
-        "memset_65536_system_avg_time": {
-          "avg": 4294568.33,
-          "unit": "us"
-        }
-      }
-    },
-    "esp32c3_ramspeed": {
-      "status": "success",
-      "runs": 3,
-      "settings": "copies=50000,max_test_size=65536",
-      "metrics": {
-        "memcpy_32_mock_avg_rate": {
-          "avg": 38802.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_32_mock_avg_time": {
-          "avg": 40254.67,
-          "unit": "us"
-        },
-        "memcpy_32_system_avg_rate": {
-          "avg": 61314.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_32_system_avg_time": {
-          "avg": 25475.0,
-          "unit": "us"
-        },
-        "memcpy_64_mock_avg_rate": {
-          "avg": 63698.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_64_mock_avg_time": {
-          "avg": 49059.0,
-          "unit": "us"
-        },
-        "memcpy_64_system_avg_rate": {
-          "avg": 99370.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_64_system_avg_time": {
-          "avg": 31447.67,
-          "unit": "us"
-        },
-        "memcpy_128_mock_avg_rate": {
-          "avg": 93745.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_128_mock_avg_time": {
-          "avg": 66669.67,
-          "unit": "us"
-        },
-        "memcpy_128_system_avg_rate": {
-          "avg": 145068.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_128_system_avg_time": {
-          "avg": 43083.0,
-          "unit": "us"
-        },
-        "memcpy_256_mock_avg_rate": {
-          "avg": 122678.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_256_mock_avg_time": {
-          "avg": 101892.0,
-          "unit": "us"
-        },
-        "memcpy_256_system_avg_rate": {
-          "avg": 192024.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_256_system_avg_time": {
-          "avg": 65096.0,
-          "unit": "us"
-        },
-        "memcpy_512_mock_avg_rate": {
-          "avg": 145066.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_512_mock_avg_time": {
-          "avg": 172333.67,
-          "unit": "us"
-        },
-        "memcpy_512_system_avg_rate": {
-          "avg": 204887.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_512_system_avg_time": {
-          "avg": 122017.67,
-          "unit": "us"
-        },
-        "memcpy_1024_mock_avg_rate": {
-          "avg": 159633.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_1024_mock_avg_time": {
-          "avg": 313218.0,
-          "unit": "us"
-        },
-        "memcpy_1024_system_avg_rate": {
-          "avg": 212558.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_1024_system_avg_time": {
-          "avg": 235229.0,
-          "unit": "us"
-        },
-        "memcpy_2048_mock_avg_rate": {
-          "avg": 168070.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_2048_mock_avg_time": {
-          "avg": 594987.33,
-          "unit": "us"
-        },
-        "memcpy_2048_system_avg_rate": {
-          "avg": 216319.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_2048_system_avg_time": {
-          "avg": 462280.0,
-          "unit": "us"
-        },
-        "memcpy_4096_mock_avg_rate": {
-          "avg": 172632.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_4096_mock_avg_time": {
-          "avg": 1158525.0,
-          "unit": "us"
-        },
-        "memcpy_4096_system_avg_rate": {
-          "avg": 221440.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_4096_system_avg_time": {
-          "avg": 903175.67,
-          "unit": "us"
-        },
-        "memcpy_8192_mock_avg_rate": {
-          "avg": 175008.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_8192_mock_avg_time": {
-          "avg": 2285606.33,
-          "unit": "us"
-        },
-        "memcpy_8192_system_avg_rate": {
-          "avg": 223896.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_8192_system_avg_time": {
-          "avg": 1786535.67,
-          "unit": "us"
-        },
-        "memcpy_16384_mock_avg_rate": {
-          "avg": 176220.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_16384_mock_avg_time": {
-          "avg": 4539773.0,
-          "unit": "us"
-        },
-        "memcpy_16384_system_avg_rate": {
-          "avg": 225225.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_16384_system_avg_time": {
-          "avg": 3551998.67,
-          "unit": "us"
-        },
-        "memcpy_32768_mock_avg_rate": {
-          "avg": 176832.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_32768_mock_avg_time": {
-          "avg": 9048082.33,
-          "unit": "us"
-        },
-        "memcpy_32768_system_avg_rate": {
-          "avg": 225484.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_32768_system_avg_time": {
-          "avg": 7095819.67,
-          "unit": "us"
-        },
-        "memcpy_65536_mock_avg_rate": {
-          "avg": 177140.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_65536_mock_avg_time": {
-          "avg": 18064703.67,
-          "unit": "us"
-        },
-        "memcpy_65536_system_avg_rate": {
-          "avg": 228677.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_65536_system_avg_time": {
-          "avg": 13993527.33,
-          "unit": "us"
-        },
-        "memset_32_mock_avg_rate": {
-          "avg": 45150.0,
-          "unit": "KiB/s"
-        },
-        "memset_32_mock_avg_time": {
-          "avg": 34595.33,
-          "unit": "us"
-        },
-        "memset_32_system_avg_rate": {
-          "avg": 66221.67,
-          "unit": "KiB/s"
-        },
-        "memset_32_system_avg_time": {
-          "avg": 23587.33,
-          "unit": "us"
-        },
-        "memset_64_mock_avg_rate": {
-          "avg": 80136.67,
-          "unit": "KiB/s"
-        },
-        "memset_64_mock_avg_time": {
-          "avg": 38995.67,
-          "unit": "us"
-        },
-        "memset_64_system_avg_rate": {
-          "avg": 109195.33,
-          "unit": "KiB/s"
-        },
-        "memset_64_system_avg_time": {
-          "avg": 28618.33,
-          "unit": "us"
-        },
-        "memset_128_mock_avg_rate": {
-          "avg": 130751.67,
-          "unit": "KiB/s"
-        },
-        "memset_128_mock_avg_time": {
-          "avg": 47800.33,
-          "unit": "us"
-        },
-        "memset_128_system_avg_rate": {
-          "avg": 161567.67,
-          "unit": "KiB/s"
-        },
-        "memset_128_system_avg_time": {
-          "avg": 38683.33,
-          "unit": "us"
-        },
-        "memset_256_mock_avg_rate": {
-          "avg": 191098.0,
-          "unit": "KiB/s"
-        },
-        "memset_256_mock_avg_time": {
-          "avg": 65411.33,
-          "unit": "us"
-        },
-        "memset_256_system_avg_rate": {
-          "avg": 212552.0,
-          "unit": "KiB/s"
-        },
-        "memset_256_system_avg_time": {
-          "avg": 58809.0,
-          "unit": "us"
-        },
-        "memset_512_mock_avg_rate": {
-          "avg": 248425.67,
-          "unit": "KiB/s"
-        },
-        "memset_512_mock_avg_time": {
-          "avg": 100633.67,
-          "unit": "us"
-        },
-        "memset_512_system_avg_rate": {
-          "avg": 252372.0,
-          "unit": "KiB/s"
-        },
-        "memset_512_system_avg_time": {
-          "avg": 99060.0,
-          "unit": "us"
-        },
-        "memset_1024_mock_avg_rate": {
-          "avg": 292264.33,
-          "unit": "KiB/s"
-        },
-        "memset_1024_mock_avg_time": {
-          "avg": 171077.67,
-          "unit": "us"
-        },
-        "memset_1024_system_avg_rate": {
-          "avg": 278450.0,
-          "unit": "KiB/s"
-        },
-        "memset_1024_system_avg_time": {
-          "avg": 179565.0,
-          "unit": "us"
-        },
-        "memset_2048_mock_avg_rate": {
-          "avg": 320553.33,
-          "unit": "KiB/s"
-        },
-        "memset_2048_mock_avg_time": {
-          "avg": 311960.0,
-          "unit": "us"
-        },
-        "memset_2048_system_avg_rate": {
-          "avg": 293617.33,
-          "unit": "KiB/s"
-        },
-        "memset_2048_system_avg_time": {
-          "avg": 340578.33,
-          "unit": "us"
-        },
-        "memset_4096_mock_avg_rate": {
-          "avg": 336851.33,
-          "unit": "KiB/s"
-        },
-        "memset_4096_mock_avg_time": {
-          "avg": 593733.0,
-          "unit": "us"
-        },
-        "memset_4096_system_avg_rate": {
-          "avg": 301840.0,
-          "unit": "KiB/s"
-        },
-        "memset_4096_system_avg_time": {
-          "avg": 662602.0,
-          "unit": "us"
-        },
-        "memset_8192_mock_avg_rate": {
-          "avg": 345639.0,
-          "unit": "KiB/s"
-        },
-        "memset_8192_mock_avg_time": {
-          "avg": 1157275.67,
-          "unit": "us"
-        },
-        "memset_8192_system_avg_rate": {
-          "avg": 306126.67,
-          "unit": "KiB/s"
-        },
-        "memset_8192_system_avg_time": {
-          "avg": 1306645.0,
-          "unit": "us"
-        },
-        "memset_16384_mock_avg_rate": {
-          "avg": 350206.67,
-          "unit": "KiB/s"
-        },
-        "memset_16384_mock_avg_time": {
-          "avg": 2284360.33,
-          "unit": "us"
-        },
-        "memset_16384_system_avg_rate": {
-          "avg": 308315.33,
-          "unit": "KiB/s"
-        },
-        "memset_16384_system_avg_time": {
-          "avg": 2594740.0,
-          "unit": "us"
-        },
-        "memset_32768_mock_avg_rate": {
-          "avg": 352536.33,
-          "unit": "KiB/s"
-        },
-        "memset_32768_mock_avg_time": {
-          "avg": 4538532.0,
-          "unit": "us"
-        },
-        "memset_32768_system_avg_rate": {
-          "avg": 309422.0,
-          "unit": "KiB/s"
-        },
-        "memset_32768_system_avg_time": {
-          "avg": 5170922.67,
-          "unit": "us"
-        },
-        "memset_65536_mock_avg_rate": {
-          "avg": 353712.0,
-          "unit": "KiB/s"
-        },
-        "memset_65536_mock_avg_time": {
-          "avg": 9046883.0,
-          "unit": "us"
-        },
-        "memset_65536_system_avg_rate": {
-          "avg": 309978.0,
-          "unit": "KiB/s"
-        },
-        "memset_65536_system_avg_time": {
-          "avg": 10323285.0,
-          "unit": "us"
-        }
-      }
-    },
-    "esp32s3_ramspeed": {
-      "status": "success",
-      "runs": 3,
-      "settings": "copies=50000,max_test_size=65536",
-      "metrics": {
-        "memcpy_32_mock_avg_rate": {
-          "avg": 47815.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_32_mock_avg_time": {
-          "avg": 32667.0,
-          "unit": "us"
-        },
-        "memcpy_32_system_avg_rate": {
-          "avg": 124375.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_32_system_avg_time": {
-          "avg": 12558.67,
-          "unit": "us"
-        },
-        "memcpy_64_mock_avg_rate": {
-          "avg": 81554.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_64_mock_avg_time": {
-          "avg": 38317.67,
-          "unit": "us"
-        },
-        "memcpy_64_system_avg_rate": {
-          "avg": 186622.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_64_system_avg_time": {
-          "avg": 16745.0,
-          "unit": "us"
-        },
-        "memcpy_128_mock_avg_rate": {
-          "avg": 125950.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_128_mock_avg_time": {
-          "avg": 49622.67,
-          "unit": "us"
-        },
-        "memcpy_128_system_avg_rate": {
-          "avg": 248871.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_128_system_avg_time": {
-          "avg": 25113.33,
-          "unit": "us"
-        },
-        "memcpy_256_mock_avg_rate": {
-          "avg": 173052.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_256_mock_avg_time": {
-          "avg": 72232.0,
-          "unit": "us"
-        },
-        "memcpy_256_system_avg_rate": {
-          "avg": 298616.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_256_system_avg_time": {
-          "avg": 41859.67,
-          "unit": "us"
-        },
-        "memcpy_512_mock_avg_rate": {
-          "avg": 212863.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_512_mock_avg_time": {
-          "avg": 117446.0,
-          "unit": "us"
-        },
-        "memcpy_512_system_avg_rate": {
-          "avg": 331827.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_512_system_avg_time": {
-          "avg": 75340.33,
-          "unit": "us"
-        },
-        "memcpy_1024_mock_avg_rate": {
-          "avg": 240517.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_1024_mock_avg_time": {
-          "avg": 207884.67,
-          "unit": "us"
-        },
-        "memcpy_1024_system_avg_rate": {
-          "avg": 351334.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_1024_system_avg_time": {
-          "avg": 142314.33,
-          "unit": "us"
-        },
-        "memcpy_2048_mock_avg_rate": {
-          "avg": 257230.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_2048_mock_avg_time": {
-          "avg": 388756.33,
-          "unit": "us"
-        },
-        "memcpy_2048_system_avg_rate": {
-          "avg": 361993.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_2048_system_avg_time": {
-          "avg": 276248.0,
-          "unit": "us"
-        },
-        "memcpy_4096_mock_avg_rate": {
-          "avg": 266493.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_4096_mock_avg_time": {
-          "avg": 750486.0,
-          "unit": "us"
-        },
-        "memcpy_4096_system_avg_rate": {
-          "avg": 367554.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_4096_system_avg_time": {
-          "avg": 544136.67,
-          "unit": "us"
-        },
-        "memcpy_8192_mock_avg_rate": {
-          "avg": 271377.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_8192_mock_avg_time": {
-          "avg": 1473961.33,
-          "unit": "us"
-        },
-        "memcpy_8192_system_avg_rate": {
-          "avg": 370405.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_8192_system_avg_time": {
-          "avg": 1079898.0,
-          "unit": "us"
-        },
-        "memcpy_16384_mock_avg_rate": {
-          "avg": 273887.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_16384_mock_avg_time": {
-          "avg": 2920904.0,
-          "unit": "us"
-        },
-        "memcpy_16384_system_avg_rate": {
-          "avg": 371846.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_16384_system_avg_time": {
-          "avg": 2151423.0,
-          "unit": "us"
-        },
-        "memcpy_32768_mock_avg_rate": {
-          "avg": 275158.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_32768_mock_avg_time": {
-          "avg": 5814828.67,
-          "unit": "us"
-        },
-        "memcpy_32768_system_avg_rate": {
-          "avg": 372571.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_32768_system_avg_time": {
-          "avg": 4294479.67,
-          "unit": "us"
-        },
-        "memcpy_65536_mock_avg_rate": {
-          "avg": 275800.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_65536_mock_avg_time": {
-          "avg": 11602578.0,
-          "unit": "us"
-        },
-        "memcpy_65536_system_avg_rate": {
-          "avg": 372935.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_65536_system_avg_time": {
-          "avg": 8580571.0,
-          "unit": "us"
-        },
-        "memset_32_mock_avg_rate": {
-          "avg": 57820.0,
-          "unit": "KiB/s"
-        },
-        "memset_32_mock_avg_time": {
-          "avg": 27014.67,
-          "unit": "us"
-        },
-        "memset_32_system_avg_rate": {
-          "avg": 126470.33,
-          "unit": "KiB/s"
-        },
-        "memset_32_system_avg_time": {
-          "avg": 12350.67,
-          "unit": "us"
-        },
-        "memset_64_mock_avg_rate": {
-          "avg": 101525.33,
-          "unit": "KiB/s"
-        },
-        "memset_64_mock_avg_time": {
-          "avg": 30780.33,
-          "unit": "us"
-        },
-        "memset_64_system_avg_rate": {
-          "avg": 216342.0,
-          "unit": "KiB/s"
-        },
-        "memset_64_system_avg_time": {
-          "avg": 14444.67,
-          "unit": "us"
-        },
-        "memset_128_mock_avg_rate": {
-          "avg": 163103.67,
-          "unit": "KiB/s"
-        },
-        "memset_128_mock_avg_time": {
-          "avg": 38319.0,
-          "unit": "us"
-        },
-        "memset_128_system_avg_rate": {
-          "avg": 335480.0,
-          "unit": "KiB/s"
-        },
-        "memset_128_system_avg_time": {
-          "avg": 18630.0,
-          "unit": "us"
-        },
-        "memset_256_mock_avg_rate": {
-          "avg": 234099.33,
-          "unit": "KiB/s"
-        },
-        "memset_256_mock_avg_time": {
-          "avg": 53396.0,
-          "unit": "us"
-        },
-        "memset_256_system_avg_rate": {
-          "avg": 462979.67,
-          "unit": "KiB/s"
-        },
-        "memset_256_system_avg_time": {
-          "avg": 26999.0,
-          "unit": "us"
-        },
-        "memset_512_mock_avg_rate": {
-          "avg": 299245.33,
-          "unit": "KiB/s"
-        },
-        "memset_512_mock_avg_time": {
-          "avg": 83543.33,
-          "unit": "us"
-        },
-        "memset_512_system_avg_rate": {
-          "avg": 571484.67,
-          "unit": "KiB/s"
-        },
-        "memset_512_system_avg_time": {
-          "avg": 43745.67,
-          "unit": "us"
-        },
-        "memset_1024_mock_avg_rate": {
-          "avg": 347599.33,
-          "unit": "KiB/s"
-        },
-        "memset_1024_mock_avg_time": {
-          "avg": 143843.67,
-          "unit": "us"
-        },
-        "memset_1024_system_avg_rate": {
-          "avg": 647313.0,
-          "unit": "KiB/s"
-        },
-        "memset_1024_system_avg_time": {
-          "avg": 77242.33,
-          "unit": "us"
-        },
-        "memset_2048_mock_avg_rate": {
-          "avg": 378143.0,
-          "unit": "KiB/s"
-        },
-        "memset_2048_mock_avg_time": {
-          "avg": 264449.67,
-          "unit": "us"
-        },
-        "memset_2048_system_avg_rate": {
-          "avg": 693335.33,
-          "unit": "KiB/s"
-        },
-        "memset_2048_system_avg_time": {
-          "avg": 144230.33,
-          "unit": "us"
-        },
-        "memset_4096_mock_avg_rate": {
-          "avg": 395526.0,
-          "unit": "KiB/s"
-        },
-        "memset_4096_mock_avg_time": {
-          "avg": 505655.33,
-          "unit": "us"
-        },
-        "memset_4096_system_avg_rate": {
-          "avg": 718894.67,
-          "unit": "KiB/s"
-        },
-        "memset_4096_system_avg_time": {
-          "avg": 278204.67,
-          "unit": "us"
-        },
-        "memset_8192_mock_avg_rate": {
-          "avg": 404826.33,
-          "unit": "KiB/s"
-        },
-        "memset_8192_mock_avg_time": {
-          "avg": 988076.33,
-          "unit": "us"
-        },
-        "memset_8192_system_avg_rate": {
-          "avg": 732399.0,
-          "unit": "KiB/s"
-        },
-        "memset_8192_system_avg_time": {
-          "avg": 546150.0,
-          "unit": "us"
-        },
-        "memset_16384_mock_avg_rate": {
-          "avg": 409667.33,
-          "unit": "KiB/s"
-        },
-        "memset_16384_mock_avg_time": {
-          "avg": 1952800.67,
-          "unit": "us"
-        },
-        "memset_16384_system_avg_rate": {
-          "avg": 739397.0,
-          "unit": "KiB/s"
-        },
-        "memset_16384_system_avg_time": {
-          "avg": 1081962.0,
-          "unit": "us"
-        },
-        "memset_32768_mock_avg_rate": {
-          "avg": 412130.67,
-          "unit": "KiB/s"
-        },
-        "memset_32768_mock_avg_time": {
-          "avg": 3882260.33,
-          "unit": "us"
-        },
-        "memset_32768_system_avg_rate": {
-          "avg": 742955.33,
-          "unit": "KiB/s"
-        },
-        "memset_32768_system_avg_time": {
-          "avg": 2153560.0,
-          "unit": "us"
-        },
-        "memset_65536_mock_avg_rate": {
-          "avg": 413375.0,
-          "unit": "KiB/s"
-        },
-        "memset_65536_mock_avg_time": {
-          "avg": 7741142.33,
-          "unit": "us"
-        },
-        "memset_65536_system_avg_rate": {
-          "avg": 744744.33,
-          "unit": "KiB/s"
-        },
-        "memset_65536_system_avg_time": {
-          "avg": 4296774.33,
-          "unit": "us"
-        }
-      }
-    },
-    "esp32c5_ramspeed": {
-      "status": "success",
-      "runs": 3,
-      "settings": "copies=50000,max_test_size=65536",
-      "metrics": {
-        "memcpy_32_mock_avg_rate": {
-          "avg": 76099.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_32_mock_avg_time": {
-          "avg": 20525.67,
-          "unit": "us"
-        },
-        "memcpy_32_system_avg_rate": {
-          "avg": 103930.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_32_system_avg_time": {
-          "avg": 15030.67,
-          "unit": "us"
-        },
-        "memcpy_64_mock_avg_rate": {
-          "avg": 124397.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_64_mock_avg_time": {
-          "avg": 25121.0,
-          "unit": "us"
-        },
-        "memcpy_64_system_avg_rate": {
-          "avg": 156476.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_64_system_avg_time": {
-          "avg": 19972.67,
-          "unit": "us"
-        },
-        "memcpy_128_mock_avg_rate": {
-          "avg": 183280.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_128_mock_avg_time": {
-          "avg": 34100.67,
-          "unit": "us"
-        },
-        "memcpy_128_system_avg_rate": {
-          "avg": 229601.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_128_system_avg_time": {
-          "avg": 27221.0,
-          "unit": "us"
-        },
-        "memcpy_256_mock_avg_rate": {
-          "avg": 242140.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_256_mock_avg_time": {
-          "avg": 51623.0,
-          "unit": "us"
-        },
-        "memcpy_256_system_avg_rate": {
-          "avg": 294718.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_256_system_avg_time": {
-          "avg": 42414.67,
-          "unit": "us"
-        },
-        "memcpy_512_mock_avg_rate": {
-          "avg": 283615.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_512_mock_avg_time": {
-          "avg": 88147.33,
-          "unit": "us"
-        },
-        "memcpy_512_system_avg_rate": {
-          "avg": 324447.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_512_system_avg_time": {
-          "avg": 77054.0,
-          "unit": "us"
-        },
-        "memcpy_1024_mock_avg_rate": {
-          "avg": 317991.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_1024_mock_avg_time": {
-          "avg": 157236.67,
-          "unit": "us"
-        },
-        "memcpy_1024_system_avg_rate": {
-          "avg": 344513.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_1024_system_avg_time": {
-          "avg": 145132.67,
-          "unit": "us"
-        },
-        "memcpy_2048_mock_avg_rate": {
-          "avg": 335637.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_2048_mock_avg_time": {
-          "avg": 297940.0,
-          "unit": "us"
-        },
-        "memcpy_2048_system_avg_rate": {
-          "avg": 353321.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_2048_system_avg_time": {
-          "avg": 283028.0,
-          "unit": "us"
-        },
-        "memcpy_4096_mock_avg_rate": {
-          "avg": 345220.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_4096_mock_avg_time": {
-          "avg": 579340.0,
-          "unit": "us"
-        },
-        "memcpy_4096_system_avg_rate": {
-          "avg": 361426.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_4096_system_avg_time": {
-          "avg": 553362.0,
-          "unit": "us"
-        },
-        "memcpy_8192_mock_avg_rate": {
-          "avg": 350221.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_8192_mock_avg_time": {
-          "avg": 1142132.67,
-          "unit": "us"
-        },
-        "memcpy_8192_system_avg_rate": {
-          "avg": 365669.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_8192_system_avg_time": {
-          "avg": 1093882.67,
-          "unit": "us"
-        },
-        "memcpy_16384_mock_avg_rate": {
-          "avg": 352778.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_16384_mock_avg_time": {
-          "avg": 2267712.0,
-          "unit": "us"
-        },
-        "memcpy_16384_system_avg_rate": {
-          "avg": 367539.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_16384_system_avg_time": {
-          "avg": 2176636.0,
-          "unit": "us"
-        },
-        "memcpy_32768_mock_avg_rate": {
-          "avg": 354070.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_32768_mock_avg_time": {
-          "avg": 4518873.0,
-          "unit": "us"
-        },
-        "memcpy_32768_system_avg_rate": {
-          "avg": 368260.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_32768_system_avg_time": {
-          "avg": 4344749.33,
-          "unit": "us"
-        },
-        "memcpy_65536_mock_avg_rate": {
-          "avg": 354716.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_65536_mock_avg_time": {
-          "avg": 9021271.0,
-          "unit": "us"
-        },
-        "memcpy_65536_system_avg_rate": {
-          "avg": 373231.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_65536_system_avg_time": {
-          "avg": 8573753.33,
-          "unit": "us"
-        },
-        "memset_32_mock_avg_rate": {
-          "avg": 89864.33,
-          "unit": "KiB/s"
-        },
-        "memset_32_mock_avg_time": {
-          "avg": 17381.67,
-          "unit": "us"
-        },
-        "memset_32_system_avg_rate": {
-          "avg": 95160.67,
-          "unit": "KiB/s"
-        },
-        "memset_32_system_avg_time": {
-          "avg": 16418.33,
-          "unit": "us"
-        },
-        "memset_64_mock_avg_rate": {
-          "avg": 158032.33,
-          "unit": "KiB/s"
-        },
-        "memset_64_mock_avg_time": {
-          "avg": 19774.33,
-          "unit": "us"
-        },
-        "memset_64_system_avg_rate": {
-          "avg": 169647.33,
-          "unit": "KiB/s"
-        },
-        "memset_64_system_avg_time": {
-          "avg": 18430.0,
-          "unit": "us"
-        },
-        "memset_128_mock_avg_rate": {
-          "avg": 252634.0,
-          "unit": "KiB/s"
-        },
-        "memset_128_mock_avg_time": {
-          "avg": 24739.33,
-          "unit": "us"
-        },
-        "memset_128_system_avg_rate": {
-          "avg": 264020.67,
-          "unit": "KiB/s"
-        },
-        "memset_128_system_avg_time": {
-          "avg": 23673.0,
-          "unit": "us"
-        },
-        "memset_256_mock_avg_rate": {
-          "avg": 361783.33,
-          "unit": "KiB/s"
-        },
-        "memset_256_mock_avg_time": {
-          "avg": 34551.0,
-          "unit": "us"
-        },
-        "memset_256_system_avg_rate": {
-          "avg": 350709.67,
-          "unit": "KiB/s"
-        },
-        "memset_256_system_avg_time": {
-          "avg": 35642.0,
-          "unit": "us"
-        },
-        "memset_512_mock_avg_rate": {
-          "avg": 446718.33,
-          "unit": "KiB/s"
-        },
-        "memset_512_mock_avg_time": {
-          "avg": 55963.67,
-          "unit": "us"
-        },
-        "memset_512_system_avg_rate": {
-          "avg": 443828.33,
-          "unit": "KiB/s"
-        },
-        "memset_512_system_avg_time": {
-          "avg": 56328.0,
-          "unit": "us"
-        },
-        "memset_1024_mock_avg_rate": {
-          "avg": 522532.67,
-          "unit": "KiB/s"
-        },
-        "memset_1024_mock_avg_time": {
-          "avg": 95687.67,
-          "unit": "us"
-        },
-        "memset_1024_system_avg_rate": {
-          "avg": 517982.0,
-          "unit": "KiB/s"
-        },
-        "memset_1024_system_avg_time": {
-          "avg": 96528.33,
-          "unit": "us"
-        },
-        "memset_2048_mock_avg_rate": {
-          "avg": 567897.33,
-          "unit": "KiB/s"
-        },
-        "memset_2048_mock_avg_time": {
-          "avg": 176088.0,
-          "unit": "us"
-        },
-        "memset_2048_system_avg_rate": {
-          "avg": 565172.0,
-          "unit": "KiB/s"
-        },
-        "memset_2048_system_avg_time": {
-          "avg": 176937.0,
-          "unit": "us"
-        },
-        "memset_4096_mock_avg_rate": {
-          "avg": 593667.33,
-          "unit": "KiB/s"
-        },
-        "memset_4096_mock_avg_time": {
-          "avg": 336888.67,
-          "unit": "us"
-        },
-        "memset_4096_system_avg_rate": {
-          "avg": 592154.67,
-          "unit": "KiB/s"
-        },
-        "memset_4096_system_avg_time": {
-          "avg": 337749.33,
-          "unit": "us"
-        },
-        "memset_8192_mock_avg_rate": {
-          "avg": 607449.0,
-          "unit": "KiB/s"
-        },
-        "memset_8192_mock_avg_time": {
-          "avg": 658491.0,
-          "unit": "us"
-        },
-        "memset_8192_system_avg_rate": {
-          "avg": 606634.67,
-          "unit": "KiB/s"
-        },
-        "memset_8192_system_avg_time": {
-          "avg": 659375.0,
-          "unit": "us"
-        },
-        "memset_16384_mock_avg_rate": {
-          "avg": 614581.33,
-          "unit": "KiB/s"
-        },
-        "memset_16384_mock_avg_time": {
-          "avg": 1301698.33,
-          "unit": "us"
-        },
-        "memset_16384_system_avg_rate": {
-          "avg": 614145.33,
-          "unit": "KiB/s"
-        },
-        "memset_16384_system_avg_time": {
-          "avg": 1302621.67,
-          "unit": "us"
-        },
-        "memset_32768_mock_avg_rate": {
-          "avg": 618210.33,
-          "unit": "KiB/s"
-        },
-        "memset_32768_mock_avg_time": {
-          "avg": 2588114.33,
-          "unit": "us"
-        },
-        "memset_32768_system_avg_rate": {
-          "avg": 617978.0,
-          "unit": "KiB/s"
-        },
-        "memset_32768_system_avg_time": {
-          "avg": 2589087.33,
-          "unit": "us"
-        },
-        "memset_65536_mock_avg_rate": {
-          "avg": 620043.0,
-          "unit": "KiB/s"
-        },
-        "memset_65536_mock_avg_time": {
-          "avg": 5160930.67,
-          "unit": "us"
-        },
-        "memset_65536_system_avg_rate": {
-          "avg": 619901.67,
-          "unit": "KiB/s"
-        },
-        "memset_65536_system_avg_time": {
-          "avg": 5162106.67,
-          "unit": "us"
-        }
-      }
-    },
-    "esp32h2_ramspeed": {
-      "status": "error"
-    },
-    "esp32s2_superpi": {
-      "status": "success",
-      "runs": 3,
-      "settings": "digits=16384",
-      "metrics": {
-        "avg_time": {
-          "avg": 18.07,
-          "unit": "s"
-        }
-      }
-    },
-    "esp32p4_superpi": {
-      "status": "success",
-      "runs": 3,
-      "settings": "digits=16384",
-      "metrics": {
-        "avg_time": {
-          "avg": 8.44,
-          "unit": "s"
-        }
-      }
-    },
-    "esp32c6_superpi": {
-      "status": "success",
-      "runs": 3,
-      "settings": "digits=16384",
-      "metrics": {
-        "avg_time": {
-          "avg": 20.97,
-          "unit": "s"
-        }
-      }
-    },
-    "esp32_superpi": {
-      "status": "success",
-      "runs": 3,
-      "settings": "digits=16384",
-      "metrics": {
-        "avg_time": {
-          "avg": 12.52,
-          "unit": "s"
-        }
-      }
-    },
-    "esp32c3_superpi": {
-      "status": "success",
-      "runs": 3,
-      "settings": "digits=16384",
-      "metrics": {
-        "avg_time": {
-          "avg": 35.2,
-          "unit": "s"
-        }
-      }
-    },
-    "esp32s3_superpi": {
-      "status": "success",
-      "runs": 3,
-      "settings": "digits=16384",
-      "metrics": {
-        "avg_time": {
-          "avg": 23.68,
-          "unit": "s"
-        }
-      }
-    },
-    "esp32c5_superpi": {
-      "status": "success",
-      "runs": 3,
-      "settings": "digits=16384",
-      "metrics": {
-        "avg_time": {
-          "avg": 16.72,
-          "unit": "s"
-        }
-      }
-    },
-    "esp32h2_superpi": {
-      "status": "error"
-    },
-    "esp32s2_psramspeed": {
-      "status": "success",
-      "runs": 3,
-      "settings": "copies=400,max_test_size=524288",
-      "metrics": {
-        "memcpy_65536_mock_avg_rate": {
-          "avg": 9750.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_65536_mock_avg_time": {
-          "avg": 2625520.67,
-          "unit": "us"
-        },
-        "memcpy_65536_system_avg_rate": {
-          "avg": 9747.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_65536_system_avg_time": {
-          "avg": 2626329.0,
-          "unit": "us"
-        },
-        "memcpy_131072_mock_avg_rate": {
-          "avg": 9750.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_131072_mock_avg_time": {
-          "avg": 5251159.0,
-          "unit": "us"
-        },
-        "memcpy_131072_system_avg_rate": {
-          "avg": 9749.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_131072_system_avg_time": {
-          "avg": 5251799.67,
-          "unit": "us"
-        },
-        "memcpy_262144_mock_avg_rate": {
-          "avg": 9750.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_262144_mock_avg_time": {
-          "avg": 10502436.67,
-          "unit": "us"
-        },
-        "memcpy_262144_system_avg_rate": {
-          "avg": 9748.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_262144_system_avg_time": {
-          "avg": 10503718.0,
-          "unit": "us"
-        },
-        "memcpy_524288_mock_avg_rate": {
-          "avg": 9750.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_524288_mock_avg_time": {
-          "avg": 21005003.67,
-          "unit": "us"
-        },
-        "memcpy_524288_system_avg_rate": {
-          "avg": 9749.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_524288_system_avg_time": {
-          "avg": 21005664.0,
-          "unit": "us"
-        },
-        "memset_65536_mock_avg_rate": {
-          "avg": 14856.0,
-          "unit": "KiB/s"
-        },
-        "memset_65536_mock_avg_time": {
-          "avg": 1723167.33,
-          "unit": "us"
-        },
-        "memset_65536_system_avg_rate": {
-          "avg": 14855.0,
-          "unit": "KiB/s"
-        },
-        "memset_65536_system_avg_time": {
-          "avg": 1723298.33,
-          "unit": "us"
-        },
-        "memset_131072_mock_avg_rate": {
-          "avg": 14855.0,
-          "unit": "KiB/s"
-        },
-        "memset_131072_mock_avg_time": {
-          "avg": 3446589.33,
-          "unit": "us"
-        },
-        "memset_131072_system_avg_rate": {
-          "avg": 14855.0,
-          "unit": "KiB/s"
-        },
-        "memset_131072_system_avg_time": {
-          "avg": 3446592.0,
-          "unit": "us"
-        },
-        "memset_262144_mock_avg_rate": {
-          "avg": 14854.0,
-          "unit": "KiB/s"
-        },
-        "memset_262144_mock_avg_time": {
-          "avg": 6893432.67,
-          "unit": "us"
-        },
-        "memset_262144_system_avg_rate": {
-          "avg": 14854.0,
-          "unit": "KiB/s"
-        },
-        "memset_262144_system_avg_time": {
-          "avg": 6893439.33,
-          "unit": "us"
-        },
-        "memset_524288_mock_avg_rate": {
-          "avg": 14854.0,
-          "unit": "KiB/s"
-        },
-        "memset_524288_mock_avg_time": {
-          "avg": 13787122.67,
-          "unit": "us"
-        },
-        "memset_524288_system_avg_rate": {
-          "avg": 14854.0,
-          "unit": "KiB/s"
-        },
-        "memset_524288_system_avg_time": {
-          "avg": 13787125.33,
-          "unit": "us"
-        }
-      }
-    },
-    "esp32p4_psramspeed": {
-      "status": "success",
-      "runs": 3,
-      "settings": "copies=400,max_test_size=524288",
-      "metrics": {
-        "memcpy_65536_mock_avg_rate": {
-          "avg": 396347.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_65536_mock_avg_time": {
-          "avg": 64589.67,
-          "unit": "us"
-        },
-        "memcpy_65536_system_avg_rate": {
-          "avg": 402311.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_65536_system_avg_time": {
-          "avg": 63637.67,
-          "unit": "us"
-        },
-        "memcpy_131072_mock_avg_rate": {
-          "avg": 60197.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_131072_mock_avg_time": {
-          "avg": 850534.0,
-          "unit": "us"
-        },
-        "memcpy_131072_system_avg_rate": {
-          "avg": 59562.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_131072_system_avg_time": {
-          "avg": 859594.67,
-          "unit": "us"
-        },
-        "memcpy_262144_mock_avg_rate": {
-          "avg": 60196.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_262144_mock_avg_time": {
-          "avg": 1701090.0,
-          "unit": "us"
-        },
-        "memcpy_262144_system_avg_rate": {
-          "avg": 59562.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_262144_system_avg_time": {
-          "avg": 1719178.33,
-          "unit": "us"
-        },
-        "memcpy_524288_mock_avg_rate": {
-          "avg": 60202.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_524288_mock_avg_time": {
-          "avg": 3401849.33,
-          "unit": "us"
-        },
-        "memcpy_524288_system_avg_rate": {
-          "avg": 59563.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_524288_system_avg_time": {
-          "avg": 3438327.33,
-          "unit": "us"
-        },
-        "memset_65536_mock_avg_rate": {
-          "avg": 1013566.33,
-          "unit": "KiB/s"
-        },
-        "memset_65536_mock_avg_time": {
-          "avg": 25257.33,
-          "unit": "us"
-        },
-        "memset_65536_system_avg_rate": {
-          "avg": 1013713.67,
-          "unit": "KiB/s"
-        },
-        "memset_65536_system_avg_time": {
-          "avg": 25253.67,
-          "unit": "us"
-        },
-        "memset_131072_mock_avg_rate": {
-          "avg": 683638.33,
-          "unit": "KiB/s"
-        },
-        "memset_131072_mock_avg_time": {
-          "avg": 74893.33,
-          "unit": "us"
-        },
-        "memset_131072_system_avg_rate": {
-          "avg": 723330.33,
-          "unit": "KiB/s"
-        },
-        "memset_131072_system_avg_time": {
-          "avg": 70783.67,
-          "unit": "us"
-        },
-        "memset_262144_mock_avg_rate": {
-          "avg": 89068.0,
-          "unit": "KiB/s"
-        },
-        "memset_262144_mock_avg_time": {
-          "avg": 1149679.67,
-          "unit": "us"
-        },
-        "memset_262144_system_avg_rate": {
-          "avg": 89171.0,
-          "unit": "KiB/s"
-        },
-        "memset_262144_system_avg_time": {
-          "avg": 1148347.33,
-          "unit": "us"
-        },
-        "memset_524288_mock_avg_rate": {
-          "avg": 89054.67,
-          "unit": "KiB/s"
-        },
-        "memset_524288_mock_avg_time": {
-          "avg": 2299705.67,
-          "unit": "us"
-        },
-        "memset_524288_system_avg_rate": {
-          "avg": 89156.33,
-          "unit": "KiB/s"
-        },
-        "memset_524288_system_avg_time": {
-          "avg": 2297072.0,
-          "unit": "us"
-        }
-      }
-    },
-    "esp32_psramspeed": {
-      "status": "success",
-      "runs": 3,
-      "settings": "copies=400,max_test_size=524288",
-      "metrics": {
-        "memcpy_65536_mock_avg_rate": {
-          "avg": 9143.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_65536_mock_avg_time": {
-          "avg": 2799749.33,
-          "unit": "us"
-        },
-        "memcpy_65536_system_avg_rate": {
-          "avg": 8950.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_65536_system_avg_time": {
-          "avg": 2860156.67,
-          "unit": "us"
-        },
-        "memcpy_131072_mock_avg_rate": {
-          "avg": 9171.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_131072_mock_avg_time": {
-          "avg": 5582698.0,
-          "unit": "us"
-        },
-        "memcpy_131072_system_avg_rate": {
-          "avg": 8952.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_131072_system_avg_time": {
-          "avg": 5718922.0,
-          "unit": "us"
-        },
-        "memcpy_262144_mock_avg_rate": {
-          "avg": 9172.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_262144_mock_avg_time": {
-          "avg": 11163946.67,
-          "unit": "us"
-        },
-        "memcpy_262144_system_avg_rate": {
-          "avg": 8954.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_262144_system_avg_time": {
-          "avg": 11435292.33,
-          "unit": "us"
-        },
-        "memcpy_524288_mock_avg_rate": {
-          "avg": 9171.33,
-          "unit": "KiB/s"
-        },
-        "memcpy_524288_mock_avg_time": {
-          "avg": 22329233.33,
-          "unit": "us"
-        },
-        "memcpy_524288_system_avg_rate": {
-          "avg": 8956.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_524288_system_avg_time": {
-          "avg": 22866697.67,
-          "unit": "us"
-        },
-        "memset_65536_mock_avg_rate": {
-          "avg": 14032.0,
-          "unit": "KiB/s"
-        },
-        "memset_65536_mock_avg_time": {
-          "avg": 1824350.33,
-          "unit": "us"
-        },
-        "memset_65536_system_avg_rate": {
-          "avg": 14037.0,
-          "unit": "KiB/s"
-        },
-        "memset_65536_system_avg_time": {
-          "avg": 1823641.0,
-          "unit": "us"
-        },
-        "memset_131072_mock_avg_rate": {
-          "avg": 14036.0,
-          "unit": "KiB/s"
-        },
-        "memset_131072_mock_avg_time": {
-          "avg": 3647623.0,
-          "unit": "us"
-        },
-        "memset_131072_system_avg_rate": {
-          "avg": 14037.0,
-          "unit": "KiB/s"
-        },
-        "memset_131072_system_avg_time": {
-          "avg": 3647440.67,
-          "unit": "us"
-        },
-        "memset_262144_mock_avg_rate": {
-          "avg": 14038.0,
-          "unit": "KiB/s"
-        },
-        "memset_262144_mock_avg_time": {
-          "avg": 7294216.0,
-          "unit": "us"
-        },
-        "memset_262144_system_avg_rate": {
-          "avg": 14038.0,
-          "unit": "KiB/s"
-        },
-        "memset_262144_system_avg_time": {
-          "avg": 7294022.0,
-          "unit": "us"
-        },
-        "memset_524288_mock_avg_rate": {
-          "avg": 14039.0,
-          "unit": "KiB/s"
-        },
-        "memset_524288_mock_avg_time": {
-          "avg": 14587322.33,
-          "unit": "us"
-        },
-        "memset_524288_system_avg_rate": {
-          "avg": 14039.0,
-          "unit": "KiB/s"
-        },
-        "memset_524288_system_avg_time": {
-          "avg": 14587086.67,
-          "unit": "us"
-        }
-      }
-    },
-    "esp32s3_psramspeed": {
-      "status": "success",
-      "runs": 3,
-      "settings": "copies=400,max_test_size=524288",
-      "metrics": {
-        "memcpy_65536_mock_avg_rate": {
-          "avg": 21847.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_65536_mock_avg_time": {
-          "avg": 1171758.0,
-          "unit": "us"
-        },
-        "memcpy_65536_system_avg_rate": {
-          "avg": 21842.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_65536_system_avg_time": {
-          "avg": 1172041.0,
-          "unit": "us"
-        },
-        "memcpy_131072_mock_avg_rate": {
-          "avg": 21845.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_131072_mock_avg_time": {
-          "avg": 2343712.0,
-          "unit": "us"
-        },
-        "memcpy_131072_system_avg_rate": {
-          "avg": 21845.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_131072_system_avg_time": {
-          "avg": 2343714.0,
-          "unit": "us"
-        },
-        "memcpy_262144_mock_avg_rate": {
-          "avg": 21844.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_262144_mock_avg_time": {
-          "avg": 4687637.0,
-          "unit": "us"
-        },
-        "memcpy_262144_system_avg_rate": {
-          "avg": 21844.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_262144_system_avg_time": {
-          "avg": 4687638.33,
-          "unit": "us"
-        },
-        "memcpy_524288_mock_avg_rate": {
-          "avg": 21844.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_524288_mock_avg_time": {
-          "avg": 9375477.0,
-          "unit": "us"
-        },
-        "memcpy_524288_system_avg_rate": {
-          "avg": 21844.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_524288_system_avg_time": {
-          "avg": 9375475.0,
-          "unit": "us"
-        },
-        "memset_65536_mock_avg_rate": {
-          "avg": 34133.0,
-          "unit": "KiB/s"
-        },
-        "memset_65536_mock_avg_time": {
-          "avg": 750003.33,
-          "unit": "us"
-        },
-        "memset_65536_system_avg_rate": {
-          "avg": 34123.0,
-          "unit": "KiB/s"
-        },
-        "memset_65536_system_avg_time": {
-          "avg": 750209.33,
-          "unit": "us"
-        },
-        "memset_131072_mock_avg_rate": {
-          "avg": 34123.0,
-          "unit": "KiB/s"
-        },
-        "memset_131072_mock_avg_time": {
-          "avg": 1500412.67,
-          "unit": "us"
-        },
-        "memset_131072_system_avg_rate": {
-          "avg": 34123.0,
-          "unit": "KiB/s"
-        },
-        "memset_131072_system_avg_time": {
-          "avg": 1500418.67,
-          "unit": "us"
-        },
-        "memset_262144_mock_avg_rate": {
-          "avg": 34119.0,
-          "unit": "KiB/s"
-        },
-        "memset_262144_mock_avg_time": {
-          "avg": 3001241.67,
-          "unit": "us"
-        },
-        "memset_262144_system_avg_rate": {
-          "avg": 34119.0,
-          "unit": "KiB/s"
-        },
-        "memset_262144_system_avg_time": {
-          "avg": 3001240.0,
-          "unit": "us"
-        },
-        "memset_524288_mock_avg_rate": {
-          "avg": 34116.0,
-          "unit": "KiB/s"
-        },
-        "memset_524288_mock_avg_time": {
-          "avg": 6002888.0,
-          "unit": "us"
-        },
-        "memset_524288_system_avg_rate": {
-          "avg": 34116.0,
-          "unit": "KiB/s"
-        },
-        "memset_524288_system_avg_time": {
-          "avg": 6002889.33,
-          "unit": "us"
-        }
-      }
-    },
-    "esp32c5_psramspeed": {
-      "status": "success",
-      "runs": 3,
-      "settings": "copies=400,max_test_size=524288",
-      "metrics": {
-        "memcpy_65536_mock_avg_rate": {
-          "avg": 8718.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_65536_mock_avg_time": {
-          "avg": 2936222.67,
-          "unit": "us"
-        },
-        "memcpy_65536_system_avg_rate": {
-          "avg": 8730.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_65536_system_avg_time": {
-          "avg": 2932174.0,
-          "unit": "us"
-        },
-        "memcpy_131072_mock_avg_rate": {
-          "avg": 8720.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_131072_mock_avg_time": {
-          "avg": 5870864.0,
-          "unit": "us"
-        },
-        "memcpy_131072_system_avg_rate": {
-          "avg": 8734.67,
-          "unit": "KiB/s"
-        },
-        "memcpy_131072_system_avg_time": {
-          "avg": 5861568.0,
-          "unit": "us"
-        },
-        "memcpy_262144_mock_avg_rate": {
-          "avg": 8722.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_262144_mock_avg_time": {
-          "avg": 11740197.33,
-          "unit": "us"
-        },
-        "memcpy_262144_system_avg_rate": {
-          "avg": 8735.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_262144_system_avg_time": {
-          "avg": 11722397.33,
-          "unit": "us"
-        },
-        "memcpy_524288_mock_avg_rate": {
-          "avg": 8722.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_524288_mock_avg_time": {
-          "avg": 23478823.67,
-          "unit": "us"
-        },
-        "memcpy_524288_system_avg_rate": {
-          "avg": 8735.0,
-          "unit": "KiB/s"
-        },
-        "memcpy_524288_system_avg_time": {
-          "avg": 23444646.33,
-          "unit": "us"
-        },
-        "memset_65536_mock_avg_rate": {
-          "avg": 13444.0,
-          "unit": "KiB/s"
-        },
-        "memset_65536_mock_avg_time": {
-          "avg": 1904068.33,
-          "unit": "us"
-        },
-        "memset_65536_system_avg_rate": {
-          "avg": 13466.33,
-          "unit": "KiB/s"
-        },
-        "memset_65536_system_avg_time": {
-          "avg": 1900947.33,
-          "unit": "us"
-        },
-        "memset_131072_mock_avg_rate": {
-          "avg": 13444.0,
-          "unit": "KiB/s"
-        },
-        "memset_131072_mock_avg_time": {
-          "avg": 3808145.67,
-          "unit": "us"
-        },
-        "memset_131072_system_avg_rate": {
-          "avg": 13469.0,
-          "unit": "KiB/s"
-        },
-        "memset_131072_system_avg_time": {
-          "avg": 3801240.67,
-          "unit": "us"
-        },
-        "memset_262144_mock_avg_rate": {
-          "avg": 13444.0,
-          "unit": "KiB/s"
-        },
-        "memset_262144_mock_avg_time": {
-          "avg": 7616263.67,
-          "unit": "us"
-        },
-        "memset_262144_system_avg_rate": {
-          "avg": 13469.0,
-          "unit": "KiB/s"
-        },
-        "memset_262144_system_avg_time": {
-          "avg": 7602635.33,
-          "unit": "us"
-        },
-        "memset_524288_mock_avg_rate": {
-          "avg": 13445.0,
-          "unit": "KiB/s"
-        },
-        "memset_524288_mock_avg_time": {
-          "avg": 15232361.33,
-          "unit": "us"
-        },
-        "memset_524288_system_avg_rate": {
-          "avg": 13468.0,
-          "unit": "KiB/s"
-        },
-        "memset_524288_system_avg_time": {
-          "avg": 15205417.33,
-          "unit": "us"
-        }
-      }
-    },
-    "esp32s2_fibonacci": {
-      "status": "success",
-      "runs": 3,
-      "settings": "fib_n=40",
-      "metrics": {
-        "avg_time": {
-          "avg": 26.62,
-          "unit": "s"
-        }
-      }
-    },
-    "esp32p4_fibonacci": {
-      "status": "success",
-      "runs": 3,
-      "settings": "fib_n=40",
-      "metrics": {
-        "avg_time": {
-          "avg": 15.92,
-          "unit": "s"
-        }
-      }
-    },
-    "esp32c6_fibonacci": {
-      "status": "success",
-      "runs": 3,
-      "settings": "fib_n=40",
-      "metrics": {
-        "avg_time": {
-          "avg": 44.82,
-          "unit": "s"
-        }
-      }
-    },
-    "esp32_fibonacci": {
-      "status": "success",
-      "runs": 3,
-      "settings": "fib_n=40",
-      "metrics": {
-        "avg_time": {
-          "avg": 28.02,
-          "unit": "s"
-        }
-      }
-    },
-    "esp32c3_fibonacci": {
-      "status": "success",
-      "runs": 3,
-      "settings": "fib_n=40",
-      "metrics": {
-        "avg_time": {
-          "avg": 45.82,
-          "unit": "s"
-        }
-      }
-    },
-    "esp32s3_fibonacci": {
-      "status": "success",
-      "runs": 3,
-      "settings": "fib_n=40",
-      "metrics": {
-        "avg_time": {
-          "avg": 23.01,
-          "unit": "s"
-        }
-      }
-    },
-    "esp32c5_fibonacci": {
-      "status": "success",
-      "runs": 3,
-      "settings": "fib_n=40",
-      "metrics": {
-        "avg_time": {
-          "avg": 26.56,
-          "unit": "s"
-        }
-      }
-    },
-    "esp32h2_fibonacci": {
-      "status": "error"
-    },
-    "esp32s2_stream_string": {
-      "status": "success",
-      "runs": 3,
-      "settings": "read_size=4096,buffer_size=16384,chunk_size=1024,string_size=4096",
-      "metrics": {
-        "read_per_byte_us": {
-          "avg": 284786.0,
-          "unit": "us"
-        },
-        "read_bytes_one_shot_us": {
-          "avg": 1782.67,
-          "unit": "us"
-        },
-        "read_bytes_chunked_us": {
-          "avg": 8623.0,
-          "unit": "us"
-        },
-        "read_string_us": {
-          "avg": 113.67,
-          "unit": "us"
-        },
-        "read_bytes_until_us": {
-          "avg": 2475.67,
-          "unit": "us"
-        }
-      }
-    },
-    "esp32p4_stream_string": {
-      "status": "success",
-      "runs": 3,
-      "settings": "read_size=4096,buffer_size=16384,chunk_size=1024,string_size=4096",
-      "metrics": {
-        "read_per_byte_us": {
-          "avg": 25374.67,
-          "unit": "us"
-        },
-        "read_bytes_one_shot_us": {
-          "avg": 58.0,
-          "unit": "us"
-        },
-        "read_bytes_chunked_us": {
-          "avg": 546.67,
-          "unit": "us"
-        },
-        "read_string_us": {
-          "avg": 21.33,
-          "unit": "us"
-        },
-        "read_bytes_until_us": {
-          "avg": 235.67,
-          "unit": "us"
-        }
-      }
-    },
-    "esp32c6_stream_string": {
-      "status": "success",
-      "runs": 3,
-      "settings": "read_size=4096,buffer_size=16384,chunk_size=1024,string_size=4096",
-      "metrics": {
-        "read_per_byte_us": {
-          "avg": 58190.0,
-          "unit": "us"
-        },
-        "read_bytes_one_shot_us": {
-          "avg": 78.33,
-          "unit": "us"
-        },
-        "read_bytes_chunked_us": {
-          "avg": 1534.67,
-          "unit": "us"
-        },
-        "read_string_us": {
-          "avg": 52.0,
-          "unit": "us"
-        },
-        "read_bytes_until_us": {
-          "avg": 1311.33,
-          "unit": "us"
-        }
-      }
-    },
-    "esp32_stream_string": {
-      "status": "success",
-      "runs": 3,
-      "settings": "read_size=4096,buffer_size=16384,chunk_size=1024,string_size=4096",
-      "metrics": {
-        "read_per_byte_us": {
-          "avg": 496659.67,
-          "unit": "us"
-        },
-        "read_bytes_one_shot_us": {
-          "avg": 287.67,
-          "unit": "us"
-        },
-        "read_bytes_chunked_us": {
-          "avg": 1170.0,
-          "unit": "us"
-        },
-        "read_string_us": {
-          "avg": 54.67,
-          "unit": "us"
-        },
-        "read_bytes_until_us": {
-          "avg": 775.67,
-          "unit": "us"
-        }
-      }
-    },
-    "esp32c3_stream_string": {
-      "status": "success",
-      "runs": 3,
-      "settings": "read_size=4096,buffer_size=16384,chunk_size=1024,string_size=4096",
-      "metrics": {
-        "read_per_byte_us": {
-          "avg": 56296.0,
-          "unit": "us"
-        },
-        "read_bytes_one_shot_us": {
-          "avg": 81.33,
-          "unit": "us"
-        },
-        "read_bytes_chunked_us": {
-          "avg": 1710.33,
-          "unit": "us"
-        },
-        "read_string_us": {
-          "avg": 51.0,
-          "unit": "us"
-        },
-        "read_bytes_until_us": {
-          "avg": 1211.33,
-          "unit": "us"
-        }
-      }
-    },
-    "esp32s3_stream_string": {
-      "status": "success",
-      "runs": 3,
-      "settings": "read_size=4096,buffer_size=16384,chunk_size=1024,string_size=4096",
-      "metrics": {
-        "read_per_byte_us": {
-          "avg": 424852.67,
-          "unit": "us"
-        },
-        "read_bytes_one_shot_us": {
-          "avg": 53.67,
-          "unit": "us"
-        },
-        "read_bytes_chunked_us": {
-          "avg": 6754.0,
-          "unit": "us"
-        },
-        "read_string_us": {
-          "avg": 45.67,
-          "unit": "us"
-        },
-        "read_bytes_until_us": {
-          "avg": 531.67,
-          "unit": "us"
-        }
-      }
-    },
-    "esp32c5_stream_string": {
-      "status": "success",
-      "runs": 3,
-      "settings": "read_size=4096,buffer_size=16384,chunk_size=1024,string_size=4096",
-      "metrics": {
-        "read_per_byte_us": {
-          "avg": 42411.0,
-          "unit": "us"
-        },
-        "read_bytes_one_shot_us": {
-          "avg": 567.0,
-          "unit": "us"
-        },
-        "read_bytes_chunked_us": {
-          "avg": 923.33,
-          "unit": "us"
-        },
-        "read_string_us": {
-          "avg": 65.67,
-          "unit": "us"
-        },
-        "read_bytes_until_us": {
-          "avg": 1361.67,
-          "unit": "us"
-        }
-      }
-    },
-    "esp32h2_stream_string": {
-      "status": "error"
-    },
-    "esp32s2_linpack_float": {
-      "status": "success",
-      "runs": 1000,
-      "settings": "data_type=float",
-      "metrics": {
-        "avg_score": {
-          "avg": 2.7,
-          "unit": "MFLOPS"
-        },
-        "min_score": {
-          "avg": 2.35,
-          "unit": "MFLOPS"
-        },
-        "max_score": {
-          "avg": 2.75,
-          "unit": "MFLOPS"
-        },
-        "median_score": {
-          "avg": 2.71,
-          "unit": "MFLOPS"
-        }
-      }
-    },
-    "esp32p4_linpack_float": {
-      "status": "success",
-      "runs": 1000,
-      "settings": "data_type=float",
-      "metrics": {
-        "avg_score": {
-          "avg": 32.45,
-          "unit": "MFLOPS"
-        },
-        "min_score": {
-          "avg": 8.53,
-          "unit": "MFLOPS"
-        },
-        "max_score": {
-          "avg": 33.65,
-          "unit": "MFLOPS"
-        },
-        "median_score": {
-          "avg": 33.51,
-          "unit": "MFLOPS"
-        }
-      }
-    },
-    "esp32c6_linpack_float": {
-      "status": "success",
-      "runs": 1000,
-      "settings": "data_type=float",
-      "metrics": {
-        "avg_score": {
-          "avg": 2.16,
-          "unit": "MFLOPS"
-        },
-        "min_score": {
-          "avg": 1.77,
-          "unit": "MFLOPS"
-        },
-        "max_score": {
-          "avg": 2.18,
-          "unit": "MFLOPS"
-        },
-        "median_score": {
-          "avg": 2.17,
-          "unit": "MFLOPS"
-        }
-      }
-    },
-    "esp32_linpack_float": {
-      "status": "success",
-      "runs": 1000,
-      "settings": "data_type=float",
-      "metrics": {
-        "avg_score": {
-          "avg": 12.97,
-          "unit": "MFLOPS"
-        },
-        "min_score": {
-          "avg": 5.46,
-          "unit": "MFLOPS"
-        },
-        "max_score": {
-          "avg": 13.06,
-          "unit": "MFLOPS"
-        },
-        "median_score": {
-          "avg": 13.04,
-          "unit": "MFLOPS"
-        }
-      }
-    },
-    "esp32c3_linpack_float": {
-      "status": "success",
-      "runs": 1000,
-      "settings": "data_type=float",
-      "metrics": {
-        "avg_score": {
-          "avg": 1.19,
-          "unit": "MFLOPS"
-        },
-        "min_score": {
-          "avg": 1.08,
-          "unit": "MFLOPS"
-        },
-        "max_score": {
-          "avg": 1.2,
-          "unit": "MFLOPS"
-        },
-        "median_score": {
-          "avg": 1.19,
-          "unit": "MFLOPS"
-        }
-      }
-    },
-    "esp32s3_linpack_float": {
-      "status": "success",
-      "runs": 1000,
-      "settings": "data_type=float",
-      "metrics": {
-        "avg_score": {
-          "avg": 13.77,
-          "unit": "MFLOPS"
-        },
-        "min_score": {
-          "avg": 2.73,
-          "unit": "MFLOPS"
-        },
-        "max_score": {
-          "avg": 14.24,
-          "unit": "MFLOPS"
-        },
-        "median_score": {
-          "avg": 13.8,
-          "unit": "MFLOPS"
-        }
-      }
-    },
-    "esp32c5_linpack_float": {
-      "status": "success",
-      "runs": 1000,
-      "settings": "data_type=float",
-      "metrics": {
-        "avg_score": {
-          "avg": 2.99,
-          "unit": "MFLOPS"
-        },
-        "min_score": {
-          "avg": 2.04,
-          "unit": "MFLOPS"
-        },
-        "max_score": {
-          "avg": 3.03,
-          "unit": "MFLOPS"
-        },
-        "median_score": {
-          "avg": 3.01,
-          "unit": "MFLOPS"
-        }
-      }
-    },
-    "esp32h2_linpack_float": {
-      "status": "error"
-    },
-    "esp32s2_coremark": {
-      "status": "success",
-      "runs": 3,
-      "settings": "cores=1",
-      "metrics": {
-        "avg_score": {
-          "avg": 373.52,
-          "unit": ""
-        }
-      }
-    },
-    "esp32p4_coremark": {
-      "status": "success",
-      "runs": 3,
-      "settings": "cores=2",
-      "metrics": {
-        "avg_score": {
-          "avg": 1947.94,
-          "unit": ""
-        }
-      }
-    },
-    "esp32c6_coremark": {
-      "status": "success",
-      "runs": 3,
-      "settings": "cores=1",
-      "metrics": {
-        "avg_score": {
-          "avg": 333.62,
-          "unit": ""
-        }
-      }
-    },
     "esp32_coremark": {
-      "status": "success",
-      "runs": 3,
-      "settings": "cores=2",
-      "metrics": {
-        "avg_score": {
-          "avg": 721.59,
-          "unit": ""
-        }
-      }
+      "status": "error"
     },
     "esp32c3_coremark": {
-      "status": "success",
-      "runs": 3,
-      "settings": "cores=1",
-      "metrics": {
-        "avg_score": {
-          "avg": 320.49,
-          "unit": ""
-        }
-      }
-    },
-    "esp32s3_coremark": {
-      "status": "success",
-      "runs": 3,
-      "settings": "cores=2",
-      "metrics": {
-        "avg_score": {
-          "avg": 666.73,
-          "unit": ""
-        }
-      }
+      "status": "error"
     },
     "esp32c5_coremark": {
-      "status": "success",
-      "runs": 3,
-      "settings": "cores=1",
-      "metrics": {
-        "avg_score": {
-          "avg": 589.2,
-          "unit": ""
-        }
-      }
+      "status": "error"
+    },
+    "esp32c6_coremark": {
+      "status": "error"
     },
     "esp32h2_coremark": {
       "status": "error"
     },
-    "esp32s2_linpack_double": {
-      "status": "success",
-      "runs": 1000,
-      "settings": "data_type=double",
-      "metrics": {
-        "avg_score": {
-          "avg": 1.7,
-          "unit": "MFLOPS"
-        },
-        "min_score": {
-          "avg": 1.53,
-          "unit": "MFLOPS"
-        },
-        "max_score": {
-          "avg": 1.72,
-          "unit": "MFLOPS"
-        },
-        "median_score": {
-          "avg": 1.71,
-          "unit": "MFLOPS"
-        }
-      }
+    "esp32p4_coremark": {
+      "status": "error"
     },
-    "esp32p4_linpack_double": {
-      "status": "success",
-      "runs": 1000,
-      "settings": "data_type=double",
-      "metrics": {
-        "avg_score": {
-          "avg": 3.22,
-          "unit": "MFLOPS"
-        },
-        "min_score": {
-          "avg": 2.27,
-          "unit": "MFLOPS"
-        },
-        "max_score": {
-          "avg": 3.28,
-          "unit": "MFLOPS"
-        },
-        "median_score": {
-          "avg": 3.24,
-          "unit": "MFLOPS"
-        }
-      }
+    "esp32s2_coremark": {
+      "status": "error"
     },
-    "esp32c6_linpack_double": {
-      "status": "success",
-      "runs": 1000,
-      "settings": "data_type=double",
-      "metrics": {
-        "avg_score": {
-          "avg": 1.32,
-          "unit": "MFLOPS"
-        },
-        "min_score": {
-          "avg": 1.15,
-          "unit": "MFLOPS"
-        },
-        "max_score": {
-          "avg": 1.33,
-          "unit": "MFLOPS"
-        },
-        "median_score": {
-          "avg": 1.33,
-          "unit": "MFLOPS"
-        }
-      }
+    "esp32s3_coremark": {
+      "status": "error"
+    },
+    "esp32_fibonacci": {
+      "status": "error"
+    },
+    "esp32c3_fibonacci": {
+      "status": "error"
+    },
+    "esp32c5_fibonacci": {
+      "status": "error"
+    },
+    "esp32c6_fibonacci": {
+      "status": "error"
+    },
+    "esp32h2_fibonacci": {
+      "status": "error"
+    },
+    "esp32p4_fibonacci": {
+      "status": "error"
+    },
+    "esp32s2_fibonacci": {
+      "status": "error"
+    },
+    "esp32s3_fibonacci": {
+      "status": "error"
     },
     "esp32_linpack_double": {
-      "status": "success",
-      "runs": 1000,
-      "settings": "data_type=double",
-      "metrics": {
-        "avg_score": {
-          "avg": 1.91,
-          "unit": "MFLOPS"
-        },
-        "min_score": {
-          "avg": 1.58,
-          "unit": "MFLOPS"
-        },
-        "max_score": {
-          "avg": 1.92,
-          "unit": "MFLOPS"
-        },
-        "median_score": {
-          "avg": 1.92,
-          "unit": "MFLOPS"
-        }
-      }
+      "status": "error"
     },
     "esp32c3_linpack_double": {
-      "status": "success",
-      "runs": 1000,
-      "settings": "data_type=double",
-      "metrics": {
-        "avg_score": {
-          "avg": 0.78,
-          "unit": "MFLOPS"
-        },
-        "min_score": {
-          "avg": 0.72,
-          "unit": "MFLOPS"
-        },
-        "max_score": {
-          "avg": 0.79,
-          "unit": "MFLOPS"
-        },
-        "median_score": {
-          "avg": 0.78,
-          "unit": "MFLOPS"
-        }
-      }
-    },
-    "esp32s3_linpack_double": {
-      "status": "success",
-      "runs": 1000,
-      "settings": "data_type=double",
-      "metrics": {
-        "avg_score": {
-          "avg": 1.99,
-          "unit": "MFLOPS"
-        },
-        "min_score": {
-          "avg": 1.17,
-          "unit": "MFLOPS"
-        },
-        "max_score": {
-          "avg": 2.02,
-          "unit": "MFLOPS"
-        },
-        "median_score": {
-          "avg": 1.98,
-          "unit": "MFLOPS"
-        }
-      }
+      "status": "error"
     },
     "esp32c5_linpack_double": {
-      "status": "success",
-      "runs": 1000,
-      "settings": "data_type=double",
-      "metrics": {
-        "avg_score": {
-          "avg": 1.95,
-          "unit": "MFLOPS"
-        },
-        "min_score": {
-          "avg": 1.46,
-          "unit": "MFLOPS"
-        },
-        "max_score": {
-          "avg": 1.97,
-          "unit": "MFLOPS"
-        },
-        "median_score": {
-          "avg": 1.96,
-          "unit": "MFLOPS"
-        }
-      }
+      "status": "error"
+    },
+    "esp32c6_linpack_double": {
+      "status": "error"
     },
     "esp32h2_linpack_double": {
+      "status": "error"
+    },
+    "esp32p4_linpack_double": {
+      "status": "error"
+    },
+    "esp32s2_linpack_double": {
+      "status": "error"
+    },
+    "esp32s3_linpack_double": {
+      "status": "error"
+    },
+    "esp32_linpack_float": {
+      "status": "error"
+    },
+    "esp32c3_linpack_float": {
+      "status": "error"
+    },
+    "esp32c5_linpack_float": {
+      "status": "error"
+    },
+    "esp32c6_linpack_float": {
+      "status": "error"
+    },
+    "esp32h2_linpack_float": {
+      "status": "error"
+    },
+    "esp32p4_linpack_float": {
+      "status": "error"
+    },
+    "esp32s2_linpack_float": {
+      "status": "error"
+    },
+    "esp32s3_linpack_float": {
+      "status": "error"
+    },
+    "esp32_psramspeed": {
+      "status": "error"
+    },
+    "esp32c5_psramspeed": {
+      "status": "error"
+    },
+    "esp32p4_psramspeed": {
+      "status": "error"
+    },
+    "esp32s2_psramspeed": {
+      "status": "error"
+    },
+    "esp32s3_psramspeed": {
+      "status": "error"
+    },
+    "esp32_ramspeed": {
+      "status": "error"
+    },
+    "esp32c3_ramspeed": {
+      "status": "error"
+    },
+    "esp32c5_ramspeed": {
+      "status": "error"
+    },
+    "esp32c6_ramspeed": {
+      "status": "error"
+    },
+    "esp32h2_ramspeed": {
+      "status": "error"
+    },
+    "esp32p4_ramspeed": {
+      "status": "error"
+    },
+    "esp32s2_ramspeed": {
+      "status": "error"
+    },
+    "esp32s3_ramspeed": {
+      "status": "error"
+    },
+    "esp32_stream_string": {
+      "status": "error"
+    },
+    "esp32c3_stream_string": {
+      "status": "error"
+    },
+    "esp32c5_stream_string": {
+      "status": "error"
+    },
+    "esp32c6_stream_string": {
+      "status": "error"
+    },
+    "esp32h2_stream_string": {
+      "status": "error"
+    },
+    "esp32p4_stream_string": {
+      "status": "error"
+    },
+    "esp32s2_stream_string": {
+      "status": "error"
+    },
+    "esp32s3_stream_string": {
+      "status": "error"
+    },
+    "esp32_superpi": {
+      "status": "error"
+    },
+    "esp32c3_superpi": {
+      "status": "error"
+    },
+    "esp32c5_superpi": {
+      "status": "error"
+    },
+    "esp32c6_superpi": {
+      "status": "error"
+    },
+    "esp32h2_superpi": {
+      "status": "error"
+    },
+    "esp32p4_superpi": {
+      "status": "error"
+    },
+    "esp32s2_superpi": {
+      "status": "error"
+    },
+    "esp32s3_superpi": {
       "status": "error"
     }
   }
