@@ -426,6 +426,9 @@ void setup() {
   RUN_TEST(test_string_replace_growth_bounds);
   RUN_TEST(test_string_replace_shrink_binary);
   RUN_TEST(test_string_replace_nul_in_find);
+  RUN_TEST(test_string_compare_embedded_nul);
+  RUN_TEST(test_string_search_embedded_nul);
+  RUN_TEST(test_string_mutate_embedded_nul);
   RUN_TEST(test_each_equal);
 #ifndef UNITY_EXCLUDE_FLOAT
   RUN_TEST(test_float);
