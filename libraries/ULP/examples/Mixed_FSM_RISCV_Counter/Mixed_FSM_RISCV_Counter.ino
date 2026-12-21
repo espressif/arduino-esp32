@@ -52,7 +52,7 @@ void setup()
   }
   sleep_until_ulp();
   ulp_timer_stop();
-  const uint32_t fsm_final_count = ulp_fsm_counter;
+  const uint32_t fsm_final_count = ulp_fsm_counter & UINT16_MAX;
   Serial.printf("ULP FSM completed. Counter value: %lu\n", (unsigned long)fsm_final_count);
   delay(100);
 
