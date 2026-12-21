@@ -8,46 +8,45 @@
 
 Test|ESP32|ESP32-C3|ESP32-C5|ESP32-C6|ESP32-H2|ESP32-P4|ESP32-S2|ESP32-S3
 -|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:
-adc_pwm|19/19 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:
-ble|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|-|-|Error :fire:
-ble_audio|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|-|-|Error :fire:
-ble_dual_role|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|-|-|Error :fire:
-bt_classic|1/1 :white_check_mark:|-|-|-|-|-|-|-
+adc_pwm|19/19 :white_check_mark:\*|19/19 :white_check_mark:\*|19/19 :white_check_mark:\*|19/19 :white_check_mark:\*|19/19 :white_check_mark:\*|19/19 :white_check_mark:\*|19/19 :white_check_mark:\*|19/19 :white_check_mark:\*
+ble|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|-|-|Error :fire:
+ble_audio|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|-|-|Error :fire:
+ble_dual_role|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|-|-|Error :fire:
+bt_classic|1/1 :white_check_mark:\*|-|-|-|-|-|-|-
 bt_inuse_override|Error :fire:|Error :fire:|Error :fire:|Error :fire:|Error :fire:|-|-|Error :fire:
-bt_mem_wrap|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|-|-|1/1 :white_check_mark:
-clock|7/7 :white_check_mark:|7/7 :white_check_mark:|7/7 :white_check_mark:|7/7 :white_check_mark:|7/7 :white_check_mark:|7/7 :white_check_mark:|7/7 :white_check_mark:|7/7 :white_check_mark:
-dac|1/1 :white_check_mark:|-|-|-|-|-|1/1 :white_check_mark:|-
-democfg|2/2 :white_check_mark:|-|1/1 :white_check_mark:|1/1 :white_check_mark:|-|-|1/1 :white_check_mark:|1/1 :white_check_mark:
-eeprom|38/38 :white_check_mark:|38/38 :white_check_mark:|38/38 :white_check_mark:|38/38 :white_check_mark:|38/38 :white_check_mark:|38/38 :white_check_mark:|38/38 :white_check_mark:|38/38 :white_check_mark:
-esp_now|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|-|-|1/1 :white_check_mark:|Error :fire:
-ethernet|10/10 :white_check_mark:|-|-|-|-|10/10 :white_check_mark:|-|-
-fs|64/64 :white_check_mark:|64/64 :white_check_mark:|64/64 :white_check_mark:|64/64 :white_check_mark:|64/64 :white_check_mark:|64/64 :white_check_mark:|64/64 :white_check_mark:|64/64 :white_check_mark:
-hash|115/115 :white_check_mark:|115/115 :white_check_mark:|115/115 :white_check_mark:|115/115 :white_check_mark:|115/115 :white_check_mark:|115/115 :white_check_mark:|115/115 :white_check_mark:|115/115 :white_check_mark:
-hello_world|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:
-i2s|38/38 :white_check_mark:|43/43 :white_check_mark:|43/43 :white_check_mark:|43/43 :white_check_mark:|43/43 :white_check_mark:|43/43 :white_check_mark:|38/38 :white_check_mark:|0/1 :x:
-keyboard_layout|-|-|-|-|-|10/10 :white_check_mark:|10/10 :white_check_mark:|10/10 :white_check_mark:
-mdns_cleanup|6/6 :white_check_mark:|6/6 :white_check_mark:|6/6 :white_check_mark:|6/6 :white_check_mark:|6/6 :white_check_mark:|6/6 :white_check_mark:|6/6 :white_check_mark:|6/6 :white_check_mark:
-multitasking|10/10 :white_check_mark:|9/9 :white_check_mark:|9/9 :white_check_mark:|9/9 :white_check_mark:|9/9 :white_check_mark:|10/10 :white_check_mark:|9/9 :white_check_mark:|10/10 :white_check_mark:
-network_client|29/29 :white_check_mark:|29/29 :white_check_mark:|29/29 :white_check_mark:|29/29 :white_check_mark:|29/29 :white_check_mark:|29/29 :white_check_mark:|29/29 :white_check_mark:|29/29 :white_check_mark:
-networking|30/30 :white_check_mark:|30/30 :white_check_mark:|30/30 :white_check_mark:|29/30 :x:|-|-|29/30 :x:|30/30 :white_check_mark:
-nvs|56/56 :white_check_mark:|56/56 :white_check_mark:|28/28 :white_check_mark:|112/112 :white_check_mark:|112/112 :white_check_mark:|112/112 :white_check_mark:|56/56 :white_check_mark:|84/84 :white_check_mark:
-openthread|-|-|25/25 :white_check_mark:|25/25 :white_check_mark:|25/25 :white_check_mark:|-|-|-
-ota|72/72 :white_check_mark:|72/72 :white_check_mark:|72/72 :white_check_mark:|71/72 :x:|-|-|71/72 :x:|72/72 :white_check_mark:
-periman|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:
-power_management|5/5 :white_check_mark:|5/5 :white_check_mark:|5/5 :white_check_mark:|5/5 :white_check_mark:|5/5 :white_check_mark:|5/5 :white_check_mark:|5/5 :white_check_mark:|5/5 :white_check_mark:
-psram|14/14 :white_check_mark:|-|14/14 :white_check_mark:|-|-|11/11 :white_check_mark:|14/14 :white_check_mark:|14/14 :white_check_mark:
-signed_ota|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|-|-|1/1 :white_check_mark:|1/1 :white_check_mark:
-ticker|19/19 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:
-timer|10/10 :white_check_mark:|11/11 :white_check_mark:|11/11 :white_check_mark:|11/11 :white_check_mark:|11/11 :white_check_mark:|11/11 :white_check_mark:|11/11 :white_check_mark:|11/11 :white_check_mark:
-tls_http|14/14 :white_check_mark:|14/14 :white_check_mark:|14/14 :white_check_mark:|14/14 :white_check_mark:|-|-|14/14 :white_check_mark:|14/14 :white_check_mark:
-touch|3/3 :white_check_mark:|-|-|-|-|3/3 :white_check_mark:|3/3 :white_check_mark:|3/3 :white_check_mark:
-uart|26/26 :white_check_mark:|25/25 :white_check_mark:|25/25 :white_check_mark:|25/25 :white_check_mark:|25/25 :white_check_mark:|25/25 :white_check_mark:|26/26 :white_check_mark:|25/25 :white_check_mark:
-unity|44/44 :white_check_mark:|44/44 :white_check_mark:|44/44 :white_check_mark:|44/44 :white_check_mark:|44/44 :white_check_mark:|44/44 :white_check_mark:|44/44 :white_check_mark:|44/44 :white_check_mark:
-update_partition_label|14/14 :white_check_mark:|14/14 :white_check_mark:|14/14 :white_check_mark:|14/14 :white_check_mark:|14/14 :white_check_mark:|14/14 :white_check_mark:|14/14 :white_check_mark:|14/14 :white_check_mark:
-webserver|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|-|-|1/1 :white_check_mark:|Error :fire:
-wifi|38/38 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|-|-|38/38 :white_check_mark:|57/57 :white_check_mark:
-wifi_ap|2/2 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|-|-|2/2 :white_check_mark:|Error :fire:
-zigbee|-|-|32/33 :x:|23/24 :x:|32/33 :x:|-|-|-
+bt_mem_wrap|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|-|-|1/1 :white_check_mark:\*
+clock|7/7 :white_check_mark:\*|7/7 :white_check_mark:\*|7/7 :white_check_mark:\*|7/7 :white_check_mark:\*|7/7 :white_check_mark:\*|7/7 :white_check_mark:\*|7/7 :white_check_mark:\*|7/7 :white_check_mark:\*
+dac|1/1 :white_check_mark:\*|-|-|-|-|-|1/1 :white_check_mark:\*|-
+democfg|2/2 :white_check_mark:\*|-|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|-|-|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*
+eeprom|38/38 :white_check_mark:\*|38/38 :white_check_mark:\*|38/38 :white_check_mark:\*|38/38 :white_check_mark:\*|38/38 :white_check_mark:\*|38/38 :white_check_mark:\*|38/38 :white_check_mark:\*|38/38 :white_check_mark:\*
+esp_now|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|-|-|1/1 :white_check_mark:\*|Error :fire:
+ethernet|10/10 :white_check_mark:\*|-|-|-|-|10/10 :white_check_mark:\*|-|-
+fs|64/64 :white_check_mark:\*|64/64 :white_check_mark:\*|64/64 :white_check_mark:\*|64/64 :white_check_mark:\*|64/64 :white_check_mark:\*|64/64 :white_check_mark:\*|64/64 :white_check_mark:\*|64/64 :white_check_mark:\*
+hash|115/115 :white_check_mark:\*|115/115 :white_check_mark:\*|115/115 :white_check_mark:\*|115/115 :white_check_mark:\*|115/115 :white_check_mark:\*|115/115 :white_check_mark:\*|115/115 :white_check_mark:\*|115/115 :white_check_mark:\*
+hello_world|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*
+i2s|38/38 :white_check_mark:\*|43/43 :white_check_mark:\*|43/43 :white_check_mark:\*|43/43 :white_check_mark:\*|43/43 :white_check_mark:\*|43/43 :white_check_mark:\*|38/38 :white_check_mark:\*|0/1 :x:\*
+keyboard_layout|-|-|-|-|-|10/10 :white_check_mark:\*|10/10 :white_check_mark:\*|10/10 :white_check_mark:\*
+multitasking|10/10 :white_check_mark:\*|9/9 :white_check_mark:\*|9/9 :white_check_mark:\*|9/9 :white_check_mark:\*|9/9 :white_check_mark:\*|10/10 :white_check_mark:\*|9/9 :white_check_mark:\*|10/10 :white_check_mark:\*
+network_client|29/29 :white_check_mark:\*|29/29 :white_check_mark:\*|29/29 :white_check_mark:\*|29/29 :white_check_mark:\*|29/29 :white_check_mark:\*|29/29 :white_check_mark:\*|29/29 :white_check_mark:\*|29/29 :white_check_mark:\*
+networking|30/30 :white_check_mark:\*|30/30 :white_check_mark:\*|30/30 :white_check_mark:\*|29/30 :x:\*|-|-|29/30 :x:\*|30/30 :white_check_mark:\*
+nvs|56/56 :white_check_mark:\*|56/56 :white_check_mark:\*|28/28 :white_check_mark:\*|112/112 :white_check_mark:\*|112/112 :white_check_mark:\*|112/112 :white_check_mark:\*|56/56 :white_check_mark:\*|84/84 :white_check_mark:\*
+openthread|-|-|25/25 :white_check_mark:\*|25/25 :white_check_mark:\*|25/25 :white_check_mark:\*|-|-|-
+ota|72/72 :white_check_mark:\*|72/72 :white_check_mark:\*|72/72 :white_check_mark:\*|71/72 :x:\*|-|-|71/72 :x:\*|72/72 :white_check_mark:\*
+periman|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*
+power_management|5/5 :white_check_mark:\*|5/5 :white_check_mark:\*|5/5 :white_check_mark:\*|5/5 :white_check_mark:\*|5/5 :white_check_mark:\*|5/5 :white_check_mark:\*|5/5 :white_check_mark:\*|5/5 :white_check_mark:\*
+psram|14/14 :white_check_mark:\*|-|14/14 :white_check_mark:\*|-|-|11/11 :white_check_mark:\*|14/14 :white_check_mark:\*|14/14 :white_check_mark:\*
+signed_ota|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|-|-|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*
+ticker|19/19 :white_check_mark:\*|19/19 :white_check_mark:\*|19/19 :white_check_mark:\*|19/19 :white_check_mark:\*|19/19 :white_check_mark:\*|19/19 :white_check_mark:\*|19/19 :white_check_mark:\*|19/19 :white_check_mark:\*
+timer|10/10 :white_check_mark:\*|11/11 :white_check_mark:\*|11/11 :white_check_mark:\*|11/11 :white_check_mark:\*|11/11 :white_check_mark:\*|11/11 :white_check_mark:\*|11/11 :white_check_mark:\*|11/11 :white_check_mark:\*
+tls_http|14/14 :white_check_mark:\*|14/14 :white_check_mark:\*|14/14 :white_check_mark:\*|14/14 :white_check_mark:\*|-|-|14/14 :white_check_mark:\*|14/14 :white_check_mark:\*
+touch|3/3 :white_check_mark:\*|-|-|-|-|3/3 :white_check_mark:\*|3/3 :white_check_mark:\*|3/3 :white_check_mark:\*
+uart|26/26 :white_check_mark:\*|25/25 :white_check_mark:\*|25/25 :white_check_mark:\*|25/25 :white_check_mark:\*|25/25 :white_check_mark:\*|25/25 :white_check_mark:\*|26/26 :white_check_mark:\*|25/25 :white_check_mark:\*
+unity|44/44 :white_check_mark:\*|44/44 :white_check_mark:\*|44/44 :white_check_mark:\*|44/44 :white_check_mark:\*|44/44 :white_check_mark:\*|44/44 :white_check_mark:\*|44/44 :white_check_mark:\*|44/44 :white_check_mark:\*
+update_partition_label|14/14 :white_check_mark:\*|14/14 :white_check_mark:\*|14/14 :white_check_mark:\*|14/14 :white_check_mark:\*|14/14 :white_check_mark:\*|14/14 :white_check_mark:\*|14/14 :white_check_mark:\*|14/14 :white_check_mark:\*
+webserver|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|-|-|1/1 :white_check_mark:\*|Error :fire:
+wifi|38/38 :white_check_mark:\*|19/19 :white_check_mark:\*|19/19 :white_check_mark:\*|19/19 :white_check_mark:\*|-|-|38/38 :white_check_mark:\*|57/57 :white_check_mark:\*
+wifi_ap|2/2 :white_check_mark:\*|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|1/1 :white_check_mark:\*|-|-|2/2 :white_check_mark:\*|Error :fire:
+zigbee|-|-|32/33 :x:\*|23/24 :x:\*|32/33 :x:\*|-|-|-
 
 #### Wokwi
 
@@ -79,90 +78,90 @@ wifi|38/38 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|
 ### Performance Tests
 
 - **coremark**
-  - ESP32 - Success - :white_check_mark:
-    - cores=2 - 3 runs:
+  - ESP32 - Success - :white_check_mark:\*
+    - cores=2 - 3 runs (cached):
       - avg_score: 721.63
-  - ESP32-C3 - Success - :white_check_mark:
-    - cores=1 - 3 runs:
+  - ESP32-C3 - Success - :white_check_mark:\*
+    - cores=1 - 3 runs (cached):
       - avg_score: 320.49
-  - ESP32-C5 - Success - :white_check_mark:
-    - cores=1 - 3 runs:
+  - ESP32-C5 - Success - :white_check_mark:\*
+    - cores=1 - 3 runs (cached):
       - avg_score: 589.21
-  - ESP32-C6 - Success - :white_check_mark:
-    - cores=1 - 3 runs:
+  - ESP32-C6 - Success - :white_check_mark:\*
+    - cores=1 - 3 runs (cached):
       - avg_score: 333.62
-  - ESP32-H2 - Success - :white_check_mark:
-    - cores=1 - 3 runs:
+  - ESP32-H2 - Success - :white_check_mark:\*
+    - cores=1 - 3 runs (cached):
       - avg_score: 199.02
-  - ESP32-P4 - Success - :white_check_mark:
-    - cores=2 - 3 runs:
+  - ESP32-P4 - Success - :white_check_mark:\*
+    - cores=2 - 3 runs (cached):
       - avg_score: 1948.97
-  - ESP32-S2 - Success - :white_check_mark:
-    - cores=1 - 3 runs:
+  - ESP32-S2 - Success - :white_check_mark:\*
+    - cores=1 - 3 runs (cached):
       - avg_score: 373.52
-  - ESP32-S3 - Success - :white_check_mark:
-    - cores=2 - 3 runs:
+  - ESP32-S3 - Success - :white_check_mark:\*
+    - cores=2 - 3 runs (cached):
       - avg_score: 666.73
 
 - **fibonacci**
-  - ESP32 - Success - :white_check_mark:
-    - fib_n=40 - 3 runs:
+  - ESP32 - Success - :white_check_mark:\*
+    - fib_n=40 - 3 runs (cached):
       - avg_time: 28.02 s
-  - ESP32-C3 - Success - :white_check_mark:
-    - fib_n=40 - 3 runs:
+  - ESP32-C3 - Success - :white_check_mark:\*
+    - fib_n=40 - 3 runs (cached):
       - avg_time: 45.82 s
-  - ESP32-C5 - Success - :white_check_mark:
-    - fib_n=40 - 3 runs:
+  - ESP32-C5 - Success - :white_check_mark:\*
+    - fib_n=40 - 3 runs (cached):
       - avg_time: 26.56 s
-  - ESP32-C6 - Success - :white_check_mark:
-    - fib_n=40 - 3 runs:
+  - ESP32-C6 - Success - :white_check_mark:\*
+    - fib_n=40 - 3 runs (cached):
       - avg_time: 44.82 s
-  - ESP32-H2 - Success - :white_check_mark:
-    - fib_n=40 - 3 runs:
+  - ESP32-H2 - Success - :white_check_mark:\*
+    - fib_n=40 - 3 runs (cached):
       - avg_time: 75.13 s
-  - ESP32-P4 - Success - :white_check_mark:
-    - fib_n=40 - 3 runs:
+  - ESP32-P4 - Success - :white_check_mark:\*
+    - fib_n=40 - 3 runs (cached):
       - avg_time: 15.92 s
   - ESP32-S2 - Success - :white_check_mark:\*
     - fib_n=40 - 3 runs (cached):
       - avg_time: 26.62 s
-  - ESP32-S3 - Success - :white_check_mark:
-    - fib_n=40 - 3 runs:
+  - ESP32-S3 - Success - :white_check_mark:\*
+    - fib_n=40 - 3 runs (cached):
       - avg_time: 23.01 s
 
 - **linpack_double**
-  - ESP32 - Success - :white_check_mark:
-    - data_type=double - 1000 runs:
+  - ESP32 - Success - :white_check_mark:\*
+    - data_type=double - 1000 runs (cached):
       - avg_score: 1.91 MFLOPS
       - max_score: 1.92 MFLOPS
       - median_score: 1.92 MFLOPS
       - min_score: 1.59 MFLOPS
-  - ESP32-C3 - Success - :white_check_mark:
-    - data_type=double - 1000 runs:
+  - ESP32-C3 - Success - :white_check_mark:\*
+    - data_type=double - 1000 runs (cached):
       - avg_score: 0.79 MFLOPS
       - max_score: 0.79 MFLOPS
       - median_score: 0.78 MFLOPS
       - min_score: 0.72 MFLOPS
-  - ESP32-C5 - Success - :white_check_mark:
-    - data_type=double - 1000 runs:
+  - ESP32-C5 - Success - :white_check_mark:\*
+    - data_type=double - 1000 runs (cached):
       - avg_score: 1.95 MFLOPS
       - max_score: 1.97 MFLOPS
       - median_score: 1.96 MFLOPS
       - min_score: 1.47 MFLOPS
-  - ESP32-C6 - Success - :white_check_mark:
-    - data_type=double - 1000 runs:
+  - ESP32-C6 - Success - :white_check_mark:\*
+    - data_type=double - 1000 runs (cached):
       - avg_score: 1.32 MFLOPS
       - max_score: 1.33 MFLOPS
       - median_score: 1.33 MFLOPS
       - min_score: 1.15 MFLOPS
-  - ESP32-H2 - Success - :white_check_mark:
-    - data_type=double - 1000 runs:
+  - ESP32-H2 - Success - :white_check_mark:\*
+    - data_type=double - 1000 runs (cached):
       - avg_score: 0.47 MFLOPS
       - max_score: 0.47 MFLOPS
       - median_score: 0.47 MFLOPS
       - min_score: 0.44 MFLOPS
-  - ESP32-P4 - Success - :white_check_mark:
-    - data_type=double - 1000 runs:
+  - ESP32-P4 - Success - :white_check_mark:\*
+    - data_type=double - 1000 runs (cached):
       - avg_score: 3.22 MFLOPS
       - max_score: 3.28 MFLOPS
       - median_score: 3.24 MFLOPS
@@ -173,46 +172,46 @@ wifi|38/38 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|
       - max_score: 1.72 MFLOPS
       - median_score: 1.71 MFLOPS
       - min_score: 1.53 MFLOPS
-  - ESP32-S3 - Success - :white_check_mark:
-    - data_type=double - 1000 runs:
+  - ESP32-S3 - Success - :white_check_mark:\*
+    - data_type=double - 1000 runs (cached):
       - avg_score: 1.99 MFLOPS
       - max_score: 2.02 MFLOPS
       - median_score: 1.98 MFLOPS
       - min_score: 1.16 MFLOPS
 
 - **linpack_float**
-  - ESP32 - Success - :white_check_mark:
-    - data_type=float - 1000 runs:
+  - ESP32 - Success - :white_check_mark:\*
+    - data_type=float - 1000 runs (cached):
       - avg_score: 12.96 MFLOPS
       - max_score: 13.06 MFLOPS
       - median_score: 13.04 MFLOPS
       - min_score: 5.46 MFLOPS
-  - ESP32-C3 - Success - :white_check_mark:
-    - data_type=float - 1000 runs:
+  - ESP32-C3 - Success - :white_check_mark:\*
+    - data_type=float - 1000 runs (cached):
       - avg_score: 1.19 MFLOPS
       - max_score: 1.2 MFLOPS
       - median_score: 1.19 MFLOPS
       - min_score: 1.08 MFLOPS
-  - ESP32-C5 - Success - :white_check_mark:
-    - data_type=float - 1000 runs:
+  - ESP32-C5 - Success - :white_check_mark:\*
+    - data_type=float - 1000 runs (cached):
       - avg_score: 2.99 MFLOPS
       - max_score: 3.05 MFLOPS
       - median_score: 3.01 MFLOPS
       - min_score: 2.04 MFLOPS
-  - ESP32-C6 - Success - :white_check_mark:
-    - data_type=float - 1000 runs:
+  - ESP32-C6 - Success - :white_check_mark:\*
+    - data_type=float - 1000 runs (cached):
       - avg_score: 2.16 MFLOPS
       - max_score: 2.18 MFLOPS
       - median_score: 2.17 MFLOPS
       - min_score: 1.77 MFLOPS
-  - ESP32-H2 - Success - :white_check_mark:
-    - data_type=float - 1000 runs:
+  - ESP32-H2 - Success - :white_check_mark:\*
+    - data_type=float - 1000 runs (cached):
       - avg_score: 0.7 MFLOPS
       - max_score: 0.71 MFLOPS
       - median_score: 0.69 MFLOPS
       - min_score: 0.63 MFLOPS
-  - ESP32-P4 - Success - :white_check_mark:
-    - data_type=float - 1000 runs:
+  - ESP32-P4 - Success - :white_check_mark:\*
+    - data_type=float - 1000 runs (cached):
       - avg_score: 32.4 MFLOPS
       - max_score: 33.65 MFLOPS
       - median_score: 33.51 MFLOPS
@@ -223,16 +222,16 @@ wifi|38/38 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|
       - max_score: 2.75 MFLOPS
       - median_score: 2.71 MFLOPS
       - min_score: 2.35 MFLOPS
-  - ESP32-S3 - Success - :white_check_mark:
-    - data_type=float - 1000 runs:
+  - ESP32-S3 - Success - :white_check_mark:\*
+    - data_type=float - 1000 runs (cached):
       - avg_score: 13.78 MFLOPS
       - max_score: 14.24 MFLOPS
       - median_score: 13.81 MFLOPS
       - min_score: 2.73 MFLOPS
 
 - **psramspeed**
-  - ESP32 - Success - :white_check_mark:
-    - copies=400,max_test_size=524288 - 3 runs:
+  - ESP32 - Success - :white_check_mark:\*
+    - copies=400,max_test_size=524288 - 3 runs (cached):
       - memcpy_65536_mock_avg_rate: 9143.67 KiB/s
       - memcpy_65536_mock_avg_time: 2799553.0 us
       - memcpy_65536_system_avg_rate: 8950.0 KiB/s
@@ -265,8 +264,8 @@ wifi|38/38 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|
       - memset_524288_mock_avg_time: 14587322.67 us
       - memset_524288_system_avg_rate: 14039.0 KiB/s
       - memset_524288_system_avg_time: 14587134.67 us
-  - ESP32-C5 - Success - :white_check_mark:
-    - copies=400,max_test_size=524288 - 3 runs:
+  - ESP32-C5 - Success - :white_check_mark:\*
+    - copies=400,max_test_size=524288 - 3 runs (cached):
       - memcpy_65536_mock_avg_rate: 8718.0 KiB/s
       - memcpy_65536_mock_avg_time: 2936225.0 us
       - memcpy_65536_system_avg_rate: 8730.0 KiB/s
@@ -299,8 +298,8 @@ wifi|38/38 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|
       - memset_524288_mock_avg_time: 15232360.67 us
       - memset_524288_system_avg_rate: 13468.0 KiB/s
       - memset_524288_system_avg_time: 15205416.0 us
-  - ESP32-P4 - Success - :white_check_mark:
-    - copies=400,max_test_size=524288 - 3 runs:
+  - ESP32-P4 - Success - :white_check_mark:\*
+    - copies=400,max_test_size=524288 - 3 runs (cached):
       - memcpy_65536_mock_avg_rate: 396325.33 KiB/s
       - memcpy_65536_mock_avg_time: 64593.33 us
       - memcpy_65536_system_avg_rate: 396151.33 KiB/s
@@ -333,8 +332,8 @@ wifi|38/38 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|
       - memset_524288_mock_avg_time: 2299912.33 us
       - memset_524288_system_avg_rate: 89156.0 KiB/s
       - memset_524288_system_avg_time: 2297083.67 us
-  - ESP32-S2 - Success - :white_check_mark:
-    - copies=400,max_test_size=524288 - 3 runs:
+  - ESP32-S2 - Success - :white_check_mark:\*
+    - copies=400,max_test_size=524288 - 3 runs (cached):
       - memcpy_65536_mock_avg_rate: 9750.0 KiB/s
       - memcpy_65536_mock_avg_time: 2625520.33 us
       - memcpy_65536_system_avg_rate: 9747.0 KiB/s
@@ -367,8 +366,8 @@ wifi|38/38 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|
       - memset_524288_mock_avg_time: 13787122.67 us
       - memset_524288_system_avg_rate: 14854.0 KiB/s
       - memset_524288_system_avg_time: 13787125.33 us
-  - ESP32-S3 - Success - :white_check_mark:
-    - copies=400,max_test_size=524288 - 3 runs:
+  - ESP32-S3 - Success - :white_check_mark:\*
+    - copies=400,max_test_size=524288 - 3 runs (cached):
       - memcpy_65536_mock_avg_rate: 21847.0 KiB/s
       - memcpy_65536_mock_avg_time: 1171758.67 us
       - memcpy_65536_system_avg_rate: 21842.0 KiB/s
@@ -403,8 +402,8 @@ wifi|38/38 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|
       - memset_524288_system_avg_time: 6002890.0 us
 
 - **ramspeed**
-  - ESP32 - Success - :white_check_mark:
-    - copies=50000,max_test_size=65536 - 3 runs:
+  - ESP32 - Success - :white_check_mark:\*
+    - copies=50000,max_test_size=65536 - 3 runs (cached):
       - memcpy_32_mock_avg_rate: 34417.67 KiB/s
       - memcpy_32_mock_avg_time: 45383.33 us
       - memcpy_32_system_avg_rate: 95581.33 KiB/s
@@ -501,8 +500,8 @@ wifi|38/38 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|
       - memset_65536_mock_avg_time: 8600980.67 us
       - memset_65536_system_avg_rate: 745126.67 KiB/s
       - memset_65536_system_avg_time: 4294569.0 us
-  - ESP32-C3 - Success - :white_check_mark:
-    - copies=50000,max_test_size=65536 - 3 runs:
+  - ESP32-C3 - Success - :white_check_mark:\*
+    - copies=50000,max_test_size=65536 - 3 runs (cached):
       - memcpy_32_mock_avg_rate: 38802.33 KiB/s
       - memcpy_32_mock_avg_time: 40254.67 us
       - memcpy_32_system_avg_rate: 61314.67 KiB/s
@@ -599,8 +598,8 @@ wifi|38/38 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|
       - memset_65536_mock_avg_time: 9046883.0 us
       - memset_65536_system_avg_rate: 309978.0 KiB/s
       - memset_65536_system_avg_time: 10323285.0 us
-  - ESP32-C5 - Success - :white_check_mark:
-    - copies=50000,max_test_size=65536 - 3 runs:
+  - ESP32-C5 - Success - :white_check_mark:\*
+    - copies=50000,max_test_size=65536 - 3 runs (cached):
       - memcpy_32_mock_avg_rate: 76104.33 KiB/s
       - memcpy_32_mock_avg_time: 20524.33 us
       - memcpy_32_system_avg_rate: 102227.0 KiB/s
@@ -697,8 +696,8 @@ wifi|38/38 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|
       - memset_65536_mock_avg_time: 5160930.67 us
       - memset_65536_system_avg_rate: 619912.0 KiB/s
       - memset_65536_system_avg_time: 5162019.67 us
-  - ESP32-C6 - Success - :white_check_mark:
-    - copies=50000,max_test_size=65536 - 3 runs:
+  - ESP32-C6 - Success - :white_check_mark:\*
+    - copies=50000,max_test_size=65536 - 3 runs (cached):
       - memcpy_32_mock_avg_rate: 42408.33 KiB/s
       - memcpy_32_mock_avg_time: 36832.0 us
       - memcpy_32_system_avg_rate: 71508.67 KiB/s
@@ -795,8 +794,8 @@ wifi|38/38 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|
       - memset_65536_mock_avg_time: 9696423.33 us
       - memset_65536_system_avg_rate: 412624.0 KiB/s
       - memset_65536_system_avg_time: 7755235.0 us
-  - ESP32-H2 - Success - :white_check_mark:
-    - copies=50000,max_test_size=65536 - 3 runs:
+  - ESP32-H2 - Success - :white_check_mark:\*
+    - copies=50000,max_test_size=65536 - 3 runs (cached):
       - memcpy_32_mock_avg_rate: 26431.0 KiB/s
       - memcpy_32_mock_avg_time: 59095.67 us
       - memcpy_32_system_avg_rate: 43996.0 KiB/s
@@ -893,8 +892,8 @@ wifi|38/38 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|
       - memset_65536_mock_avg_time: 18409168.0 us
       - memset_65536_system_avg_rate: 246541.67 KiB/s
       - memset_65536_system_avg_time: 12979531.0 us
-  - ESP32-P4 - Success - :white_check_mark:
-    - copies=50000,max_test_size=65536 - 3 runs:
+  - ESP32-P4 - Success - :white_check_mark:\*
+    - copies=50000,max_test_size=65536 - 3 runs (cached):
       - memcpy_32_mock_avg_rate: 129065.67 KiB/s
       - memcpy_32_mock_avg_time: 12102.33 us
       - memcpy_32_system_avg_rate: 176956.33 KiB/s
@@ -1089,8 +1088,8 @@ wifi|38/38 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|
       - memset_65536_mock_avg_time: 8590222.33 us
       - memset_65536_system_avg_rate: 414644.67 KiB/s
       - memset_65536_system_avg_time: 7717445.33 us
-  - ESP32-S3 - Success - :white_check_mark:
-    - copies=50000,max_test_size=65536 - 3 runs:
+  - ESP32-S3 - Success - :white_check_mark:\*
+    - copies=50000,max_test_size=65536 - 3 runs (cached):
       - memcpy_32_mock_avg_rate: 47815.67 KiB/s
       - memcpy_32_mock_avg_time: 32666.67 us
       - memcpy_32_system_avg_rate: 124372.33 KiB/s
@@ -1189,43 +1188,43 @@ wifi|38/38 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|
       - memset_65536_system_avg_time: 4296774.67 us
 
 - **stream_string**
-  - ESP32 - Success - :white_check_mark:
-    - read_size=4096,buffer_size=16384,chunk_size=1024,string_size=4096 - 3 runs:
+  - ESP32 - Success - :white_check_mark:\*
+    - read_size=4096,buffer_size=16384,chunk_size=1024,string_size=4096 - 3 runs (cached):
       - read_bytes_chunked_us: 1169.0 us
       - read_bytes_one_shot_us: 284.0 us
       - read_bytes_until_us: 775.33 us
       - read_per_byte_us: 496654.0 us
       - read_string_us: 54.67 us
-  - ESP32-C3 - Success - :white_check_mark:
-    - read_size=4096,buffer_size=16384,chunk_size=1024,string_size=4096 - 3 runs:
+  - ESP32-C3 - Success - :white_check_mark:\*
+    - read_size=4096,buffer_size=16384,chunk_size=1024,string_size=4096 - 3 runs (cached):
       - read_bytes_chunked_us: 1710.33 us
       - read_bytes_one_shot_us: 81.33 us
       - read_bytes_until_us: 1211.67 us
       - read_per_byte_us: 56295.67 us
       - read_string_us: 51.0 us
-  - ESP32-C5 - Success - :white_check_mark:
-    - read_size=4096,buffer_size=16384,chunk_size=1024,string_size=4096 - 3 runs:
+  - ESP32-C5 - Success - :white_check_mark:\*
+    - read_size=4096,buffer_size=16384,chunk_size=1024,string_size=4096 - 3 runs (cached):
       - read_bytes_chunked_us: 923.67 us
       - read_bytes_one_shot_us: 569.33 us
       - read_bytes_until_us: 1359.33 us
       - read_per_byte_us: 42412.67 us
       - read_string_us: 65.33 us
-  - ESP32-C6 - Success - :white_check_mark:
-    - read_size=4096,buffer_size=16384,chunk_size=1024,string_size=4096 - 3 runs:
+  - ESP32-C6 - Success - :white_check_mark:\*
+    - read_size=4096,buffer_size=16384,chunk_size=1024,string_size=4096 - 3 runs (cached):
       - read_bytes_chunked_us: 1534.67 us
       - read_bytes_one_shot_us: 79.0 us
       - read_bytes_until_us: 1312.0 us
       - read_per_byte_us: 58190.33 us
       - read_string_us: 52.0 us
-  - ESP32-H2 - Success - :white_check_mark:
-    - read_size=4096,buffer_size=16384,chunk_size=1024,string_size=4096 - 3 runs:
+  - ESP32-H2 - Success - :white_check_mark:\*
+    - read_size=4096,buffer_size=16384,chunk_size=1024,string_size=4096 - 3 runs (cached):
       - read_bytes_chunked_us: 2438.67 us
       - read_bytes_one_shot_us: 116.67 us
       - read_bytes_until_us: 2189.0 us
       - read_per_byte_us: 86606.67 us
       - read_string_us: 81.67 us
-  - ESP32-P4 - Success - :white_check_mark:
-    - read_size=4096,buffer_size=16384,chunk_size=1024,string_size=4096 - 3 runs:
+  - ESP32-P4 - Success - :white_check_mark:\*
+    - read_size=4096,buffer_size=16384,chunk_size=1024,string_size=4096 - 3 runs (cached):
       - read_bytes_chunked_us: 546.67 us
       - read_bytes_one_shot_us: 58.33 us
       - read_bytes_until_us: 235.67 us
@@ -1238,8 +1237,8 @@ wifi|38/38 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|
       - read_bytes_until_us: 2475.67 us
       - read_per_byte_us: 284786.0 us
       - read_string_us: 113.67 us
-  - ESP32-S3 - Success - :white_check_mark:
-    - read_size=4096,buffer_size=16384,chunk_size=1024,string_size=4096 - 3 runs:
+  - ESP32-S3 - Success - :white_check_mark:\*
+    - read_size=4096,buffer_size=16384,chunk_size=1024,string_size=4096 - 3 runs (cached):
       - read_bytes_chunked_us: 6753.33 us
       - read_bytes_one_shot_us: 53.67 us
       - read_bytes_until_us: 531.33 us
@@ -1247,37 +1246,37 @@ wifi|38/38 :white_check_mark:|19/19 :white_check_mark:|19/19 :white_check_mark:|
       - read_string_us: 45.67 us
 
 - **superpi**
-  - ESP32 - Success - :white_check_mark:
-    - digits=16384 - 3 runs:
+  - ESP32 - Success - :white_check_mark:\*
+    - digits=16384 - 3 runs (cached):
       - avg_time: 12.52 s
-  - ESP32-C3 - Success - :white_check_mark:
-    - digits=16384 - 3 runs:
+  - ESP32-C3 - Success - :white_check_mark:\*
+    - digits=16384 - 3 runs (cached):
       - avg_time: 35.2 s
-  - ESP32-C5 - Success - :white_check_mark:
-    - digits=16384 - 3 runs:
+  - ESP32-C5 - Success - :white_check_mark:\*
+    - digits=16384 - 3 runs (cached):
       - avg_time: 16.72 s
-  - ESP32-C6 - Success - :white_check_mark:
-    - digits=16384 - 3 runs:
+  - ESP32-C6 - Success - :white_check_mark:\*
+    - digits=16384 - 3 runs (cached):
       - avg_time: 20.97 s
-  - ESP32-H2 - Success - :white_check_mark:
-    - digits=16384 - 3 runs:
+  - ESP32-H2 - Success - :white_check_mark:\*
+    - digits=16384 - 3 runs (cached):
       - avg_time: 59.94 s
-  - ESP32-P4 - Success - :white_check_mark:
-    - digits=16384 - 3 runs:
+  - ESP32-P4 - Success - :white_check_mark:\*
+    - digits=16384 - 3 runs (cached):
       - avg_time: 8.44 s
   - ESP32-S2 - Success - :white_check_mark:\*
     - digits=16384 - 3 runs (cached):
       - avg_time: 18.07 s
-  - ESP32-S3 - Success - :white_check_mark:
-    - digits=16384 - 3 runs:
+  - ESP32-S3 - Success - :white_check_mark:\*
+    - digits=16384 - 3 runs (cached):
       - avg_time: 23.68 s
 
 
 
 > \* Result from last successful run (runner currently unavailable)
 
-Generated on: 2026/12/20 02:46:36 UTC
+Generated on: 2026/12/21 00:45:31 UTC
 
-[Commit](https://github.com/espressif/arduino-esp32/commit/77306fc929daf6b2af3a97d7067833d360b2005b) / [Build and QEMU run](https://github.com/espressif/arduino-esp32/actions/runs/50557558477) / [Hardware and Wokwi run](https://github.com/espressif/arduino-esp32/actions/runs/50558814928) / [Results processing](https://github.com/espressif/arduino-esp32/actions/runs/50570310760)
+[Commit](https://github.com/espressif/arduino-esp32/commit/77306fc929daf6b2af3a97d7067833d360b2005b) / [Build and QEMU run](https://github.com/espressif/arduino-esp32/actions/runs/50698879440) / [Hardware and Wokwi run](https://github.com/espressif/arduino-esp32/actions/runs/50700285788) / [Results processing](https://github.com/espressif/arduino-esp32/actions/runs/50701611722)
 
-[Test results](https://github.com/espressif/arduino-esp32/runs/156046153357)
+[Test results](https://github.com/espressif/arduino-esp32/runs/156455836716)
