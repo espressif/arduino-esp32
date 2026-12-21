@@ -66,16 +66,16 @@ static volatile bool hvac_dirty = false;
 
 static const char *hvac_mode_name(ZigbeeHVACSystemMode mode) {
   switch (mode) {
-    case HVAC_SYSTEM_MODE_OFF:             return "OFF";
-    case HVAC_SYSTEM_MODE_AUTO:            return "AUTO";
-    case HVAC_SYSTEM_MODE_COOL:            return "COOL";
-    case HVAC_SYSTEM_MODE_HEAT:            return "HEAT";
-    case HVAC_SYSTEM_MODE_EMERGENCY_HEAT:  return "EMERGENCY_HEAT";
-    case HVAC_SYSTEM_MODE_PRECOOLING:      return "PRECOOLING";
-    case HVAC_SYSTEM_MODE_FAN_ONLY:        return "FAN_ONLY";
-    case HVAC_SYSTEM_MODE_DRY:             return "DRY";
-    case HVAC_SYSTEM_MODE_SLEEP:           return "SLEEP";
-    default:                               return "UNKNOWN";
+    case HVAC_SYSTEM_MODE_OFF:            return "OFF";
+    case HVAC_SYSTEM_MODE_AUTO:           return "AUTO";
+    case HVAC_SYSTEM_MODE_COOL:           return "COOL";
+    case HVAC_SYSTEM_MODE_HEAT:           return "HEAT";
+    case HVAC_SYSTEM_MODE_EMERGENCY_HEAT: return "EMERGENCY_HEAT";
+    case HVAC_SYSTEM_MODE_PRECOOLING:     return "PRECOOLING";
+    case HVAC_SYSTEM_MODE_FAN_ONLY:       return "FAN_ONLY";
+    case HVAC_SYSTEM_MODE_DRY:            return "DRY";
+    case HVAC_SYSTEM_MODE_SLEEP:          return "SLEEP";
+    default:                              return "UNKNOWN";
   }
 }
 
@@ -284,9 +284,7 @@ void setup() {
     delay(100);
   }
   Serial.println();
-  Serial.printf(
-    "BOOT: short press %+.0f°C, hold 1s %+.0f°C, hold 3s to factory-reset.\r\n", room_step(), -room_step()
-  );
+  Serial.printf("BOOT: short press %+.0f°C, hold 1s %+.0f°C, hold 3s to factory-reset.\r\n", room_step(), -room_step());
   print_room();
 }
 

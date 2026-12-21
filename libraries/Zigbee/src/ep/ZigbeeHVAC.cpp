@@ -30,8 +30,8 @@ static bool hvac_system_mode_valid(uint8_t mode) {
     case HVAC_SYSTEM_MODE_PRECOOLING:
     case HVAC_SYSTEM_MODE_FAN_ONLY:
     case HVAC_SYSTEM_MODE_DRY:
-    case HVAC_SYSTEM_MODE_SLEEP:  return true;
-    default:                      return false;
+    case HVAC_SYSTEM_MODE_SLEEP:          return true;
+    default:                              return false;
   }
 }
 
@@ -149,14 +149,11 @@ bool ZigbeeHVAC::reportLocalTemperature() {
 }
 
 bool ZigbeeHVAC::report() {
-  return reportAttr(EZB_ZCL_ATTR_THERMOSTAT_LOCAL_TEMPERATURE_ID) &&
-         reportAttr(EZB_ZCL_ATTR_THERMOSTAT_THERMOSTAT_RUNNING_STATE_ID);
+  return reportAttr(EZB_ZCL_ATTR_THERMOSTAT_LOCAL_TEMPERATURE_ID) && reportAttr(EZB_ZCL_ATTR_THERMOSTAT_THERMOSTAT_RUNNING_STATE_ID);
 }
 
 bool ZigbeeHVAC::writeAttr(const char *api, uint16_t attr_id, void *value) {
-  if (configureEpClusterAttr(
-        api, EZB_ZCL_CLUSTER_ID_THERMOSTAT, EZB_ZCL_CLUSTER_SERVER, attr_id, value, ezb_zcl_thermostat_cluster_desc_add_attr
-      )) {
+  if (configureEpClusterAttr(api, EZB_ZCL_CLUSTER_ID_THERMOSTAT, EZB_ZCL_CLUSTER_SERVER, attr_id, value, ezb_zcl_thermostat_cluster_desc_add_attr)) {
     return true;
   }
   log_e("%s: failed to write thermostat attribute 0x%04x", api, attr_id);
@@ -198,9 +195,7 @@ bool ZigbeeHVAC::setOccupiedHeatingSetpoint(float celsius) {
   }
   // Cooling stays at least MinSetpointDeadBand (0.1°C units) above heating.
   if (centi > (int16_t)(_occupied_cooling - (int16_t)_min_dead_band * 10)) {
-    log_e(
-      "Heating setpoint %.2f°C is within %.1f°C of cooling %.2f°C", celsius, _min_dead_band / 10.0f, _occupied_cooling / 100.0f
-    );
+    log_e("Heating setpoint %.2f°C is within %.1f°C of cooling %.2f°C", celsius, _min_dead_band / 10.0f, _occupied_cooling / 100.0f);
     return false;
   }
   int16_t previous = _occupied_heating;
@@ -218,9 +213,7 @@ bool ZigbeeHVAC::setOccupiedCoolingSetpoint(float celsius) {
     return false;
   }
   if (centi < (int16_t)(_occupied_heating + (int16_t)_min_dead_band * 10)) {
-    log_e(
-      "Cooling setpoint %.2f°C is within %.1f°C of heating %.2f°C", celsius, _min_dead_band / 10.0f, _occupied_heating / 100.0f
-    );
+    log_e("Cooling setpoint %.2f°C is within %.1f°C of heating %.2f°C", celsius, _min_dead_band / 10.0f, _occupied_heating / 100.0f);
     return false;
   }
   int16_t previous = _occupied_cooling;
@@ -271,7 +264,8 @@ void ZigbeeHVAC::zbAttributeSet(const ezb_zcl_set_attr_value_message_t *message)
   }
 
   switch (message->in.attribute.id) {
-    case EZB_ZCL_ATTR_THERMOSTAT_SYSTEM_MODE_ID: {
+    case EZB_ZCL_ATTR_THERMOSTAT_SYSTEM_MODE_ID:
+    {
       uint8_t mode = 0;
       if (message->in.attribute.data.type != EZB_ZCL_ATTR_TYPE_ENUM8 || !hvac_read_u8(message, &mode) || !hvac_system_mode_valid(mode)) {
         log_w("Invalid HVAC system mode attribute");
@@ -281,7 +275,8 @@ void ZigbeeHVAC::zbAttributeSet(const ezb_zcl_set_attr_value_message_t *message)
       hvacChanged();
       break;
     }
-    case EZB_ZCL_ATTR_THERMOSTAT_OCCUPIED_HEATING_SETPOINT_ID: {
+    case EZB_ZCL_ATTR_THERMOSTAT_OCCUPIED_HEATING_SETPOINT_ID:
+    {
       int16_t centi = 0;
       if (message->in.attribute.data.type != EZB_ZCL_ATTR_TYPE_INT16 || !hvac_read_s16(message, &centi)) {
         log_w("Invalid occupied heating setpoint attribute");
@@ -291,7 +286,8 @@ void ZigbeeHVAC::zbAttributeSet(const ezb_zcl_set_attr_value_message_t *message)
       hvacChanged();
       break;
     }
-    case EZB_ZCL_ATTR_THERMOSTAT_OCCUPIED_COOLING_SETPOINT_ID: {
+    case EZB_ZCL_ATTR_THERMOSTAT_OCCUPIED_COOLING_SETPOINT_ID:
+    {
       int16_t centi = 0;
       if (message->in.attribute.data.type != EZB_ZCL_ATTR_TYPE_INT16 || !hvac_read_s16(message, &centi)) {
         log_w("Invalid occupied cooling setpoint attribute");
