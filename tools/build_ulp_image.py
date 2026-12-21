@@ -20,6 +20,7 @@ the sketch has no RISC-V file. Other chips skip it.
 from __future__ import annotations
 
 import argparse
+import hashlib
 import os
 import re
 import shutil
@@ -222,23 +223,90 @@ def newest(paths: list[Path]) -> float:
     return max(path.stat().st_mtime for path in paths)
 
 
-def local_header_inputs(source_dir: Path) -> list[Path]:
+def source_stamp(source: Path, headers: list[Path], sdk_files: list[Path], dep_files: list[Path]) -> str:
+    """Fingerprint of the generator, the ULP source, sketch headers, SDK inputs, and compiler deps.
+
+    File times go backward on a git checkout, a package install, or when
+    another sketch reuses --out with an older copy. The cached ELF is then
+    newer than those inputs and would be reused. The path and the bytes do
+    not. Including tool_path(), SDK inputs, and compiler dependencies ensures
+    an older timestamp cannot keep a stale image or header.
+    """
+    paths = {source.resolve(), tool_path()}
+    paths.update(path.resolve() for path in headers)
+    paths.update(path.resolve() for path in sdk_files)
+    paths.update(path.resolve() for path in dep_files)
+    digest = hashlib.sha256()
+    for path in sorted(paths, key=str):
+        digest.update(str(path).encode("utf-8"))
+        digest.update(b"\0")
+        digest.update(path.read_bytes())
+        digest.update(b"\0")
+    return digest.hexdigest() + "\n"
+
+
+def local_header_inputs(source_dir: Path, skip_dir: Path | None = None) -> list[Path]:
+    """Headers next to the ULP source. skip_dir is the build directory.
+
+    A build directory inside the sketch contains ulp_riscv_image.h and
+    ulp_fsm_image.h. Those headers are written after the ELF, so counting
+    them as inputs makes every later build look stale.
+    """
     header_suffixes = {".h", ".hh", ".hpp", ".hxx", ".inc"}
-    return [
-        path
-        for path in source_dir.rglob("*")
-        if path.is_file() and path.suffix.lower() in header_suffixes
-    ]
+    skipped = skip_dir.resolve() if skip_dir is not None else None
+    found = []
+    for path in source_dir.rglob("*"):
+        if not path.is_file() or path.suffix.lower() not in header_suffixes:
+            continue
+        resolved = path.resolve()
+        if skipped is not None and (resolved == skipped or skipped in resolved.parents):
+            continue
+        found.append(path)
+    return found
 
 
-def compile_one(gcc: Path, source: Path, includes: list[Path], out_dir: Path) -> Path:
+def depfile_inputs(depfile: Path) -> list[Path]:
+    """Files named by a gcc -MMD file. The file is absent before the first compile."""
+    if not depfile.is_file():
+        return []
+    text = depfile.read_text(encoding="utf-8", errors="replace").replace("\\\r\n", " ").replace("\\\n", " ")
+    # The first ": " separates the target from its dependencies. A Windows
+    # target can contain a drive-letter colon, so the separator is ": ".
+    colon = text.find(": ")
+    if colon < 0:
+        return []
+    deps = []
+    token: list[str] = []
+    body = text[colon + 2 :]
+    index = 0
+    while index < len(body):
+        char = body[index]
+        # A backslash before a space escapes that space. Other backslashes are Windows separators.
+        if char == "\\" and index + 1 < len(body) and body[index + 1] == " ":
+            token.append(" ")
+            index += 2
+            continue
+        if char.isspace():
+            if token:
+                deps.append("".join(token))
+                token = []
+            index += 1
+            continue
+        token.append(char)
+        index += 1
+    if token:
+        deps.append("".join(token))
+    return [Path(name) for name in deps if Path(name).is_file()]
+
+
+def compile_one(gcc: Path, source: Path, includes: list[Path], out_dir: Path, depfile: Path) -> Path:
     obj = out_dir / "obj" / (source.name + ".obj")
     obj.parent.mkdir(parents=True, exist_ok=True)
     print(f"riscv32-esp-elf-gcc -x c {source}", flush=True)
     cmd = [str(gcc), "-x", "c", "-c", *CFLAGS]
     for inc in includes:
         cmd.append(f"-I{inc}")
-    cmd.extend([str(source), "-o", str(obj)])
+    cmd.extend(["-MMD", "-MF", str(depfile), str(source), "-o", str(obj)])
     run(cmd, out_dir)
     return obj
 
@@ -422,7 +490,7 @@ def write_header(readelf: Path, elf: Path, binary: Path, header: Path, chip: str
 
 def write_stub(header: Path, present_on_other_chip: bool) -> None:
     header.parent.mkdir(parents=True, exist_ok=True)
-    for name in ("ulp_riscv.elf", "ulp_riscv.bin"):
+    for name in ("ulp_riscv.elf", "ulp_riscv.bin", "ulp_riscv.d", "ulp_riscv_source.sha256"):
         image = header.parent / name
         if image.is_file():
             image.unlink()
@@ -441,6 +509,7 @@ def write_stub(header: Path, present_on_other_chip: bool) -> None:
 
 
 def build(gcc: Path, chip: str, chip_root: Path, source: Path, out_dir: Path) -> None:
+    mcu = base_chip(chip)
     sdk_dir = sdkconfig_dir(chip_root)
     sdk_text = (sdk_dir / "sdkconfig.h").read_text(encoding="utf-8", errors="replace")
     reserve_text = config_value(sdk_text, "CONFIG_ULP_COPROC_RESERVE_MEM")
@@ -448,31 +517,47 @@ def build(gcc: Path, chip: str, chip_root: Path, source: Path, out_dir: Path) ->
         die("CONFIG_ULP_COPROC_RESERVE_MEM is not set in sdkconfig.h")
     reserve = int(reserve_text, 0)
     script = chip_root / "ld" / "ulp_riscv.ld"
+    peripherals = chip_root / "ld" / f"ulp_{mcu}.peripherals.ld"
     archive = chip_root / "lib" / "libulp_riscv.a"
     ulp_headers = chip_root / "include" / "ulp" / "ulp_riscv" / "ulp_core" / "include"
     if not script.is_file():
         die(f"ULP linker script is missing: {script}")
+    if not peripherals.is_file():
+        die(f"ULP peripherals linker script is missing: {peripherals}")
     if not archive.is_file():
         die(f"ULP runtime archive is missing: {archive}")
     if not ulp_headers.is_dir():
         die(f"ULP headers are missing: {ulp_headers}")
-    inputs = [source, tool_path(), script, archive, sdk_dir / "sdkconfig.h"]
-    inputs.extend(local_header_inputs(source.parent))
+    headers = local_header_inputs(source.parent, out_dir)
+    sdk_files = [script, peripherals, archive, sdk_dir / "sdkconfig.h"]
+    depfile = out_dir / "ulp_riscv.d"
+    dep_files = depfile_inputs(depfile)
+    inputs = [source, tool_path(), *sdk_files, *dep_files, *headers]
     elf = out_dir / "ulp_riscv.elf"
     binary = out_dir / "ulp_riscv.bin"
     header = out_dir / "ulp_riscv_image.h"
+    stamp = out_dir / "ulp_riscv_source.sha256"
+    expected = source_stamp(source, headers, sdk_files, dep_files)
     header_text = header.read_text(encoding="utf-8", errors="replace") if header.is_file() else ""
     header_ready = (
         "static const uint8_t ulp_riscv_image[] __attribute__((used))" in header_text
         and f"/* Chip variant: {chip} */" in header_text
     )
-    if elf.is_file() and binary.is_file() and header_ready and newest(inputs) <= elf.stat().st_mtime:
+    stamp_ready = stamp.is_file() and stamp.read_text(encoding="utf-8") == expected
+    if (
+        elf.is_file()
+        and binary.is_file()
+        and header_ready
+        and depfile.is_file()
+        and stamp_ready
+        and newest(inputs) <= elf.stat().st_mtime <= binary.stat().st_mtime <= header.stat().st_mtime
+    ):
         size = binary.stat().st_size
         print(f"ulp riscv image {size} bytes (unchanged)")
         return
     out_dir.mkdir(parents=True, exist_ok=True)
     includes = include_dirs(chip_root, sdk_dir, source.parent)
-    sketch_obj = compile_one(gcc, source, includes, out_dir)
+    sketch_obj = compile_one(gcc, source, includes, out_dir, depfile)
     link_image(gcc, chip, chip_root, script, sketch_obj, archive, elf, reserve)
     suffix = ".exe" if gcc.suffix == ".exe" else ""
     objcopy = gcc.with_name(f"riscv32-esp-elf-objcopy{suffix}")
@@ -483,6 +568,7 @@ def build(gcc: Path, chip: str, chip_root: Path, source: Path, out_dir: Path) ->
     if size > reserve:
         die(f"image is {size} bytes, larger than the {reserve} byte reserve")
     write_header(readelf, elf, binary, header, chip)
+    write_lf(stamp, source_stamp(source, headers, sdk_files, depfile_inputs(depfile)))
 
 
 FSM_LD = """
@@ -604,6 +690,25 @@ def write_fsm_header(readelf: Path, elf: Path, binary: Path, header: Path, chip:
     write_lf(header, text)
 
 
+def clean_fsm_artifacts(out_dir: Path) -> None:
+    """Remove stale FSM outputs when ulp_fsm_main.h is absent or unsupported."""
+    for name in (
+        "ulp_fsm.elf",
+        "ulp_fsm.bin",
+        "ulp_fsm.d",
+        "ulp_fsm_image.h",
+        "ulp_fsm_source.sha256",
+        "ulp_fsm_main.ulp.S",
+        "ulp_fsm_main.o",
+        "ulp_fsm.ld.in",
+        "ulp_fsm.ld",
+        "ulp_fsm.map",
+    ):
+        artifact = out_dir / name
+        if artifact.is_file():
+            artifact.unlink()
+
+
 def build_fsm(gcc: Path, chip: str, chip_root: Path, source: Path, out_dir: Path, reserve: int) -> None:
     mcu = base_chip(chip)
     sdk_dir = sdkconfig_dir(chip_root)
@@ -614,20 +719,47 @@ def build_fsm(gcc: Path, chip: str, chip_root: Path, source: Path, out_dir: Path
     elf = out_dir / "ulp_fsm.elf"
     binary = out_dir / "ulp_fsm.bin"
     header = out_dir / "ulp_fsm_image.h"
-    inputs = [source, sdk_dir / "sdkconfig.h", tool_path()]
+    depfile = out_dir / "ulp_fsm.d"
+    stamp = out_dir / "ulp_fsm_source.sha256"
+    headers = local_header_inputs(source.parent, out_dir)
+    sdk_files = [sdk_dir / "sdkconfig.h"]
+    dep_files = depfile_inputs(depfile)
+    inputs = [source, tool_path(), *sdk_files, *dep_files, *headers]
+    expected = source_stamp(source, headers, sdk_files, dep_files)
     header_text = header.read_text(encoding="utf-8", errors="replace") if header.is_file() else ""
     header_ready = (
         f"/* Chip variant: {chip} */" in header_text
         and f"/* FSM target: {mcu} */" in header_text
         and "ULP_FSM_IMAGE_DECLARE()" in header_text
     )
-    if elf.is_file() and binary.is_file() and header_ready and newest(inputs) <= elf.stat().st_mtime:
+    stamp_ready = stamp.is_file() and stamp.read_text(encoding="utf-8") == expected
+    if (
+        elf.is_file()
+        and binary.is_file()
+        and header_ready
+        and depfile.is_file()
+        and stamp_ready
+        and newest(inputs) <= elf.stat().st_mtime <= binary.stat().st_mtime <= header.stat().st_mtime
+    ):
         print(f"ulp fsm image {binary.stat().st_size} bytes (unchanged)")
         return
     out_dir.mkdir(parents=True, exist_ok=True)
     preprocessed = out_dir / "ulp_fsm_main.ulp.S"
     includes = include_dirs(chip_root, sdk_dir, source.parent)
-    cmd = [str(gcc), "-D__ASSEMBLER__", "-E", "-P", "-xc", "-o", str(preprocessed)]
+    cmd = [
+        str(gcc),
+        "-D__ASSEMBLER__",
+        "-E",
+        "-P",
+        "-xc",
+        "-MMD",
+        "-MF",
+        str(depfile),
+        "-MT",
+        str(preprocessed),
+        "-o",
+        str(preprocessed),
+    ]
     for inc in includes:
         cmd.append(f"-I{inc}")
     cmd.append(str(source))
@@ -673,6 +805,7 @@ def build_fsm(gcc: Path, chip: str, chip_root: Path, source: Path, out_dir: Path
     if size > reserve:
         die(f"FSM image is {size} bytes, larger than the {reserve} byte reserve")
     write_fsm_header(readelf, elf, binary, header, chip, mcu)
+    write_lf(stamp, source_stamp(source, headers, sdk_files, depfile_inputs(depfile)))
 
 
 def main() -> None:
@@ -695,9 +828,11 @@ def main() -> None:
     else:
         write_stub(out_dir / "ulp_riscv_image.h", present_on_other_chip=source_ready and mcu not in ULP_CHIPS)
     if args.source is None or mcu not in FSM_CHIPS:
+        clean_fsm_artifacts(out_dir)
         return
     fsm = args.source.resolve().parent / "ulp_fsm_main.h"
     if not fsm.is_file():
+        clean_fsm_artifacts(out_dir)
         return
     if gcc is None:
         gcc = find_gcc(args.gcc)
