@@ -429,26 +429,20 @@ static void _btLogReleasedMemError(esp_bt_mode_t missing) {
 #endif
 #if CONFIG_SOC_BT_CLASSIC_SUPPORTED
   if (missing == ESP_BT_MODE_CLASSIC_BT) {
-    log_n(
-      "Classic BT memory was released before controller init. "
-      "Add '#include \"esp32-hal-alloc-bt-classic-mem.h\"' to your sketch or library."
-    );
+    log_n("Classic BT memory was released before controller init. "
+          "Add '#include \"esp32-hal-alloc-bt-classic-mem.h\"' to your sketch or library.");
     return;
   }
   if (missing == ESP_BT_MODE_BTDM) {
-    log_n(
-      "Bluetooth memory was released before controller init. "
-      "Add '#include \"esp32-hal-alloc-ble-mem.h\"' and/or '#include \"esp32-hal-alloc-bt-classic-mem.h\"' to your sketch or library."
-    );
+    log_n("Bluetooth memory was released before controller init. "
+          "Add '#include \"esp32-hal-alloc-ble-mem.h\"' and/or '#include \"esp32-hal-alloc-bt-classic-mem.h\"' to your sketch or library.");
     return;
   }
 #else
   (void)missing;
 #endif
-  log_n(
-    "BLE memory was released before controller init. "
-    "Add '#include \"esp32-hal-alloc-ble-mem.h\"' to your sketch or library."
-  );
+  log_n("BLE memory was released before controller init. "
+        "Add '#include \"esp32-hal-alloc-ble-mem.h\"' to your sketch or library.");
 }
 
 // ============================================================================
