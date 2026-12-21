@@ -24,13 +24,21 @@ if not exist "%LD_LIBS%" (
 set "SWAP_MATTER_BT=0"
 if exist "%BUILD_PATH%\libraries\Matter" if exist "%SDK_PATH%\lib\libbt.matter.a" set "SWAP_MATTER_BT=1"
 
-if "!SWAP_MATTER_BT!"=="1" (
+REM Use normal archive extraction for Hosted. Raw Wi-Fi callers initialize it on demand.
+set "LAZY_HOSTED=0"
+for %%I in ("%SDK_PATH%") do (
+	if /i "%%~nxI"=="esp32p4" set "LAZY_HOSTED=1"
+	if /i "%%~nxI"=="esp32p4_es" set "LAZY_HOSTED=1"
+)
+
+if "!SWAP_MATTER_BT!!LAZY_HOSTED!" neq "00" (
 	REM Pass paths via env vars so PowerShell never single-quotes user/profile paths (e.g. O'Brien).
 	set "CONFIGURE_LD_LIBS=!LD_LIBS!"
 	set "CONFIGURE_OUT=!OUT!"
 	powershell -NoProfile -ExecutionPolicy Bypass -Command ^
 		"$t=[IO.File]::ReadAllText($env:CONFIGURE_LD_LIBS);" ^
-		"$t=[regex]::Replace($t,'(^| )-lbt( |$)','$1-lbt.matter$2');" ^
+		"if ($env:SWAP_MATTER_BT -eq '1') { $t=[regex]::Replace($t,'(^| )-lbt( |$)','$1-lbt.matter$2') };" ^
+		"if ($env:LAZY_HOSTED -eq '1') { $t=[regex]::Replace($t,'(^|[ \t])-Wl,--whole-archive[ \t]+-lespressif__esp_hosted[ \t]+-Wl,--no-whole-archive([ \t]|$)','$1-lespressif__esp_hosted -Wl,--wrap=esp_wifi_remote_init$2') };" ^
 		"[IO.File]::WriteAllText($env:CONFIGURE_OUT, $t)"
 	if errorlevel 1 (
 		echo configure_link_libs: failed to write %OUT% >&2

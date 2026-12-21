@@ -165,6 +165,18 @@ SConscript(
     )
 )
 
+# Keep Hosted startup code out of sketches that never reference Hosted.
+if chip_variant in ("esp32p4", "esp32p4_es"):
+    sdk_libs = env.Flatten(env.get("LIBS", []))
+    hosted = "-lespressif__esp_hosted"
+    wrapped_hosted = ["-Wl,--whole-archive", hosted, "-Wl,--no-whole-archive"]
+    for i in range(len(sdk_libs) - 2):
+        if sdk_libs[i : i + 3] == wrapped_hosted:
+            sdk_libs[i : i + 3] = [hosted]
+            env.Replace(LIBS=sdk_libs)
+            env.AppendUnique(LINKFLAGS=["-Wl,--wrap=esp_wifi_remote_init"])
+            break
+
 #
 # Additional flags specific to Arduino core (not based on IDF)
 #

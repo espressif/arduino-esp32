@@ -1,0 +1,18 @@
+{
+  "version": 1,
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-s31-function-coreboard-1", "id": "esp32" },
+    { "type": "chip-echo", "id": "chip1", "left": 210 }
+  ],
+  "connections": [
+    ["esp32:TX0", "$serialMonitor:RX", "", []],
+    ["esp32:RX0", "$serialMonitor:TX", "", []],
+    ["esp32:37", "chip1:CS", "#8f4814", []],
+    ["esp32:38", "chip1:MOSI", "orange", []],
+    ["esp32:39", "chip1:MISO", "green", []],
+    ["esp32:40", "chip1:SCK", "blue", []],
+    ["esp32:3V3.1", "chip1:VCC", "red", []],
+    ["esp32:GND.1", "chip1:GND", "black", []]
+  ]
+}

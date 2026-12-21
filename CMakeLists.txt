@@ -295,6 +295,7 @@ set(ARDUINO_LIBRARY_USB_SRCS
   libraries/USB/src/USBHostHIDReportMapDump.cpp
   libraries/USB/src/USBHostMSC.cpp
   libraries/USB/src/USBHostSerial.cpp
+  libraries/USB/src/USBHostMIDI.cpp
   libraries/USB/src/USBMSCFS.cpp
   libraries/USB/src/USBHIDKeyboard.cpp
   libraries/USB/src/keyboardLayout/KeyboardLayout_da_DK.cpp

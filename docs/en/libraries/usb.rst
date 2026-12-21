@@ -19,7 +19,7 @@ In the device mode, the ESP32 acts as an USB device, like a mouse or keyboard to
 USB as Host
 ***********
 
-The USB host mode, you can connect devices on the ESP32, like external modems, mouse and keyboards.
+The USB host mode, you can connect devices on the ESP32, like external modems, mice, keyboards and USB MIDI devices.
 
 Two host stacks are available and only one of them can own the USB peripheral at a time:
 

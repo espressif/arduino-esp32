@@ -304,6 +304,7 @@ setCarbonDioxide	KEYWORD2
 setIASClientEndpoint	KEYWORD2
 setClosed	KEYWORD2
 setOpen	KEYWORD2
+isOpen	KEYWORD2
 setTilted	KEYWORD2
 requestIASZoneEnroll	KEYWORD2
 restoreIASZoneEnroll	KEYWORD2
@@ -320,8 +321,12 @@ onGoToTiltPercentage	KEYWORD2
 onStop	KEYWORD2
 setLiftPosition	KEYWORD2
 setLiftPercentage	KEYWORD2
+getLiftPosition	KEYWORD2
+getLiftPercentage	KEYWORD2
 setTiltPosition	KEYWORD2
 setTiltPercentage	KEYWORD2
+getTiltPosition	KEYWORD2
+getTiltPercentage	KEYWORD2
 setCoveringType	KEYWORD2
 setConfigStatus	KEYWORD2
 setMode	KEYWORD2
@@ -333,6 +338,7 @@ addBinaryOutput	KEYWORD2
 onBinaryOutputChange	KEYWORD2
 setBinaryInput	KEYWORD2
 setBinaryOutput	KEYWORD2
+getBinaryInput	KEYWORD2
 getBinaryOutput	KEYWORD2
 reportBinaryInput	KEYWORD2
 reportBinaryOutput	KEYWORD2

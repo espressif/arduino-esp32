@@ -72,6 +72,16 @@ Sets the window covering lift position as a percentage.
 
 This function will return ``true`` if successful, ``false`` otherwise.
 
+getLiftPosition / getLiftPercentage
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Return the current lift position and percentage. After ``restoreState()`` these are the stored values.
+
+.. code-block:: arduino
+
+    uint16_t getLiftPosition();
+    uint8_t getLiftPercentage();
+
 setTiltPosition
 ^^^^^^^^^^^^^^^
 
@@ -97,6 +107,16 @@ Sets the window covering tilt position as a percentage.
 * ``tilt_percentage`` - Tilt percentage (0-100)
 
 This function will return ``true`` if successful, ``false`` otherwise.
+
+getTiltPosition / getTiltPercentage
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Return the current tilt position and percentage. After ``restoreState()`` these are the stored values.
+
+.. code-block:: arduino
+
+    uint16_t getTiltPosition();
+    uint8_t getTiltPercentage();
 
 Configuration
 *************
@@ -164,6 +184,39 @@ Sets the motion limits for the window covering.
 * ``installed_closed_limit_tilt`` - Installed closed limit for tilt
 
 This function will return ``true`` if successful, ``false`` otherwise.
+
+getTiltPosition / getTiltPercentage
+^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^
+
+Return the current tilt position and percentage. After ``restoreState()`` these are the stored values.
+
+.. code-block:: arduino
+
+    uint16_t getTiltPosition();
+    uint8_t getTiltPercentage();
+
+setAttributePersistent
+^^^^^^^^^^^^^^^^^^^^^^
+
+Stores a current window position across reboots. Call before ``Zigbee.begin()``. Limits and configuration are not stored.
+
+.. code-block:: arduino
+
+    bool setAttributePersistent(ZigbeeWindowCoveringAttribute attribute, bool persistent = true);
+
+* ``attribute`` - ``ZIGBEE_WINDOW_LIFT_POSITION``, ``ZIGBEE_WINDOW_TILT_POSITION``, ``ZIGBEE_WINDOW_LIFT_PERCENTAGE``, or ``ZIGBEE_WINDOW_TILT_PERCENTAGE``
+* ``persistent`` - ``true`` to store, ``false`` to stop storing
+
+This function will return ``true`` if successful, ``false`` otherwise.
+
+restoreState
+^^^^^^^^^^^^
+
+Copies the stored positions into the endpoint. Call after ``Zigbee.begin()``. This does not run the motor.
+
+.. code-block:: arduino
+
+    void restoreState();
 
 Event Handling
 **************

@@ -15,13 +15,15 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <WebServer.h>
+#include <DNSServer.h>
 #include <LittleFS.h>
 #include <Preferences.h>
 #include <uri/UriRegex.h>
 #include "esp_system.h"
 
-#define SERVER_PORT         80
-#define DERIVED_SERVER_PORT 8081
+#define SERVER_PORT           80
+#define DERIVED_SERVER_PORT   8081
+#define SECONDARY_SERVER_PORT 8082
 
 // --- SSE regression state (validates PR #13089 compat) ---
 #define SSE_PUSH_INTERVAL_MS 250
@@ -37,6 +39,10 @@ static NetworkClient sseWriteCopy;
 static bool sseWriteCopyActive = false;
 
 static WebServer server(SERVER_PORT);
+static WebServer secondaryServer(SECONDARY_SERVER_PORT);
+static DNSServer dnsServer;
+static NetworkClient heldKeepAliveClient;
+static unsigned long heldKeepAliveUntil = 0;
 static Preferences prefs;
 
 // Per-boot identifier reported by /alive. The client uses it to detect whether
@@ -477,6 +483,76 @@ void registerEndpoints() {
   server.serveStatic("/root", LittleFS, "/");
 }
 
+// --- HTTPClient redirect and cookie test endpoints ---
+void sendInspectResponse(WebServer &srv, uint16_t port) {
+  String out = "PORT=" + String(port) + "\n";
+  out += "METHOD=" + String(srv.method() == HTTP_POST ? "POST" : "GET") + "\n";
+  out += "HOST=" + srv.hostHeader() + "\n";
+  out += "AUTH=" + srv.header("Authorization") + "\n";
+  out += "PROXY=" + srv.header("Proxy-Authorization") + "\n";
+  out += "COOKIE=" + srv.header("Cookie") + "\n";
+  out += "XTRACE=" + srv.header("X-Trace") + "\n";
+  out += "CL=" + srv.header("Content-Length") + "\n";
+  srv.send(200, "text/plain", out);
+}
+
+void registerHttpClientEndpoints(WebServer &srv, uint16_t port) {
+  srv.on("/inspect", HTTP_ANY, [&srv, port]() {
+    sendInspectResponse(srv, port);
+  });
+
+  srv.on("/InspectCase", HTTP_ANY, [&srv, port]() {
+    sendInspectResponse(srv, port);
+  });
+
+  srv.on("/redir", HTTP_ANY, [&srv]() {
+    int code = srv.hasArg("code") ? srv.arg("code").toInt() : 302;
+    String to = srv.arg("to");
+    if (srv.arg("ka") == "1") {
+      // Raw HTTP/1.1 redirect without Connection: close; hold a client copy
+      // briefly so HTTPClient observes an open keep-alive socket on hop 1.
+      NetworkClient c = srv.client();
+      heldKeepAliveClient = c;
+      heldKeepAliveUntil = millis() + 1500;
+      bool withBody = srv.arg("body") == "1";
+      const char *body = withBody ? "Redirecting" : "";
+      String resp = "HTTP/1.1 " + String(code) + " Found\r\n";
+      resp += "Location: " + to + "\r\n";
+      if (srv.hasArg("sc")) {
+        resp += "Set-Cookie: " + srv.arg("sc") + "\r\n";
+      }
+      resp += "Content-Length: " + String(strlen(body)) + "\r\n\r\n";
+      resp += body;
+      c.write((const uint8_t *)resp.c_str(), resp.length());
+      return;
+    }
+    if (srv.hasArg("sc")) {
+      srv.sendHeader("Set-Cookie", srv.arg("sc"));
+    }
+    srv.sendHeader("Location", to);
+    srv.send(code, "text/plain", (srv.arg("body") == "1") ? "Redirecting" : "");
+  });
+
+  srv.on("/setcookie", HTTP_GET, [&srv]() {
+    String dateVal = srv.hasArg("date") ? srv.arg("date") : "Sun, 13 Dec 2026 12:00:00 GMT";
+    bool noDate = srv.arg("nodate") == "1";
+    bool dateAfter = srv.arg("date_after") == "1";
+    if (!noDate && !dateAfter) {
+      srv.sendHeader("Date", dateVal);
+    }
+    if (srv.hasArg("sc")) {
+      srv.sendHeader("Set-Cookie", srv.arg("sc"));
+    }
+    if (srv.hasArg("sc2")) {
+      srv.sendHeader("Set-Cookie", srv.arg("sc2"));
+    }
+    if (!noDate && dateAfter) {
+      srv.sendHeader("Date", dateVal);
+    }
+    srv.send(200, "text/plain", "COOKIE_SET");
+  });
+}
+
 // --- Derived WebServer endpoints ---
 // Every response byte must go through client(). The client compares the raw
 // response length with the byte count printed after each request.
@@ -571,17 +647,32 @@ void setup() {
   IPAddress ip = WiFi.AP.localIP();
   Serial.printf("[SERVER] AP started IP=%s\n", ip.toString().c_str());
 
+  dnsServer.start(DNS_DEFAULT_PORT, "*", ip);
+
+  const char *kCollectedHeaders[] = {"Proxy-Authorization", "Cookie", "X-Trace", "Content-Length"};
+  const size_t kCollectedCount = sizeof(kCollectedHeaders) / sizeof(kCollectedHeaders[0]);
+  server.collectHeaders(kCollectedHeaders, kCollectedCount);
+  secondaryServer.collectHeaders(kCollectedHeaders, kCollectedCount);
+
   registerEndpoints();
+  registerHttpClientEndpoints(server, SERVER_PORT);
+  registerHttpClientEndpoints(secondaryServer, SECONDARY_SERVER_PORT);
   registerDerivedEndpoints();
 
   server.begin();
+  secondaryServer.begin();
   derivedServer.begin();
   Serial.println("[SERVER] Server started");
 }
 
 void loop() {
   server.handleClient();
+  secondaryServer.handleClient();
   derivedServer.handleClient();
+
+  if (heldKeepAliveClient && (long)(millis() - heldKeepAliveUntil) >= 0) {
+    heldKeepAliveClient.stop();
+  }
 
   if (pendingStatsCase != nullptr) {
     Serial.printf(

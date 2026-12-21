@@ -63,6 +63,17 @@ Sets the contact switch to open state.
 
 This function will return ``true`` if successful, ``false`` otherwise.
 
+isOpen
+^^^^^^
+
+Reads the cached zone status. After ``restoreState()`` this matches the stored status.
+
+.. code-block:: arduino
+
+    bool isOpen();
+
+This function returns ``true`` when an alarm bit is set (open).
+
 report
 ^^^^^^
 
@@ -117,6 +128,29 @@ Checks if the device is currently enrolled in the IAS Zone.
     bool enrolled();
 
 This function returns ``true`` if the device is enrolled, ``false`` otherwise. Use this method to check the enrollment status after calling ``requestIASZoneEnroll()`` or ``restoreIASZoneEnroll()``.
+
+setAttributePersistent
+^^^^^^^^^^^^^^^^^^^^^^
+
+Stores the contact zone status across reboots. Call before ``Zigbee.begin()``. Zone state, CIE address, and zone id are already stored by the class.
+
+.. code-block:: arduino
+
+    bool setAttributePersistent(ZigbeeContactSwitchAttribute attribute, bool persistent = true);
+
+* ``attribute`` - ``ZIGBEE_CONTACT_ZONE_STATUS``
+* ``persistent`` - ``true`` to store, ``false`` to stop storing
+
+This function will return ``true`` if successful, ``false`` otherwise.
+
+restoreState
+^^^^^^^^^^^^
+
+Copies the stored zone status into the endpoint. Call after ``Zigbee.begin()``. Enrollment is restored separately with ``restoreIASZoneEnroll()``.
+
+.. code-block:: arduino
+
+    void restoreState();
 
 Example
 -------
