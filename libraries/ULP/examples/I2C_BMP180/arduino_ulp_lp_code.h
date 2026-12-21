@@ -46,7 +46,7 @@ static void bmp180_read_ut_data(int32_t *reading)
 
     uint16_t raw = 0;
     bmp180_read16(&raw, BMP180_SENSOR_REG_ADDR_SENSOR_DATA_MSB, BMP180_SENSOR_REG_ADDR_SENSOR_DATA_LSB);
-    *reading = (int16_t)raw;
+    *reading = (int32_t)raw;
 }
 
 static void bmp180_read_up_data(int32_t *reading, oss_mode_t mode)
