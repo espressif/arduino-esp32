@@ -172,8 +172,8 @@ recipe.hooks.linking.prelink.1.pattern.windows={tools.configure_link_libs.cmd} "
 # ULP RISC-V image. Hook 9 is the LP-core image on the other pull request.
 # S2 and S3 sketches compile with Xtensa, so --gcc is the RISC-V toolchain
 # shipped in the core, not {compiler.path}{compiler.c.cmd}.
-recipe.hooks.prebuild.10.pattern={tools.build_ulp_image.cmd} --gcc "{runtime.platform.path}/tools/riscv32-esp-elf/bin/riscv32-esp-elf-gcc" --source "{build.source.path}/arduino_ulp_lp_code.h" --out "{build.path}" --chip {build.chip_variant}
-recipe.hooks.prebuild.10.pattern.windows={tools.build_ulp_image.cmd} --gcc "{runtime.platform.path}\tools\riscv32-esp-elf\bin\riscv32-esp-elf-gcc.exe" --source "{build.source.path}\arduino_ulp_lp_code.h" --out "{build.path}" --chip {build.chip_variant}
+recipe.hooks.prebuild.10.pattern={tools.build_ulp_image.cmd} --gcc "{runtime.platform.path}/tools/riscv32-esp-elf/bin/riscv32-esp-elf-gcc" --sdk "{compiler.sdk.path}" --source "{build.source.path}/arduino_ulp_lp_code.h" --out "{build.path}" --chip {build.chip_variant}
+recipe.hooks.prebuild.10.pattern.windows={tools.build_ulp_image.cmd} --gcc "{runtime.platform.path}\tools\riscv32-esp-elf\bin\riscv32-esp-elf-gcc.exe" --sdk "{compiler.sdk.path}" --source "{build.source.path}\arduino_ulp_lp_code.h" --out "{build.path}" --chip {build.chip_variant}
 
 ## Compile c files
 recipe.c.o.pattern="{compiler.path}{compiler.c.cmd}" {compiler.c.extra_flags} {compiler.c.flags} -DF_CPU={build.f_cpu} -DARDUINO={runtime.ide.version} -DARDUINO_{build.board} -DARDUINO_ARCH_{build.arch} -DARDUINO_BOARD="{build.board}" -DARDUINO_VARIANT="{build.variant}" -DARDUINO_PARTITION_{build.partitions} {build.extra_flags} {compiler.cpreprocessor.flags} {includes} "@{build.opt.path}" "@{file_opts.path}" "{source_file}" -o "{object_file}"

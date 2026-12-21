@@ -17,6 +17,8 @@ header with esp32ulp-elf and writes ulp_fsm_image.h. This also works when
 the sketch has no RISC-V file. Other chips skip it.
 """
 
+from __future__ import annotations
+
 import argparse
 import os
 import re
@@ -58,6 +60,12 @@ SYM_RE = re.compile(
 def die(message: str) -> None:
     print(f"build_ulp_image.py: {message}", file=sys.stderr)
     raise SystemExit(1)
+
+
+def write_lf(path: Path, text: str) -> None:
+    """Write UTF-8 text with LF endings. Path.write_text(newline=) needs Python 3.10."""
+    with path.open("w", encoding="utf-8", newline="\n") as handle:
+        handle.write(text)
 
 
 def compiler_file(path: Path) -> Path | None:
@@ -109,10 +117,25 @@ def base_chip(chip: str) -> str:
     return chip.split("_", 1)[0]
 
 
-def sdkconfig_dir(chip: str) -> Path:
+def resolve_chip_root(chip: str, sdk: Path | None) -> Path:
+    """Return the directory holding include/, lib/, ld/, and sdkconfig.h.
+
+    Released packages place each chip's libraries in its own runtime tool
+    directory and pass it as --sdk (compiler.sdk.path). A git checkout keeps
+    them under tools/esp32-arduino-libs/<chip>.
+    """
+    if sdk is not None:
+        sdk = sdk.expanduser()
+        if not sdk.is_dir():
+            die(f"--sdk is not a directory: {sdk}")
+        return sdk.resolve()
     chip_root = LIBS / chip
     if not chip_root.is_dir():
         die(f"chip libraries are missing: {chip_root}")
+    return chip_root
+
+
+def sdkconfig_dir(chip_root: Path) -> Path:
     preferred = chip_root / "qio_qspi" / "include" / "sdkconfig.h"
     if preferred.is_file():
         return preferred.parent
@@ -127,9 +150,9 @@ def config_value(text: str, name: str) -> str | None:
     return match.group(1) if match else None
 
 
-def include_dirs(chip: str, sdk_dir: Path, source_dir: Path) -> list[Path]:
-    inc = LIBS / chip / "include"
-    flags_inc = LIBS / chip / "flags" / "includes"
+def include_dirs(chip_root: Path, sdk_dir: Path, source_dir: Path) -> list[Path]:
+    inc = chip_root / "include"
+    flags_inc = chip_root / "flags" / "includes"
     # Coprocessor headers stay off the HP include list. This compile is where they are visible.
     dirs = [
         inc,
@@ -153,13 +176,19 @@ def include_dirs(chip: str, sdk_dir: Path, source_dir: Path) -> list[Path]:
     return unique
 
 
+def quote_rsp_arg(arg: str) -> str:
+    """Quote an argument for a GNU @file response file so spaces stay intact."""
+    escaped = arg.replace("\\", "/").replace('"', '\\"')
+    return f'"{escaped}"'
+
+
 def run(cmd: list[str], cwd: Path, check: bool = True) -> subprocess.CompletedProcess[str]:
     # Windows rejects a command line past 32767 characters. The chip include
     # list is that long, so the compiler reads it from a response file.
     if sum(len(part) + 1 for part in cmd) > 8000:
         rsp = cwd / "compiler_args.rsp"
-        lines = [part.replace("\\", "/") for part in cmd[1:]]
-        rsp.write_text("\n".join(lines) + "\n", encoding="utf-8", newline="\n")
+        lines = [quote_rsp_arg(part) for part in cmd[1:]]
+        write_lf(rsp, "\n".join(lines) + "\n")
         cmd = [cmd[0], f"@{rsp}"]
     result = subprocess.run(cmd, cwd=cwd, text=True, capture_output=True)
     if check and result.returncode != 0:
@@ -214,9 +243,9 @@ def compile_one(gcc: Path, source: Path, includes: list[Path], out_dir: Path) ->
     return obj
 
 
-def link_image(gcc: Path, chip: str, script: Path, sketch_obj: Path, archive: Path, elf: Path, reserve: int) -> None:
+def link_image(gcc: Path, chip: str, chip_root: Path, script: Path, sketch_obj: Path, archive: Path, elf: Path, reserve: int) -> None:
     mcu = base_chip(chip)
-    peripherals = LIBS / chip / "ld" / f"ulp_{mcu}.peripherals.ld"
+    peripherals = chip_root / "ld" / f"ulp_{mcu}.peripherals.ld"
     if not peripherals.is_file():
         die(f"ULP peripherals linker script is missing: {peripherals}")
     cmd = [
@@ -279,7 +308,7 @@ def write_header(readelf: Path, elf: Path, binary: Path, header: Path, chip: str
 
 #define ULP_RISCV_IMAGE_DECLARE() static const uint8_t ulp_riscv_image[] __attribute__((used)) = {{ {body} }}; static const size_t ulp_riscv_image_len __attribute__((used)) = sizeof(ulp_riscv_image)
 """
-    header.write_text(text, encoding="utf-8", newline="\n")
+    write_lf(header, text)
 
 
 def write_stub(header: Path, present_on_other_chip: bool) -> None:
@@ -292,27 +321,26 @@ def write_stub(header: Path, present_on_other_chip: bool) -> None:
         reason = "ULP RISC-V images are built only for ESP32-S2 and ESP32-S3."
     else:
         reason = "Add arduino_ulp_lp_code.h to the sketch folder before using ULP_RISCV_IMAGE_DECLARE()."
-    header.write_text(
+    write_lf(
+        header,
         f"""#pragma once
 /* This sketch has no ULP RISC-V image. */
 #define ULP_RISCV_IMAGE_DECLARE() _Static_assert(0, "{reason}")
 """,
-        encoding="utf-8",
-        newline="\n",
     )
     print(f"no ULP RISC-V program for this build ({header})")
 
 
-def build(gcc: Path, chip: str, source: Path, out_dir: Path) -> None:
-    sdk_dir = sdkconfig_dir(chip)
+def build(gcc: Path, chip: str, chip_root: Path, source: Path, out_dir: Path) -> None:
+    sdk_dir = sdkconfig_dir(chip_root)
     sdk_text = (sdk_dir / "sdkconfig.h").read_text(encoding="utf-8", errors="replace")
     reserve_text = config_value(sdk_text, "CONFIG_ULP_COPROC_RESERVE_MEM")
     if reserve_text is None:
         die("CONFIG_ULP_COPROC_RESERVE_MEM is not set in sdkconfig.h")
     reserve = int(reserve_text, 0)
-    script = LIBS / chip / "ld" / "ulp_riscv.ld"
-    archive = LIBS / chip / "lib" / "libulp_riscv.a"
-    ulp_headers = LIBS / chip / "include" / "ulp" / "ulp_riscv" / "ulp_core" / "include"
+    script = chip_root / "ld" / "ulp_riscv.ld"
+    archive = chip_root / "lib" / "libulp_riscv.a"
+    ulp_headers = chip_root / "include" / "ulp" / "ulp_riscv" / "ulp_core" / "include"
     if not script.is_file():
         die(f"ULP linker script is missing: {script}")
     if not archive.is_file():
@@ -334,9 +362,9 @@ def build(gcc: Path, chip: str, source: Path, out_dir: Path) -> None:
         print(f"ulp riscv image {size} bytes (unchanged)")
         return
     out_dir.mkdir(parents=True, exist_ok=True)
-    includes = include_dirs(chip, sdk_dir, source.parent)
+    includes = include_dirs(chip_root, sdk_dir, source.parent)
     sketch_obj = compile_one(gcc, source, includes, out_dir)
-    link_image(gcc, chip, script, sketch_obj, archive, elf, reserve)
+    link_image(gcc, chip, chip_root, script, sketch_obj, archive, elf, reserve)
     suffix = ".exe" if gcc.suffix == ".exe" else ""
     objcopy = gcc.with_name(f"riscv32-esp-elf-objcopy{suffix}")
     readelf = gcc.with_name(f"riscv32-esp-elf-readelf{suffix}")
@@ -464,12 +492,12 @@ def write_fsm_header(readelf: Path, elf: Path, binary: Path, header: Path, chip:
 
 #define ULP_FSM_IMAGE_DECLARE() static const uint8_t ulp_fsm_image[] __attribute__((used)) = {{ {body} }}; static const size_t ulp_fsm_image_len __attribute__((used)) = sizeof(ulp_fsm_image)
 """
-    header.write_text(text, encoding="utf-8", newline="\n")
+    write_lf(header, text)
 
 
-def build_fsm(gcc: Path, chip: str, source: Path, out_dir: Path, reserve: int) -> None:
+def build_fsm(gcc: Path, chip: str, chip_root: Path, source: Path, out_dir: Path, reserve: int) -> None:
     mcu = base_chip(chip)
-    sdk_dir = sdkconfig_dir(chip)
+    sdk_dir = sdkconfig_dir(chip_root)
     assembler = find_ulp_tool(gcc, "esp32ulp-elf-as")
     linker = find_ulp_tool(gcc, "esp32ulp-elf-ld")
     objcopy = find_ulp_tool(gcc, "esp32ulp-elf-objcopy")
@@ -489,7 +517,7 @@ def build_fsm(gcc: Path, chip: str, source: Path, out_dir: Path, reserve: int) -
         return
     out_dir.mkdir(parents=True, exist_ok=True)
     preprocessed = out_dir / "ulp_fsm_main.ulp.S"
-    includes = include_dirs(chip, sdk_dir, source.parent)
+    includes = include_dirs(chip_root, sdk_dir, source.parent)
     cmd = [str(gcc), "-D__ASSEMBLER__", "-E", "-P", "-xc", "-o", str(preprocessed)]
     for inc in includes:
         cmd.append(f"-I{inc}")
@@ -501,7 +529,7 @@ def build_fsm(gcc: Path, chip: str, source: Path, out_dir: Path, reserve: int) -
     run([str(assembler), f"--mcpu={mcu}", "-o", str(obj), str(preprocessed)], out_dir)
     script_in = out_dir / "ulp_fsm.ld.in"
     script = out_dir / "ulp_fsm.ld"
-    script_in.write_text(FSM_LD, encoding="utf-8", newline="\n")
+    write_lf(script_in, FSM_LD)
     run(
         [
             str(gcc),
@@ -544,14 +572,17 @@ def main() -> None:
     parser.add_argument("--out", type=Path, required=True, help="directory for ulp.elf, ulp.bin, and ulp_riscv_image.h")
     parser.add_argument("--chip", required=True, help="chip variant, for example esp32s3")
     parser.add_argument("--gcc", type=Path, help="riscv32-esp-elf-gcc. Do not pass the Xtensa sketch compiler.")
+    parser.add_argument("--sdk", type=Path, help="chip library directory (compiler.sdk.path)")
     args = parser.parse_args()
     mcu = base_chip(args.chip)
     source_ready = args.source is not None and args.source.is_file()
     out_dir = args.out.resolve()
     gcc = None
+    chip_root = None
     if mcu in ULP_CHIPS and source_ready:
         gcc = find_gcc(args.gcc)
-        build(gcc, args.chip, args.source.resolve(), out_dir)
+        chip_root = resolve_chip_root(args.chip, args.sdk)
+        build(gcc, args.chip, chip_root, args.source.resolve(), out_dir)
     else:
         write_stub(out_dir / "ulp_riscv_image.h", present_on_other_chip=source_ready and mcu not in ULP_CHIPS)
     if args.source is None or mcu not in FSM_CHIPS:
@@ -561,11 +592,13 @@ def main() -> None:
         return
     if gcc is None:
         gcc = find_gcc(args.gcc)
-    sdk_text = (sdkconfig_dir(args.chip) / "sdkconfig.h").read_text(encoding="utf-8", errors="replace")
+    if chip_root is None:
+        chip_root = resolve_chip_root(args.chip, args.sdk)
+    sdk_text = (sdkconfig_dir(chip_root) / "sdkconfig.h").read_text(encoding="utf-8", errors="replace")
     reserve_text = config_value(sdk_text, "CONFIG_ULP_COPROC_RESERVE_MEM")
     if reserve_text is None:
         die("CONFIG_ULP_COPROC_RESERVE_MEM is not set in sdkconfig.h")
-    build_fsm(gcc, args.chip, fsm, out_dir, int(reserve_text, 0))
+    build_fsm(gcc, args.chip, chip_root, fsm, out_dir, int(reserve_text, 0))
 
 
 if __name__ == "__main__":
