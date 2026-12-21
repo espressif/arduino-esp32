@@ -1,6 +1,6 @@
 # DS18B20
 
-This example reads a DS18B20 on a 1-Wire bus while the main CPU is in deep sleep. The ULP wakes the main CPU when the temperature is above 32.5 °C. It is ESP32-S2 only.
+This example reads a DS18B20 on a 1-Wire bus while the main CPU is in deep sleep. The ULP wakes the main CPU when the temperature is above 32.5 °C. It is ESP32-S2 only. The reason is in [Why ESP32-S2 only](#why-esp32-s2-only).
 
 ## Supported Targets
 
@@ -8,6 +8,22 @@ This example reads a DS18B20 on a 1-Wire bus while the main CPU is in deep sleep
 | --- | --- | --- |
 | ESP32-S2 | Temperature above 32.5 °C | `GPIO4` DQ |
 | ESP32-S3 and the other chips | This sketch stops on `#error` | — |
+
+## Why ESP32-S2 only
+
+The ESP32-S3 has a RISC-V ULP. This sketch still builds only for the ESP32-S2.
+
+`DS18B20.ino` requires `SOC_RISCV_COPROC_SUPPORTED` and `SOC_CPU_CORES_NUM == 1`, then stops with `#error "DS18B20 requires the ESP32-S2 ULP RISC-V coprocessor."` Of the chips that have a RISC-V ULP, only the ESP32-S2 has one main CPU core. The ESP32-S3 has two, so the build stops. That core count is how the sketch selects the ESP32-S2. The main CPU does not drive the 1-Wire bus. The ULP bit-bangs it while the main CPU is in deep sleep.
+
+This program is the ESP-IDF example [`examples/system/ulp/ulp_riscv/ds18b20_onewire`](https://github.com/espressif/esp-idf/tree/v6.1.1/examples/system/ulp/ulp_riscv/ds18b20_onewire). ESP-IDF v6.1.1 still lists that example as ESP32-S2 only.
+
+The limit is the 1-Wire bit timing on the ULP GPIO, which `arduino_ulp_lp_code.h` implements as follows.
+
+- A written 1 must release DQ within 15 µs of the falling edge. `ds18b20_write_bit()` drives the pin low and, for a 1, drives it high again on the next call, with no delay between the two `ulp_riscv_gpio_output_level()` calls. The slot then waits 60 µs.
+- A read must sample the line inside that same 15 µs window. `ds18b20_read_bit()` releases the line and calls `ulp_riscv_gpio_get_level()` after 5 µs, then waits out the rest of the 60 µs slot.
+- The presence pulse is sampled the same way. `ds18b20_reset_pulse()` holds DQ low for 480 µs, releases it, and reads the pin 60 µs later. A present sensor holds the line low at that sample.
+
+On the ESP32-S2 those two GPIO writes finish inside the 15 µs window, and `ulp_riscv_gpio_get_level()` returns the wire level, so the presence pulse and the scratchpad bits are valid. On the ESP32-S3 the same ULP GPIO writes are slower than that window, and `ulp_riscv_gpio_get_level()` does not follow the wire: it stays high ([IDFGH-9689](https://github.com/espressif/esp-idf/issues/11030)). The presence check then fails and the data bits read as 1, so this source cannot read a DS18B20 on the ESP32-S3.
 
 ## Features
 
@@ -74,7 +90,7 @@ Below 32.5 °C, the log stays on the first deep-sleep line. The first reading ta
 
 ## Troubleshooting
 
-- **Build stops on `#error`**: select ESP32-S2. ESP32-S3 is not this example.
+- **Build stops on `#error`**: the board is not an ESP32-S2. Select ESP32-S2. The ESP32-S3 is refused because its ULP GPIO cannot meet the 1-Wire timing. See [Why ESP32-S2 only](#why-esp32-s2-only).
 - **No wake**: the sensor is at or below 32.5 °C, or DQ has no 4.7 kΩ pull-up to 3.3 V. Warm the sensor.
 - **The temperature is wrong**: DQ, 3.3 V, and GND must be the three DS18B20 pins. A second sensor on the same wire is also answered, because the program sends Skip ROM.
 
