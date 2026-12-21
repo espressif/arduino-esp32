@@ -49,9 +49,12 @@
 #include "esp32-hal-tinyusb.h"
 
 #if CONFIG_IDF_TARGET_ESP32S2
+#include "device/dcd.h"
 #include "esp32s2/rom/usb/usb_persist.h"
 #include "esp32s2/rom/usb/usb_dc.h"
 #include "esp32s2/rom/usb/chip_usb_dw_wrapper.h"
+#include "hal/touch_sensor_ll.h"
+#include "soc/rtc_cntl_struct.h"
 #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(6, 0, 0)
 #include "hal/usb_wrap_ll.h"
 #endif
@@ -695,6 +698,16 @@ static void usb_switch_to_cdc_jtag() {
 #if CONFIG_IDF_TARGET_ESP32S2 || CONFIG_IDF_TARGET_ESP32S3
 static void IRAM_ATTR usb_persist_shutdown_handler(void) {
   if (usb_persist_mode != RESTART_NO_PERSIST) {
+#if CONFIG_IDF_TARGET_ESP32S2
+    // Reset the RTC touch FSM, which survives a CPU reset.
+    if (RTCCNTL.touch_ctrl2.touch_slp_timer_en || RTCCNTL.touch_ctrl2.touch_clkgate_en) {
+      touch_ll_interrupt_disable(TOUCH_LL_INTR_MASK_ALL);
+      touch_ll_stop_fsm_repeated_timer();
+      touch_ll_reset_module();
+      touch_ll_interrupt_clear(TOUCH_LL_INTR_MASK_ALL);
+      touch_ll_enable_clock_gate(false);
+    }
+#endif
     if (usb_persist_enabled) {
       usb_dc_prepare_persist();
     }
@@ -704,6 +717,10 @@ static void IRAM_ATTR usb_persist_shutdown_handler(void) {
         chip_usb_set_persist_flags(USBDC_PERSIST_ENA);
 #if CONFIG_IDF_TARGET_ESP32S2
       } else {
+        // Disable the DWC2 interrupt before resetting its registers.
+        if (tud_inited()) {
+          dcd_int_disable(ARDUINO_USB_PORT);
+        }
 #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(6, 0, 0)
         // IDF 6 removed PERIPH_USB_MODULE. PERIPH_MODULE_MAX resets nothing.
         // Pulse DPORT_USB_RST and leave the clock on, same as the IDF 5 path.
