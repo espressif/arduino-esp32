@@ -676,6 +676,29 @@ bt_mode btGetMode(void) {
   return BT_MODE_DEFAULT;
 }
 
+#if CONFIG_BT_CONTROLLER_ENABLED && __has_include("esp_bt.h")
+#include "esp_bt.h"
+
+// Pass-through wrappers for controller-only builds (CONFIG_BT_CONTROLLER_ONLY)
+// where no host stack (Bluedroid/NimBLE) is enabled, but platform.txt still
+// passes -Wl,--wrap=esp_bt_* unconditionally. initArduino() does not release
+// BT memory in this configuration, so no Arduino memory tracking applies.
+extern esp_err_t __real_esp_bt_mem_release(esp_bt_mode_t mode);
+esp_err_t __wrap_esp_bt_mem_release(esp_bt_mode_t mode) {
+  return __real_esp_bt_mem_release(mode);
+}
+
+extern esp_err_t __real_esp_bt_controller_mem_release(esp_bt_mode_t mode);
+esp_err_t __wrap_esp_bt_controller_mem_release(esp_bt_mode_t mode) {
+  return __real_esp_bt_controller_mem_release(mode);
+}
+
+extern esp_err_t __real_esp_bt_controller_init(esp_bt_controller_config_t *cfg);
+esp_err_t __wrap_esp_bt_controller_init(esp_bt_controller_config_t *cfg) {
+  return __real_esp_bt_controller_init(cfg);
+}
+#endif /* CONFIG_BT_CONTROLLER_ENABLED && __has_include("esp_bt.h") */
+
 #endif /* !__has_include("esp_bt.h") || !(defined(CONFIG_BLUEDROID_ENABLED) || defined(CONFIG_NIMBLE_ENABLED)) */
 
 #endif /* SOC_BT_SUPPORTED */
