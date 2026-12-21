@@ -400,12 +400,13 @@ function build_sketch { # build_sketch <ide_path> <user_path> <path-to-ino> [ext
 
     # Build directory path:
     #   ARDUINO_BUILD_DIR env var → full override (used by on-push.sh for non-test builds)
-    #   Otherwise → ~/.arduino/tests/$target/$build_output_name/build[N].tmp
+    #   Otherwise → $test_binaries_root/$target/$build_output_name/build[N].tmp
     #     -bn sets a parent directory (test name) for multi-device builds:
     #       e.g. -bn wifi_ap + sketchname=ap → wifi_ap/ap/build.tmp
     #     Without -bn, uses $sketchname directly:
     #       e.g. sketchname=gpio → gpio/build.tmp
     local build_output_name="${build_name:+$build_name/}$sketchname"
+    local test_binaries_root="${ARDUINO_TEST_BINARIES_ROOT:-$HOME/.arduino/tests}"
 
     ARDUINO_CACHE_DIR="$HOME/.arduino/cache.tmp"
     output_file="$HOME/.arduino/cli_compile_output.txt"
@@ -417,9 +418,9 @@ function build_sketch { # build_sketch <ide_path> <user_path> <path-to-ino> [ext
             # Full override from env var (non-test builds like on-push.sh)
             build_dir="$ARDUINO_BUILD_DIR"
         elif [ "$len" -eq 1 ]; then
-            build_dir="$HOME/.arduino/tests/$target/$build_output_name/build.tmp"
+            build_dir="$test_binaries_root/$target/$build_output_name/build.tmp"
         else
-            build_dir="$HOME/.arduino/tests/$target/$build_output_name/build$i.tmp"
+            build_dir="$test_binaries_root/$target/$build_output_name/build$i.tmp"
         fi
         mkdir -p "$build_dir"
 
