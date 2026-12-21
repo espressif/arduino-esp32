@@ -46,7 +46,7 @@ A sketch folder can contain one or both of these files. The sketch does not incl
     #error "arduino_ulp_lp_code.h is the ULP RISC-V program. Do not include it from the sketch."
     #endif
 
-``IS_ULP_COCPU`` is defined only while that file is compiled for the ULP RISC-V coprocessor. A global in either coprocessor file is available to the sketch as ``ulp_<name>``. A ``static`` variable in the C file stays inside the RISC-V image. The FSM label ``entry`` is ``ulp_entry``.
+``IS_ULP_COCPU`` is defined only while that file is compiled for the ULP RISC-V coprocessor. A global in either coprocessor file is available to the sketch as ``ulp_<name>``. A ``static`` variable in the C file stays inside the RISC-V image. For ULP RISC-V, the access matches the C type: a ``uint16_t readings[3]`` global is a ``volatile uint16_t *``, an ``int32_t`` stays an ``int32_t``, a ``float`` stays a ``float``, and a struct is a ``volatile uint8_t *``. The FSM label ``entry`` is ``ulp_entry``.
 
 The hook assembles only ``ulp_fsm_main.h``, and that assembler accepts the FSM instruction set. A ``.S`` file in the sketch folder is compiled for the Xtensa main CPU.
 
