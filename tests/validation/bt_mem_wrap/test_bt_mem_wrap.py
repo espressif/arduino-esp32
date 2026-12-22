@@ -35,10 +35,22 @@ def test_bt_mem_wrap(dut):
     # a real ESP-IDF call; all subsequent wrap calls must be no-ops.
     run_phase(6, "btMarkMemReleased sentinel")
 
-    # Phase 7: btStartMode(BLE) must fail after btMemRelease(BLE) — the freed
-    # BLE memory cannot be reclaimed.  (btStart() may still succeed on BTDM
-    # chips by downgrading to Classic-only; see phase 9.)
-    run_phase(7, "btStartMode(BLE) fails after btMemRelease(BLE)")
+    # Phase 7: btStartMode(BLE) and direct esp_bt_controller_init(BLE) must fail
+    # after btMemRelease(BLE) — freed BLE memory cannot be reclaimed, and the
+    # --wrap=esp_bt_controller_init guard must emit an actionable log_n() naming
+    # esp32-hal-alloc-ble-mem.h even at default Core Debug Level (None).
+    LOGGER.info("Phase 7: btStartMode(BLE) and esp_bt_controller_init(BLE) fail after btMemRelease(BLE)")
+    dut.expect_exact("[BT_MEM_WRAP] Ready", timeout=30)
+    dut.expect_exact("[BT_MEM_WRAP] Send phase:")
+    dut.write("PHASE 7\n")
+    dut.expect_exact("esp32-hal-alloc-ble-mem.h", timeout=30)
+    dut.expect_exact("[BT_MEM_WRAP] PASS: btStartMode(BLE) returns false after btMemRelease(BLE)", timeout=30)
+    dut.expect_exact("esp32-hal-alloc-ble-mem.h", timeout=30)
+    dut.expect_exact(
+        "[BT_MEM_WRAP] PASS: esp_bt_controller_init(BLE) returns ESP_ERR_INVALID_STATE after release", timeout=30
+    )
+    dut.expect_exact("[BT_MEM_WRAP] Phase 7: PASSED", timeout=30)
+    LOGGER.info("Phase 7 passed")
 
     # Phase 8: full lifecycle — btStart() succeeds, btMemRelease() while running
     # is rejected without corrupting tracking state, btStop() cleans up, then
@@ -52,12 +64,8 @@ def test_bt_mem_wrap(dut):
     # phase is a compile-time no-op and always passes.
     run_phase(9, "Matter-style Classic BT release (BLEManagerImpl simulation)")
 
-    # Phase 10: btInUse() pointer comparison — no user override in this test.
-    # Verifies that when btInUse resolves to the default weak alias (_btInUse_default),
-    # the pointer comparison correctly identifies it as NOT a user override, and
-    # memory release is governed solely by the sub-functions (bleInUse / btClassicInUse).
-    # Since this test includes both alloc headers, both flags are true and
-    # memory should NOT be released by initArduino().
-    run_phase(10, "btInUse pointer comparison (no strong override)")
+    # Phase 10: shared Bluedroid host manager — first/last user refcount,
+    # external host adoption, and the BTDM logical-only memory policy.
+    run_phase(10, "shared Bluedroid host manager")
 
     LOGGER.info("BT memory wrap test passed!")

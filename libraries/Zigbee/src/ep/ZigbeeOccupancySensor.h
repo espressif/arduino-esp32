@@ -1,4 +1,4 @@
-// Copyright 2025 Espressif Systems (Shanghai) PTE LTD
+// Copyright 2026 Espressif Systems (Shanghai) PTE LTD
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -12,7 +12,7 @@
 // See the License for the specific language governing permissions and
 // limitations under the License.
 
-/* Class of Zigbee Pressure sensor endpoint inherited from common EP class */
+/* Class of Zigbee Occupancy sensor endpoint inherited from common EP class */
 
 #pragma once
 
@@ -21,48 +21,44 @@
 #if CONFIG_ZB_ENABLED
 
 #include "ZigbeeEP.h"
-#include "ha/esp_zigbee_ha_standard.h"
+#include "ezbee/zcl/cluster/occupancy_sensing_desc.h"
 
-// clang-format off
-#define ZIGBEE_DEFAULT_OCCUPANCY_SENSOR_CONFIG()                                             \
-  {                                                                                          \
-    .basic_cfg =                                                                             \
-      {                                                                                      \
-        .zcl_version = ESP_ZB_ZCL_BASIC_ZCL_VERSION_DEFAULT_VALUE,                           \
-        .power_source = ESP_ZB_ZCL_BASIC_POWER_SOURCE_DEFAULT_VALUE,                         \
-      },                                                                                     \
-    .identify_cfg =                                                                          \
-      {                                                                                      \
-        .identify_time = ESP_ZB_ZCL_IDENTIFY_IDENTIFY_TIME_DEFAULT_VALUE,                    \
-      },                                                                                     \
-    .occupancy_meas_cfg =                                                                    \
-      {                                                                                      \
-        .occupancy = ESP_ZB_ZCL_OCCUPANCY_SENSING_OCCUPANCY_UNOCCUPIED,                      \
-        .sensor_type = ESP_ZB_ZCL_OCCUPANCY_SENSING_OCCUPANCY_SENSOR_TYPE_PIR,               \
-        .sensor_type_bitmap = (1 << ESP_ZB_ZCL_OCCUPANCY_SENSING_OCCUPANCY_SENSOR_TYPE_PIR), \
-      },                                                                                     \
-  }
-// clang-format on
-
-typedef struct zigbee_occupancy_sensor_cfg_s {
-  esp_zb_basic_cluster_cfg_t basic_cfg;
-  esp_zb_identify_cluster_cfg_t identify_cfg;
-  esp_zb_occupancy_sensing_cluster_cfg_t occupancy_meas_cfg;
-} zigbee_occupancy_sensor_cfg_t;
-
+/**
+ * @brief Occupancy sensor endpoint for presence detection (Zigbee HA).
+ *
+ * Supports occupied/unoccupied reporting and multiple sensor types (PIR, ultrasonic, etc.).
+ */
 class ZigbeeOccupancySensor : public ZigbeeEP {
 public:
+  /**
+   * @brief Create a Zigbee occupancy sensor endpoint.
+   * @param endpoint Endpoint number (1-254).
+   */
   ZigbeeOccupancySensor(uint8_t endpoint);
   ~ZigbeeOccupancySensor() {}
 
-  // Set the occupancy value. True for occupied, false for unoccupied
+  /**
+   * @brief Set the occupancy state.
+   * @param occupied true if occupied, false if unoccupied.
+   * @return true if successful.
+   */
   bool setOccupancy(bool occupied);
 
-  // Set the sensor type, see esp_zb_zcl_occupancy_sensing_occupancy_sensor_type_t
+  /**
+   * @brief Set the sensor type.
+   * @param sensor_type Sensor type identifier (see `ezb_zcl_occupancy_sensing_server_occupancy_sensor_type_t`).
+   * @return true if successful.
+   */
   bool setSensorType(uint8_t sensor_type);
 
-  // Report the occupancy value
+  /**
+   * @brief Manually report the current occupancy state.
+   * @return true if successful.
+   */
   bool report();
+
+private:
+  ezb_zcl_occupancy_sensing_cluster_config_t _occupancy_meas_cfg;
 };
 
 #endif  // CONFIG_ZB_ENABLED

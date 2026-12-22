@@ -1,4 +1,4 @@
-// Copyright 2025 Espressif Systems (Shanghai) PTE LTD
+// Copyright 2026 Espressif Systems (Shanghai) PTE LTD
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -85,12 +85,19 @@ void onStateChangeCustom(uint16_t state) {
 }
 
 void setup() {
-  log_d("Starting serial");
   Serial.begin(115200);
 
   // Init button switch
   log_d("Init button switch");
   pinMode(button, INPUT_PULLUP);
+
+  // Initialize Zigbee stack as router
+  if (!Zigbee.role(ZIGBEE_ROUTER)) {
+    Serial.println("Zigbee failed to init!");
+    Serial.println("Rebooting...");
+    delay(1000);
+    ESP.restart();
+  }
 
   // Optional: set Zigbee device name and model
   log_d("Set Zigbee device name and model");
@@ -128,20 +135,28 @@ void setup() {
   zbMultistateDevice.onMultistateOutputChange(onStateChange);
   zbMultistateDeviceCustom.onMultistateOutputChange(onStateChangeCustom);
 
+  // Optional: keep the present value across reboot
+  zbMultistateDevice.setAttributePersistent(ZIGBEE_MULTISTATE_INPUT);
+  zbMultistateDevice.setAttributePersistent(ZIGBEE_MULTISTATE_OUTPUT);
+  zbMultistateDeviceCustom.setAttributePersistent(ZIGBEE_MULTISTATE_OUTPUT);
+
   // Add endpoints to Zigbee Core
   log_d("Add endpoints to Zigbee Core");
   Zigbee.addEndpoint(&zbMultistateDevice);
   Zigbee.addEndpoint(&zbMultistateDeviceCustom);
 
   Serial.println("Starting Zigbee...");
-  // When all EPs are registered, start Zigbee in Router Device mode
-  if (!Zigbee.begin(ZIGBEE_ROUTER)) {
+  // When all EPs are registered, start Zigbee
+  if (!Zigbee.begin()) {
     Serial.println("Zigbee failed to start!");
     Serial.println("Rebooting...");
     ESP.restart();
   } else {
     Serial.println("Zigbee started successfully!");
   }
+  // Optional: apply the stored output value
+  zbMultistateDevice.restoreState();
+  zbMultistateDeviceCustom.restoreState();
   Serial.println("Connecting to network");
   while (!Zigbee.connected()) {
     Serial.print(".");

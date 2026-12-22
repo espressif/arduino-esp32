@@ -15,15 +15,34 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <WebServer.h>
+#include <DNSServer.h>
 #include <LittleFS.h>
 #include <Preferences.h>
 #include <uri/UriRegex.h>
 #include "esp_system.h"
 
-#define SERVER_PORT         80
-#define DERIVED_SERVER_PORT 8081
+#define SERVER_PORT           80
+#define DERIVED_SERVER_PORT   8081
+#define SECONDARY_SERVER_PORT 8082
+
+// --- SSE regression state (validates PR #13089 compat) ---
+#define SSE_PUSH_INTERVAL_MS 250
+static unsigned long sseLastPush = 0;
+static unsigned long sseCopyLastPush = 0;
+static unsigned long sseWriteCopyLastPush = 0;
+static unsigned sseEventId = 0;
+static unsigned sseCopyEventId = 0;
+static unsigned sseWriteCopyEventId = 0;
+static NetworkClient sseCopy;
+static bool sseCopyActive = false;
+static NetworkClient sseWriteCopy;
+static bool sseWriteCopyActive = false;
 
 static WebServer server(SERVER_PORT);
+static WebServer secondaryServer(SECONDARY_SERVER_PORT);
+static DNSServer dnsServer;
+static NetworkClient heldKeepAliveClient;
+static unsigned long heldKeepAliveUntil = 0;
 static Preferences prefs;
 
 // Per-boot identifier reported by /alive. The client uses it to detect whether
@@ -175,6 +194,9 @@ public:
 protected:
   void closeClient() override {
     _closeCount++;
+    // The default closeClient() only releases the server's reference; a
+    // derived server that owns the connection wrapper stops it here.
+    _counting.stop();
     WebServer::closeClient();
   }
 
@@ -326,6 +348,50 @@ void registerEndpoints() {
     Serial.println("[SERVER] Served /string");
   });
 
+  // --- SSE regression endpoints (PR #13089 compat) ---
+  server.on("/sse", HTTP_GET, []() {
+    server.enableSSE();
+    server.setContentLength(CONTENT_LENGTH_UNKNOWN);
+    server.send(200, "text/event-stream", "");
+    Serial.println("[SERVER] Served /sse");
+  });
+
+  server.on("/ssecopy", HTTP_GET, []() {
+    // Deliberately keeps only a copy, without setSSE: pre-PR teardown only
+    // dropped the server's reference, so pushes through the copy survived.
+    sseCopy = server.client();
+    sseCopyActive = true;
+    sseCopyEventId = 0;
+    sseCopyLastPush = 0;
+    server.send(200, "text/event-stream", "");
+    Serial.println("[SERVER] Served /ssecopy");
+  });
+
+  server.on("/ssecopywrite", HTTP_GET, []() {
+    // 4.0 API: the flag is server-owned. Enable the stream, then push through
+    // a saved copy to prove the data path does not depend on which wrapper
+    // writes. (The pre-4.0 variant set the flag on the copy itself.)
+    server.enableSSE();
+    sseWriteCopy = server.client();
+    sseWriteCopyActive = true;
+    sseWriteCopyEventId = 0;
+    sseWriteCopyLastPush = 0;
+    server.send(200, "text/event-stream", "");
+    Serial.println("[SERVER] Served /ssecopywrite");
+  });
+
+  server.on("/sselegacy", HTTP_GET, []() {
+  // Deprecated pre-4.0 API: must keep holding the connection exactly as
+  // server.enableSSE() does. Guarded against -Werror in the harness build.
+#pragma GCC diagnostic push
+#pragma GCC diagnostic ignored "-Wdeprecated-declarations"
+    server.client().setSSE(true);
+#pragma GCC diagnostic pop
+    server.setContentLength(CONTENT_LENGTH_UNKNOWN);
+    server.send(200, "text/event-stream", "");
+    Serial.println("[SERVER] Served /sselegacy");
+  });
+
   // --- Liveness probe: used to confirm the server task survives each attack ---
   // The boot id lets the client distinguish "still alive" from "reset and
   // recovered" (id changes) and from "hung" (no response).
@@ -415,6 +481,76 @@ void registerEndpoints() {
 
   // --- Static file serving mapped to the filesystem root ---
   server.serveStatic("/root", LittleFS, "/");
+}
+
+// --- HTTPClient redirect and cookie test endpoints ---
+void sendInspectResponse(WebServer &srv, uint16_t port) {
+  String out = "PORT=" + String(port) + "\n";
+  out += "METHOD=" + String(srv.method() == HTTP_POST ? "POST" : "GET") + "\n";
+  out += "HOST=" + srv.hostHeader() + "\n";
+  out += "AUTH=" + srv.header("Authorization") + "\n";
+  out += "PROXY=" + srv.header("Proxy-Authorization") + "\n";
+  out += "COOKIE=" + srv.header("Cookie") + "\n";
+  out += "XTRACE=" + srv.header("X-Trace") + "\n";
+  out += "CL=" + srv.header("Content-Length") + "\n";
+  srv.send(200, "text/plain", out);
+}
+
+void registerHttpClientEndpoints(WebServer &srv, uint16_t port) {
+  srv.on("/inspect", HTTP_ANY, [&srv, port]() {
+    sendInspectResponse(srv, port);
+  });
+
+  srv.on("/InspectCase", HTTP_ANY, [&srv, port]() {
+    sendInspectResponse(srv, port);
+  });
+
+  srv.on("/redir", HTTP_ANY, [&srv]() {
+    int code = srv.hasArg("code") ? srv.arg("code").toInt() : 302;
+    String to = srv.arg("to");
+    if (srv.arg("ka") == "1") {
+      // Raw HTTP/1.1 redirect without Connection: close; hold a client copy
+      // briefly so HTTPClient observes an open keep-alive socket on hop 1.
+      NetworkClient c = srv.client();
+      heldKeepAliveClient = c;
+      heldKeepAliveUntil = millis() + 1500;
+      bool withBody = srv.arg("body") == "1";
+      const char *body = withBody ? "Redirecting" : "";
+      String resp = "HTTP/1.1 " + String(code) + " Found\r\n";
+      resp += "Location: " + to + "\r\n";
+      if (srv.hasArg("sc")) {
+        resp += "Set-Cookie: " + srv.arg("sc") + "\r\n";
+      }
+      resp += "Content-Length: " + String(strlen(body)) + "\r\n\r\n";
+      resp += body;
+      c.write((const uint8_t *)resp.c_str(), resp.length());
+      return;
+    }
+    if (srv.hasArg("sc")) {
+      srv.sendHeader("Set-Cookie", srv.arg("sc"));
+    }
+    srv.sendHeader("Location", to);
+    srv.send(code, "text/plain", (srv.arg("body") == "1") ? "Redirecting" : "");
+  });
+
+  srv.on("/setcookie", HTTP_GET, [&srv]() {
+    String dateVal = srv.hasArg("date") ? srv.arg("date") : "Sun, 13 Dec 2026 12:00:00 GMT";
+    bool noDate = srv.arg("nodate") == "1";
+    bool dateAfter = srv.arg("date_after") == "1";
+    if (!noDate && !dateAfter) {
+      srv.sendHeader("Date", dateVal);
+    }
+    if (srv.hasArg("sc")) {
+      srv.sendHeader("Set-Cookie", srv.arg("sc"));
+    }
+    if (srv.hasArg("sc2")) {
+      srv.sendHeader("Set-Cookie", srv.arg("sc2"));
+    }
+    if (!noDate && dateAfter) {
+      srv.sendHeader("Date", dateVal);
+    }
+    srv.send(200, "text/plain", "COOKIE_SET");
+  });
 }
 
 // --- Derived WebServer endpoints ---
@@ -511,17 +647,32 @@ void setup() {
   IPAddress ip = WiFi.AP.localIP();
   Serial.printf("[SERVER] AP started IP=%s\n", ip.toString().c_str());
 
+  dnsServer.start(DNS_DEFAULT_PORT, "*", ip);
+
+  const char *kCollectedHeaders[] = {"Proxy-Authorization", "Cookie", "X-Trace", "Content-Length"};
+  const size_t kCollectedCount = sizeof(kCollectedHeaders) / sizeof(kCollectedHeaders[0]);
+  server.collectHeaders(kCollectedHeaders, kCollectedCount);
+  secondaryServer.collectHeaders(kCollectedHeaders, kCollectedCount);
+
   registerEndpoints();
+  registerHttpClientEndpoints(server, SERVER_PORT);
+  registerHttpClientEndpoints(secondaryServer, SECONDARY_SERVER_PORT);
   registerDerivedEndpoints();
 
   server.begin();
+  secondaryServer.begin();
   derivedServer.begin();
   Serial.println("[SERVER] Server started");
 }
 
 void loop() {
   server.handleClient();
+  secondaryServer.handleClient();
   derivedServer.handleClient();
+
+  if (heldKeepAliveClient && (long)(millis() - heldKeepAliveUntil) >= 0) {
+    heldKeepAliveClient.stop();
+  }
 
   if (pendingStatsCase != nullptr) {
     Serial.printf(
@@ -529,5 +680,27 @@ void loop() {
       (unsigned)derivedServer.countingWrites(), (unsigned)derivedServer.countingReads(), (unsigned)derivedServer.countingCloses()
     );
     pendingStatsCase = nullptr;
+  }
+
+  // SSE event pumps (regression probes for PR #13089). Payloads are tagged by
+  // source so tests can tell main-pump events apart from saved-copy events.
+  unsigned long now = millis();
+  if (server.isSSE() && server.client().connected() && now - sseLastPush >= SSE_PUSH_INTERVAL_MS) {
+    sseLastPush = now;
+    server.client().printf("data: main-%u\n\n", (unsigned)++sseEventId);
+  }
+  if (sseWriteCopyActive && sseWriteCopy.connected() && now - sseWriteCopyLastPush >= SSE_PUSH_INTERVAL_MS) {
+    sseWriteCopyLastPush = now;
+    sseWriteCopy.printf("data: copy-%u\n\n", (unsigned)++sseWriteCopyEventId);
+  }
+  if (sseWriteCopyActive && !sseWriteCopy.connected()) {
+    sseWriteCopyActive = false;
+  }
+  if (sseCopyActive && sseCopy.connected() && now - sseCopyLastPush >= SSE_PUSH_INTERVAL_MS) {
+    sseCopyLastPush = now;
+    sseCopy.printf("data: copy-%u\n\n", (unsigned)++sseCopyEventId);
+  }
+  if (sseCopyActive && !sseCopy.connected()) {
+    sseCopyActive = false;
   }
 }

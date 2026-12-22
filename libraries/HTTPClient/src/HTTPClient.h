@@ -150,7 +150,7 @@ typedef std::unique_ptr<TransportTraits> TransportTraitsPtr;
 #endif
 
 // cookie jar support
-typedef struct {
+typedef struct Cookie {
   String host;  // host which tries to set the cookie
   time_t date;  // timestamp of the response that set the cookie
   String name;
@@ -167,6 +167,9 @@ typedef struct {
   } max_age;
   bool http_only = false;
   bool secure = false;
+  bool host_only = false;
+  bool has_received_at = false;
+  int64_t received_at_ms = 0;
 } Cookie;
 typedef std::vector<Cookie> CookieJar;
 
@@ -183,6 +186,8 @@ public:
   bool begin(NetworkClient &client, String host, uint16_t port, String uri = "/", bool https = false);
 
 #ifdef HTTPCLIENT_1_1_COMPATIBLE
+  // HTTPS URLs need a trust anchor: a CA certificate passed to begin(url, CAcert),
+  // useBuiltinCACertBundle() or setInsecure(). Otherwise the connection is refused.
   bool begin(String url);
   bool begin(String host, uint16_t port, String uri = "/");
 #ifndef HTTPCLIENT_NOSECURE
@@ -215,6 +220,18 @@ public:
   void setAuthorizationType(const char *authType);
   void setConnectTimeout(int32_t connectTimeout);
   void setTimeout(uint16_t timeout);
+#ifndef HTTPCLIENT_NOSECURE
+  typedef void (*CABundleAttachFn)(NetworkClientSecure &client);
+
+  // The following apply to begin(url) / begin(url, CAcert) (the compatibility API that creates the client).
+  // Validate HTTPS servers against the builtin CA bundle. Links ~70 KB of flash only when called.
+  void useBuiltinCACertBundle();
+  // Skip TLS certificate validation. VERY INSECURE! Explicit opt-in only.
+  void setInsecure();
+#else
+  void useBuiltinCACertBundle() {}
+  void setInsecure() {}
+#endif  // HTTPCLIENT_NOSECURE
 
   // Redirections
   void setFollowRedirects(followRedirects_t follow);
@@ -274,6 +291,7 @@ protected:
   bool beginInternal(String url, const char *expectedProtocol);
   void disconnect(bool preserveClient = false);
   void clear();
+  void removeHeader(const String &name);
   int returnError(int error);
   bool connect(void);
   bool sendHeader(const char *type);
@@ -300,6 +318,10 @@ protected:
   bool _useHTTP10 = false;
   bool _secure = false;
   bool _collectAllHeaders = false;
+#ifndef HTTPCLIENT_NOSECURE
+  bool _insecure = false;
+  CABundleAttachFn _caBundleAttach = nullptr;
+#endif  // HTTPCLIENT_NOSECURE
 
   String _uri;
   String _protocol;
@@ -307,6 +329,8 @@ protected:
   String _userAgent = "ESP32HTTPClient";
   String _base64Authorization;
   String _authorizationType = "Basic";
+  String _urlAuthorization;
+  bool _useStoredAuth = true;
   String _acceptEncoding = "identity;q=1,chunked;q=0.1,*;q=0";
 
   /// Response handling

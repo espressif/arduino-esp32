@@ -53,7 +53,7 @@ arduino-esp32 includes libraries for Arduino compatibility along with some objec
   Filesystem virtualization framework
 
 ### HTTPClient
-  A simple HTTP client, compatible with NetworkClientSecure
+  A simple HTTP client, compatible with NetworkClientSecure. HTTPS `begin(url)` requires a CA certificate (~1.3 KB) or `useBuiltinCACertBundle()` (~70 KB of flash); use `setInsecure()` only as an explicit opt-in.
 
 ### HTTPUpdate
   Download a firmware update from HTTPd and apply it using Update
@@ -98,7 +98,7 @@ arduino-esp32 includes libraries for Arduino compatibility along with some objec
   Sketch Update using ESP32 OTA functionality
 
 ### USB
-  Universal Serial Bus driver (device only)
+  Universal Serial Bus driver (device, and TinyUSB host: CDC serial, HID, MSC, MIDI)
 
 ### WebServer
   A simple HTTP daemon

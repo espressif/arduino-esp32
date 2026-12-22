@@ -1,3 +1,5 @@
+fqbn_append: PartitionScheme=min_spiffs
+
 requires_any:
   - CONFIG_SOC_WIFI_SUPPORTED=y
   - CONFIG_ESP_HOSTED_ENABLED=y

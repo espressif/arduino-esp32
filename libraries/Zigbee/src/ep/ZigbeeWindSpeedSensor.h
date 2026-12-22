@@ -1,4 +1,4 @@
-// Copyright 2025 Espressif Systems (Shanghai) PTE LTD
+// Copyright 2026 Espressif Systems (Shanghai) PTE LTD
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -21,54 +21,70 @@
 #if CONFIG_ZB_ENABLED
 
 #include "ZigbeeEP.h"
-#include "ha/esp_zigbee_ha_standard.h"
+#include "ezbee/zcl/cluster/wind_speed_measurement_desc.h"
 
-#define ZIGBEE_DEFAULT_WIND_SPEED_SENSOR_CONFIG()                                         \
-  {                                                                                       \
-    .basic_cfg =                                                                          \
-      {                                                                                   \
-        .zcl_version = ESP_ZB_ZCL_BASIC_ZCL_VERSION_DEFAULT_VALUE,                        \
-        .power_source = ESP_ZB_ZCL_BASIC_POWER_SOURCE_DEFAULT_VALUE,                      \
-      },                                                                                  \
-    .identify_cfg =                                                                       \
-      {                                                                                   \
-        .identify_time = ESP_ZB_ZCL_IDENTIFY_IDENTIFY_TIME_DEFAULT_VALUE,                 \
-      },                                                                                  \
-    .wind_speed_meas_cfg = {                                                              \
-      .measured_value = ESP_ZB_ZCL_WIND_SPEED_MEASUREMENT_MEASURED_VALUE_DEFAULT,         \
-      .min_measured_value = ESP_ZB_ZCL_WIND_SPEED_MEASUREMENT_MIN_MEASURED_VALUE_DEFAULT, \
-      .max_measured_value = ESP_ZB_ZCL_WIND_SPEED_MEASUREMENT_MAX_MEASURED_VALUE_DEFAULT, \
-    },                                                                                    \
-  }
-
-typedef struct zigbee_wind_speed_sensor_cfg_s {
-  esp_zb_basic_cluster_cfg_t basic_cfg;       /*!<  Basic cluster configuration, @ref esp_zb_basic_cluster_cfg_s */
-  esp_zb_identify_cluster_cfg_t identify_cfg; /*!<  Identify cluster configuration, @ref esp_zb_identify_cluster_cfg_s */
-  esp_zb_wind_speed_measurement_cluster_cfg_t
-    wind_speed_meas_cfg; /*!<  Wind speed measurement cluster configuration, @ref esp_zb_wind_speed_measurement_cluster_cfg_s */
-} zigbee_wind_speed_sensor_cfg_t;
-
+/**
+ * @brief Wind speed sensor endpoint for measurement in m/s (Zigbee HA).
+ */
 class ZigbeeWindSpeedSensor : public ZigbeeEP {
 public:
+  /**
+   * @brief Create a Zigbee wind speed sensor endpoint.
+   * @param endpoint Endpoint number (1-254).
+   */
   ZigbeeWindSpeedSensor(uint8_t endpoint);
   ~ZigbeeWindSpeedSensor() {}
 
-  // Set the WindSpeed value in 0,01 m/s
+  /**
+   * @brief Set the wind speed measurement value in 0.01 m/s resolution.
+   * @param value Wind speed in meters per second.
+   * @return true if successful.
+   */
   bool setWindSpeed(float value);
 
-  // Set the default (initial) value for the wind speed sensor in 0,01 m/s
-  // Must be called before adding the EP to Zigbee class. Only effective in factory reset mode (before commissioning)
+  /**
+   * @brief Set the default (initial) wind speed in 0.01 m/s resolution.
+   *
+   * Used as the initial measured value in factory-reset mode. Must be called before
+   * adding the endpoint to Zigbee. Only effective before commissioning.
+   *
+   * @param defaultValue Default wind speed in meters per second.
+   * @return true if successful.
+   */
   bool setDefaultValue(float defaultValue);
 
-  // Set the min and max value for the WindSpeed sensor
+  /**
+   * @brief Set the minimum and maximum measurement values.
+   * @param min Minimum wind speed in meters per second.
+   * @param max Maximum wind speed in meters per second.
+   * @return true if successful.
+   */
   bool setMinMaxValue(float min, float max);
 
-  // Set the tolerance value for the WindSpeed sensor
+  /**
+   * @brief Set the tolerance value for measurements.
+   * @param tolerance Tolerance in meters per second.
+   * @return true if successful.
+   */
   bool setTolerance(float tolerance);
 
-  // Set the reporting interval for WindSpeed measurement in seconds and delta
+  /**
+   * @brief Set the reporting configuration for wind speed measurements.
+   * @param min_interval Minimum reporting interval in seconds.
+   * @param max_interval Maximum reporting interval in seconds.
+   * @param delta Minimum change required to trigger a report, in meters per second.
+   * @return true if successful.
+   */
   bool setReporting(uint16_t min_interval, uint16_t max_interval, float delta);
+  /**
+   * @brief Manually report the current wind speed value.
+   * @return true if successful.
+   */
   bool reportWindSpeed();
+
+private:
+  ezb_zcl_wind_speed_measurement_cluster_config_t _wind_speed_meas_cfg;
+  uint16_t _tolerance;
 };
 
-#endif  //CONFIG_ZB_ENABLED
+#endif  // CONFIG_ZB_ENABLED

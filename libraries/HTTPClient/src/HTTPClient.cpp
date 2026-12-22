@@ -34,6 +34,7 @@
 
 /// Cookie jar support
 #include <time.h>
+#include <esp_timer.h>
 
 // Strip RFC 3986 brackets so connect() and Host formatting share one canonical form.
 static String stripHttpHostBrackets(const String &host) {
@@ -73,33 +74,54 @@ public:
   virtual bool verify(NetworkClient &client, const char *host) {
     return true;
   }
+
+#ifndef HTTPCLIENT_NOSECURE
+  virtual void setTrust(bool insecure, HTTPClient::CABundleAttachFn caBundleAttach) {
+    (void)insecure;
+    (void)caBundleAttach;
+  }
+#endif  // HTTPCLIENT_NOSECURE
 };
 
 #ifndef HTTPCLIENT_NOSECURE
 class TLSTraits : public TransportTraits {
 public:
-  TLSTraits(const char *CAcert, const char *clicert = nullptr, const char *clikey = nullptr) : _cacert(CAcert), _clicert(clicert), _clikey(clikey) {}
+  TLSTraits(const char *CAcert, const char *clicert = nullptr, const char *clikey = nullptr)
+    : _cacert(CAcert), _clicert(clicert), _clikey(clikey), _insecure(false), _caBundleAttach(nullptr) {}
 
   std::unique_ptr<NetworkClient> create() override {
     return std::unique_ptr<NetworkClient>(new NetworkClientSecure());
   }
 
   bool verify(NetworkClient &client, const char *host) override {
+    (void)host;
     NetworkClientSecure &wcs = static_cast<NetworkClientSecure &>(client);
-    if (_cacert == nullptr) {
+    if (_insecure) {
       wcs.setInsecure();
-    } else {
+    } else if (_cacert != nullptr) {
       wcs.setCACert(_cacert);
       wcs.setCertificate(_clicert);
       wcs.setPrivateKey(_clikey);
+    } else if (_caBundleAttach != nullptr) {
+      _caBundleAttach(wcs);
+    } else {
+      log_e("No trust anchor for HTTPS: pass a CA certificate, call useBuiltinCACertBundle() or setInsecure()");
+      return false;
     }
     return true;
+  }
+
+  void setTrust(bool insecure, HTTPClient::CABundleAttachFn caBundleAttach) override {
+    _insecure = insecure;
+    _caBundleAttach = caBundleAttach;
   }
 
 protected:
   const char *_cacert;
   const char *_clicert;
   const char *_clikey;
+  bool _insecure;
+  HTTPClient::CABundleAttachFn _caBundleAttach;
 };
 #endif  // HTTPCLIENT_NOSECURE
 #endif  // HTTPCLIENT_1_1_COMPATIBLE
@@ -128,6 +150,8 @@ void HTTPClient::clear() {
   _returnCode = 0;
   _size = -1;
   _headers = "";
+  _urlAuthorization.clear();
+  _useStoredAuth = true;
 }
 
 /**
@@ -156,20 +180,25 @@ bool HTTPClient::begin(NetworkClient &client, String url) {
   }
 
   String protocol = url.substring(0, index);
+  protocol.toLowerCase();
   if (protocol != "http" && protocol != "https") {
     log_d("unknown protocol '%s'", protocol.c_str());
     return false;
   }
 
-  _port = (protocol == "https" ? 443 : 80);
-  _secure = (protocol == "https");
+  bool https = (protocol == "https");
 
 #ifdef HTTPCLIENT_NOSECURE
-  if (_secure) {
+  if (https) {
     return false;
   }
 #endif  // HTTPCLIENT_NOSECURE
-  return beginInternal(url, protocol.c_str());
+  if (!beginInternal(url, protocol.c_str())) {
+    return false;
+  }
+  _secure = https;
+  _useStoredAuth = true;
+  return true;
 }
 
 /**
@@ -220,12 +249,16 @@ bool HTTPClient::begin(String url, const char *CAcert) {
   if (!beginInternal(url, "https")) {
     return false;
   }
+  if (CAcert != nullptr) {
+    _insecure = false;
+  }
   _secure = true;
   _transportTraits = TransportTraitsPtr(new TLSTraits(CAcert));
   if (!_transportTraits) {
     log_e("could not create transport traits");
     return false;
   }
+  _transportTraits->setTrust(_insecure, _caBundleAttach);
 
   return true;
 }
@@ -264,39 +297,58 @@ bool HTTPClient::begin(String url) {
 bool HTTPClient::beginInternal(String url, const char *expectedProtocol) {
   log_v("url: %s", url.c_str());
 
-  // check for : (http: or https:
+  // check for : (http: or https:)
   int index = url.indexOf(':');
   if (index < 0) {
     log_e("failed to parse protocol");
     return false;
   }
 
-  _protocol = url.substring(0, index);
-  if (_protocol != expectedProtocol) {
-    log_d("unexpected protocol: %s, expected %s", _protocol.c_str(), expectedProtocol);
+  String protocol = url.substring(0, index);
+  protocol.toLowerCase();
+  if (!protocol.equalsIgnoreCase(expectedProtocol)) {
+    log_d("unexpected protocol: %s, expected %s", protocol.c_str(), expectedProtocol);
+    return false;
+  }
+  if ((size_t)(index + 3) > url.length() || url[index + 1] != '/' || url[index + 2] != '/') {
+    log_e("failed to parse URL authority prefix");
     return false;
   }
 
-  url.remove(0, (index + 3));  // remove http:// or https://
+  url.remove(0, index + 3);  // remove http:// or https://
 
-  index = url.indexOf('/');
-  if (index == -1) {
-    index = url.length();
-    url += '/';
+  // RFC 3986 section 3.2: authority ends at the first '/', '?', or '#'
+  int authorityEnd = url.length();
+  const char *delims = "/?#";
+  for (size_t d = 0; delims[d] != '\0'; ++d) {
+    int pos = url.indexOf(delims[d]);
+    if (pos >= 0 && pos < authorityEnd) {
+      authorityEnd = pos;
+    }
   }
-  String host = url.substring(0, index);
-  url.remove(0, index);  // remove host part
+  String host = url.substring(0, authorityEnd);
+  url.remove(0, authorityEnd);
+  if (url.length() == 0 || url[0] != '/') {
+    if (url.startsWith("#")) {
+      url = "/";
+    } else {
+      url = "/" + url;
+    }
+  }
 
-  // get Authorization
+  // get Authorization userinfo
+  bool hasAuth = false;
+  String encodedAuth;
   index = host.indexOf('@');
   if (index >= 0) {
-    // auth info
     String auth = host.substring(0, index);
     host.remove(0, index + 1);  // remove auth part including @
-    _base64Authorization = base64::encode(auth);
+    encodedAuth = base64::encode(auth);
+    hasAuth = true;
   }
 
-  // Host / port. RFC 3986 IPv6 literals use brackets: [2001:db8::1]:8080
+  // Host / port. Default to scheme's standard port unless overridden explicitly.
+  uint16_t the_port = (protocol == "https") ? 443 : 80;
   String the_host;
   if (host.startsWith("[")) {
     int closing = host.indexOf(']');
@@ -315,35 +367,39 @@ bool HTTPClient::beginInternal(String url, const char *expectedProtocol) {
         return false;
       }
       String port_str = host.substring(closing + 2);
-      uint16_t parsed_port = 0;
-      if (!parseHttpPortString(port_str, parsed_port)) {
+      if (!parseHttpPortString(port_str, the_port)) {
         log_e("failed to parse IPv6 URL port '%s'", port_str.c_str());
         return false;
       }
-      _port = parsed_port;
     }
   } else {
     index = host.indexOf(':');
     if (index >= 0) {
       the_host = host.substring(0, index);  // hostname
       String port_str = host.substring(index + 1);
-      uint16_t parsed_port = 0;
-      if (!parseHttpPortString(port_str, parsed_port)) {
+      if (!parseHttpPortString(port_str, the_port)) {
         log_e("failed to parse URL port '%s'", port_str.c_str());
         return false;
       }
-      _port = parsed_port;
     } else {
       the_host = host;
     }
+    if (the_host.length() == 0) {
+      log_e("failed to parse URL host (empty)");
+      return false;
+    }
   }
-  if (_host != the_host && connected()) {
-    log_d("switching host from '%s' to '%s'. disconnecting first", _host.c_str(), the_host.c_str());
+
+  if ((!_host.equalsIgnoreCase(the_host) || _port != the_port) && connected()) {
+    log_d("switching origin from '%s:%u' to '%s:%u'. disconnecting first", _host.c_str(), _port, the_host.c_str(), the_port);
     _canReuse = false;
     disconnect(true);
   }
+  _protocol = protocol;
   _host = the_host;
+  _port = the_port;
   _uri = url;
+  _urlAuthorization = hasAuth ? encodedAuth : String();
   log_d("protocol: %s, host: %s port: %u url: %s", _protocol.c_str(), _host.c_str(), _port, _uri.c_str());
   return true;
 }
@@ -381,6 +437,7 @@ bool HTTPClient::begin(String host, uint16_t port, String uri, const char *CAcer
   if (strlen(CAcert) == 0) {
     return false;
   }
+  _insecure = false;
   _secure = true;
   _transportTraits = TransportTraitsPtr(new TLSTraits(CAcert));
   return true;
@@ -401,6 +458,7 @@ bool HTTPClient::begin(String host, uint16_t port, String uri, const char *CAcer
   if (strlen(CAcert) == 0) {
     return false;
   }
+  _insecure = false;
   _secure = true;
   _transportTraits = TransportTraitsPtr(new TLSTraits(CAcert, cli_cert, cli_key));
   return true;
@@ -495,6 +553,8 @@ void HTTPClient::setAuthorization(const char *user, const char *password) {
     auth += ":";
     auth += password;
     _base64Authorization = base64::encode(auth);
+    _urlAuthorization.clear();
+    _useStoredAuth = true;
   }
 }
 
@@ -505,6 +565,8 @@ void HTTPClient::setAuthorization(const char *user, const char *password) {
 void HTTPClient::setAuthorization(const char *auth) {
   if (auth) {
     _base64Authorization = auth;
+    _urlAuthorization.clear();
+    _useStoredAuth = true;
   }
 }
 
@@ -536,6 +598,33 @@ void HTTPClient::setTimeout(uint16_t timeout) {
     _client->setTimeout(timeout);
   }
 }
+
+#ifndef HTTPCLIENT_NOSECURE
+void HTTPClient::setInsecure() {
+  _insecure = true;
+  _caBundleAttach = nullptr;
+#ifdef HTTPCLIENT_1_1_COMPATIBLE
+  if (_transportTraits) {
+    _transportTraits->setTrust(_insecure, _caBundleAttach);
+  }
+#endif  // HTTPCLIENT_1_1_COMPATIBLE
+  log_w("HTTPClient: TLS certificate validation disabled (setInsecure)");
+}
+
+static void attachBuiltinCACertBundle(NetworkClientSecure &client) {
+  client.useBuiltinCACertBundle();
+}
+
+void HTTPClient::useBuiltinCACertBundle() {
+  _insecure = false;
+  _caBundleAttach = &attachBuiltinCACertBundle;
+#ifdef HTTPCLIENT_1_1_COMPATIBLE
+  if (_transportTraits) {
+    _transportTraits->setTrust(_insecure, _caBundleAttach);
+  }
+#endif  // HTTPCLIENT_1_1_COMPATIBLE
+}
+#endif  // HTTPCLIENT_NOSECURE
 
 /**
  * use HTTP1.0
@@ -636,13 +725,7 @@ int HTTPClient::sendRequest(const char *type, uint8_t *payload, size_t size) {
     }
 
     if (payload && size > 0) {
-      addHeader(F("Content-Length"), String(size));
-    }
-
-    // add cookies to header, if present
-    String cookie_string;
-    if (generateCookieString(&cookie_string)) {
-      addHeader("Cookie", cookie_string);
+      addHeader("Content-Length", String(size));
     }
 
     // send Header
@@ -686,6 +769,7 @@ int HTTPClient::sendRequest(const char *type, uint8_t *payload, size_t size) {
         // redirecting using the same method
         case HTTP_CODE_MOVED_PERMANENTLY:
         case HTTP_CODE_TEMPORARY_REDIRECT:
+        case HTTP_CODE_PERMANENT_REDIRECT:
         {
           if (
               // allow to force redirections on other methods
@@ -718,9 +802,12 @@ int HTTPClient::sendRequest(const char *type, uint8_t *payload, size_t size) {
             break;
           }
           // redirect after changing method to GET/HEAD and dropping payload
-          type = "GET";
+          if (strcmp(type, "HEAD") != 0) {
+            type = "GET";
+          }
           payload = nullptr;
           size = 0;
+          removeHeader("Content-Length");
           redirect = true;
           break;
         }
@@ -754,12 +841,6 @@ int HTTPClient::sendRequest(const char *type, Stream *stream, size_t size) {
 
   if (size > 0) {
     addHeader("Content-Length", String(size));
-  }
-
-  // add cookies to header, if present
-  String cookie_string;
-  if (generateCookieString(&cookie_string)) {
-    addHeader("Cookie", cookie_string);
   }
 
   // send Header
@@ -1063,6 +1144,29 @@ String HTTPClient::errorToString(int error) {
   }
 }
 
+void HTTPClient::removeHeader(const String &name) {
+  String target = name;
+  target.trim();
+  if (target.length() == 0 || _headers.length() == 0) {
+    return;
+  }
+  int lineStart = 0;
+  while (lineStart < (int)_headers.length()) {
+    int lineEnd = _headers.indexOf('\n', lineStart);
+    int nextStart = (lineEnd >= 0) ? (lineEnd + 1) : (int)_headers.length();
+    int colon = _headers.indexOf(':', lineStart);
+    if (colon > lineStart && colon < nextStart) {
+      String lineName = _headers.substring(lineStart, colon);
+      lineName.trim();
+      if (lineName.equalsIgnoreCase(target)) {
+        _headers.remove(lineStart, nextStart - lineStart);
+        continue;
+      }
+    }
+    lineStart = nextStart;
+  }
+}
+
 /**
  * adds Header to the request
  * @param name
@@ -1071,20 +1175,16 @@ String HTTPClient::errorToString(int error) {
  */
 void HTTPClient::addHeader(const String &name, const String &value, bool first, bool replace) {
   // not allow set of Header handled by code
+  const bool hasActiveAuth = (_urlAuthorization.length() > 0) || (_useStoredAuth && _base64Authorization.length() > 0);
   if (!name.equalsIgnoreCase(F("Connection")) && !name.equalsIgnoreCase(F("User-Agent")) && !name.equalsIgnoreCase(F("Accept-Encoding"))
-      && !name.equalsIgnoreCase(F("Host")) && !(name.equalsIgnoreCase(F("Authorization")) && _base64Authorization.length())) {
+      && !name.equalsIgnoreCase(F("Host")) && !(name.equalsIgnoreCase(F("Authorization")) && hasActiveAuth)) {
+
+    if (replace) {
+      removeHeader(name);
+    }
 
     String headerLine = name;
     headerLine += ": ";
-
-    if (replace) {
-      int headerStart = _headers.indexOf(headerLine);
-      if (headerStart != -1 && (headerStart == 0 || _headers[headerStart - 1] == '\n')) {
-        int headerEnd = _headers.indexOf('\n', headerStart);
-        _headers = _headers.substring(0, headerStart) + _headers.substring(headerEnd + 1);
-      }
-    }
-
     headerLine += value;
     headerLine += "\r\n";
     if (first) {
@@ -1236,7 +1336,13 @@ bool HTTPClient::sendHeader(const char *type) {
     header += String(F("Accept-Encoding: ")) + _acceptEncoding + F("\r\n");
   }
 
-  if (_base64Authorization.length()) {
+  if (_urlAuthorization.length() > 0) {
+    String authValue = _urlAuthorization;
+    authValue.replace("\n", "");
+    header += F("Authorization: Basic ");
+    header += authValue;
+    header += "\r\n";
+  } else if (_useStoredAuth && _base64Authorization.length() > 0) {
     _base64Authorization.replace("\n", "");
     header += F("Authorization: ");
     header += _authorizationType;
@@ -1245,7 +1351,39 @@ bool HTTPClient::sendHeader(const char *type) {
     header += "\r\n";
   }
 
-  header += _headers + "\r\n";
+  String jarCookies;
+  if (_cookieJar && generateCookieString(&jarCookies)) {
+    String mergedCookies;
+    int lineStart = 0;
+    while (lineStart < (int)_headers.length()) {
+      int lineEnd = _headers.indexOf("\r\n", lineStart);
+      if (lineEnd < 0) {
+        lineEnd = _headers.length();
+      }
+      String line = _headers.substring(lineStart, lineEnd);
+      int colon = line.indexOf(':');
+      if (colon > 0 && line.substring(0, colon).equalsIgnoreCase("Cookie")) {
+        String manualValue = line.substring(colon + 1);
+        manualValue.trim();
+        if (manualValue.length() > 0) {
+          if (mergedCookies.length() > 0) {
+            mergedCookies += "; ";
+          }
+          mergedCookies += manualValue;
+        }
+      } else if (line.length() > 0) {
+        header += line + "\r\n";
+      }
+      lineStart = lineEnd + 2;
+    }
+    if (mergedCookies.length() > 0) {
+      mergedCookies += "; ";
+    }
+    mergedCookies += jarCookies;
+    header += "Cookie: " + mergedCookies + "\r\n\r\n";
+  } else {
+    header += _headers + "\r\n";
+  }
 
   return (_client->write((const uint8_t *)header.c_str(), header.length()) == header.length());
 }
@@ -1263,6 +1401,7 @@ int HTTPClient::handleHeaderResponse() {
   _returnCode = 0;
   _size = -1;
   _canReuse = _reuse;
+  _location.clear();
 
   String transferEncoding;
 
@@ -1270,6 +1409,7 @@ int HTTPClient::handleHeaderResponse() {
   unsigned long lastDataTime = millis();
   bool firstLine = true;
   String date;
+  std::vector<String> setCookieHeaders;
 
   while (connected()) {
     size_t len = _client->available();
@@ -1315,8 +1455,8 @@ int HTTPClient::handleHeaderResponse() {
           _location = headerValue;
         }
 
-        if (headerName.equalsIgnoreCase("Set-Cookie")) {
-          setCookie(date, headerValue);
+        if (headerName.equalsIgnoreCase("Set-Cookie") && _cookieJar) {
+          setCookieHeaders.push_back(headerValue);
         }
 
         if (_collectAllHeaders && headerName.length() > 0) {
@@ -1332,6 +1472,9 @@ int HTTPClient::handleHeaderResponse() {
       }
 
       if (headerLine == "") {
+        for (const String &cookieHeader : setCookieHeaders) {
+          setCookie(date, cookieHeader);
+        }
         log_d("code: %d", _returnCode);
 
         if (_size > 0) {
@@ -1540,32 +1683,57 @@ void HTTPClient::setRedirectLimit(uint16_t limit) {
  * @param url
  */
 bool HTTPClient::setURL(const String &url) {
-  // if the new location is only a path then only update the URI
-  if (url && url[0] == '/') {
+  if (url.length() == 0) {
+    return false;
+  }
+
+  // Origin-form relative path ("/path", excluding "//authority") keeps current host and port.
+  if (url[0] == '/' && (url.length() == 1 || url[1] != '/')) {
+    if (_size > 0 || _transferEncoding != HTTPC_TE_IDENTITY) {
+      _canReuse = false;
+    }
     _uri = url;
-    clear();
+    _returnCode = 0;
+    _size = -1;
+    disconnect(true);
     return true;
   }
 
-  if (!url.startsWith(_protocol + ':')) {
+  String resolvedUrl = url.startsWith("//") ? (_protocol + ':' + url) : url;
+  int colon = resolvedUrl.indexOf(':');
+  if (colon <= 0 || !resolvedUrl.substring(0, colon).equalsIgnoreCase(_protocol)) {
     log_d("new URL not the same protocol, expected '%s', URL: '%s'\n", _protocol.c_str(), url.c_str());
     return false;
   }
 
-  // check if the port is specified
-  int indexPort = url.indexOf(':', 6);  // find the first ':' excluding the one from the protocol
-  int indexURI = url.indexOf('/', 7);   // find where the URI starts to make sure the ':' is not part of it
-  if (indexPort == -1 || indexPort > indexURI) {
-    // the port is not specified
-    _port = (_protocol == "https" ? 443 : 80);
+  String previousHost = _host;
+  uint16_t previousPort = _port;
+  String previousUrlAuth = _urlAuthorization;
+
+  if (!beginInternal(resolvedUrl, _protocol.c_str())) {
+    _urlAuthorization = previousUrlAuth;
+    return false;
   }
 
-  // disconnect but preserve _client.
-  // Also have to keep the connection otherwise it will free some of the memory used by _client
-  // and will blow up later when trying to do _client->available() or similar
-  _canReuse = true;
+  // An unconsumed redirect response body cannot be left on a reused socket.
+  if (_size > 0 || _transferEncoding != HTTPC_TE_IDENTITY) {
+    _canReuse = false;
+  }
+  _returnCode = 0;
+  _size = -1;
   disconnect(true);
-  return beginInternal(url, _protocol.c_str());
+
+  if (_host.equalsIgnoreCase(previousHost) && _port == previousPort) {
+    if (_urlAuthorization.length() == 0) {
+      _urlAuthorization = previousUrlAuth;
+    }
+  } else {
+    _useStoredAuth = false;
+    removeHeader("Authorization");
+    removeHeader("Proxy-Authorization");
+    removeHeader("Cookie");
+  }
+  return true;
 }
 
 const String &HTTPClient::getLocation(void) {
@@ -1586,161 +1754,335 @@ void HTTPClient::clearAllCookies() {
   }
 }
 
+static time_t currentGmtTime() {
+  time_t now_utc = time(NULL);
+  return (now_utc < 0) ? (time_t)0 : now_utc;
+}
+
+static int64_t currentMonotonicMs() {
+  return esp_timer_get_time() / 1000LL;
+}
+
+// Convert broken-down GMT/UTC calendar fields to Unix epoch seconds without TZ/DST side effects.
+static time_t tmToTimeGmt(int year, int month1To12, int mday, int hour, int minute, int second) {
+  int64_t y = year - (month1To12 <= 2 ? 1 : 0);
+  int64_t era = (y >= 0 ? y : y - 399) / 400;
+  uint32_t yoe = (uint32_t)(y - era * 400);
+  uint32_t doy = (153 * (month1To12 + (month1To12 > 2 ? -3 : 9)) + 2) / 5 + mday - 1;
+  uint32_t doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+  int64_t days = era * 146097 + (int64_t)doe - 719468;
+  int64_t secs = days * 86400 + hour * 3600 + minute * 60 + second;
+  return (secs < 0) ? (time_t)0 : (time_t)secs;
+}
+
+static bool parseHttpDateGmt(const String &dateStr, time_t &outTime) {
+  if (dateStr.length() == 0) {
+    return false;
+  }
+  // RFC 9110 section 5.6.7 / RFC 6265 section 5.1.1: IMF-fixdate, Netscape dash, RFC 850, and asctime().
+  static const char *const kFormats[] = {
+    "%a, %d %b %Y %H:%M:%S", "%a, %d-%b-%Y %H:%M:%S", "%A, %d-%b-%Y %H:%M:%S", "%a, %d-%b-%y %H:%M:%S", "%A, %d-%b-%y %H:%M:%S", "%a %b %d %H:%M:%S %Y",
+  };
+  for (size_t i = 0; i < sizeof(kFormats) / sizeof(kFormats[0]); ++i) {
+    struct tm tm = {};
+    if (strptime(dateStr.c_str(), kFormats[i], &tm) != nullptr) {
+      int year = tm.tm_year + 1900;
+      if (year >= 0 && year <= 69) {
+        year += 2000;
+      } else if (year >= 70 && year <= 99) {
+        year += 1900;
+      }
+      if (year < 1601 || tm.tm_mon < 0 || tm.tm_mon > 11 || tm.tm_mday < 1 || tm.tm_mday > 31) {
+        return false;
+      }
+      outTime = tmToTimeGmt(year, tm.tm_mon + 1, tm.tm_mday, tm.tm_hour, tm.tm_min, tm.tm_sec);
+      return true;
+    }
+  }
+  return false;
+}
+
+static bool parseCookieMaxAge(const String &s, time_t &outDuration) {
+  if (s.length() == 0) {
+    return false;
+  }
+  size_t idx = 0;
+  bool negative = false;
+  if (s[0] == '-') {
+    negative = true;
+    idx = 1;
+  }
+  if (idx >= s.length()) {
+    return false;
+  }
+  int64_t acc = 0;
+  for (; idx < s.length(); ++idx) {
+    if (!isDigit(s[idx])) {
+      return false;
+    }
+    acc = acc * 10 + (s[idx] - '0');
+    if (acc > 0x3FFFFFFF) {
+      acc = 0x3FFFFFFF;
+    }
+  }
+  outDuration = negative ? (time_t)0 : (time_t)acc;
+  return true;
+}
+
+static bool isCookieHostIpLiteral(const String &host) {
+  if (host.length() == 0) {
+    return false;
+  }
+  if (host.indexOf(':') >= 0) {
+    return true;
+  }
+  IPAddress ip;
+  if (ip.fromString(host)) {
+    return true;
+  }
+  // RFC 1123 / RFC 3696 forbid all-numeric top-level DNS labels, so any host
+  // ending in an all-digit label (including shorthand IPv4 like "10.0.1") is non-DNS.
+  int lastDot = host.lastIndexOf('.');
+  size_t start = (lastDot >= 0) ? (size_t)(lastDot + 1) : 0;
+  if (start >= host.length()) {
+    return false;
+  }
+  for (size_t i = start; i < host.length(); ++i) {
+    if (!isDigit(host[i])) {
+      return false;
+    }
+  }
+  return true;
+}
+
+static bool cookieDomainMatches(const String &requestHost, const String &cookieDomain, bool hostOnly) {
+  if (requestHost.length() == 0 || cookieDomain.length() == 0) {
+    return false;
+  }
+  String domain = cookieDomain;
+  if (!hostOnly && domain.startsWith(".")) {
+    domain.remove(0, 1);
+  }
+  if (domain.length() == 0) {
+    return false;
+  }
+  if (requestHost.equalsIgnoreCase(domain)) {
+    return true;
+  }
+  if (hostOnly || isCookieHostIpLiteral(requestHost)) {
+    return false;
+  }
+  // Multi-label domain required for suffix matching (RFC 6265 section 5.1.3).
+  if (domain.indexOf('.') <= 0 || requestHost.length() <= domain.length()) {
+    return false;
+  }
+  size_t offset = requestHost.length() - domain.length();
+  if (requestHost[offset - 1] != '.') {
+    return false;
+  }
+  return strcasecmp(requestHost.c_str() + offset, domain.c_str()) == 0;
+}
+
+static String defaultCookiePath(const String &uri) {
+  int q = uri.indexOf('?');
+  String path = (q >= 0) ? uri.substring(0, q) : uri;
+  if (path.length() == 0 || path[0] != '/') {
+    return "/";
+  }
+  int lastSlash = path.lastIndexOf('/');
+  if (lastSlash <= 0) {
+    return "/";
+  }
+  return path.substring(0, lastSlash);
+}
+
+static bool cookiePathMatches(const String &requestUri, const String &cookiePath) {
+  if (cookiePath.length() == 0 || cookiePath == "/") {
+    return true;
+  }
+  int q = requestUri.indexOf('?');
+  String reqPath = (q >= 0) ? requestUri.substring(0, q) : requestUri;
+  if (reqPath.length() == 0) {
+    reqPath = "/";
+  }
+  if (reqPath == cookiePath) {
+    return true;
+  }
+  if (!reqPath.startsWith(cookiePath)) {
+    return false;
+  }
+  return cookiePath.endsWith("/") || reqPath[cookiePath.length()] == '/';
+}
+
+static bool isCookieExpired(const Cookie &cookie, time_t nowGmt, int64_t nowMonoMs) {
+  if (cookie.max_age.valid) {
+    if (cookie.max_age.duration <= 0) {
+      return true;
+    }
+    if (cookie.has_received_at) {
+      const int64_t elapsedSec = (nowMonoMs - cookie.received_at_ms) / 1000LL;
+      return nowMonoMs >= cookie.received_at_ms && elapsedSec >= (int64_t)cookie.max_age.duration;
+    }
+    return nowGmt >= cookie.date && (nowGmt - cookie.date) >= cookie.max_age.duration;
+  }
+  if (cookie.expires.valid) {
+    return cookie.expires.date <= nowGmt;
+  }
+  return false;
+}
+
 void HTTPClient::setCookie(String date, String headerValue) {
   if (!_cookieJar) {
     return;
   }
-#define HTTP_TIME_PATTERN "%a, %d %b %Y %H:%M:%S"
 
   Cookie cookie;
-  String value;
-  int pos1, pos2;
-
-  struct tm tm;
-  strptime(date.c_str(), HTTP_TIME_PATTERN, &tm);
-  cookie.date = mktime(&tm);
-
-  pos1 = headerValue.indexOf('=');
-  pos2 = headerValue.indexOf(';');
-
-  if (pos1 >= 0 && pos2 > pos1) {
-    cookie.name = headerValue.substring(0, pos1);
-    cookie.value = headerValue.substring(pos1 + 1, pos2);
-  } else {
-    return;  // invalid cookie header
+  time_t now_gmt = currentGmtTime();
+  int64_t now_mono_ms = currentMonotonicMs();
+  cookie.received_at_ms = now_mono_ms;
+  cookie.has_received_at = true;
+  if (!parseHttpDateGmt(date, cookie.date)) {
+    cookie.date = now_gmt;
   }
 
-  // only Cookie Attributes are case insensitive from this point on
-  headerValue.toLowerCase();
-
-  // expires
-  if (headerValue.indexOf("expires=") >= 0) {
-    pos1 = headerValue.indexOf("expires=") + strlen("expires=");
-    pos2 = headerValue.indexOf(';', pos1);
-
-    if (pos2 > pos1) {
-      value = headerValue.substring(pos1, pos2);
-    } else {
-      value = headerValue.substring(pos1);
-    }
-
-    strptime(value.c_str(), HTTP_TIME_PATTERN, &tm);
-    cookie.expires.date = mktime(&tm);
-    cookie.expires.valid = true;
+  int semi = headerValue.indexOf(';');
+  String nameValue = (semi >= 0) ? headerValue.substring(0, semi) : headerValue;
+  int eq = nameValue.indexOf('=');
+  if (eq <= 0) {
+    return;  // invalid cookie header (missing '=' or empty name)
   }
 
-  // max-age
-  if (headerValue.indexOf("max-age=") >= 0) {
-    pos1 = headerValue.indexOf("max-age=") + strlen("max-age=");
-    pos2 = headerValue.indexOf(';', pos1);
+  cookie.name = nameValue.substring(0, eq);
+  cookie.name.trim();
+  if (cookie.name.length() == 0) {
+    return;
+  }
+  cookie.value = nameValue.substring(eq + 1);
+  cookie.value.trim();
 
-    if (pos2 > pos1) {
-      value = headerValue.substring(pos1, pos2);
-    } else {
-      value = headerValue.substring(pos1);
+  bool hasDomainAttr = false;
+  String rawDomain;
+  bool hasPathAttr = false;
+  String rawPath;
+
+  int pos = (semi >= 0) ? (semi + 1) : (int)headerValue.length();
+  while (pos < (int)headerValue.length()) {
+    int nextSemi = headerValue.indexOf(';', pos);
+    String attr = (nextSemi >= 0) ? headerValue.substring(pos, nextSemi) : headerValue.substring(pos);
+    pos = (nextSemi >= 0) ? (nextSemi + 1) : (int)headerValue.length();
+    attr.trim();
+    if (attr.length() == 0) {
+      continue;
     }
 
-    cookie.max_age.duration = value.toInt();
-    cookie.max_age.valid = true;
+    int attrEq = attr.indexOf('=');
+    String attrName = (attrEq >= 0) ? attr.substring(0, attrEq) : attr;
+    String attrVal = (attrEq >= 0) ? attr.substring(attrEq + 1) : String();
+    attrName.trim();
+    attrVal.trim();
+
+    if (attrName.equalsIgnoreCase(F("Expires")) && attrEq >= 0) {
+      time_t expDate = 0;
+      if (parseHttpDateGmt(attrVal, expDate)) {
+        cookie.expires.date = expDate;
+        cookie.expires.valid = true;
+      }
+    } else if (attrName.equalsIgnoreCase(F("Max-Age")) && attrEq >= 0) {
+      time_t duration = 0;
+      if (parseCookieMaxAge(attrVal, duration)) {
+        cookie.max_age.duration = duration;
+        cookie.max_age.valid = true;
+      }
+    } else if (attrName.equalsIgnoreCase(F("Domain")) && attrEq >= 0) {
+      // RFC 6265 section 5.2.3: ignore empty Domain attribute.
+      if (attrVal.length() > 0) {
+        hasDomainAttr = true;
+        rawDomain = attrVal;
+      }
+    } else if (attrName.equalsIgnoreCase(F("Path")) && attrEq >= 0) {
+      if (attrVal.length() > 0 && attrVal[0] == '/') {
+        hasPathAttr = true;
+        rawPath = attrVal;
+      }
+    } else if (attrName.equalsIgnoreCase(F("HttpOnly"))) {
+      cookie.http_only = true;
+    } else if (attrName.equalsIgnoreCase(F("Secure"))) {
+      cookie.secure = true;
+    }
   }
 
-  // domain
-  if (headerValue.indexOf("domain=") >= 0) {
-    pos1 = headerValue.indexOf("domain=") + strlen("domain=");
-    pos2 = headerValue.indexOf(';', pos1);
-
-    if (pos2 > pos1) {
-      value = headerValue.substring(pos1, pos2);
-    } else {
-      value = headerValue.substring(pos1);
+  cookie.host = _host;
+  cookie.host.toLowerCase();
+  if (hasDomainAttr) {
+    if (rawDomain.startsWith(".")) {
+      rawDomain.remove(0, 1);
     }
-
-    if (value.startsWith(".")) {
-      value.remove(0, 1);
+    rawDomain.toLowerCase();
+    if (rawDomain.length() == 0 || rawDomain.startsWith(".") || rawDomain.endsWith(".")) {
+      return;
     }
-
-    if (_host.indexOf(value) >= 0) {
-      cookie.domain = value;
-    } else {
+    if (!cookieDomainMatches(cookie.host, rawDomain, false)) {
       return;  // server tries to set a cookie on a different domain; ignore it
     }
+    cookie.domain = rawDomain;
+    cookie.host_only = isCookieHostIpLiteral(cookie.host) || (rawDomain.indexOf('.') <= 0);
   } else {
-    pos1 = _host.lastIndexOf('.', _host.lastIndexOf('.') - 1);
-    if (pos1 >= 0) {
-      cookie.domain = _host.substring(pos1 + 1);
-    } else {
-      cookie.domain = _host;
-    }
+    cookie.domain = cookie.host;
+    cookie.host_only = true;
   }
 
-  // path
-  if (headerValue.indexOf("path=") >= 0) {
-    pos1 = headerValue.indexOf("path=") + strlen("path=");
-    pos2 = headerValue.indexOf(';', pos1);
+  cookie.path = hasPathAttr ? rawPath : defaultCookiePath(_uri);
 
-    if (pos2 > pos1) {
-      cookie.path = headerValue.substring(pos1, pos2);
-    } else {
-      cookie.path = headerValue.substring(pos1);
-    }
-  }
-
-  // HttpOnly
-  cookie.http_only = (headerValue.indexOf("httponly") >= 0);
-
-  // secure
-  cookie.secure = (headerValue.indexOf("secure") >= 0);
-
-  // overwrite or delete cookie in/from cookie jar
-  time_t now_local = time(NULL);
-  struct tm tm_gmt;
-  gmtime_r(&now_local, &tm_gmt);
-  time_t now_gmt = mktime(&tm_gmt);
+  const bool expired = isCookieExpired(cookie, now_gmt, now_mono_ms);
   bool found = false;
-
-  for (auto c = _cookieJar->begin(); c != _cookieJar->end(); ++c) {
-    if (c->domain == cookie.domain && c->name == cookie.name) {
-      // when evaluating, max-age takes precedence over expires if both are defined
-      if ((cookie.max_age.valid && ((cookie.date + cookie.max_age.duration) < now_gmt)) || cookie.max_age.duration <= 0
-          || (!cookie.max_age.valid && cookie.expires.valid && cookie.expires.date < now_gmt)) {
-        _cookieJar->erase(c);
-        c--;
+  for (auto c = _cookieJar->begin(); c != _cookieJar->end();) {
+    String existingPath = c->path.length() ? c->path : String("/");
+    if (c->domain.equalsIgnoreCase(cookie.domain) && c->name == cookie.name && existingPath == cookie.path) {
+      if (expired) {
+        c = _cookieJar->erase(c);
       } else {
         *c = cookie;
+        ++c;
       }
       found = true;
+    } else {
+      ++c;
     }
   }
 
-  // add cookie to jar
-  if (!found && !(cookie.max_age.valid && cookie.max_age.duration <= 0)) {
+  if (!found && !expired) {
     _cookieJar->push_back(cookie);
   }
 }
 
 bool HTTPClient::generateCookieString(String *cookieString) {
-  time_t now_local = time(NULL);
-  struct tm tm_gmt;
-  gmtime_r(&now_local, &tm_gmt);
-  time_t now_gmt = mktime(&tm_gmt);
+  if (!cookieString) {
+    return false;
+  }
   *cookieString = "";
-  bool found = false;
-
   if (!_cookieJar) {
     return false;
   }
-  for (auto c = _cookieJar->begin(); c != _cookieJar->end(); ++c) {
-    if ((c->max_age.valid && ((c->date + c->max_age.duration) < now_gmt)) || (!c->max_age.valid && c->expires.valid && c->expires.date < now_gmt)) {
-      _cookieJar->erase(c);
-      c--;
-    } else if (_host.indexOf(c->domain) >= 0 && (!c->secure || _secure)) {
-      if (*cookieString == "") {
-        *cookieString = c->name + "=" + c->value;
-      } else {
-        *cookieString += " ;" + c->name + "=" + c->value;
+
+  time_t now_gmt = currentGmtTime();
+  int64_t now_mono_ms = currentMonotonicMs();
+  bool found = false;
+
+  for (auto c = _cookieJar->begin(); c != _cookieJar->end();) {
+    if (isCookieExpired(*c, now_gmt, now_mono_ms)) {
+      c = _cookieJar->erase(c);
+      continue;
+    }
+    if (cookieDomainMatches(_host, c->domain, c->host_only) && cookiePathMatches(_uri, c->path) && (!c->secure || _secure)) {
+      if (cookieString->length() > 0) {
+        *cookieString += F("; ");
       }
+      *cookieString += c->name;
+      *cookieString += '=';
+      *cookieString += c->value;
       found = true;
     }
+    ++c;
   }
 
   return found;

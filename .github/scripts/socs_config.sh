@@ -23,6 +23,7 @@ ALL_SOCS=(
     "esp32p4"
     "esp32s2"
     "esp32s3"
+    "esp32s31"
 )
 
 # All supported SoC variants by the ESP32 Arduino core
@@ -36,6 +37,7 @@ CORE_VARIANTS=(
     "esp32p4_es"
     "esp32s2"
     "esp32s3"
+    "esp32s31"
 )
 
 # SoCs to skip in library builds (no pre-built libs available)
@@ -62,18 +64,36 @@ HW_TEST_TARGETS=(
     "esp32p4"
     "esp32s2"
     "esp32s3"
+    "esp32s31"
 )
 
 # Wokwi simulator test targets (targets supported by Wokwi)
 WOKWI_TEST_TARGETS=(
     "esp32"
     "esp32c3"
+    "esp32c5"
     "esp32c6"
     "esp32h2"
     "esp32p4"
     "esp32s2"
     "esp32s3"
 )
+
+WOKWI_LIMITED_TARGETS=("esp32c5")
+# S31 passed on the pinned server using an explicit diagram. Keep it
+# preview-only until native support is in the released pytest-embedded set.
+if [[ ${WOKWI_BETA_SMOKE:-false} == true ]]; then
+    WOKWI_LIMITED_TARGETS+=("esp32s31")
+    WOKWI_TEST_TARGETS+=("esp32s31")
+fi
+
+wokwi_verified_sketches() {
+    case "$1" in
+        # I2C with Wi-Fi passed on hosted Wokwi but failed on the pinned CI image.
+        esp32c5) printf '%s\n' hello_world ;;
+        esp32s31) printf '%s\n' hello_world gpio i2c_master sdcard spi ;;
+    esac
+}
 
 # QEMU emulator test targets (targets supported by QEMU)
 QEMU_TEST_TARGETS=(
@@ -154,10 +174,26 @@ IDF_V6_1_TARGETS=(
     "esp32p4"
     "esp32s2"
     "esp32s3"
+    "esp32s31"
+)
+
+# IDF v6.2 supported targets
+IDF_V6_2_TARGETS=(
+    "esp32"
+    "esp32c2"
+    "esp32c3"
+    "esp32c5"
+    "esp32c6"
+    "esp32c61"
+    "esp32h2"
+    "esp32p4"
+    "esp32s2"
+    "esp32s3"
+    "esp32s31"
 )
 
 # Default IDF component targets (latest version)
-IDF_COMPONENT_TARGETS=("${IDF_V6_1_TARGETS[@]}")
+IDF_COMPONENT_TARGETS=("${IDF_V6_2_TARGETS[@]}")
 
 # ==============================================================================
 # Helper Functions for Array to String Conversion
@@ -256,6 +292,9 @@ get_targets_for_idf_version() {
             ;;
         release-v6.1)
             array_to_csv "${IDF_V6_1_TARGETS[@]}"
+            ;;
+        release-v6.2)
+            array_to_csv "${IDF_V6_2_TARGETS[@]}"
             ;;
         *)
             echo ""

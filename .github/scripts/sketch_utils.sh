@@ -136,6 +136,7 @@ function default_fqbn_for_target {
     esp32h2_opts=$(_normalize_fqbn_opts "${overrides}")
     esp32p4_opts=$(_normalize_fqbn_opts "PSRAM=enabled,USBMode=hwcdc,ChipVariant=postv3,${overrides}")
     esp32c5_opts=$(_normalize_fqbn_opts "PSRAM=enabled,${overrides}")
+    esp32s31_opts=$(_normalize_fqbn_opts "USBMode=default,${overrides}")
 
     local result=""
     case "$target" in
@@ -170,6 +171,10 @@ function default_fqbn_for_target {
         esp32c5)
             [ -n "${options_override:-$esp32c5_opts}" ] && opt=":${options_override:-$esp32c5_opts}"
             result="${pkg}:esp32c5${opt}"
+            ;;
+        esp32s31)
+            [ -n "${options_override:-$esp32s31_opts}" ] && opt=":${options_override:-$esp32s31_opts}"
+            echo "${pkg}:esp32s31${opt}"
             ;;
         *)
             echo "ERROR: Invalid chip: $target" >&2
@@ -239,6 +244,14 @@ function build_sketch { # build_sketch <ide_path> <user_path> <path-to-ino> [ext
         -o )
             shift
             options=$1
+            # A pipe gives each DUT its own options and is only meaningful for
+            # multi-device tests, which split it before calling this function.
+            # Reaching here with a pipe means a regular sketch got a multi-DUT
+            # value; the raw string would become an invalid FQBN.
+            if [[ "$options" == *"|"* ]]; then
+                echo "ERROR: -o '$options' uses |, which is only valid for multi-device tests" >&2
+                exit 1
+            fi
             ;;
         -s )
             shift
@@ -247,6 +260,12 @@ function build_sketch { # build_sketch <ide_path> <user_path> <path-to-ino> [ext
         -i )
             shift
             chunk_index=$1
+            ;;
+        -m )
+            # Chunk count only applies to chunk_build. Callers forward their
+            # chunk options verbatim, so accept and ignore it here instead of
+            # letting it fall through to the compiler as an extra argument.
+            shift
             ;;
         -l )
             shift
@@ -381,12 +400,13 @@ function build_sketch { # build_sketch <ide_path> <user_path> <path-to-ino> [ext
 
     # Build directory path:
     #   ARDUINO_BUILD_DIR env var → full override (used by on-push.sh for non-test builds)
-    #   Otherwise → ~/.arduino/tests/$target/$build_output_name/build[N].tmp
+    #   Otherwise → $test_binaries_root/$target/$build_output_name/build[N].tmp
     #     -bn sets a parent directory (test name) for multi-device builds:
     #       e.g. -bn wifi_ap + sketchname=ap → wifi_ap/ap/build.tmp
     #     Without -bn, uses $sketchname directly:
     #       e.g. sketchname=gpio → gpio/build.tmp
     local build_output_name="${build_name:+$build_name/}$sketchname"
+    local test_binaries_root="${ARDUINO_TEST_BINARIES_ROOT:-$HOME/.arduino/tests}"
 
     ARDUINO_CACHE_DIR="$HOME/.arduino/cache.tmp"
     output_file="$HOME/.arduino/cli_compile_output.txt"
@@ -398,9 +418,9 @@ function build_sketch { # build_sketch <ide_path> <user_path> <path-to-ino> [ext
             # Full override from env var (non-test builds like on-push.sh)
             build_dir="$ARDUINO_BUILD_DIR"
         elif [ "$len" -eq 1 ]; then
-            build_dir="$HOME/.arduino/tests/$target/$build_output_name/build.tmp"
+            build_dir="$test_binaries_root/$target/$build_output_name/build.tmp"
         else
-            build_dir="$HOME/.arduino/tests/$target/$build_output_name/build$i.tmp"
+            build_dir="$test_binaries_root/$target/$build_output_name/build$i.tmp"
         fi
         mkdir -p "$build_dir"
 
@@ -620,6 +640,11 @@ function build_sketches { # build_sketches <ide_path> <user_path> <target> <path
             ;;
         --arduino-cli )
             args+=("--arduino-cli")
+            ;;
+        -o )
+            shift
+            options=$1
+            args+=("-o" "$options")
             ;;
         * )
             break

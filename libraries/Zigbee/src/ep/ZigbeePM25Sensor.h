@@ -1,4 +1,4 @@
-// Copyright 2025 Espressif Systems (Shanghai) PTE LTD
+// Copyright 2026 Espressif Systems (Shanghai) PTE LTD
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -21,58 +21,71 @@
 #if CONFIG_ZB_ENABLED
 
 #include "ZigbeeEP.h"
-#include "ha/esp_zigbee_ha_standard.h"
+#include "ezbee/zcl/cluster/pm2_5_measurement_desc.h"
 
-// clang-format off
-#define ZIGBEE_DEFAULT_PM2_5_SENSOR_CONFIG()                                           \
-  {                                                                                    \
-    .basic_cfg =                                                                       \
-      {                                                                                \
-        .zcl_version = ESP_ZB_ZCL_BASIC_ZCL_VERSION_DEFAULT_VALUE,                     \
-        .power_source = ESP_ZB_ZCL_BASIC_POWER_SOURCE_DEFAULT_VALUE,                   \
-      },                                                                               \
-    .identify_cfg =                                                                    \
-      {                                                                                \
-        .identify_time = ESP_ZB_ZCL_IDENTIFY_IDENTIFY_TIME_DEFAULT_VALUE,              \
-      },                                                                               \
-    .pm2_5_meas_cfg =                                                                  \
-      {                                                                                \
-        .measured_value = 0.0,                                                         \
-        .min_measured_value = 0.0,                                                     \
-        .max_measured_value = 500.0,                                                   \
-      },                                                                               \
-  }
-// clang-format on
-
-typedef struct zigbee_pm2_5_sensor_cfg_s {
-  esp_zb_basic_cluster_cfg_t basic_cfg;
-  esp_zb_identify_cluster_cfg_t identify_cfg;
-  esp_zb_pm2_5_measurement_cluster_cfg_t pm2_5_meas_cfg;
-} zigbee_pm2_5_sensor_cfg_t;
-
+/**
+ * @brief PM2.5 air quality sensor endpoint (Zigbee HA particulate matter measurement).
+ */
 class ZigbeePM25Sensor : public ZigbeeEP {
 public:
+  /**
+   * @brief Create a Zigbee PM2.5 sensor endpoint.
+   * @param endpoint Endpoint number (1-254).
+   */
   ZigbeePM25Sensor(uint8_t endpoint);
   ~ZigbeePM25Sensor() {}
 
-  // Set the PM2.5 value in 0.1 µg/m³
+  /**
+   * @brief Set the PM2.5 concentration measurement value.
+   * @param pm25 PM2.5 concentration in μg/m³.
+   * @return true if successful.
+   */
   bool setPM25(float pm25);
 
-  // Set the default (initial) value for the PM2.5 sensor in 0.1 µg/m³
-  // Must be called before adding the EP to Zigbee class. Only effective in factory reset mode (before commissioning)
+  /**
+   * @brief Set the default (initial) PM2.5 value in μg/m³.
+   *
+   * Used as the initial measured value in factory-reset mode. Must be called before
+   * adding the endpoint to Zigbee. Only effective before commissioning.
+   *
+   * @param defaultValue Default PM2.5 concentration in μg/m³.
+   * @return true if successful.
+   */
   bool setDefaultValue(float defaultValue);
 
-  // Set the min and max value for the PM2.5 sensor in 0.1 µg/m³
+  /**
+   * @brief Set the minimum and maximum measurement values.
+   * @param min Minimum PM2.5 concentration in μg/m³.
+   * @param max Maximum PM2.5 concentration in μg/m³.
+   * @return true if successful.
+   */
   bool setMinMaxValue(float min, float max);
 
-  // Set the tolerance value for the PM2.5 sensor in 0.1 µg/m³
+  /**
+   * @brief Set the tolerance value for measurements.
+   * @param tolerance Tolerance in μg/m³.
+   * @return true if successful.
+   */
   bool setTolerance(float tolerance);
 
-  // Set the reporting interval for PM2.5 measurement in seconds and delta (PM2.5 change in 0.1 µg/m³)
+  /**
+   * @brief Set the reporting configuration for PM2.5 measurements.
+   * @param min_interval Minimum reporting interval in seconds.
+   * @param max_interval Maximum reporting interval in seconds.
+   * @param delta Minimum change required to trigger a report in μg/m³.
+   * @return true if successful.
+   */
   bool setReporting(uint16_t min_interval, uint16_t max_interval, float delta);
 
-  // Report the PM2.5 value
+  /**
+   * @brief Manually report the current PM2.5 concentration value.
+   * @return true if successful.
+   */
   bool report();
+
+private:
+  ezb_zcl_pm2_5_measurement_cluster_config_t _pm2_5_meas_cfg;
+  float _tolerance;
 };
 
 #endif  // CONFIG_ZB_ENABLED

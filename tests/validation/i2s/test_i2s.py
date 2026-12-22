@@ -1,9 +1,10 @@
 import logging
 import re
 
-LOGGER = logging.getLogger(__name__)
+from pytest_embedded.unity import UNITY_SUMMARY_LINE_REGEX
+from pytest_embedded.utils import remove_asci_color_code
 
-RX_RESULT_RE = re.compile(r"\[RECEIVER\] (\S+) matches=(\d+) full_ramps=(\d+) zeros=(\d+) total=(\d+)")
+LOGGER = logging.getLogger(__name__)
 
 
 def _g(match, n=0):
@@ -13,13 +14,15 @@ def _g(match, n=0):
 
 
 def _expect_rx(receiver, tag, timeout=30):
-    m = receiver.expect(RX_RESULT_RE, timeout=timeout)
+    m = receiver.expect(
+        rf"\[RECEIVER\] {re.escape(tag)} matches=(\d+) full_ramps=(\d+) zeros=(\d+) total=(\d+)\r?\n",
+        timeout=timeout,
+    )
     return {
-        "tag": m.group(1),
-        "matches": int(m.group(2)),
-        "full_ramps": int(m.group(3)),
-        "zeros": int(m.group(4)),
-        "total": int(m.group(5)),
+        "matches": int(m.group(1)),
+        "full_ramps": int(m.group(2)),
+        "zeros": int(m.group(3)),
+        "total": int(m.group(4)),
     }
 
 
@@ -47,16 +50,22 @@ def _assert_ramp(result, phase, min_matches=48, min_full_ramps=1, max_zeros_pct=
         )
 
 
+def _expect_stream_ready(dut, ready, phase):
+    failure_prefix = ready.rsplit("_", 1)[0] + "_FAIL"
+    match = dut.expect(rf"({re.escape(ready)}|{re.escape(failure_prefix)}[^\r\n]*)\r?\n", timeout=10)
+    assert _g(match, 1) == ready, f"{phase}: {_g(match, 1)}"
+
+
 def _run_loopback(
     sender, receiver, phase_name, tx_cmd, tx_clocking, tx_done, rx_cmd, rx_listening, rx_done_tag, **assert_kwargs
 ):
     """Run a single loopback phase with master-first startup."""
     LOGGER.info(f"{phase_name}...")
     sender.write(tx_cmd)
-    sender.expect_exact(tx_clocking, timeout=10)
+    _expect_stream_ready(sender, tx_clocking, phase_name)
 
     receiver.write(rx_cmd)
-    receiver.expect_exact(rx_listening, timeout=10)
+    _expect_stream_ready(receiver, rx_listening, phase_name)
 
     sender.expect_exact(tx_done, timeout=30)
     r = _expect_rx(receiver, rx_done_tag)
@@ -72,16 +81,39 @@ def test_i2s(dut):
     receiver.expect_exact("[RECEIVER] Ready", timeout=120)
 
     LOGGER.info("Waiting for sender Unity tests...")
-    sender.expect_unity_test_output(timeout=120)
+    summary = sender.expect(UNITY_SUMMARY_LINE_REGEX, timeout=120)
+    log = remove_asci_color_code(sender.pexpect_proc.before)
+    attrs = {"app_path": sender.app.app_path}
+    if int(summary.group(2)) != 0:
+        sender.testsuite.add_unity_test_cases(log, additional_attrs=attrs)
+        raise AssertionError(f"Sender Unity tests failed: {_g(summary)}")
 
     sender.expect_exact("[SENDER] TX_READY", timeout=10)
 
+    # pytest-embedded replaces the host testcase with Unity cases. Only add the
+    # passing Unity cases once the loopback passes, so a host failure survives.
+    _run_i2s_loopback(sender, receiver)
+    sender.testsuite.add_unity_test_cases(log, additional_attrs=attrs)
+
+
+def _run_i2s_loopback(sender, receiver):
     # Query HW version early — needed to skip unsupported configurations
     LOGGER.info("Querying HW version...")
     sender.write("QUERY_HW_V1")
     m = sender.expect(r"\[SENDER\] HW_V1_(YES|NO)", timeout=10)
     is_hw_v1 = _g(m, 1) == "YES"
     LOGGER.info(f"HW v1: {is_hw_v1}")
+
+    sender.write("QUERY_MAX_LOOPBACK_RATES")
+    m = sender.expect(r"\[SENDER\] MAX_LOOPBACK_RATES (\d+) (\d+)\r?\n", timeout=10)
+    max_narrow_rate, max_32bit_rate = int(m.group(1)), int(m.group(2))
+    LOGGER.info(f"Max loopback rates: {max_narrow_rate} Hz (8/16-bit), {max_32bit_rate} Hz (32-bit)")
+
+    LOGGER.info("Querying 8-bit stereo support...")
+    sender.write("QUERY_8BIT_STEREO")
+    m = sender.expect(r"\[SENDER\] 8BIT_STEREO_(YES|NO)", timeout=10)
+    supports_8bit_stereo = _g(m, 1) == "YES"
+    LOGGER.info(f"8-bit stereo supported: {supports_8bit_stereo}")
 
     # --- Phase 1: mono loopback (default slot, 16kHz, 16-bit) ---
     _run_loopback(
@@ -145,16 +177,24 @@ def test_i2s(dut):
     phase = 5
     for rate in rates:
         for width in widths:
+            eff_rate = min(rate, max_32bit_rate if width == 32 else max_narrow_rate)
             for ch, ch_name in modes:
-                name = f"Phase {phase}: {ch_name} {rate}Hz/{width}-bit"
+                if width == 8 and ch == 2 and not supports_8bit_stereo:
+                    LOGGER.info(
+                        f"Phase {phase}: {ch_name} {eff_rate}Hz/{width}-bit — "
+                        "skipped (target 8-bit stereo L/R non-deterministic in slave RX)"
+                    )
+                    phase += 1
+                    continue
+                name = f"Phase {phase}: {ch_name} {eff_rate}Hz/{width}-bit"
                 _run_loopback(
                     sender,
                     receiver,
                     name,
-                    f"TX {rate} {width} {ch}",
+                    f"TX {eff_rate} {width} {ch}",
                     "[SENDER] TX_PARAM_CLOCKING",
                     "[SENDER] TX_PARAM_DONE",
-                    f"RX {rate} {width} {ch}",
+                    f"RX {eff_rate} {width} {ch}",
                     "[RECEIVER] RX_PARAM_LISTENING",
                     "RX_PARAM_DONE",
                 )
@@ -350,16 +390,18 @@ def test_i2s(dut):
     if _g(m, 1) == "SUPPORTED":
         LOGGER.info(f"Phase {phase}: TDM mono SLOT0...")
         sender.write("START_TX_TDM")
-        sender.expect_exact("[SENDER] TX_TDM_CLOCKING", timeout=10)
+        _expect_stream_ready(sender, "[SENDER] TX_TDM_CLOCKING", f"Phase {phase}")
 
         receiver.write("START_RX_TDM")
-        m_rx = receiver.expect(r"\[RECEIVER\] RX_TDM_(LISTENING|SKIP|FAIL.*)", timeout=10)
-        if "LISTENING" in _g(m_rx):
+        m_rx = receiver.expect(r"\[RECEIVER\] RX_TDM_(LISTENING|SKIP|FAIL[^\r\n]*)\r?\n", timeout=10)
+        rx_status = _g(m_rx, 1)
+        assert not rx_status.startswith("FAIL"), f"Phase {phase}: receiver {rx_status}"
+        if rx_status == "LISTENING":
             sender.expect_exact("[SENDER] TX_TDM_DONE", timeout=30)
             r = _expect_rx(receiver, "RX_TDM_DONE")
             _assert_ramp(r, f"Phase {phase} (TDM)")
         else:
-            LOGGER.warning("TDM receiver skipped or failed to arm, skipping TDM loopback")
+            LOGGER.info("TDM not supported by the receiver, skipping TDM loopback")
     else:
         LOGGER.info(f"TDM not supported on this target — skipping Phase {phase}")
 

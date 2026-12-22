@@ -12,6 +12,7 @@ sys.path.insert(0, str(SCRIPT_DIR))
 from merge_sketch_costs import (  # noqa: E402
     aggregate_times,
     classify_run,
+    load_jsonl,
     merge_costs,
     parse_ccache_stats,
     run_hit_ratio,
@@ -172,6 +173,39 @@ def test_new_sketch_in_mixed_run_gets_a_measured_cost() -> None:
     assert "warm_s" not in entry
     assert "cold_s" not in entry
     assert entry["last_s"] == 30.0
+
+
+def test_load_jsonl_skips_invalid_lines(tmp_path: Path) -> None:
+    path = tmp_path / "times.jsonl"
+    path.write_text(
+        "\n".join(
+            [
+                '{"sketch": "libraries/A/a.ino", "target": "esp32", "wall_s": 1.5}',
+                "not-json",
+                '{"sketch": "libraries/B/b.ino"}',
+                "[1, 2, 3]",
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    rows = load_jsonl([path])
+    assert rows == [
+        {"sketch": "libraries/A/a.ino", "target": "esp32", "wall_s": 1.5},
+        {"sketch": "libraries/B/b.ino"},
+    ]
+
+
+def test_aggregate_times_skips_invalid_wall_s() -> None:
+    aggregated = aggregate_times(
+        [
+            {"sketch": "libraries/A/a.ino", "target": "esp32", "wall_s": 4.0},
+            {"sketch": "libraries/A/a.ino", "target": "esp32", "wall_s": "bad"},
+            {"sketch": "libraries/A/a.ino", "target": "esp32", "wall_s": None},
+        ]
+    )
+    assert aggregated["libraries/A/a.ino"]["total"] == 4.0
+    assert aggregated["libraries/A/a.ino"]["by_target"]["esp32"] == 4.0
 
 
 def test_hit_ratio_from_ccache_stats() -> None:

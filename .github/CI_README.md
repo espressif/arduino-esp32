@@ -141,7 +141,9 @@ Workflows source the configuration in their setup steps and use the arrays to dy
   - `.github/scripts/assign_chunks.py`
   - `.github/scripts/merge_sketch_costs.py`
   - `.github/scripts/ci_chunking/**`
+  - `.github/scripts/ccache_key.py`
   - `.github/scripts/merge_ccache.py`
+  - `.github/scripts/prune_caches.py`
   - `.github/scripts/socs_config.sh`
   - `!*.md`
   - `!*.txt`
@@ -165,7 +167,7 @@ Workflows source the configuration in their setup steps and use the arrays to dy
    - Parse C/C++ dependencies using ctags
    - Build forward/reverse dependency graphs
    - Determine affected sketches from changed files
-6. **Lookup Linux ccache** - `actions/cache/restore` with `lookup-only` on the same `ccache-linux-{platform-hash}-` key the build jobs restore. Hit (exact SHA or prefix) → `--mode warm`; miss → `--mode cold`.
+6. **Compute & lookup Linux ccache** - `.github/scripts/ccache_key.py` hashes only C/C++ compilation inputs (`esp32-arduino-libs` and `*-gcc`/`*-clang` entries in `package_esp32_index.template.json`, plus compile properties in `platform.txt`; non-compiler tools like `esptool_py`/`openocd`/`gdb`/`mkspiffs`/`mklittlefs`, upload/debug recipes, `package.json`, and `tools/get.py` are ignored). `actions/cache/restore` runs `lookup-only` on `ccache-linux-{ccache-hash}-`: hit → `--mode warm`; miss → `--mode cold`.
 7. **Assign chunks** - `assign_chunks.py` packs the affected list with LPT. Costs come from `size_test/<branch>/sketch_costs.json` on gh-pages (in-repo `fallback_costs.json` if that file is missing) and are aggregated **per library family** (median per-target time of that family's sketches), not taken per sketch: a single measured sketch is dominated by whether it happened to be the first one built for its target in the run that sampled it, since that build pays for the family's static libraries. Family-level costs track the marginal work the packer actually controls. Per-sketch values are only used when a family has no samples. Writes `chunk_N.txt`.
 8. Upload `affected_sketches.txt`, `chunk_*.txt`, and debug artifacts
 
@@ -182,51 +184,56 @@ The script sources `socs_config.sh` and uses `BUILD_TEST_TARGETS` to determine w
 
 **Trigger:**
 - Push to `master` or `release/*` branches
-- Pull requests modifying upload-related paths (`platform.txt`, `boards.txt`, `tools/flasher.py`, mock upload scripts, `find_boards.sh`, etc.)
-- Manual workflow dispatch
+- Pull requests modifying upload-related paths (`platform.txt`, `boards.txt`, `tools/flasher.py`, mock upload scripts, `find_boards.sh`, etc.); skipped on `pull_request` when the head branch is an in-repo `release/*` branch because the `push` trigger already covers `release/*`
+- Manual workflow dispatch (optional `tool` and comma-separated `socs` inputs)
 
-**Purpose:** Validate `upload.pattern` → `flasher.py` → esptool on every supported SoC, using a mock bootloader. Each tool uploads the same sketch **twice** per SoC (second flash exercises `--diff-with`).
+**Purpose:** Validate `upload.pattern` → `flasher.py` → esptool on every supported SoC, using a mock bootloader. `arduino-cli` uploads twice per SoC (second flash exercises `--diff-with` without recompiling). `arduino-builder` (headless IDE 1.x) uploads twice on the first SoC in each job to validate IDE 1.x `--diff-with` paths, and once on subsequent SoCs to avoid redundant cold JVM launches (set `MOCK_UPLOAD_BUILDER_TWICE=1` to force two builder uploads on every SoC).
 
 | Tool | Underlying | Install script |
 |------|------------|----------------|
 | `cli` | `arduino-cli` | `install-arduino-cli.sh` |
 | `builder` | arduino-nightly `processing.app.Base --upload` | `install-arduino-builder.sh` |
 
-The checked-out core is installed via `install-arduino-core-esp32.sh` (symlink + `get.py`), not Board Manager.
+The checked-out core is installed via `install-arduino-core-esp32.sh` (symlink + `get.py`), not Board Manager. Only the tool(s) selected for the job are installed.
 
 **Jobs:**
 
 #### `should-run`
 **Runs on:** Ubuntu-latest
 
-**Purpose:** Skip the expensive mock-upload matrix when a PR only changes non-official `boards.txt` entries.
+**Conditions:** Skipped when `github.event_name == 'pull_request'` from an in-repo `release/*` branch (avoiding duplicate runs alongside `push`).
+
+**Purpose:** Decide whether mock upload tests are needed and emit a sharded JSON `matrix` scoped to the affected `CORE_SOCS` via `.github/scripts/build_upload_matrix.py`.
 
 **Logic:**
-- Non-PR (`push`, `workflow_dispatch`): always run
+- Non-PR (`push`, `workflow_dispatch`): run all `CORE_SOCS` (or custom `inputs.socs` on `workflow_dispatch`)
 - PR: `tj-actions/changed-files` with `files_yaml` categories `boards` / `upload`
   - `upload` matches `on.pull_request.paths` minus `boards.txt` (not `**`, so `variants/` and other companion files do not force a run)
   - run `find_boards.sh official` only when `boards_any_changed`
-  - run mock upload if official `CORE_SOCS` boards changed (`FQBNS` non-empty) **or** `upload_any_changed`
+  - if `upload_any_changed`, test all `CORE_SOCS`; if only `boards.txt` changed (`FQBNS` non-empty), test only the changed `CORE_SOCS`; otherwise skip
 
 #### `mock-upload`
 **Conditions:** Only if `should-run.outputs.should_run == 'true'`
 
-**Matrix:** `ubuntu-latest`, `windows-latest`, `macos-26-intel` (3 parallel jobs)
+**Matrix (dynamic shards from `should-run`):**
+- `ubuntu-latest` (`tool: all`, up to 2 SoC shards)
+- `windows-latest` (`tool: all`, up to 3 SoC shards)
+- `macos-26-intel` (`tool: all`, up to 4 SoC shards — Intel macOS required by Arduino IDE v1; total concurrent macOS runners stays ≤ 4, within GitHub's 5-runner macOS limit)
 
-Each job loops all `CORE_SOCS` (8 chips): `start_mock_bootloader` (chip auto-detect by default) → cli twice → builder twice → `stop_mock_bootloader`.
+Each job loops its assigned SoCs: `start_mock_bootloader` → `cli` and/or `builder` → `stop_mock_bootloader`.
 
-**Per-job setup:** Python + pyserial, `pip install esp32-mock-bootloader==$(cat .github/esp32-mock-bootloader-version)` ([PyPI package](https://pypi.org/project/esp32-mock-bootloader/)), libs cache (same key as `push.yml`), xvfb on Linux.
+**Per-job setup:** Python 3.12 + pyserial + `esp32-mock-bootloader` ([PyPI package](https://pypi.org/project/esp32-mock-bootloader/)), `/etc/hosts` local hostname mapping on Intel macOS (prevents Java 8 mDNS timeouts), Linux libs cache (same key as `push.yml`), xvfb on Linux when running `builder`.
 
 The mock listens on TCP and upload tools use `socket://127.0.0.1:9876` on every OS (same as `test_mock_bootloader.py`).
 
-**CI entry script:** `.github/scripts/test-mock-upload.sh` (sources `mock_upload_lib.sh`; no args in GHA).
+**CI entry script:** `.github/scripts/test-mock-upload.sh [cli|builder|all] [soc[,soc2,...] ...]` (sources `mock_upload_lib.sh`).
 
-**Libraries:** `mock_upload_lib.sh` (bootloader, twice-upload helpers) and `arduino_headless.sh` (headless IDE 1.x / arduino-nightly builder). Headless JVM noise (log4j StatusLogger, macOS launcher dumps, jmdns `dns[query]`/`dns[response]` spam on cloud hostnames) is suppressed via `arduino-headless-logging.properties` plus a grep filter on all OSes (default on; set `ARDUINO_HEADLESS_LOG_FILTER=0` for raw IDE output).
+**Libraries:** `mock_upload_lib.sh` (bootloader, upload helpers) and `arduino_headless.sh` (headless IDE 1.x / arduino-nightly builder). Headless JVM noise (log4j StatusLogger, macOS launcher dumps, jmdns `dns[query]`/`dns[response]` spam on cloud hostnames) is suppressed via `arduino-headless-logging.properties` plus a line-buffered grep filter on all OSes (default on; set `ARDUINO_HEADLESS_LOG_FILTER=0` for raw IDE output).
 
 **Local commands:**
 
 ```bash
-# Install mock bootloader (see https://github.com/espressif/esp32-mock-bootloader):
+# Install mock bootloader (see https://github.com/lucasssvaz/esp32-mock-bootloader):
 pip install esp32-mock-bootloader
 
 # flasher.py integration only (protocol tests live in esp32-mock-bootloader repo):
@@ -238,8 +245,8 @@ bash .github/scripts/test-mock-upload.sh cli esp32
 # Full matrix locally (all SoCs, cli + builder):
 bash .github/scripts/test-mock-upload.sh
 
-# Filter by tool and/or SoC:
-bash .github/scripts/test-mock-upload.sh cli esp32c3
+# Filter by tool and/or one or more SoCs:
+bash .github/scripts/test-mock-upload.sh cli esp32c3,esp32c6
 bash .github/scripts/test-mock-upload.sh builder esp32s3
 
 # Thin local wrapper (not used by GHA):
@@ -262,11 +269,11 @@ FQBNs are resolved at runtime via `default_upload_test_fqbn()` in `sketch_utils.
 **Steps:**
 1. Checkout repository
 2. Setup Python 3.x
-3. **Get libs cache** - Restores cached tools and libraries
-   - Key: `libs-{os}-{arch}-{hash(package_esp32_index.template.json, tools/get.py)}`
+3. **Get libs cache** - Restores cached tools and libraries (`actions/cache/restore`; saved only by chunk `0` on `push` to `master`/`release/*` when `cache-hit != 'true'`, never saved on PRs)
+   - Key: `libs-{os}-{arch}-{hash(package_esp32_index.template.json)}` (prefix fallback `libs-{os}-{arch}-`)
    - Includes: extracted `esp32-arduino-libs`, esptool, and toolchains (`tools/dist` archives are not cached)
-   - On a cache hit, CI sets `ESP32_LIBS_CACHE_HIT=1` so `get.py --skip-verify` skips download, hashing, and member checks when `.package_checksum` matches. Local/default runs still verify even when `.package_checksum` matches.
-4. Install `ccache` and restore `${{ github.workspace }}/.ccache` (`ccache-linux-{platform-hash}-{sha}`, prefix restore-keys without sha)
+   - On an exact or prefix restore (`cache-matched-key != ''`), CI sets `ESP32_LIBS_CACHE_HIT=1` so `get.py --skip-verify` skips download, hashing, and member checks for tools whose `.package_checksum` already matches, while downloading and member-checking only newly updated tools. Local/default runs still verify even when `.package_checksum` matches.
+4. Install `ccache` and restore `${{ github.workspace }}/.ccache` (`ccache-linux-{ccache-hash}-{sha}`, prefix restore-key `ccache-linux-{ccache-hash}-`, plus a PR-only fallback `ccache-linux-` so incremental `esp32-arduino-libs` PRs still get hits on unchanged SoCs/TUs without polluting `master`'s store)
 5. Set log level (none/error/warn/info/debug/verbose)
 6. Download affected sketches list (`chunk_{n}.txt` is the pre-assigned membership)
 7. **Build sketches** - Runs `on-push.sh` with `-f chunk_{n}.txt -i {n} -m 1` (`ccache -z` before, `ccache -sv` after). `-f` is the assigned set; `-i` names `cli_compile_{n}.json`.
@@ -287,11 +294,11 @@ The build script sources `socs_config.sh` and iterates through `CORE_SOCS` (ALL_
 - **Caching**: Libraries and tools cached between runs. Linux compile jobs restore a 2 GB `ccache` (content-hashed, depend mode, no `CCACHE_BASEDIR` — Ninja runs in `~/.arduino/build.tmp`). On master/release, `merge-ccache` unions every chunk's store and saves one key. Merged-cache warm vs fill (fork runs 40210957855 / 40207997338): Linux wall 34.3 → 27.7 min (−19%), average 23.5 → 14.7 min (−37%), 100% hits, store 1.1 GB. Windows (~35 min) was the wall before Windows ccache.
 - **Cache budget**: the repository has a 10 GB Actions cache quota and evicts least-recently-used entries above it. A warm run is ~2-4 min per chunk, a cold one ~25-50 min, so losing the merged `ccache-linux-*` entry costs an order of magnitude more than any chunking refinement. Keeping the ccache large matters more than bounding it: a 512 M cap measured in a fork gave 2% hits and 26 min average chunks, against 100% hits and 12 min with 2 G — and the cap is not even enforced on the merged union, which came back at 1.1-1.3 GB. Free quota by pruning, not by shrinking.
 
-#### Cache pruning (inside `merge-ccache`)
+#### Cache pruning (inside `merge-ccache` and `merge-tests-ccache`)
 
-Every push saves a new `ccache-<family>-<prefix>-<sha>` generation (~1.3-1.6 GB). Restore keys always resolve to the newest generation, and every generation is a complete build (pushes rebuild all sketches), so older generations are dead weight. GitHub only deletes caches unused for 7 days and, above 10 GB, evicts by last access — a branch that has been quiet for a few hours loses its newest generation to the churn (measured: master's 1.3 GB cache saved at 23:18 was gone by 02:36 while toolchain caches kept being written).
+Every push saves a new `ccache-<family>-<ccache-hash>-<sha>` generation (~1.3-1.9 GB), and tool updates save a new `libs-<os>-<arch>-<hash>` entry (~1.9 GB). Restore keys always resolve to the newest generation on a branch, and every generation is a complete build (pushes rebuild all sketches), so older generations — including ones from an earlier `<ccache-hash>` or `libs` checksum — are dead weight. GitHub only deletes caches unused for 7 days and, above 10 GB, evicts by last access — a branch that has been quiet for a few hours loses its newest generation to the churn (measured: master's 1.3 GB cache saved at 23:18 was gone by 02:36 while toolchain caches kept being written).
 
-`merge-ccache` therefore runs `.github/scripts/prune_caches.py` right after a successful save: it keeps exactly one generation per `(ref, key prefix)` and deletes the superseded one. The newest generation is never deleted, nothing younger than `--min-age-hours` (0 for this call), and no key outside `ccache-*` is touched. Abandoned branches and legacy `test-*-bin` caches need no handling — the 7-day inactivity cleanup takes them. Run the script with `--dry-run` to inspect the plan; `GITHUB_TOKEN` needs `actions: write`.
+`merge-ccache` (and `merge-tests-ccache` on schedule/dispatch) therefore runs `.github/scripts/prune_caches.py` right after a successful save: it keeps exactly one generation per `(ref, family)` for `ccache-*` and `libs-*` and deletes superseded ones. The newest generation is never deleted, nothing younger than `--min-age-hours` (0 for this call), and no key outside `ccache-*` / `libs-*` is touched. Abandoned branches and legacy `test-*-bin` caches need no handling — the 7-day inactivity cleanup takes them. Run the script with `--dry-run` to inspect the plan; `GITHUB_TOKEN` needs `actions: write`.
 
 #### 3. `build-arduino-win-mac`
 **Runs on:** Windows-latest, macOS-latest
@@ -306,7 +313,7 @@ Every push saves a new `ccache-<family>-<prefix>-<sha>` generation (~1.3-1.6 GB)
 1. Checkout repository
 2. Setup Python 3.x
 3. Install yq and ccache (Windows only - macOS/Linux have yq by default)
-4. Restore `${{ github.workspace }}/.ccache` on Windows (`ccache-windows-{platform-hash}-{sha}`, prefix restore-keys without sha)
+4. Restore `${{ github.workspace }}/.ccache` on Windows (`ccache-windows-{ccache-hash}-{sha}`, prefix restore-key `ccache-windows-{ccache-hash}-`, plus PR-only fallback `ccache-windows-`)
 5. **Build preset sketches** - Runs `on-push.sh` without parameters (`ccache -z` before, `ccache -sv` after on Windows)
    - Builds hardcoded list of representative sketches
    - Tests WiFiClientSecure, BLE Server, Camera, Insights examples
@@ -330,7 +337,7 @@ Every push saves a new `ccache-<family>-<prefix>-<sha>` generation (~1.3-1.6 GB)
 1. Download `ccache_chunk_*` artifacts
 2. Run `merge_ccache.py` (hex buckets only; skip `tmp` / stats / `CACHEDIR.TAG`)
 3. `ccache -c` with `CCACHE_MAXSIZE=2G`
-4. Save `ccache-linux-{platform-hash}-{sha}`
+4. Save `ccache-linux-{ccache-hash}-{sha}`
 
 #### 5. `save-baseline-artifacts`
 **Runs on:** Ubuntu-latest
@@ -368,7 +375,7 @@ The runtime test system is a multi-stage pipeline that builds test sketches once
 **Trigger:**
 - Pull requests that touch tests, cores, libraries, or CI scripts/workflows
 - Daily schedule (00:00 UTC)
-- Manual workflow dispatch
+- Manual preview of a reviewed branch in `espressif/arduino-esp32`
 
 **Purpose:**
 Validate runtime behavior across all supported SoCs on three different platforms, catching issues that compilation testing cannot detect.
@@ -377,7 +384,11 @@ Validate runtime behavior across all supported SoCs on three different platforms
 
 #### Test Flow Architecture
 
-The system consists of four GitHub Actions workflows that execute in sequence, plus GitLab CI for hardware testing:
+For scheduled and PR runs, GitHub Actions hands off the binaries to a
+workflow with access to the simulator and internal lab. A scheduled run uses
+the exact build SHA throughout; fork PRs use the PR head for firmware and a
+verified base revision for the harness. Only the scheduled run publishes the
+production dashboard.
 
 ```
 tests.yml (Orchestrator - GitHub Actions)
@@ -415,12 +426,38 @@ tests_results.yml (GitHub Actions)
     Aggregates results from QEMU, hardware, and Wokwi
     Identifies missed tests
     Posts comprehensive report to PR
+    ↓ (scheduled results only)
+tests_publish_dashboard.yml
+    Publishes the report and badge to gh-pages
 ```
 
 **Why workflow_run?**
 - `tests_hw_wokwi.yml` needs elevated permissions not available in PR context
 - `tests_results.yml` must wait for all platforms to complete
 - Separates permissions contexts for security
+
+To test changes to runtime CI before merging, dispatch `Runtime Tests` on a
+branch in `espressif/arduino-esp32` and supply the reviewed full commit SHA as
+`expected_sha`. For example:
+
+```sh
+gh workflow run tests.yml --repo espressif/arduino-esp32 \
+  --ref <candidate-branch> -f expected_sha=<reviewed-sha>
+```
+
+The branch must mirror to GitLab at the same SHA for hardware preview. The
+dispatch calls the downstream workflow files at the candidate revision and
+uploads a `reconciled-runtime-report` artifact without modifying `gh-pages`.
+The normal Wokwi matrix runs `hello_world` on C5, which passed on the pinned
+server. C5's I2C suite failed its Wi-Fi coexistence case there; its GPIO
+interrupt, SPI and SD fixtures also failed on hosted Wokwi. Those cases are
+not part of C5 simulator CI.
+
+Pass `-f wokwi_beta_smoke=true` to run S31's boot/UART, GPIO, I2C, SPI and SD
+fixtures. They all passed on the pinned server with explicit diagrams. S31
+stays preview-only on Wokwi until its default board mapping is available in
+Arduino's released pytest-embedded dependencies. The GitLab hardware matrix
+includes S31 regardless of this flag and still requires matching runners.
 
 ---
 
@@ -431,12 +468,12 @@ The main workflow coordinates the initial testing stages using GitHub Actions wo
 **Key Responsibilities:**
 
 1. **Event Handling**:
-   - Uploads event file artifact for downstream workflows
-   - Preserves PR context and commit information
+   - Verifies that a manual preview uses the requested same-repository branch and SHA
+   - Resolves PR context from GitHub event and API metadata, not build artifacts
 
 2. **Matrix Generation**:
    - Sources `socs_config.sh` to get platform-specific target lists
-   - Creates matrices for builds (all `BUILD_TEST_TARGETS`)
+   - Builds only the chip/type pairs required by a runtime platform
    - Determines test types to run based on PR labels and event type
    - Generates `test_matrix.json` with complete configuration
    - Validation tests always run; performance tests require `perf_test` label or scheduled run
@@ -446,7 +483,7 @@ The main workflow coordinates the initial testing stages using GitHub Actions wo
    - **Calls `tests_qemu.yml`**: QEMU tests (disabled by default - Wokwi provides better coverage)
    - Runs in parallel for faster feedback
    - Both have access to PR context and can download artifacts
-   - On schedule / workflow_dispatch, **Merge tests ccache** unions `ccache_tests_*` artifacts and saves `ccache-tests-linux-{platform-hash}-{sha}` (2 GB). PRs restore that key and do not save.
+   - On schedule / workflow_dispatch, **Merge tests ccache** unions `ccache_tests_*` artifacts, saves `ccache-tests-linux-{ccache-hash}-{sha}` (2 GB), and runs `prune_caches.py`. PRs restore that key (with a PR-only `ccache-tests-linux-` fallback) and do not save.
 
 4. **Triggers Downstream**:
    - Completion triggers `tests_hw_wokwi.yml` via workflow_run
@@ -485,9 +522,9 @@ Each build produces binaries organized by chip and test type, including:
 - `ci.yml` (test requirements and configurations)
 
 **Caching Strategy:**
-- Build artifacts are cached with a key based on PR number and commit SHA. Re-runs of the same commit skip compilation.
-- When a compile does run, the job restores a tests-only `ccache` (`ccache-tests-linux-{platform-hash}-{sha}`, prefix restore-keys without sha, 2 GB, same `CCACHE_*` env as `push.yml`). It does not restore the Compilation Tests store: test argv includes `-I{sketch}` and `-include {per-test build_opt.h}`, so those hashes never match example sketches.
-- Schedule and workflow_dispatch upload each job `.ccache` as `ccache_tests_{chip}_{type}` (1-day artifact) and merge into one GHA key. PRs restore only. Seed with a dispatch (or wait for the nightly); the next Runtime Tests run then hits the same test TUs. `fqbn_append` and first-seen `.ino` files still miss until compiled once under this store.
+- A PR run can reuse an unexpired binary artifact when its recorded firmware SHA matches exactly.
+- When a compile does run, the job restores a tests-only `ccache` (`ccache-tests-linux-{ccache-hash}-{sha}`, prefix restore-key `ccache-tests-linux-{ccache-hash}-`, plus PR-only `ccache-tests-linux-` fallback, 2 GB, same `CCACHE_*` env as `push.yml`). It does not restore the Compilation Tests store: test argv includes `-I{sketch}` and `-include {per-test build_opt.h}`, so those hashes never match example sketches.
+- Scheduled runs and manual previews upload each job `.ccache` as `ccache_tests_{chip}_{type}` (1-day artifact) and merge into one GHA key. PRs restore only. Seed with a dispatch (or wait for the nightly); the next Runtime Tests run then hits the same test TUs. `fqbn_append` and first-seen `.ino` files still miss until compiled once under this store.
 
 ---
 
@@ -538,18 +575,15 @@ The test runner calls `get_arch()` to dynamically determine whether to use xtens
 **Workflow Steps:**
 
 1. **GitHub Actions Stage** (`tests_hw_wokwi.yml`):
-   - Downloads test matrix from `tests.yml` artifacts
-   - Extracts chip and type configurations
-   - Reports pending status to commit
-   - **Triggers GitLab CI pipeline** via webhook
+   - Recomputes the matrix from the verified harness SHA
+   - Triggers the mirrored GitLab pipeline with separate firmware and harness SHAs
 
 2. **GitLab CI Stage** (`.gitlab/workflows/hardware_tests_dynamic.yml`):
 
    **Job 1: `generate-hw-tests`**
    - Downloads test binaries from GitHub artifacts
-   - Runs `gen_hw_jobs.py` to dynamically create child pipeline
-   - Groups tests by chip and required runner tags
-   - Generates `child-hw-jobs.yml` with job definitions
+   - Schedules the groups with usable builds and eligible online runners
+   - Writes `child-hw-jobs.yml` and `runtime-hw-plan.json`, including missing and unavailable groups
 
    **Job 2: `trigger-hw-tests`**
    - Triggers child pipeline with generated jobs
@@ -568,8 +602,8 @@ The test runner calls `get_arch()` to dynamically determine whether to use xtens
 
    **Job 3: `collect-hw-results`**
    - Waits for all hardware jobs to complete
-   - Aggregates JUnit XML results
-   - Uploads consolidated artifacts
+   - Keeps JUnit files separate for each child job attempt
+   - Uploads `runtime-hw-results.json` with diagnostics even when collection is incomplete
 
 3. **GitHub Actions Completion**:
    - Monitors GitLab pipeline status
@@ -664,7 +698,14 @@ Aggregate results from all three test platforms (QEMU, hardware, Wokwi), identif
 - **Comparison**: Changes from previous test run
 
 **Missing Test Detection:**
-Critical feature that ensures no tests are silently skipped due to infrastructure issues. If hardware is unavailable or binaries fail to download, the report explicitly calls this out rather than showing false-positive "all passed."
+The report counts required FQBN configurations separately from Unity cases.
+Only a confirmed lack of an eligible online runner can use a prior pass, and
+only for the same configuration for less than seven days. The result is
+degraded coverage, not a fresh pass. Build, download, collection and test
+failures stay red. A successful retry is diagnostic and leaves the first
+failure visible. To diagnose a missing group, start with `runtime-hw-plan.json`;
+for failed or incomplete jobs, inspect `runtime-hw-results.json` and the
+attempt-specific files in `hw-attempts/`.
 
 ---
 
@@ -674,6 +715,7 @@ Tests are organized in the repository under `tests/` directory:
 
 - `tests/validation/` - Basic functionality tests (always run)
 - `tests/performance/` - Performance benchmarks (conditional)
+- `tests/local/` - Bench-only validation suites; build with `tests_build.sh -type local` and follow the suite README.
 
 Each test directory contains:
 - `{test_name}.ino` - Arduino sketch with test code (or subdirectories for multi-device tests)
@@ -789,7 +831,10 @@ soc_tags:
 Both fields can coexist in the same `ci.yml`. The job generator (`gen_hw_jobs.py`) merges them into a single tag set per target — global `tags` are combined with any matching `soc_tags` entry for that SoC. For example, if a test has `tags: [wifi_router]` and `soc_tags: {esp32s3: [octal_psram]}`, then ESP32-S3 jobs get both `wifi_router` and `octal_psram` tags, while other SoCs get only `wifi_router`.
 
 Notes:
-- Multi-device tests (`two_duts`, `generic_multi_device`) require `ESPPORT1` and `ESPPORT2` environment variables for the two serial ports.
+- Set `ESPPORT` to the DUT's console port, preferably a stable device path such as `/dev/serial/by-id/...` where the runner exposes one. Single-device tests use `ESPPORT`, then `ESPPORT1`, then `/dev/ttyUSB0`. Erase, upload, and monitoring all use that port; a USB Serial/JTAG interface that can flash the board may not carry the sketch's UART output.
+- Multi-device tests (`two_duts`, `generic_multi_device`) use `ESPPORT1` and `ESPPORT2` for the two distinct console ports. Without any port configuration, the defaults are `/dev/ttyUSB0` and `/dev/ttyUSB1`.
+- If the same fixture repeatedly fails flash verification, check the board, USB cable, and power. Verify repeated writes with the runner's esptool and the job's binaries before returning the fixture to service. Flash verification stays enabled.
+- The GitLab fetch job collects Python packages alongside `yq`; hardware jobs install the packages from that artifact without querying PyPI.
 
 #### Performance test result format
 
@@ -866,6 +911,25 @@ A per-device `fqbn_append` is merged on top of the test's top-level `fqbn_append
 - Only **2 devices** are supported currently.
 - **Hardware only**: multi-device tests are blocked for Wokwi and QEMU.
 - Set ports via `ESPPORT1` and `ESPPORT2` (single-device tests can use `ESPPORT`).
+
+**Mixed-target multi-DUT (`-t a|b`):**
+
+Pipe-separated `-t` assigns a different SoC to each DUT (device0|device1). Comma still means independent same-target jobs.
+
+| `-t` value | Meaning |
+|---|---|
+| `esp32s31` | Same-target: both DUTs use esp32s31 |
+| `esp32s31,esp32c6` | Two independent same-target jobs |
+| `esp32s31\|esp32c6` | One mixed job: dut0=esp32s31, dut1=esp32c6 |
+
+Binaries stay under the existing per-SoC paths — there is no new layout. Building with `-t esp32s31,esp32c6` or `-t esp32s31|esp32c6` both produce:
+
+```
+~/.arduino/tests/esp32s31/<test>/<sketch>/build.tmp
+~/.arduino/tests/esp32c6/<test>/<sketch>/build.tmp
+```
+
+Running with `-t esp32s31|esp32c6` picks those artifacts and passes `--target esp32s31|esp32c6` to pytest-embedded. Pipe is only valid for multi-device tests.
 
 **Test Execution:**
 The test runner (`tests_run.sh`) automatically:
@@ -1394,9 +1458,11 @@ bash .github/scripts/ci_testing/release_validation.sh 3.3.10
   - `.github/workflows/build_py_tools.yml`
   - `tools/get.py`
   - `tools/espota.py`
+  - `tools/flasher.py`
   - `tools/gen_esp32part.py`
   - `tools/gen_insights_package.py`
   - `tools/bin_signing.py`
+  - `tools/zb_ota_image.py`
 
 **Purpose:**
 Automatically build cross-platform executables for Python tools when they're modified in a PR. This ensures the pre-compiled binaries stay in sync with source code changes.
@@ -1623,6 +1689,7 @@ When no explicit FQBN is provided via `ci.yml`, the following per-SoC defaults a
 | ESP32-H2 | `espressif:esp32:esp32h2` |
 | ESP32-P4 | `espressif:esp32:esp32p4:PSRAM=enabled,USBMode=hwcdc,ChipVariant=postv3` |
 | ESP32-C5 | `espressif:esp32:esp32c5:PSRAM=enabled` |
+| ESP32-S31 | `espressif:esp32:esp32s31:USBMode=default` |
 
 > **Note:** `CDCOnBoot` on ESP32-P4 is **not** taken from `ci.yml`. After the FQBN is fully
 > resolved (defaults, `fqbn_append`, explicit `fqbn:`, or `-fqbn`), `apply_cdc_on_boot_opt`
@@ -1850,7 +1917,7 @@ Pins that are never safe (flash, UART serial monitor, USB-JTAG, strapping, input
 | **Always safe** | 16, 17 |
 | **Peripheral-dependent** | 4, 13, 14, 27, 32, 33 (Touch) · 18, 19, 23 (SPI) · 21, 22 (I2C) · 25, 26 (DAC) |
 
-[^adc1]: `analogContinuous()` accepts **ADC1 only**. Do not use ADC2 pins for continuous mode even though `analogRead()` works on them. `analogContinuous()` clears requested pins via periman but fails if ADC1 oneshot is still in use on *other* pins. On all other targets (S2, S3, C3, C6, H2, C5, P4) the ADC is a single unit and this split does not apply. Ref: `cores/esp32/esp32-hal-adc.c`.
+[^adc1]: `analogContinuous()` accepts **ADC1 only**. Do not use ADC2 pins for continuous mode even though `analogRead()` works on them. `analogContinuous()` clears requested pins via periman but fails if ADC1 oneshot is still in use on *other* pins. On S2, S3, C3, C6, H2, C5, and P4 the ADC is a single unit and this split does not apply. ESP32-S31 has two units (ADC1 on GPIO42–49, ADC2 on GPIO50–57) and only one attenuation (`ADC_11db`). Ref: `cores/esp32/esp32-hal-adc.c`.
 
 [^adc2]: `analogRead()` on ADC2 pins can fail or return incorrect values when the Wi-Fi radio is active. ADC2 pins **cannot** be used with `analogContinuous()`.
 
@@ -1974,6 +2041,38 @@ Pins that are never safe (flash, UART serial monitor, USB-JTAG, strapping, input
 | **Touch** | `T0`→2, `T1`→3, `T2`→4, `T3`→5, `T4`→6, `T5`→7, `T6`→8, `T7`→9, `T8`→10, `T9`→11, `T10`→12, `T11`→13, `T12`→14, `T13`→15 |
 | **Always safe** | 20–23, 27, 46–48, 53 |
 | **Peripheral-dependent** | 2–6 (Touch) · 7, 8 (I2C, Touch) · 26, 32, 33 (SPI) · 54 (ESP-Hosted RESET) |
+
+### ESP32-S31 — `esp32s31` Dev Module
+
+Arduino pin aliases come from `variants/esp32s31/pins_arduino.h` (ESP32-S31 EV Function board). Strapping and flash pins come from the chip pin list.
+
+| Property | GPIOs |
+|---|---|
+| **Strapping** | 36, 37, 60, 61 (`BOOT_PIN` is 61) |
+| **SPI flash (do not use)** | 26–28, 30–32 |
+| **UART** | `TX`→58, `RX`→59 |
+| **I2C** | `SDA`→2, `SCL`→3 |
+| **SPI** | `SS`→37, `MOSI`→38, `MISO`→39, `SCK`→40 |
+| **ADC1** | `A0`→42 … `A7`→49 |
+| **ADC2** | `A8`→50 … `A15`→57 |
+| **Touch** | `T0`→6 … `T13`→19 |
+| **Ethernet (RGMII)** | `IRQ`→4, `MDC`→5, `MDIO`→6, `POWER`→7, `TX0`–`TX3`→8–11, `TX_CTL`→12, `TX_CLK`→13, `RX_CLK`→14, `RX_CTL`→15, `RX3`–`RX0`→16–19 |
+| **I2S** | `SCL1`→50, `SDA1`→51, `MCLK`→52, `SCLK`→53, `DOUT`→56, `LRCK`→55, `DIN`→54, `PA_CTRL`→57 |
+| **RGB LED** | `LED_BUILTIN` / `RGB_BUILTIN`→60 (also a strapping pin) |
+| **Peripheral-dependent** | 2, 3 (I2C) · 4–19 (Ethernet, and 6–19 are also Touch) · 37–40 (SPI; 37 is strapping) · 50–57 (I2S, and ADC2) |
+
+### ESP32-H4 — `esp32h4` Dev Module
+
+These are the pins used by the validation suites on the
+[H4 bring-up board definition](https://github.com/espressif/arduino-esp32/pull/13202).
+
+| Property | GPIOs |
+|---|---|
+| **UART** | `TX`→24, `RX`→23 |
+| **SPI** | `SS`→39, `MOSI`→17, `MISO`→15, `SCK`→16 |
+| **ADC1** | `A0`→28 … `A4`→32 |
+| **Touch test** | `T4`→29 … `T8`→33 |
+| **Peripheral-dependent** | 15–17 (SPI): ADC/PWM and I2S use these while SPI is idle |
 
 ### Quick Reference: Choosing Test Pins
 

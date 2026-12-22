@@ -1,4 +1,4 @@
-// Copyright 2025 Espressif Systems (Shanghai) PTE LTD
+// Copyright 2026 Espressif Systems (Shanghai) PTE LTD
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -56,13 +56,20 @@ void humidifierSwitch(bool state) {
 
 void setup() {
   Serial.begin(115200);
-  Serial.println("Starting...");
 
   // Init button switch
   pinMode(button, INPUT_PULLUP);
 
   // Set analog resolution to 10 bits
   analogReadResolution(10);
+
+  // Initialize Zigbee stack as end device
+  if (!Zigbee.role(ZIGBEE_END_DEVICE)) {
+    Serial.println("Zigbee failed to init!");
+    Serial.println("Rebooting...");
+    delay(1000);
+    ESP.restart();
+  }
 
   // Optional: set Zigbee device name and model
   zbBinaryFan.setManufacturerAndModel("Espressif", "ZigbeeBinarySensor");
@@ -90,13 +97,19 @@ void setup() {
 
   zbBinaryHumidifier.onBinaryOutputChange(humidifierSwitch);
 
+  // Optional: keep the present value across reboot
+  zbBinaryFan.setAttributePersistent(BINARY_INPUT);
+  zbBinaryFan.setAttributePersistent(BINARY_OUTPUT);
+  zbBinaryZone.setAttributePersistent(BINARY_INPUT);
+  zbBinaryHumidifier.setAttributePersistent(BINARY_OUTPUT);
+
   // Add endpoints to Zigbee Core
   Zigbee.addEndpoint(&zbBinaryFan);
   Zigbee.addEndpoint(&zbBinaryZone);
   Zigbee.addEndpoint(&zbBinaryHumidifier);
 
   Serial.println("Starting Zigbee...");
-  // When all EPs are registered, start Zigbee in End Device mode
+  // When all EPs are registered, start Zigbee
   if (!Zigbee.begin()) {
     Serial.println("Zigbee failed to start!");
     Serial.println("Rebooting...");
@@ -104,6 +117,10 @@ void setup() {
   } else {
     Serial.println("Zigbee started successfully!");
   }
+  // Optional: apply the stored output state and the stored zone input
+  zbBinaryFan.restoreState();
+  zbBinaryHumidifier.restoreState();
+  zbBinaryZone.getBinaryInput(zoneStatus);
   Serial.println("Connecting to network");
   while (!Zigbee.connected()) {
     Serial.print(".");

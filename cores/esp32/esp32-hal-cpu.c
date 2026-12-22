@@ -81,6 +81,11 @@ static const char *clock_source_names[] = {
 #elif CONFIG_IDF_TARGET_ESP32C61
 #include "esp32c61/rom/rtc.h"
 static const char *clock_source_names[] = {[SOC_CPU_CLK_SRC_XTAL] = "XTAL", [SOC_CPU_CLK_SRC_RC_FAST] = "17.5M", [SOC_CPU_CLK_SRC_PLL_F160M] = "PLL_F160M"};
+#elif CONFIG_IDF_TARGET_ESP32S31
+#include "esp32s31/rom/rtc.h"
+static const char *clock_source_names[] = {
+  [SOC_CPU_CLK_SRC_XTAL] = "XTAL", [SOC_CPU_CLK_SRC_CPLL] = "CPLL", [SOC_CPU_CLK_SRC_RC_FAST] = "RC_FAST", [SOC_CPU_CLK_SRC_PLL_F240M] = "PLL_F240M"
+};
 #else
 #error Target CONFIG_IDF_TARGET is not supported
 #endif
@@ -290,6 +295,16 @@ static bool cpuFreqIsUsable(const rtc_cpu_freq_config_t *conf) {
   }
 #endif
 
+#if CONFIG_IDF_TARGET_ESP32S31
+  // rtc_clk_cpu_freq_mhz_to_config() accepts every exact XTAL/N, including 1 MHz. IDF's
+  // HAL only checks the divider range; esp_pm has no S31 floor. Under FreeRTOS the
+  // XTAL-clocked MWDT still expires in wall time, and lingering at 1 MHz stalls then
+  // resets (HP_SYS_HP_WDT0 / CORE_MWDT0). 2 MHz and above are valid IDF DFS targets.
+  if (conf->freq_mhz < 2) {
+    return false;
+  }
+#endif
+
 #ifdef REF_TICK_DIV_MIN
   // On these targets APB_CLK follows the CPU, and the 1 MHz REF_TICK divided from APB_CLK
   // clocks the UART at up to 250000 baud among others. Its divider has a minimum, below which
@@ -312,8 +327,10 @@ const char *getSupportedCpuFrequencyMhz(void) {
   // correct for every target, chip revision and IDF version.
   // The technical reference manuals document a maximum CPU_CLK per target (400 MHz on
   // the ESP32-P4, lower on every other target), so the search starts above every
-  // documented maximum. Only the ESP32 and the ESP32-S2 have a documented minimum, which
-  // cpuFreqIsUsable() enforces, hence the search ends at 1 MHz on every other target.
+  // documented maximum. cpuFreqIsUsable() adds the IDF constraints mhz_to_config skips
+  // (REF_TICK on ESP32/S2, illegal PCR dividers on C6) and refuses 1 MHz on S31, which
+  // the clock tree can program but FreeRTOS cannot survive. The search ends at 1 MHz
+  // so those checks, not this loop, decide the floor.
   const uint32_t highest_freq_mhz = 1000;
   static char buf[128];
   rtc_cpu_freq_config_t conf;

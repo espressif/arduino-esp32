@@ -11,6 +11,7 @@
 #include <math.h>
 #include <unity.h>
 #include "stdlib_tests.h"
+#include "color_format_tests.h"
 
 // Workaround for C++ until bundled Unity picks up esp-idf cast fix
 // (Unity*ToPtr returns const void*; C++ rejects implicit conversion to float*/double*).
@@ -419,6 +420,12 @@ void setup() {
   RUN_TEST(test_string_concat_self_overloads);
   RUN_TEST(test_string_concat_external_and_empty);
   RUN_TEST(test_string_concat_binary_alias);
+  RUN_TEST(test_string_replace_growth_overlapping);
+  RUN_TEST(test_string_replace_growth_heap);
+  RUN_TEST(test_string_replace_growth_aliased_operands);
+  RUN_TEST(test_string_replace_growth_bounds);
+  RUN_TEST(test_string_replace_shrink_binary);
+  RUN_TEST(test_string_replace_nul_in_find);
   RUN_TEST(test_each_equal);
 #ifndef UNITY_EXCLUDE_FLOAT
   RUN_TEST(test_float);
@@ -445,6 +452,9 @@ void setup() {
   RUN_TEST(test_signed_conversion_all_radices);
   RUN_TEST(test_signed_conversion_invalid_radices);
   RUN_TEST(test_string_signed_minimum_values);
+
+  RUN_TEST(test_color_rgb_to_hsv_red_sector_wraps);
+  RUN_TEST(test_color_rgb_hsv_round_trip_red_sector);
 
   UNITY_END();
 }

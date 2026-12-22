@@ -152,12 +152,13 @@ static RxVerifyResult verifyRampGeneric(const void *buf, size_t n_bytes, int bit
 
 // Helper: run a mono 16-bit RX phase and report.
 static void rxMono16(const char *done_tag, const char *fail_tag, const char *listen_tag, uint32_t rate, int8_t slot_mask) {
-  i2s.setPins(I2S_BCLK, I2S_WS, -1, I2S_DIN);
+  i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, -1, TEST_I2S_DATA);
   if (!i2s.begin(I2S_MODE_STD, rate, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO, slot_mask, I2S_ROLE_SLAVE)) {
     Serial.printf("[RECEIVER] %s begin failed\n", fail_tag);
     return;
   }
   Serial.printf("[RECEIVER] %s\n", listen_tag);
+  Serial.flush();
 
   int16_t *rx_buf = (int16_t *)calloc(RX_BUF_SAMPLES, sizeof(int16_t));
   if (!rx_buf) {
@@ -174,18 +175,40 @@ static void rxMono16(const char *done_tag, const char *fail_tag, const char *lis
   reportResult(done_tag, r);
 }
 
+static String readSerialCommand() {
+  String raw = Serial.readStringUntil('\n');
+  String cmd;
+  cmd.reserve(raw.length());
+  for (size_t i = 0; i < raw.length(); i++) {
+    unsigned char c = (unsigned char)raw[i];
+    // Strip NUL/control bytes (e.g. ROM boot/reset glitches on UART0 RX) so
+    // String::trim() and exact command matching cannot be silently poisoned.
+    if (c >= 0x20 && c < 0x7F) {
+      cmd += (char)c;
+    }
+  }
+  cmd.trim();
+  return cmd;
+}
+
 void setup() {
   Serial.begin(115200);
   while (!Serial) {
     delay(10);
   }
+  while (Serial.available()) {
+    (void)Serial.read();
+  }
   Serial.println("[RECEIVER] Ready");
+  Serial.flush();
 }
 
 void loop() {
   if (Serial.available()) {
-    String cmd = Serial.readStringUntil('\n');
-    cmd.trim();
+    String cmd = readSerialCommand();
+    if (cmd.length() == 0) {
+      return;
+    }
 
     if (cmd == "START_RX") {
       rxMono16("RX_DONE", "RX_FAIL", "RX_LISTENING", 16000, -1);
@@ -206,7 +229,7 @@ void loop() {
         return;
       }
 
-      i2s.setPins(I2S_BCLK, I2S_WS, -1, I2S_DIN);
+      i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, -1, TEST_I2S_DATA);
       if (!i2s.begin(I2S_MODE_STD, (uint32_t)rate, (i2s_data_bit_width_t)bits, (i2s_slot_mode_t)ch, (int8_t)slot, I2S_ROLE_SLAVE)) {
         Serial.println("[RECEIVER] RX_PARAM_FAIL begin failed");
         return;
@@ -241,7 +264,7 @@ void loop() {
         return;
       }
 
-      i2s.setPins(I2S_BCLK, I2S_WS, -1, I2S_DIN);
+      i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, -1, TEST_I2S_DATA);
       if (!i2s.begin(I2S_MODE_STD, (uint32_t)rate, (i2s_data_bit_width_t)bits, (i2s_slot_mode_t)ch, (int8_t)slot_init, I2S_ROLE_SLAVE)) {
         Serial.println("[RECEIVER] RX_RECONFIG_FAIL begin failed");
         return;
@@ -276,7 +299,7 @@ void loop() {
     } else if (cmd == "START_RX_SLOT_PRESERVE") {
       // Fix 2 regression: begin with RIGHT, change rate twice with default
       // slot_mask, verify RIGHT ramp is still received (slot preserved).
-      i2s.setPins(I2S_BCLK, I2S_WS, -1, I2S_DIN);
+      i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, -1, TEST_I2S_DATA);
       if (!i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO, I2S_STD_SLOT_RIGHT, I2S_ROLE_SLAVE)) {
         Serial.println("[RECEIVER] RX_SLOT_PRESERVE_FAIL begin failed");
         return;
@@ -314,7 +337,7 @@ void loop() {
       // Bug 1 regression test: begin(MONO, BOTH, 16-bit) on HW v1.
       // On HW v1 the workaround should use _both (averaging), not _left.
       // TX sends stereo [L=ramp, R=offset_ramp]; expected output = (L+R)/2.
-      i2s.setPins(I2S_BCLK, I2S_WS, -1, I2S_DIN);
+      i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, -1, TEST_I2S_DATA);
       if (!i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO, I2S_STD_SLOT_BOTH, I2S_ROLE_SLAVE)) {
         Serial.println("[RECEIVER] RX_MONO_BOTH_FAIL begin failed");
         return;
@@ -337,7 +360,7 @@ void loop() {
     } else if (cmd == "START_RX_RECONFIG_BOTH") {
       // Bug 2 regression test: begin(MONO, LEFT), then configureRX(MONO, BOTH).
       // On HW v1, slot-only change should switch from _left to _both (averaging).
-      i2s.setPins(I2S_BCLK, I2S_WS, -1, I2S_DIN);
+      i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, -1, TEST_I2S_DATA);
       if (!i2s.begin(I2S_MODE_STD, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO, I2S_STD_SLOT_LEFT, I2S_ROLE_SLAVE)) {
         Serial.println("[RECEIVER] RX_RECONFIG_BOTH_FAIL begin failed");
         return;
@@ -364,12 +387,13 @@ void loop() {
 
     } else if (cmd == "START_RX_TDM") {
 #if SOC_I2S_SUPPORTS_TDM
-      i2s.setPins(I2S_BCLK, I2S_WS, -1, I2S_DIN);
+      i2s.setPins(TEST_I2S_BCLK, TEST_I2S_WS, -1, TEST_I2S_DATA);
       if (!i2s.begin(I2S_MODE_TDM, 16000, I2S_DATA_BIT_WIDTH_16BIT, I2S_SLOT_MODE_MONO, I2S_TDM_SLOT0, I2S_ROLE_SLAVE)) {
         Serial.println("[RECEIVER] RX_TDM_FAIL begin failed");
         return;
       }
       Serial.println("[RECEIVER] RX_TDM_LISTENING");
+      Serial.flush();
 
       int16_t *rx_buf = (int16_t *)calloc(RX_BUF_SAMPLES, sizeof(int16_t));
       if (!rx_buf) {
@@ -390,6 +414,8 @@ void loop() {
 
     } else if (cmd == "DONE") {
       Serial.println("[RECEIVER] DONE");
+    } else {
+      Serial.printf("[RECEIVER] RX_UNKNOWN_CMD %s\n", cmd.c_str());
     }
   }
   delay(10);

@@ -14,10 +14,24 @@ USAGE:
     ${0} -s sketch1,sketch2 -t target1,target2
         Example: ${0} -s hello_world,gpio -t esp32,esp32s3
         Note: Comma-separated lists are supported for both targets and sketches
+    ${0} -s ble -t esp32s31|esp32c6
+        Mixed-target multi-DUT: device0 built for esp32s31, device1 for esp32c6.
+        Binaries stay under ~/.arduino/tests/<soc>/... by default (same as comma builds).
+        Pipe is only valid for multi-device tests.
     ${0} -clean
         Remove build and test generated files
 
     Options:
+        -o <options>    FQBN board options to build with, e.g. \"PSRAM=disabled\".
+                        REPLACES the FQBN options: target defaults and the
+                        test's ci.yml fqbn_append are dropped. To add to them
+                        instead, use -d <level> (debug) or -fa in sketch_utils.
+                        Selects a single configuration, so the build lands in
+                        build.tmp (same meaning as -o in tests_run.sh)
+                        Multi-device: use | for per-DUT values, mirroring -t:
+                        -o \"PartitionScheme=zigbee_zczr,ZigbeeMode=zczr|PartitionScheme=zigbee,ZigbeeMode=ed\"
+        -d <level>      Build with DebugLevel=<level> (e.g. verbose). Merges on
+                        top of target defaults and ci.yml fqbn_append.
         --arduino-cli   Use arduino-cli for compilation instead of arduino_cmake.py
 
     If no -t target is specified, builds for all BUILD_TEST_TARGETS
@@ -67,7 +81,25 @@ function extract_target_and_args {
     done
 }
 
-# Build all sketches for a multi-device test
+# Strip -t and its value from an argument list (stdout: remaining args as lines)
+function filter_out_target_args {
+    local skip_next=0
+    for arg in "$@"; do
+        if [ $skip_next -eq 1 ]; then
+            skip_next=0
+            continue
+        fi
+        if [ "$arg" == "-t" ]; then
+            skip_next=1
+            continue
+        fi
+        printf '%s\n' "$arg"
+    done
+}
+
+# Build all sketches for a multi-device test.
+# $2 may be a single SoC (same-target) or pipe-separated SoCs (mixed-target: device0|device1|...).
+# Artifacts default to ~/.arduino/tests/<soc>/<test>/<sketch>/build.tmp.
 function build_multi_device_test {
     local test_dir=$1
     local target=$2
@@ -75,42 +107,100 @@ function build_multi_device_test {
     local build_args=("$@")
     local test_name
     local devices
+    local dut_targets=()
+    local device_count=0
+    local is_mixed=0
 
     test_name=$(basename "$test_dir")
 
-    # Check if target is supported by this test
-    if [ -f "$test_dir/ci.yml" ]; then
-        # Check if target is explicitly disabled
-        is_target=$(yq eval ".targets.${target}" "$test_dir/ci.yml" 2>/dev/null)
-        if [[ "$is_target" == "false" ]]; then
-            echo "Skipping multi-device test $test_name for $target (explicitly disabled)"
-            return 0
-        fi
-
-        # Check if target meets the requirements using check_requirements from sketch_utils.sh
-        has_requirements=$(${SKETCH_UTILS} check_requirements "$test_dir" "tools/esp32-arduino-libs/$target/sdkconfig")
-        if [ "$has_requirements" == "0" ]; then
-            echo "Skipping multi-device test $test_name for $target (requirements not met)"
-            return 0
-        fi
+    IFS='|' read -ra dut_targets <<< "$target"
+    if [ ${#dut_targets[@]} -gt 1 ]; then
+        is_mixed=1
     fi
 
-    echo "Building multi-device test $test_name"
-
-    # Get the list of devices from ci.yml
-    devices=$(yq eval '.multi_device | keys | .[]' "$test_dir/ci.yml" 2>/dev/null)
+    # Get the list of devices from ci.yml (sorted to match run_multi_device_test / dut index)
+    devices=$(yq eval '.multi_device | keys | .[]' "$test_dir/ci.yml" 2>/dev/null | sort)
 
     if [[ -z "$devices" ]]; then
         echo "ERROR: No devices found in multi_device configuration for $test_name"
         return 1
     fi
 
+    for device in $devices; do
+        device_count=$((device_count + 1))
+    done
+
+    if [ $is_mixed -eq 1 ] && [ ${#dut_targets[@]} -ne "$device_count" ]; then
+        echo "ERROR: Mixed target '$target' has ${#dut_targets[@]} SoCs but $test_name has $device_count devices"
+        return 1
+    fi
+
+    # Same-target: duplicate the single SoC for every device
+    if [ $is_mixed -eq 0 ]; then
+        local single="${dut_targets[0]}"
+        dut_targets=()
+        for ((i=0; i<device_count; i++)); do
+            dut_targets+=("$single")
+        done
+    fi
+
+    # Per-DUT: skip entire mixed/same job if any SoC is disabled or fails requirements
+    if [ -f "$test_dir/ci.yml" ]; then
+        local soc
+        for soc in "${dut_targets[@]}"; do
+            local is_target
+            is_target=$(yq eval ".targets.${soc}" "$test_dir/ci.yml" 2>/dev/null)
+            if [[ "$is_target" == "false" ]]; then
+                echo "Skipping multi-device test $test_name for $target (explicitly disabled for $soc)"
+                return 0
+            fi
+
+            local has_requirements
+            has_requirements=$(${SKETCH_UTILS} check_requirements "$test_dir" "tools/esp32-arduino-libs/$soc/sdkconfig")
+            if [ "$has_requirements" == "0" ]; then
+                echo "Skipping multi-device test $test_name for $target (requirements not met for $soc)"
+                return 0
+            fi
+        done
+    fi
+
+    if [ $is_mixed -eq 1 ]; then
+        echo "Building multi-device test $test_name (mixed targets: $target)"
+    else
+        echo "Building multi-device test $test_name"
+    fi
+
+    # Drop any -t from caller args; we set -t per device below.
+    # -o is held back because a pipe-separated value gives each DUT its own
+    # board options, so it is resolved per device instead of passed as-is.
+    # Bad values (wrong entry count, empty entry) are reported by
+    # per_device_option_value when the device is built.
+    local filtered_args=()
+    local fqbn_options=""
+    local expect_o=0
+    local arg
+    while IFS= read -r arg; do
+        [ -n "$arg" ] || continue
+        if [ $expect_o -eq 1 ]; then
+            expect_o=0
+            fqbn_options="$arg"
+        elif [ "$arg" == "-o" ]; then
+            expect_o=1
+        else
+            filtered_args+=("$arg")
+        fi
+    done < <(filter_out_target_args "${build_args[@]}")
+
     local result=0
     local sketch_name
     local sketch_path
     local sketch_dir
     local device_fqbn_append
+    local device_target
+    local dev_idx=0
     for device in $devices; do
+        device_target="${dut_targets[$dev_idx]}"
+
         # multi_device values can be either a scalar (sketch name) or a map
         # with "sketch" and optional "fqbn_append" keys.
         local device_type
@@ -132,7 +222,7 @@ function build_multi_device_test {
             return 1
         fi
 
-        echo "Building sketch $sketch_name for multi-device test $test_name"
+        echo "Building sketch $sketch_name for multi-device test $test_name (target: $device_target)"
 
         # -td: ci.yml lives in the parent test directory
         # -bn: sets the parent build dir to the test name (nested: $test_name/$sketch_name/build.tmp)
@@ -141,13 +231,26 @@ function build_multi_device_test {
             fa_args=(-fa "$device_fqbn_append")
         fi
 
-        ${SKETCH_UTILS} build "${build_args[@]}" -s "$sketch_dir" \
+        # -o overrides the FQBN options for this DUT only; a pipe-separated -o
+        # supplies one entry per device, in ci.yml device order.
+        local o_args=()
+        if [ -n "$fqbn_options" ]; then
+            local device_options
+            device_options=$(per_device_option_value "$fqbn_options" "$dev_idx" "$device_count") || {
+                echo "ERROR: -o '$fqbn_options' does not match the $device_count devices of $test_name"
+                return 1
+            }
+            o_args=(-o "$device_options")
+        fi
+
+        ${SKETCH_UTILS} build "${filtered_args[@]}" "${o_args[@]}" -t "$device_target" -s "$sketch_dir" \
             -td "$test_dir" -bn "$test_name" "${fa_args[@]}"
         result=$?
         if [ $result -ne 0 ]; then
-            echo "ERROR: Failed to build sketch $sketch_name for test $test_name"
+            echo "ERROR: Failed to build sketch $sketch_name for test $test_name (target: $device_target)"
             return $result
         fi
+        dev_idx=$((dev_idx + 1))
     done
 
     return 0
@@ -158,6 +261,12 @@ BUILD_CMD=""
 
 chunk_build=0
 
+# Parse only the options this script acts on; everything else is collected and
+# forwarded to sketch_utils.sh in order. That way flags this script knows
+# nothing about (-o, -d, -fa, -i, -m, -prefs=...) still reach the builder, and
+# a flag placed before -s/-t can no longer abort parsing and silently build
+# everything.
+passthrough_args=()
 while [ -n "$1" ]; do
     case $1 in
     -c )
@@ -187,11 +296,13 @@ while [ -n "$1" ]; do
         use_arduino_cli=1
         ;;
     * )
-        break
+        passthrough_args+=("$1")
         ;;
     esac
     shift
 done
+set -- "${passthrough_args[@]}"
+unset passthrough_args
 
 set -e
 source "${SCRIPTS_DIR}/env.sh"
@@ -201,6 +312,9 @@ fi
 source "${SCRIPTS_DIR}/install-arduino-core-esp32.sh"
 source "${SCRIPTS_DIR}/tests_utils.sh"
 set +e
+
+# ci.yml parsing relies on mikefarah/yq (yq-go); fail early with a clear message.
+require_yq_go || exit 1
 
 args=("-au" "$ARDUINO_USR_PATH")
 if [ "${use_arduino_cli:-0}" -eq 1 ]; then
@@ -245,9 +359,19 @@ else
     test_folder="$PWD/tests/$test_type"
 fi
 
-# Loop through all targets to build
+# Loop through all targets to build (each entry may be a SoC or a pipe-separated mixed pair)
 for current_target in "${targets_to_build[@]}"; do
     echo "Building for target: $current_target"
+    if [[ ${RUNTIME_BUILD_METADATA:-0} == 1 ]]; then
+        metadata_dir="${ARDUINO_TEST_BINARIES_ROOT:-$HOME/.arduino/tests}/$current_target"
+        mkdir -p "$metadata_dir" &&
+            cp "$SDKCONFIG_DIR/$current_target/sdkconfig" "$metadata_dir/sdkconfig.base" &&
+            git rev-parse HEAD > "$metadata_dir/firmware-sha" || exit 1
+    fi
+    is_mixed_target=0
+    if [[ "$current_target" == *"|"* ]]; then
+        is_mixed_target=1
+    fi
 
     if [ $chunk_build -eq 1 ]; then
         # For chunk builds, we need to handle multi-device tests separately
@@ -267,6 +391,14 @@ for current_target in "${targets_to_build[@]}"; do
             done
         fi
 
+        # Mixed-target jobs only apply to multi-device tests
+        if [ $is_mixed_target -eq 1 ]; then
+            if [ $multi_device_error -ne 0 ]; then
+                exit $multi_device_error
+            fi
+            continue
+        fi
+
         # Now build regular (non-multi-device) tests using chunk_build
         local_args=("${args[@]}")
         BUILD_CMD="${SKETCH_UTILS} chunk_build"
@@ -283,6 +415,9 @@ for current_target in "${targets_to_build[@]}"; do
         fi
     else
         # Build specific sketches
+        # Track the first failure: a later successful sketch must not hide it,
+        # otherwise --build in tests_run.sh treats a partial rebuild as clean.
+        sketch_error=0
         for current_sketch in "${sketches_to_build[@]}"; do
             echo "  Building sketch: $current_sketch"
 
@@ -297,15 +432,25 @@ for current_target in "${targets_to_build[@]}"; do
             fi
 
             # Check if this is a multi-device test
+            build_rc=0
             test_dir="$sketch_test_folder/$current_sketch"
             if [ -d "$test_dir" ] && [ "$(is_multi_device_test "$test_dir")" -eq 1 ]; then
-                build_multi_device_test "$test_dir" "$current_target" "${args[@]}" "-t" "$current_target" "$@"
+                build_multi_device_test "$test_dir" "$current_target" "${args[@]}" "-t" "$current_target" "$@" || build_rc=$?
+            elif [ $is_mixed_target -eq 1 ]; then
+                echo "ERROR: Mixed target '$current_target' is only valid for multi-device tests (got: $current_sketch)"
+                exit 1
             else
                 local_args=("${args[@]}")
                 BUILD_CMD="${SCRIPTS_DIR}/sketch_utils.sh build"
                 local_args+=("-s" "$sketch_test_folder/$current_sketch" "-t" "$current_target")
-                ${BUILD_CMD} "${local_args[@]}" "$@"
+                ${BUILD_CMD} "${local_args[@]}" "$@" || build_rc=$?
+            fi
+            if [ $build_rc -ne 0 ] && [ $sketch_error -eq 0 ]; then
+                sketch_error=$build_rc
             fi
         done
+        if [ $sketch_error -ne 0 ]; then
+            exit $sketch_error
+        fi
     fi
 done

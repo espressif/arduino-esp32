@@ -1,4 +1,4 @@
-// Copyright 2025 Espressif Systems (Shanghai) PTE LTD
+// Copyright 2026 Espressif Systems (Shanghai) PTE LTD
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -21,30 +21,64 @@
 #if CONFIG_ZB_ENABLED
 
 #include "ZigbeeEP.h"
-#include "ha/esp_zigbee_ha_standard.h"
 
+/**
+ * @brief On/Off light attribute that can be stored across reboots.
+ */
+enum ZigbeeLightAttribute {
+  ZIGBEE_LIGHT_ON_OFF, /**< On/Off state. */
+};
+
+/**
+ * @brief Simple on/off light endpoint (Zigbee HA basic lighting control).
+ */
 class ZigbeeLight : public ZigbeeEP {
 public:
+  /**
+   * @brief Create a Zigbee light endpoint.
+   * @param endpoint Endpoint number (1-254).
+   */
   ZigbeeLight(uint8_t endpoint);
   ~ZigbeeLight() {}
 
-  // Use to set a cb function to be called on light change
+  /**
+   * @brief Set a callback invoked when the light state changes.
+   * @param callback Function called with the new light state (true = on).
+   */
   void onLightChange(void (*callback)(bool)) {
     _on_light_change = callback;
   }
-  // Use to restore light state
+  /**
+   * @brief Restore the light state and trigger any registered callbacks.
+   */
   void restoreLight() {
     lightChanged();
   }
-  // Use to control light state
+  /**
+   * @brief Set the light state (on or off).
+   * @param state true to turn on, false to turn off.
+   * @return true if successful.
+   */
   bool setLight(bool state);
-  // Use to get light state
+  /**
+   * @brief Get the current light state.
+   * @return true if on, false if off.
+   */
   bool getLightState() {
     return _current_state;
   }
+  using ZigbeeEP::setAttributePersistent;
+  /**
+   * @brief Store an on/off light attribute across reboots.
+   *
+   * Call before `Zigbee.begin()`. Call `restoreState()` after `Zigbee.begin()` to apply it.
+   */
+  bool setAttributePersistent(ZigbeeLightAttribute attribute, bool persistent = true);
 
 private:
-  void zbAttributeSet(const esp_zb_zcl_set_attr_value_message_t *message) override;
+  void zbAttributeSet(const ezb_zcl_set_attr_value_message_t *message) override;
+  void restorePersistedState() override;
+  void addOnOffEffectAttributes();
   //callback function to be called on light change
   void (*_on_light_change)(bool);
   void lightChanged();

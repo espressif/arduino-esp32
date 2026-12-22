@@ -1,4 +1,4 @@
-// Copyright 2025 Espressif Systems (Shanghai) PTE LTD
+// Copyright 2026 Espressif Systems (Shanghai) PTE LTD
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -21,49 +21,74 @@
 #if CONFIG_ZB_ENABLED
 
 #include "ZigbeeEP.h"
-#include "ha/esp_zigbee_ha_standard.h"
+#include "ezbee/zcl/cluster/illuminance_measurement_desc.h"
 
-#define ZIGBEE_DEFAULT_ILLUMINANCE_SENSOR_CONFIG()                                          \
-  {                                                                                         \
-    .basic_cfg =                                                                            \
-      {                                                                                     \
-        .zcl_version = ESP_ZB_ZCL_BASIC_ZCL_VERSION_DEFAULT_VALUE,                          \
-        .power_source = ESP_ZB_ZCL_BASIC_POWER_SOURCE_DEFAULT_VALUE,                        \
-      },                                                                                    \
-    .identify_cfg =                                                                         \
-      {                                                                                     \
-        .identify_time = ESP_ZB_ZCL_IDENTIFY_IDENTIFY_TIME_DEFAULT_VALUE,                   \
-      },                                                                                    \
-    .illuminance_cfg = {                                                                    \
-      .measured_value = ESP_ZB_ZCL_ILLUMINANCE_MEASUREMENT_LIGHT_SENSOR_TYPE_DEFAULT_VALUE, \
-      .min_value = ESP_ZB_ZCL_ATTR_ILLUMINANCE_MEASUREMENT_MIN_MEASURED_VALUE_MIN_VALUE,    \
-      .max_value = ESP_ZB_ZCL_ATTR_ILLUMINANCE_MEASUREMENT_MAX_MEASURED_VALUE_MAX_VALUE,    \
-    },                                                                                      \
-  }
-
+/**
+ * @brief Illuminance sensor endpoint (Zigbee HA).
+ *
+ * Values are the raw ZCL Illuminance Measurement attribute, not lux.
+ * Approximate lux is 10^((value - 1) / 10000). The value is stored as given.
+ */
 class ZigbeeIlluminanceSensor : public ZigbeeEP {
 public:
+  /**
+   * @brief Create a Zigbee illuminance sensor endpoint.
+   * @param endpoint Endpoint number (1-254).
+   */
   ZigbeeIlluminanceSensor(uint8_t endpoint);
   ~ZigbeeIlluminanceSensor() {}
 
-  // Set the illuminance value
+  /**
+   * @brief Set the illuminance measurement value.
+   * @param value Raw ZCL illuminance value, not lux.
+   * @return true if successful.
+   */
   bool setIlluminance(uint16_t value);
 
-  // Set the default (initial) value for the illuminance sensor
-  // Must be called before adding the EP to Zigbee class. Only effective in factory reset mode (before commissioning)
+  /**
+   * @brief Set the default (initial) illuminance value.
+   *
+   * Used as the initial measured value in factory-reset mode. Must be called before
+   * adding the endpoint to Zigbee. Only effective before commissioning.
+   *
+   * @param defaultValue Raw ZCL illuminance value, not lux.
+   * @return true if successful.
+   */
   bool setDefaultValue(uint16_t defaultValue);
 
-  // Set the min and max value for the illuminance sensor
+  /**
+   * @brief Set the minimum and maximum measurement values.
+   * @param min Minimum raw ZCL illuminance value, not lux.
+   * @param max Maximum raw ZCL illuminance value, not lux.
+   * @return true if successful.
+   */
   bool setMinMaxValue(uint16_t min, uint16_t max);
 
-  // Set the tolerance value for the illuminance sensor
+  /**
+   * @brief Set the tolerance value for measurements.
+   * @param tolerance Raw ZCL illuminance tolerance, not lux.
+   * @return true if successful.
+   */
   bool setTolerance(uint16_t tolerance);
 
-  // Set the reporting interval for illuminance measurement in seconds and delta
+  /**
+   * @brief Set the reporting configuration for illuminance measurements.
+   * @param min_interval Minimum reporting interval in seconds.
+   * @param max_interval Maximum reporting interval in seconds.
+   * @param delta Minimum change in the raw ZCL illuminance value required to report.
+   * @return true if successful.
+   */
   bool setReporting(uint16_t min_interval, uint16_t max_interval, uint16_t delta);
 
-  // Report the illuminance value
+  /**
+   * @brief Manually report the current illuminance value.
+   * @return true if successful.
+   */
   bool report();
+
+private:
+  ezb_zcl_illuminance_measurement_cluster_config_t _illuminance_meas_cfg;
+  uint16_t _tolerance;
 };
 
 #endif  // CONFIG_ZB_ENABLED

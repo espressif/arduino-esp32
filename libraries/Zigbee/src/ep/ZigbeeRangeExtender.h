@@ -1,4 +1,4 @@
-// Copyright 2025 Espressif Systems (Shanghai) PTE LTD
+// Copyright 2026 Espressif Systems (Shanghai) PTE LTD
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -21,10 +21,16 @@
 #if CONFIG_ZB_ENABLED
 
 #include "ZigbeeEP.h"
-#include "ha/esp_zigbee_ha_standard.h"
 
+/**
+ * @brief Range extender endpoint that repeats Zigbee traffic to extend network coverage.
+ */
 class ZigbeeRangeExtender : public ZigbeeEP {
 public:
+  /**
+   * @brief Create a Zigbee range extender endpoint.
+   * @param endpoint Endpoint number (1-254).
+   */
   ZigbeeRangeExtender(uint8_t endpoint);
   ~ZigbeeRangeExtender() {}
 };

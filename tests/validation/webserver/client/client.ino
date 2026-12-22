@@ -13,11 +13,15 @@
 #include <Arduino.h>
 #include <WiFi.h>
 #include <WiFiClient.h>
+#include <HTTPClient.h>
 #include <MD5Builder.h>
+#include <atomic>
+#include <sys/time.h>
 
-#define SERVER_PORT         80
-#define DERIVED_SERVER_PORT 8081
-#define TEST_TIMEOUT        5000
+#define SERVER_PORT           80
+#define DERIVED_SERVER_PORT   8081
+#define SECONDARY_SERVER_PORT 8082
+#define TEST_TIMEOUT          5000
 // Time to let the server task settle / recover after each robustness probe.
 #define SETTLE_MS 1000
 
@@ -345,6 +349,13 @@ void report(const char *name, bool ok, const char *detail = nullptr) {
 // or (on a vulnerable build) reboots and recovers.
 // SoftAP disappearances (server crash/recover) drop the client's STA association.
 // Rejoin before probing so post-crash survival checks remain meaningful.
+void configureClientDns() {
+  IPAddress srvIp;
+  if (srvIp.fromString(serverIP)) {
+    WiFi.STA.dnsIP(0, srvIp);
+  }
+}
+
 void ensureWifi() {
   if (WiFi.STA.status() == WL_CONNECTED) {
     return;
@@ -356,6 +367,7 @@ void ensureWifi() {
     delay(200);
   }
   if (WiFi.STA.status() == WL_CONNECTED) {
+    configureClientDns();
     Serial.printf("[CLIENT] Reconnected IP=%s\n", WiFi.STA.localIP().toString().c_str());
   } else {
     Serial.println("[CLIENT] Reconnect failed");
@@ -906,6 +918,754 @@ void testHeaderInjection() {
   report("header_injection", true);
 }
 
+// ------------------------- HTTPClient redirect & CookieJar tests -------------------------
+
+class IPv6RouteClient : public NetworkClient {
+public:
+  int connect(const char *host, uint16_t port) override {
+    if (host && strcmp(host, "2001:db8::1") == 0) {
+      return NetworkClient::connect(serverIP.c_str(), port);
+    }
+    return NetworkClient::connect(host, port);
+  }
+
+  int connect(const char *host, uint16_t port, int32_t timeout) override {
+    if (host && strcmp(host, "2001:db8::1") == 0) {
+      return NetworkClient::connect(serverIP.c_str(), port, timeout);
+    }
+    return NetworkClient::connect(host, port, timeout);
+  }
+};
+
+static String urlEncodeParam(const String &s) {
+  static const char *const kHex = "0123456789ABCDEF";
+  String out;
+  out.reserve(s.length() * 2);
+  for (size_t i = 0; i < s.length(); ++i) {
+    uint8_t c = (uint8_t)s[i];
+    if ((c >= 'a' && c <= 'z') || (c >= 'A' && c <= 'Z') || (c >= '0' && c <= '9') || c == '-' || c == '_' || c == '.' || c == '~' || c == '/') {
+      out += (char)c;
+    } else {
+      out += '%';
+      out += kHex[(c >> 4) & 0x0F];
+      out += kHex[c & 0x0F];
+    }
+  }
+  return out;
+}
+
+static String inspectField(const String &body, const char *key) {
+  String prefix = String(key) + "=";
+  int pos = 0;
+  while (pos <= (int)body.length()) {
+    int nl = body.indexOf('\n', pos);
+    String line = nl >= 0 ? body.substring(pos, nl) : body.substring(pos);
+    if (line.endsWith("\r")) {
+      line.remove(line.length() - 1);
+    }
+    if (line.startsWith(prefix)) {
+      return line.substring(prefix.length());
+    }
+    if (nl < 0) {
+      break;
+    }
+    pos = nl + 1;
+  }
+  return "";
+}
+
+static int httpGetInspect(const String &url, String &body, CookieJar *jar = nullptr) {
+  NetworkClient client;
+  HTTPClient http;
+  http.setConnectTimeout(3000);
+  http.setTimeout(3000);
+  if (jar) {
+    http.setCookieJar(jar);
+  }
+  if (!http.begin(client, url)) {
+    return HTTPC_ERROR_CONNECTION_REFUSED;
+  }
+  int code = http.GET();
+  if (code > 0) {
+    body = http.getString();
+  } else {
+    body = "";
+  }
+  http.end();
+  return code;
+}
+
+// Redirect target resolution and header handling across hosts, ports, and URL forms (RFC 9110 section 15.4).
+void testHttpClientRedirects() {
+  Serial.println("[CLIENT] Testing httpclient_redirects");
+
+  // 1. Redirect to another host updates Host and resets setAuthorization() state.
+  {
+    NetworkClient client;
+    HTTPClient http;
+    http.setConnectTimeout(3000);
+    http.setTimeout(3000);
+    http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+    http.setAuthorization("user", "pass");
+    String url = "http://api.example.com/redir?to=" + urlEncodeParam("http://cdn.example.net/inspect");
+    if (!http.begin(client, url)) {
+      report("httpclient_redirects", false, "begin host redirect basic failed");
+      return;
+    }
+    int code = http.GET();
+    String body = code > 0 ? http.getString() : "";
+    http.end();
+    if (code != 200 || inspectField(body, "HOST") != "cdn.example.net") {
+      report("httpclient_redirects", false, "host redirect did not reach cdn.example.net");
+      return;
+    }
+    if (inspectField(body, "AUTH").length() != 0) {
+      report("httpclient_redirects", false, "unexpected AUTH on redirected host");
+      return;
+    }
+    // Reusing the same HTTPClient instance on a new begin() retains configured setAuthorization().
+    if (!http.begin(client, "http://api.example.com/inspect")) {
+      report("httpclient_redirects", false, "re-begin after host redirect failed");
+      return;
+    }
+    int codeNext = http.GET();
+    String bodyNext = codeNext > 0 ? http.getString() : "";
+    http.end();
+    if (codeNext != 200 || inspectField(bodyNext, "AUTH") != "Basic dXNlcjpwYXNz") {
+      report("httpclient_redirects", false, "configured setAuthorization lost on next begin()");
+      return;
+    }
+  }
+
+  // 2. 301 redirect to another host clears auth/cookie headers while keeping X-Trace.
+  {
+    NetworkClient client;
+    HTTPClient http;
+    http.setConnectTimeout(3000);
+    http.setTimeout(3000);
+    http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+    String url = "http://api.example.com/redir?code=301&to=" + urlEncodeParam("http://cdn.example.net/inspect");
+    if (!http.begin(client, url)) {
+      report("httpclient_redirects", false, "begin 301 headers failed");
+      return;
+    }
+    http.addHeader("Authorization", "Bearer tok-1");
+    http.addHeader("Proxy-Authorization", "Basic cHJveHk6cGFzcw==");
+    http.addHeader("Cookie", "sid=c1");
+    http.addHeader("X-Trace", "req-1");
+    int code = http.GET();
+    String body = code > 0 ? http.getString() : "";
+    http.end();
+    if (code != 200 || inspectField(body, "HOST") != "cdn.example.net") {
+      report("httpclient_redirects", false, "301 redirect did not reach cdn.example.net");
+      return;
+    }
+    if (inspectField(body, "AUTH").length() != 0) {
+      report("httpclient_redirects", false, "unexpected Authorization header after 301");
+      return;
+    }
+    if (inspectField(body, "PROXY").length() != 0) {
+      report("httpclient_redirects", false, "unexpected Proxy-Authorization after 301");
+      return;
+    }
+    if (inspectField(body, "COOKIE").length() != 0) {
+      report("httpclient_redirects", false, "unexpected Cookie header after 301");
+      return;
+    }
+    if (inspectField(body, "XTRACE") != "req-1") {
+      report("httpclient_redirects", false, "301 redirect dropped custom header");
+      return;
+    }
+  }
+
+  // 3. URL userinfo applies only to the URL that declared it.
+  {
+    NetworkClient client;
+    HTTPClient http;
+    http.setConnectTimeout(3000);
+    http.setTimeout(3000);
+    http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+    String url = "http://user1:pass1@api.example.com/redir?to=" + urlEncodeParam("http://cdn.example.net/inspect");
+    if (!http.begin(client, url)) {
+      report("httpclient_redirects", false, "begin userinfo failed");
+      return;
+    }
+    int code = http.GET();
+    String body = code > 0 ? http.getString() : "";
+    http.end();
+    if (code != 200 || inspectField(body, "AUTH").length() != 0) {
+      report("httpclient_redirects", false, "unexpected userinfo on redirected host");
+      return;
+    }
+
+    NetworkClient client2;
+    HTTPClient http2;
+    http2.setConnectTimeout(3000);
+    http2.setTimeout(3000);
+    http2.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+    http2.setAuthorizationType("Bearer");
+    http2.setAuthorization("init-tok");
+    String url2 = "http://api.example.com/redir?to=" + urlEncodeParam("http://mirror:tok@cdn.example.net/inspect");
+    if (!http2.begin(client2, url2)) {
+      report("httpclient_redirects", false, "begin target userinfo failed");
+      return;
+    }
+    int code2 = http2.GET();
+    String body2 = code2 > 0 ? http2.getString() : "";
+    http2.end();
+    if (code2 != 200 || inspectField(body2, "AUTH") != "Basic bWlycm9yOnRvaw==") {
+      report("httpclient_redirects", false, "redirect target userinfo mismatch");
+      return;
+    }
+    // Configured Bearer type and token remain intact on subsequent begin().
+    if (!http2.begin(client2, "http://api.example.com/inspect")) {
+      report("httpclient_redirects", false, "re-begin after target userinfo redirect failed");
+      return;
+    }
+    int code3 = http2.GET();
+    String body3 = code3 > 0 ? http2.getString() : "";
+    http2.end();
+    if (code3 != 200 || inspectField(body3, "AUTH") != "Bearer init-tok") {
+      report("httpclient_redirects", false, "authorization type or token altered after target userinfo");
+      return;
+    }
+  }
+
+  // 4. Scheme-relative Location ("//cdn.example.net/inspect") resolves against current scheme.
+  {
+    NetworkClient client;
+    HTTPClient http;
+    http.setConnectTimeout(3000);
+    http.setTimeout(3000);
+    http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+    http.setAuthorization("user", "pass");
+    String url = "http://api.example.com/redir?to=" + urlEncodeParam("//cdn.example.net/inspect");
+    if (!http.begin(client, url)) {
+      report("httpclient_redirects", false, "begin scheme-relative failed");
+      return;
+    }
+    int code = http.GET();
+    String body = code > 0 ? http.getString() : "";
+    http.end();
+    if (code != 200 || inspectField(body, "HOST") != "cdn.example.net") {
+      report("httpclient_redirects", false, "scheme-relative Location not resolved to cdn.example.net");
+      return;
+    }
+    if (inspectField(body, "AUTH").length() != 0) {
+      report("httpclient_redirects", false, "unexpected AUTH after scheme-relative redirect");
+      return;
+    }
+  }
+
+  // 5. Same-host port change (:80 -> :8082) over HTTP/1.1 keep-alive reconnects to the new port.
+  {
+    NetworkClient client;
+    HTTPClient http;
+    http.setConnectTimeout(3000);
+    http.setTimeout(3000);
+    http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+    String target = "http://api.example.com:" + String(SECONDARY_SERVER_PORT) + "/inspect";
+    String url = "http://api.example.com/redir?ka=1&to=" + urlEncodeParam(target);
+    if (!http.begin(client, url)) {
+      report("httpclient_redirects", false, "begin port-change keep-alive failed");
+      return;
+    }
+    http.addHeader("authorization", "Bearer lower-p80");
+    http.addHeader("Cookie", "sid=p80");
+    http.addHeader("X-Trace", "port-ok");
+    int code = http.GET();
+    String body = code > 0 ? http.getString() : "";
+    http.end();
+    if (code != 200 || inspectField(body, "PORT") != String(SECONDARY_SERVER_PORT)) {
+      report("httpclient_redirects", false, "port-change keep-alive did not connect to secondary port");
+      return;
+    }
+    if (inspectField(body, "AUTH").length() != 0 || inspectField(body, "COOKIE").length() != 0) {
+      report("httpclient_redirects", false, "unexpected auth/cookie headers on secondary port");
+      return;
+    }
+    if (inspectField(body, "XTRACE") != "port-ok") {
+      report("httpclient_redirects", false, "port-change redirect dropped custom header");
+      return;
+    }
+  }
+
+  // 5b. Unsupported cross-scheme redirect (http:// -> https://) returns the 302 response intact.
+  {
+    NetworkClient client;
+    HTTPClient http;
+    http.setConnectTimeout(3000);
+    http.setTimeout(3000);
+    http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+    http.setAuthorization("admin", "SuperSecurePassword");
+    String url = "http://api.example.com/redir?body=1&to=" + urlEncodeParam("https://cdn.example.net/inspect");
+    if (!http.begin(client, url)) {
+      report("httpclient_redirects", false, "begin cross-scheme redirect failed");
+      return;
+    }
+    int code = http.GET();
+    String body = code > 0 ? http.getString() : "";
+    if (code != 302 || body != "Redirecting") {
+      http.end();
+      report("httpclient_redirects", false, "cross-scheme redirect altered 302 response");
+      return;
+    }
+    if (!http.setURL("/inspect")) {
+      http.end();
+      report("httpclient_redirects", false, "setURL after unfollowed 302 failed");
+      return;
+    }
+    int code2 = http.GET();
+    String body2 = code2 > 0 ? http.getString() : "";
+    http.end();
+    if (code2 != 200 || inspectField(body2, "AUTH") != VALID_BASIC_AUTH) {
+      report("httpclient_redirects", false, "unfollowed redirect altered client state");
+      return;
+    }
+  }
+
+  // 6. Bracketed IPv6 redirect ([2001:db8::1]:8082 -> [2001:db8::1]) resets port to default 80.
+  {
+    IPv6RouteClient v6Client;
+    HTTPClient http;
+    http.setConnectTimeout(3000);
+    http.setTimeout(3000);
+    http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+    http.setAuthorization("user", "pass");
+    String url = "http://[2001:db8::1]:" + String(SECONDARY_SERVER_PORT) + "/redir?to=" + urlEncodeParam("http://[2001:db8::1]/inspect");
+    if (!http.begin(v6Client, url)) {
+      report("httpclient_redirects", false, "begin ipv6 failed");
+      return;
+    }
+    int code = http.GET();
+    String body = code > 0 ? http.getString() : "";
+    http.end();
+    if (code != 200 || inspectField(body, "PORT") != String(SERVER_PORT)) {
+      report("httpclient_redirects", false, "ipv6 redirect did not reset port to 80");
+      return;
+    }
+    if (inspectField(body, "AUTH").length() != 0) {
+      report("httpclient_redirects", false, "unexpected AUTH after ipv6 port change");
+      return;
+    }
+  }
+
+  // 7. POST -> 302 switches method to GET and clears Content-Length.
+  {
+    NetworkClient client;
+    HTTPClient http;
+    http.setConnectTimeout(3000);
+    http.setTimeout(3000);
+    http.setFollowRedirects(HTTPC_FORCE_FOLLOW_REDIRECTS);
+    String url = "http://api.example.com/redir?to=" + urlEncodeParam("http://cdn.example.net/inspect");
+    if (!http.begin(client, url)) {
+      report("httpclient_redirects", false, "begin post redirect failed");
+      return;
+    }
+    http.addHeader("Authorization", "Bearer post-token");
+    int code = http.POST("item=1");
+    String body = code > 0 ? http.getString() : "";
+    http.end();
+    if (code != 200 || inspectField(body, "METHOD") != "GET") {
+      report("httpclient_redirects", false, "post 302 did not switch to GET");
+      return;
+    }
+    if (inspectField(body, "AUTH").length() != 0 || inspectField(body, "CL").length() != 0) {
+      report("httpclient_redirects", false, "unexpected AUTH or Content-Length after post 302");
+      return;
+    }
+  }
+
+  // 8. Same-origin redirects (relative /inspect and canonical HTTP://API.EXAMPLE.COM:80/inspect)
+  //    keep Authorization and custom headers.
+  {
+    NetworkClient client;
+    HTTPClient http;
+    http.setConnectTimeout(3000);
+    http.setTimeout(3000);
+    http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+    if (!http.begin(client, "http://api.example.com/redir?to=/inspect")) {
+      report("httpclient_redirects", false, "begin relative same-origin failed");
+      return;
+    }
+    http.addHeader("Authorization", "Bearer same-origin");
+    http.addHeader("X-Trace", "rel-ok");
+    int code = http.GET();
+    String body = code > 0 ? http.getString() : "";
+    http.end();
+    if (code != 200 || inspectField(body, "AUTH") != "Bearer same-origin" || inspectField(body, "XTRACE") != "rel-ok") {
+      report("httpclient_redirects", false, "relative same-origin redirect dropped headers");
+      return;
+    }
+  }
+
+  {
+    NetworkClient client;
+    HTTPClient http;
+    http.setConnectTimeout(3000);
+    http.setTimeout(3000);
+    http.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+    http.setAuthorization("admin", "SuperSecurePassword");
+    String url = "http://api.example.com/redir?ka=1&body=1&to=" + urlEncodeParam("HTTP://API.EXAMPLE.COM:80/inspect");
+    if (!http.begin(client, url)) {
+      report("httpclient_redirects", false, "begin canonical same-origin failed");
+      return;
+    }
+    int code = http.GET();
+    String body = code > 0 ? http.getString() : "";
+    http.end();
+    if (code != 200 || inspectField(body, "AUTH") != VALID_BASIC_AUTH) {
+      report("httpclient_redirects", false, "canonical same-origin redirect dropped auth");
+      return;
+    }
+  }
+
+  report("httpclient_redirects", true);
+}
+
+// RFC 6265 cookie domain/path matching and CookieJar updates across redirects.
+void testHttpClientCookieDomain() {
+  Serial.println("[CLIENT] Testing httpclient_cookie_domain");
+
+  // 1. Default host-only cookie (no Domain attribute) matches only the exact host.
+  {
+    CookieJar jar;
+    String body;
+    String setUrl = "http://alpha.org/setcookie?sc=" + urlEncodeParam("sid=a123; Path=/");
+    if (httpGetInspect(setUrl, body, &jar) != 200) {
+      report("httpclient_cookie_domain", false, "failed setting alpha.org cookie");
+      return;
+    }
+    if (httpGetInspect("http://alpha.org/inspect", body, &jar) != 200 || inspectField(body, "COOKIE") != "sid=a123") {
+      report("httpclient_cookie_domain", false, "alpha.org missing expected cookie");
+      return;
+    }
+    if (httpGetInspect("http://notalpha.org/inspect", body, &jar) != 200 || inspectField(body, "COOKIE").length() != 0) {
+      report("httpclient_cookie_domain", false, "unexpected cookie match on notalpha.org");
+      return;
+    }
+    if (httpGetInspect("http://alpha.org.cdn.net/inspect", body, &jar) != 200 || inspectField(body, "COOKIE").length() != 0) {
+      report("httpclient_cookie_domain", false, "unexpected cookie match on alpha.org.cdn.net");
+      return;
+    }
+    if (httpGetInspect("http://sub.alpha.org/inspect", body, &jar) != 200 || inspectField(body, "COOKIE").length() != 0) {
+      report("httpclient_cookie_domain", false, "host-only cookie sent to sub.alpha.org");
+      return;
+    }
+  }
+
+  // 2. Subdomain host-only vs explicit Domain=.example.com matching.
+  {
+    CookieJar jar;
+    String body;
+    String setUrl = "http://a.example.com/setcookie?sc=" + urlEncodeParam("ho=onlya; Path=/");
+    setUrl += "&sc2=" + urlEncodeParam("sh=shared; Domain=.example.com; Path=/");
+    if (httpGetInspect(setUrl, body, &jar) != 200) {
+      report("httpclient_cookie_domain", false, "failed setting a.example.com cookies");
+      return;
+    }
+    if (httpGetInspect("http://a.example.com/inspect", body, &jar) != 200 || inspectField(body, "COOKIE") != "ho=onlya; sh=shared") {
+      report("httpclient_cookie_domain", false, "a.example.com missing expected cookies");
+      return;
+    }
+    if (httpGetInspect("http://b.example.com/inspect", body, &jar) != 200 || inspectField(body, "COOKIE") != "sh=shared") {
+      report("httpclient_cookie_domain", false, "b.example.com cookie mismatch");
+      return;
+    }
+    if (httpGetInspect("http://example.com/inspect", body, &jar) != 200 || inspectField(body, "COOKIE") != "sh=shared") {
+      report("httpclient_cookie_domain", false, "example.com missing Domain=.example.com cookie");
+      return;
+    }
+    if (httpGetInspect("http://myexample.com/inspect", body, &jar) != 200 || inspectField(body, "COOKIE").length() != 0) {
+      report("httpclient_cookie_domain", false, "unexpected cookie match on myexample.com");
+      return;
+    }
+  }
+
+  // 3. Unrelated, single-label, dot-malformed, and empty Domain= attributes.
+  {
+    CookieJar jar;
+    String body;
+    httpGetInspect("http://betaalpha.org/setcookie?sc=" + urlEncodeParam("ext=1; Domain=alpha.org; Path=/"), body, &jar);
+    if (httpGetInspect("http://alpha.org/inspect", body, &jar) != 200 || inspectField(body, "COOKIE").length() != 0) {
+      report("httpclient_cookie_domain", false, "unrelated Domain= accepted for alpha.org");
+      return;
+    }
+
+    String badUrl1 = "http://a.example.com/setcookie?sc=" + urlEncodeParam("tld=1; Domain=com; Path=/");
+    badUrl1 += "&sc2=" + urlEncodeParam("dot=1; Domain=.; Path=/");
+    httpGetInspect(badUrl1, body, &jar);
+    String badUrl2 = "http://a.example.com/setcookie?sc=" + urlEncodeParam("ddot=1; Domain=..example.com; Path=/");
+    badUrl2 += "&sc2=" + urlEncodeParam("tdot=1; Domain=example.com.; Path=/");
+    httpGetInspect(badUrl2, body, &jar);
+    String badUrl3 = "http://a.example.com/setcookie?sc=" + urlEncodeParam("empty=1; Path=/; Domain=");
+    badUrl3 += "&sc2=" + urlEncodeParam("empty_mid=1; Domain=; Path=/");
+    httpGetInspect(badUrl3, body, &jar);
+
+    if (httpGetInspect("http://other.com/inspect", body, &jar) != 200 || inspectField(body, "COOKIE").length() != 0) {
+      report("httpclient_cookie_domain", false, "invalid/empty Domain matched other.com");
+      return;
+    }
+    if (httpGetInspect("http://b.example.com/inspect", body, &jar) != 200 || inspectField(body, "COOKIE").length() != 0) {
+      report("httpclient_cookie_domain", false, "invalid/empty Domain matched b.example.com");
+      return;
+    }
+  }
+
+  // 4. IPv4 literal host uses exact host matching only.
+  {
+    CookieJar jar;
+    String body;
+    int lastDot = serverIP.lastIndexOf('.');
+    int prevDot = lastDot > 0 ? serverIP.lastIndexOf('.', lastDot - 1) : -1;
+    String ipSuffix = prevDot >= 0 ? serverIP.substring(prevDot + 1) : "4.1";
+    String setIpUrl = "http://" + serverIP + "/setcookie?sc=" + urlEncodeParam("ippart=1; Domain=" + ipSuffix + "; Path=/");
+    setIpUrl += "&sc2=" + urlEncodeParam("ipok=1; Path=/");
+    if (httpGetInspect(setIpUrl, body, &jar) != 200) {
+      report("httpclient_cookie_domain", false, "failed setting IP host cookies");
+      return;
+    }
+    if (httpGetInspect("http://" + serverIP + "/inspect", body, &jar) != 200 || inspectField(body, "COOKIE") != "ipok=1") {
+      report("httpclient_cookie_domain", false, "IP host cookie mismatch");
+      return;
+    }
+    String numHost = "n" + ipSuffix + ".example.com";
+    if (httpGetInspect("http://" + numHost + "/inspect", body, &jar) != 200 || inspectField(body, "COOKIE").length() != 0) {
+      report("httpclient_cookie_domain", false, "IP host cookie matched DNS host");
+      return;
+    }
+  }
+
+  // 5. CookieJar header refresh across host redirects and Max-Age=0 redirect updates.
+  {
+    CookieJar jar;
+    String body;
+    httpGetInspect("http://alpha.org/setcookie?sc=" + urlEncodeParam("sid=j1; Path=/"), body, &jar);
+
+    NetworkClient client1;
+    HTTPClient http1;
+    http1.setConnectTimeout(3000);
+    http1.setTimeout(3000);
+    http1.setCookieJar(&jar);
+    http1.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+    if (!http1.begin(client1, "http://alpha.org/redir?to=" + urlEncodeParam("http://cdn.example.net/inspect"))) {
+      report("httpclient_cookie_domain", false, "begin jar host redirect failed");
+      return;
+    }
+    int code1 = http1.GET();
+    String body1 = code1 > 0 ? http1.getString() : "";
+    http1.end();
+    if (code1 != 200 || inspectField(body1, "COOKIE").length() != 0) {
+      report("httpclient_cookie_domain", false, "unexpected jar cookie after host redirect");
+      return;
+    }
+
+    NetworkClient client2;
+    HTTPClient http2;
+    http2.setConnectTimeout(3000);
+    http2.setTimeout(3000);
+    http2.setCookieJar(&jar);
+    http2.setFollowRedirects(HTTPC_STRICT_FOLLOW_REDIRECTS);
+    String delRedir = "http://alpha.org/redir?sc=" + urlEncodeParam("sid=gone; Path=/; Max-Age=0") + "&to=/inspect";
+    if (!http2.begin(client2, delRedir)) {
+      report("httpclient_cookie_domain", false, "begin jar Max-Age=0 redirect failed");
+      return;
+    }
+    int code2 = http2.GET();
+    String body2 = code2 > 0 ? http2.getString() : "";
+    http2.end();
+    if (code2 != 200 || inspectField(body2, "COOKIE").length() != 0) {
+      report("httpclient_cookie_domain", false, "expired jar cookie sent after redirect");
+      return;
+    }
+
+    // Manual Cookie header is preserved when CookieJar has no matching cookies,
+    // and combined into one Cookie header when both match.
+    NetworkClient client3;
+    HTTPClient http3;
+    http3.setConnectTimeout(3000);
+    http3.setTimeout(3000);
+    http3.setCookieJar(&jar);
+    if (!http3.begin(client3, "http://alpha.org/inspect")) {
+      report("httpclient_cookie_domain", false, "begin manual cookie with empty jar failed");
+      return;
+    }
+    http3.addHeader("Cookie", "m=1");
+    int code3 = http3.GET();
+    String body3 = code3 > 0 ? http3.getString() : "";
+    http3.end();
+    if (code3 != 200 || inspectField(body3, "COOKIE") != "m=1") {
+      report("httpclient_cookie_domain", false, "manual Cookie header dropped with empty CookieJar");
+      return;
+    }
+
+    httpGetInspect("http://alpha.org/setcookie?sc=" + urlEncodeParam("sid=j2; Path=/"), body, &jar);
+    NetworkClient client4;
+    HTTPClient http4;
+    http4.setConnectTimeout(3000);
+    http4.setTimeout(3000);
+    http4.setCookieJar(&jar);
+    if (!http4.begin(client4, "http://alpha.org/inspect")) {
+      report("httpclient_cookie_domain", false, "begin manual cookie with populated jar failed");
+      return;
+    }
+    http4.addHeader("Cookie", "m=1");
+    int code4 = http4.GET();
+    String body4 = code4 > 0 ? http4.getString() : "";
+    http4.end();
+    if (code4 != 200 || inspectField(body4, "COOKIE") != "m=1; sid=j2") {
+      report("httpclient_cookie_domain", false, "manual and jar cookies not merged");
+      return;
+    }
+  }
+
+  report("httpclient_cookie_domain", true);
+}
+
+// Set-Cookie attribute parsing, session cookie updates (#9830), "; " formatting,
+// Path case handling, Secure flag, Date ordering, and HTTP-date Expires formats.
+void testHttpClientCookieParser() {
+  Serial.println("[CLIENT] Testing httpclient_cookie_parser");
+
+  CookieJar jar;
+  String body;
+
+  // 1. Bare Set-Cookie without ';'.
+  if (httpGetInspect("http://app.example.com/setcookie?sc=" + urlEncodeParam("bare=1"), body, &jar) != 200) {
+    report("httpclient_cookie_parser", false, "failed setting bare cookie");
+    return;
+  }
+  if (httpGetInspect("http://app.example.com/inspect", body, &jar) != 200 || inspectField(body, "COOKIE") != "bare=1") {
+    report("httpclient_cookie_parser", false, "bare Set-Cookie without semicolon ignored");
+    return;
+  }
+
+  // 2. Updating a session cookie without Max-Age/Expires overwrites in place (#9830).
+  httpGetInspect("http://app.example.com/setcookie?sc=" + urlEncodeParam("bare=2"), body, &jar);
+  if (httpGetInspect("http://app.example.com/inspect", body, &jar) != 200 || inspectField(body, "COOKIE") != "bare=2") {
+    report("httpclient_cookie_parser", false, "session cookie update failed to overwrite");
+    return;
+  }
+
+  // 3. Multiple cookies joined with "; " (RFC 6265 section 4.2.1).
+  httpGetInspect("http://app.example.com/setcookie?sc=" + urlEncodeParam("second=ok; Path=/"), body, &jar);
+  if (httpGetInspect("http://app.example.com/inspect", body, &jar) != 200 || inspectField(body, "COOKIE") != "bare=2; second=ok") {
+    report("httpclient_cookie_parser", false, "multiple cookies not joined with '; '");
+    return;
+  }
+
+  // 4. Cookie value vs attribute parsing, case-sensitive Path, and Secure over HTTP.
+  CookieJar jar2;
+  String tricky = "tricky=max-age=0; Max-Age=3600; Path=/InspectCase";
+  String plainSec = "plain=secure; Path=/";
+  String bareValAttr = "q=max-age=0; Path=/";
+  httpGetInspect("http://app.example.com/setcookie?sc=" + urlEncodeParam(tricky) + "&sc2=" + urlEncodeParam(plainSec), body, &jar2);
+  httpGetInspect("http://app.example.com/setcookie?sc=" + urlEncodeParam(bareValAttr), body, &jar2);
+  httpGetInspect("http://app.example.com/setcookie?sc=" + urlEncodeParam("tls_only=1; Secure; Path=/"), body, &jar2);
+
+  String expectedCase = "tricky=max-age=0; plain=secure; q=max-age=0";
+  if (httpGetInspect("http://app.example.com/InspectCase", body, &jar2) != 200 || inspectField(body, "COOKIE") != expectedCase) {
+    report("httpclient_cookie_parser", false, "value/attribute split or Path case mismatch on /InspectCase");
+    return;
+  }
+  if (httpGetInspect("http://app.example.com/inspect", body, &jar2) != 200 || inspectField(body, "COOKIE") != "plain=secure; q=max-age=0") {
+    report("httpclient_cookie_parser", false, "Path=/InspectCase or Secure mismatch on /inspect");
+    return;
+  }
+
+  // 5. Missing/reordered Date header, first-entry removal, and HTTP-date Expires formats.
+  CookieJar jar3;
+  httpGetInspect("http://app.example.com/setcookie?nodate=1&sc=" + urlEncodeParam("first=1; Max-Age=60; Path=/"), body, &jar3);
+  httpGetInspect("http://app.example.com/setcookie?date_after=1&sc=" + urlEncodeParam("second=2; Max-Age=60; Path=/"), body, &jar3);
+  httpGetInspect("http://app.example.com/setcookie?nodate=1&sc=" + urlEncodeParam("first=gone; Max-Age=0; Path=/"), body, &jar3);
+  if (httpGetInspect("http://app.example.com/inspect", body, &jar3) != 200 || inspectField(body, "COOKIE") != "second=2") {
+    report("httpclient_cookie_parser", false, "nodate/date_after Max-Age or first-entry removal failed");
+    return;
+  }
+  httpGetInspect("http://app.example.com/setcookie?sc=" + urlEncodeParam("second=gone; Expires=Thu, 01-Jan-1970 00:00:00 GMT; Path=/"), body, &jar3);
+  httpGetInspect("http://app.example.com/setcookie?sc=" + urlEncodeParam("rfc850=ok; Expires=Sunday, 06-Nov-36 08:49:37 GMT; Path=/"), body, &jar3);
+  httpGetInspect("http://app.example.com/setcookie?sc=" + urlEncodeParam("asc=ok; Expires=Sun Nov  6 08:49:37 2036; Path=/"), body, &jar3);
+  if (httpGetInspect("http://app.example.com/inspect", body, &jar3) != 200 || inspectField(body, "COOKIE") != "rfc850=ok; asc=ok") {
+    report("httpclient_cookie_parser", false, "HTTP-date Expires formats mismatch");
+    return;
+  }
+
+  // 6. Max-Age delta-seconds is relative to client receipt time, not skewed response Date.
+  CookieJar jar4;
+  String staleDateUrl = "http://app.example.com/setcookie?date=" + urlEncodeParam("Thu, 01 Jan 1970 00:00:00 GMT");
+  staleDateUrl += "&sc=" + urlEncodeParam("past_date=ok; Max-Age=5; Path=/");
+  httpGetInspect(staleDateUrl, body, &jar4);
+  if (httpGetInspect("http://app.example.com/inspect", body, &jar4) != 200 || inspectField(body, "COOKIE") != "past_date=ok") {
+    report("httpclient_cookie_parser", false, "Max-Age with past Date header expired immediately");
+    return;
+  }
+
+  String futureDateUrl = "http://app.example.com/setcookie?date=" + urlEncodeParam("Tue, 01 Jan 2036 00:00:00 GMT");
+  futureDateUrl += "&sc=" + urlEncodeParam("short_ttl=1; Max-Age=1; Path=/");
+  CookieJar jar5;
+  httpGetInspect(futureDateUrl, body, &jar5);
+  delay(1500);
+  if (httpGetInspect("http://app.example.com/inspect", body, &jar5) != 200 || inspectField(body, "COOKIE").length() != 0) {
+    report("httpclient_cookie_parser", false, "Max-Age=1 with future Date header did not expire");
+    return;
+  }
+
+  // 7. Max-Age uses monotonic elapsed time and survives SNTP/RTC wall-clock jumps.
+  {
+    struct ClockRestore {
+      struct timeval saved = {};
+      uint32_t startMs = 0;
+      ClockRestore() {
+        gettimeofday(&saved, nullptr);
+        startMs = millis();
+      }
+      ~ClockRestore() {
+        uint32_t elapsedMs = millis() - startMs;
+        struct timeval restored = saved;
+        restored.tv_sec += elapsedMs / 1000;
+        restored.tv_usec += (elapsedMs % 1000) * 1000;
+        if (restored.tv_usec >= 1000000) {
+          restored.tv_sec += 1;
+          restored.tv_usec -= 1000000;
+        }
+        settimeofday(&restored, nullptr);
+      }
+    } clockGuard;
+
+    struct timeval preSyncTv = {10, 0};
+    settimeofday(&preSyncTv, nullptr);
+    CookieJar jar6;
+    httpGetInspect("http://app.example.com/setcookie?sc=" + urlEncodeParam("pre_ntp=ok; Max-Age=10; Path=/"), body, &jar6);
+
+    // Simulate SNTP advancing the wall clock from 1970 to 2026.
+    struct timeval syncedTv = {1797206400, 0};
+    settimeofday(&syncedTv, nullptr);
+    if (httpGetInspect("http://app.example.com/inspect", body, &jar6) != 200 || inspectField(body, "COOKIE") != "pre_ntp=ok") {
+      report("httpclient_cookie_parser", false, "Max-Age cookie expired prematurely after forward clock sync");
+      return;
+    }
+
+    // Simulate backward clock adjustment after receiving a 1s Max-Age cookie.
+    CookieJar jar7;
+    httpGetInspect("http://app.example.com/setcookie?sc=" + urlEncodeParam("step_back=1; Max-Age=1; Path=/"), body, &jar7);
+    struct timeval steppedBackTv = {1797206280, 0};
+    settimeofday(&steppedBackTv, nullptr);
+    delay(1200);
+    if (httpGetInspect("http://app.example.com/inspect", body, &jar7) != 200 || inspectField(body, "COOKIE").length() != 0) {
+      report("httpclient_cookie_parser", false, "Max-Age=1 cookie did not expire after backward clock step");
+      return;
+    }
+  }
+
+  report("httpclient_cookie_parser", true);
+}
+
+void runHttpClientTests() {
+  testHttpClientRedirects();
+  testHttpClientCookieDomain();
+  testHttpClientCookieParser();
+}
+
 // Report 8: a completed field from an aborted, unauthenticated multipart
 // request must not shadow a later request's arguments.
 void testArgPoison() {
@@ -1264,9 +2024,177 @@ void runDerivedTests() {
   runDerivedTest("derived_sendcontent", "/sendcontent", "9\r\nCHUNKBODY\r\n0\r\n\r\n", false);
 }
 
+// ------------------------- SSE regression tests (PR #13089) -------------------------
+
+// Open a persistent SSE connection, verify headers, and count data events.
+// Outputs: HTTP status, whether Content-Type is text/event-stream, events seen.
+// Only lines starting with eventTag are counted, so a test can require events
+// from a specific pump. Returns false if the socket could not be connected.
+bool sse_get(uint16_t port, const char *path, int minEvents, unsigned long timeoutMs, int &status, bool &eventStream, int &events, const char *eventTag) {
+  status = -1;
+  eventStream = false;
+  events = 0;
+  WiFiClient sock;
+  if (!sock.connect(serverIP.c_str(), port)) {
+    return false;
+  }
+  sock.printf("GET %s HTTP/1.1\r\nHost: %s\r\nAccept: text/event-stream\r\n\r\n", path, serverIP.c_str());
+
+  String headers;
+  unsigned long start = millis();
+  while (headers.indexOf("\r\n\r\n") < 0 && (millis() - start < timeoutMs)) {
+    while (sock.available()) {
+      headers += (char)sock.read();
+    }
+    if (!sock.connected() && !sock.available()) {
+      break;
+    }
+    delay(1);
+  }
+  int idx = headers.indexOf(' ');
+  status = idx < 0 ? -1 : headers.substring(idx + 1).toInt();
+  eventStream = headers.indexOf("text/event-stream") >= 0;
+
+  String line;
+  start = millis();
+  while (events < minEvents && (millis() - start < timeoutMs)) {
+    while (sock.available()) {
+      char c = (char)sock.read();
+      line += c;
+      if (c == '\n') {
+        if (line.startsWith(eventTag)) {
+          events++;
+        }
+        line = "";
+        start = millis();
+      }
+    }
+    if (!sock.connected() && !sock.available()) {
+      break;
+    }
+    delay(1);
+  }
+  sock.stop();
+  return true;
+}
+
+// Count further data events on an already-open SSE socket.
+int sse_wait_events(WiFiClient &sock, int target, unsigned long timeoutMs) {
+  int events = 0;
+  String line;
+  unsigned long start = millis();
+  while (events < target && (millis() - start < timeoutMs)) {
+    while (sock.available()) {
+      char c = (char)sock.read();
+      line += c;
+      if (c == '\n') {
+        if (line.startsWith("data:")) {
+          events++;
+        }
+        line = "";
+        start = millis();
+      }
+    }
+    if (!sock.connected() && !sock.available()) {
+      break;
+    }
+    delay(1);
+  }
+  return events;
+}
+
+void testSseHold() {
+  int status = -1;
+  bool eventStream = false;
+  int events = 0;
+  sse_get(SERVER_PORT, "/sse", 2, 10000, status, eventStream, events, "data:");
+  char detail[64];
+  snprintf(detail, sizeof(detail), "status=%d event_stream=%d events=%d", status, (int)eventStream, events);
+  report("sse_hold", status == 200 && eventStream && events >= 2, detail);
+}
+
+void testSseRecovery() {
+  delay(SETTLE_MS);
+  String body = get_body(http_get("/string"));
+  report("sse_recovery", body == "OK", body.c_str());
+}
+
+void testSseCopyWrite() {
+  // 4.0 API: the flag is server-owned (enableSSE). Events pushed through a
+  // saved copy must flow while the server holds the stream. Only "data: copy"
+  // lines count, so main-pump events cannot mask a broken copy path.
+  int status = -1;
+  bool eventStream = false;
+  int events = 0;
+  sse_get(SERVER_PORT, "/ssecopywrite", 2, 10000, status, eventStream, events, "data: copy");
+  delay(SETTLE_MS);
+  char detail[64];
+  snprintf(detail, sizeof(detail), "status=%d event_stream=%d events=%d", status, (int)eventStream, events);
+  report("sse_copy_write", status == 200 && eventStream && events >= 2, detail);
+}
+
+void testSseCopyPush() {
+  // The /ssecopy handler keeps only a copy of the client without setSSE, so
+  // the server closes its side. Pushes through the surviving copy must keep
+  // flowing, even across intervening normal requests (new accepts/teardowns).
+  WiFiClient sse;
+  bool ok = false;
+  char detail[64] = "";
+  if (!sse.connect(serverIP.c_str(), SERVER_PORT)) {
+    snprintf(detail, sizeof(detail), "connect failed");
+    report("sse_copy_push", false, detail);
+    return;
+  }
+  sse.printf("GET /ssecopy HTTP/1.1\r\nHost: %s\r\nAccept: text/event-stream\r\n\r\n", serverIP.c_str());
+  if (sse_wait_events(sse, 1, 6000) < 1) {
+    snprintf(detail, sizeof(detail), "no first event");
+    sse.stop();
+    report("sse_copy_push", false, detail);
+    return;
+  }
+  for (int i = 0; i < 2; i++) {
+    if (get_body(http_get("/string")) != "OK") {
+      snprintf(detail, sizeof(detail), "interleaved request %d failed", i);
+      sse.stop();
+      report("sse_copy_push", false, detail);
+      return;
+    }
+    delay(200);
+  }
+  int rest = sse_wait_events(sse, 2, 8000);
+  sse.stop();
+  snprintf(detail, sizeof(detail), "events_after_interleave=%d", rest);
+  ok = rest >= 2;
+  report("sse_copy_push", ok, ok ? nullptr : detail);
+}
+
+void testSseLegacy() {
+  // Deprecated pre-4.0 API: server.client().setSSE(true) must hold the stream
+  // exactly like server.enableSSE(). Pushes go out through the main pump,
+  // which also proves server.isSSE() sees the legacy marker.
+  int status = -1;
+  bool eventStream = false;
+  int events = 0;
+  sse_get(SERVER_PORT, "/sselegacy", 2, 10000, status, eventStream, events, "data:");
+  delay(SETTLE_MS);
+  char detail[64];
+  snprintf(detail, sizeof(detail), "status=%d event_stream=%d events=%d", status, (int)eventStream, events);
+  report("sse_legacy", status == 200 && eventStream && events >= 2, detail);
+}
+
+void runSseTests() {
+  testSseHold();
+  testSseRecovery();
+  testSseCopyPush();
+  testSseCopyWrite();
+  testSseLegacy();
+}
+
 void runTests() {
   runStreamTests();
   runDerivedTests();
+  runSseTests();
+  runHttpClientTests();
 
   // Non-destructive robustness checks first (server stays responsive).
   testAuthBypass();
@@ -1320,6 +2248,59 @@ void runTests() {
   }
 }
 
+static bool connectToTestAP() {
+  if (!WiFi.STA.begin()) {
+    Serial.println("[CLIENT] WiFi setup failed: could not start STA");
+    return false;
+  }
+
+  // The host's "Server started" marker says nothing about whether this
+  // station can see the AP yet. Wait for a beacon before attempting to join.
+  const unsigned long scan_start = millis();
+  bool found = false;
+  do {
+    const int count = WiFi.scanNetworks(false, false, false, 200);
+    if (count < 0) {
+      Serial.printf("[CLIENT] WiFi setup failed: scan returned %d\n", count);
+      return false;
+    }
+    for (int i = 0; i < count; ++i) {
+      if (WiFi.SSID(i) == ssid) {
+        found = true;
+        Serial.printf("[CLIENT] AP visible: channel=%" PRId32 " RSSI=%" PRId32 " dBm\n", (int32_t)WiFi.channel(i), (int32_t)WiFi.RSSI(i));
+        break;
+      }
+    }
+    WiFi.scanDelete();
+  } while (!found && millis() - scan_start < 12000);
+
+  if (!found) {
+    Serial.println("[CLIENT] WiFi setup failed: test AP not visible");
+    return false;
+  }
+
+  static std::atomic<uint8_t> disconnect_reason{0};
+  const WiFiEventId_t event = WiFi.onEvent(
+    [](WiFiEvent_t, WiFiEventInfo_t info) {
+      disconnect_reason.store(info.wifi_sta_disconnected.reason);
+    },
+    ARDUINO_EVENT_WIFI_STA_DISCONNECTED
+  );
+  const bool started = WiFi.STA.connect(ssid, password);
+  const unsigned long connect_start = millis();
+  while (started && WiFi.STA.status() != WL_CONNECTED && millis() - connect_start < 10000) {
+    delay(100);
+  }
+  WiFi.removeEvent(event);
+  if (WiFi.STA.status() != WL_CONNECTED) {
+    Serial.printf(
+      "[CLIENT] WiFi setup failed: started=%d status=%d associated=%d reason=%u\n", started, WiFi.STA.status(), WiFi.STA.connected(), disconnect_reason.load()
+    );
+    return false;
+  }
+  return true;
+}
+
 void setup() {
   Serial.begin(115200);
   while (!Serial) {
@@ -1330,22 +2311,11 @@ void setup() {
   readWiFiCredentials();
   readServerIP();
 
-  // Connect to server's AP
-  WiFi.STA.begin();
-  WiFi.STA.connect(ssid, password);
-
-  Serial.printf("[CLIENT] Connecting to SSID=%s\n", ssid.c_str());
-
-  int retries = 50;
-  while (WiFi.STA.status() != WL_CONNECTED && retries--) {
-    delay(200);
-  }
-
-  if (WiFi.STA.status() != WL_CONNECTED) {
-    Serial.println("[CLIENT] Failed to connect");
+  if (!connectToTestAP()) {
     return;
   }
 
+  configureClientDns();
   Serial.printf("[CLIENT] Connected IP=%s\n", WiFi.STA.localIP().toString().c_str());
 
   // Run all tests

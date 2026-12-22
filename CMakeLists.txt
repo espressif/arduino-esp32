@@ -6,7 +6,7 @@
 #   idf.py build
 
 set(min_supported_idf_version "5.3.0")
-set(max_supported_idf_version "6.1.99")
+set(max_supported_idf_version "6.2.99")
 set(idf_version "${IDF_VERSION_MAJOR}.${IDF_VERSION_MINOR}.${IDF_VERSION_PATCH}")
 
 if ("${idf_version}" AND NOT "$ENV{ARDUINO_SKIP_IDF_VERSION_CHECK}")
@@ -24,6 +24,8 @@ endif()
 
 set(CORE_SRCS
   cores/esp32/base64.cpp
+  cores/esp32/BTAddress.cpp
+  cores/esp32/BTStatus.cpp
   cores/esp32/cbuf.cpp
   cores/esp32/ColorFormat.c
   cores/esp32/chip-debug-report.cpp
@@ -89,6 +91,7 @@ set(ARDUINO_ALL_LIBRARIES
   ArduinoOTA
   AsyncUDP
   BLE
+  BLEAudio
   BluetoothSerial
   Console
   DNSServer
@@ -135,11 +138,21 @@ set(ARDUINO_LIBRARY_ArduinoOTA_SRCS libraries/ArduinoOTA/src/ArduinoOTA.cpp)
 
 set(ARDUINO_LIBRARY_AsyncUDP_SRCS libraries/AsyncUDP/src/AsyncUDP.cpp)
 
+file(GLOB ARDUINO_LIBRARY_BLE_SRCS
+  libraries/BLE/src/*.cpp
+  libraries/BLE/src/*/*.cpp
+  libraries/BLE/src/*/*.c
+)
+list(SORT ARDUINO_LIBRARY_BLE_SRCS)
+
+file(GLOB ARDUINO_LIBRARY_BLEAudio_SRCS
+  libraries/BLEAudio/src/*.cpp
+  libraries/BLEAudio/src/engine/*.c
+)
+list(SORT ARDUINO_LIBRARY_BLEAudio_SRCS)
+
 set(ARDUINO_LIBRARY_BluetoothSerial_SRCS
-  libraries/BluetoothSerial/src/BluetoothSerial.cpp
-  libraries/BluetoothSerial/src/BTAddress.cpp
-  libraries/BluetoothSerial/src/BTAdvertisedDeviceSet.cpp
-  libraries/BluetoothSerial/src/BTScanResultsSet.cpp)
+  libraries/BluetoothSerial/src/BluetoothSerial.cpp)
 
 set(ARDUINO_LIBRARY_Console_SRCS libraries/Console/src/Console.cpp)
 set(ARDUINO_LIBRARY_Console_REQUIRES console)
@@ -222,12 +235,14 @@ set(ARDUINO_LIBRARY_Matter_SRCS
   libraries/Matter/src/MatterEndpoints/MatterThermostat.cpp
   libraries/Matter/src/MatterEndpoints/MatterWindowCovering.cpp
   libraries/Matter/src/MatterEndpoints/MatterLightSensor.cpp
+  libraries/Matter/src/MatterEndpoints/MatterSoilSensor.cpp
+  libraries/Matter/src/MatterEndpoints/MatterWaterHeater.cpp
+  libraries/Matter/src/MatterEndpoints/MatterWaterValve.cpp
   libraries/Matter/src/Matter.cpp
   libraries/Matter/src/MatterHelpers.cpp
   libraries/Matter/src/MatterButton.cpp
   libraries/Matter/src/MatterIdentity.cpp
   libraries/Matter/src/MatterEndPoint.cpp
-  libraries/Matter/src/MatterWiFiStackWrap.cpp
   libraries/Matter/src/MatterMemWrap.cpp)
 
 set(ARDUINO_LIBRARY_PPP_SRCS libraries/PPP/src/PPP.cpp)
@@ -280,6 +295,7 @@ set(ARDUINO_LIBRARY_USB_SRCS
   libraries/USB/src/USBHostHIDReportMapDump.cpp
   libraries/USB/src/USBHostMSC.cpp
   libraries/USB/src/USBHostSerial.cpp
+  libraries/USB/src/USBHostMIDI.cpp
   libraries/USB/src/USBMSCFS.cpp
   libraries/USB/src/USBHIDKeyboard.cpp
   libraries/USB/src/keyboardLayout/KeyboardLayout_da_DK.cpp
@@ -339,6 +355,7 @@ set(ARDUINO_LIBRARY_Zigbee_SRCS
   libraries/Zigbee/src/ZigbeeCore.cpp
   libraries/Zigbee/src/ZigbeeEP.cpp
   libraries/Zigbee/src/ZigbeeHandlers.cpp
+  libraries/Zigbee/src/ZigbeeOTAFileParser.cpp
   libraries/Zigbee/src/ep/ZigbeeColorDimmableLight.cpp
   libraries/Zigbee/src/ep/ZigbeeColorDimmerSwitch.cpp
   libraries/Zigbee/src/ep/ZigbeeDimmableLight.cpp
@@ -364,40 +381,8 @@ set(ARDUINO_LIBRARY_Zigbee_SRCS
   libraries/Zigbee/src/ep/ZigbeeBinary.cpp
   libraries/Zigbee/src/ep/ZigbeePowerOutlet.cpp
   libraries/Zigbee/src/ep/ZigbeeFanControl.cpp
+  libraries/Zigbee/src/ep/ZigbeeDoorLock.cpp
   libraries/Zigbee/src/ep/ZigbeeMultistate.cpp
-  )
-
-set(ARDUINO_LIBRARY_BLE_SRCS
-  libraries/BLE/src/BLE2901.cpp
-  libraries/BLE/src/BLE2902.cpp
-  libraries/BLE/src/BLE2904.cpp
-  libraries/BLE/src/BLEAddress.cpp
-  libraries/BLE/src/BLEAdvertisedDevice.cpp
-  libraries/BLE/src/BLEAdvertising.cpp
-  libraries/BLE/src/BLEBeacon.cpp
-  libraries/BLE/src/BLECharacteristic.cpp
-  libraries/BLE/src/BLECharacteristicMap.cpp
-  libraries/BLE/src/BLEClient.cpp
-  libraries/BLE/src/BLEDescriptor.cpp
-  libraries/BLE/src/BLEDescriptorMap.cpp
-  libraries/BLE/src/BLEDevice.cpp
-  libraries/BLE/src/BLEEddystoneTLM.cpp
-  libraries/BLE/src/BLEEddystoneURL.cpp
-  libraries/BLE/src/BLEExceptions.cpp
-  libraries/BLE/src/BLEHIDDevice.cpp
-  libraries/BLE/src/BLERemoteCharacteristic.cpp
-  libraries/BLE/src/BLERemoteDescriptor.cpp
-  libraries/BLE/src/BLERemoteService.cpp
-  libraries/BLE/src/BLEScan.cpp
-  libraries/BLE/src/BLESecurity.cpp
-  libraries/BLE/src/BLEServer.cpp
-  libraries/BLE/src/BLEService.cpp
-  libraries/BLE/src/BLEServiceMap.cpp
-  libraries/BLE/src/BLEUtils.cpp
-  libraries/BLE/src/BLEUUID.cpp
-  libraries/BLE/src/BLEValue.cpp
-  libraries/BLE/src/FreeRTOS.cpp
-  libraries/BLE/src/GeneralUtils.cpp
   )
 
 set(ARDUINO_LIBRARIES_SRCS)
@@ -438,7 +423,7 @@ if(NOT CONFIG_ARDUINO_SELECTIVE_COMPILATION OR CONFIG_ARDUINO_SELECTIVE_OpenThre
   endif()
 endif()
 
-if(IDF_TARGET STREQUAL "esp32" OR IDF_TARGET STREQUAL "esp32s2" OR IDF_TARGET STREQUAL "esp32s3" OR IDF_TARGET STREQUAL "esp32p4")
+if(IDF_TARGET STREQUAL "esp32" OR IDF_TARGET STREQUAL "esp32s2" OR IDF_TARGET STREQUAL "esp32s3" OR IDF_TARGET STREQUAL "esp32p4" OR IDF_TARGET STREQUAL "esp32s31")
   list(APPEND requires esp_driver_touch_sens)
 endif()
 
@@ -518,13 +503,6 @@ if(CONFIG_OPENTHREAD_ENABLED AND CONFIG_SOC_IEEE802154_SUPPORTED)
     "-u __wrap_otPlatMessagePoolDeinit")
 endif()
 
-# Matter: skip CHIP InitWiFiStack when Thread or Ethernet is selected.
-# --wrap of a missing symbol is ignored (H2 has no Wi-Fi stack).
-if(CONFIG_ESP_MATTER_ENABLE_DATA_MODEL AND CONFIG_ENABLE_WIFI_STATION)
-  idf_build_set_property(LINK_OPTIONS "-Wl,--wrap=_ZN4chip11DeviceLayer8Internal10ESP32Utils13InitWiFiStackEv" APPEND)
-  target_link_libraries(${COMPONENT_LIB} INTERFACE "-u __wrap__ZN4chip11DeviceLayer8Internal10ESP32Utils13InitWiFiStackEv")
-endif()
-
 # Matter data model: prefer SPIRAM when that heap exists (bypass malloc 4096 rule).
 # C++ mangled names from harvested libespressif__esp_matter.a (nm-confirmed).
 if(CONFIG_ESP_MATTER_ENABLE_DATA_MODEL)
@@ -537,6 +515,15 @@ if(CONFIG_ESP_MATTER_ENABLE_DATA_MODEL)
     "-u __wrap__Z19esp_matter_mem_freePv")
 endif()
 
+# BT memory tracking and post-release init guard (see cores/esp32/esp32-hal-bt.c).
+# Do not add -u __wrap_esp_bt_* here: project.cmake links inside --start-group /
+# --end-group, and -u would force-link the BT controller into non-BT binaries.
+if(CONFIG_BT_CONTROLLER_ENABLED AND CONFIG_SOC_BT_SUPPORTED AND (CONFIG_BLUEDROID_ENABLED OR CONFIG_NIMBLE_ENABLED))
+  idf_build_set_property(LINK_OPTIONS "-Wl,--wrap=esp_bt_mem_release" APPEND)
+  idf_build_set_property(LINK_OPTIONS "-Wl,--wrap=esp_bt_controller_mem_release" APPEND)
+  idf_build_set_property(LINK_OPTIONS "-Wl,--wrap=esp_bt_controller_init" APPEND)
+endif()
+
 # This function adds a dependency on the given component if the component is included into the build.
 function(maybe_add_component component_name)
     idf_build_get_property(components BUILD_COMPONENTS)
@@ -546,7 +533,7 @@ function(maybe_add_component component_name)
     endif()
 endfunction()
 
-if(IDF_TARGET MATCHES "esp32s2|esp32s3|esp32p4" AND CONFIG_TINYUSB_ENABLED)
+if(IDF_TARGET MATCHES "esp32s2|esp32s3|esp32p4|esp32s31" AND CONFIG_TINYUSB_ENABLED)
     maybe_add_component(arduino_tinyusb)
 endif()
 if(NOT CONFIG_ARDUINO_SELECTIVE_COMPILATION OR CONFIG_ARDUINO_SELECTIVE_ArduinoOTA)
@@ -566,7 +553,7 @@ if(NOT CONFIG_ARDUINO_SELECTIVE_COMPILATION OR CONFIG_ARDUINO_SELECTIVE_WiFiProv
     maybe_add_component(espressif__network_provisioning)
 endif()
 if(NOT CONFIG_ARDUINO_SELECTIVE_COMPILATION OR CONFIG_ARDUINO_SELECTIVE_ESP_Video)
-    if(IDF_TARGET STREQUAL "esp32s3" OR IDF_TARGET STREQUAL "esp32p4")
+    if(IDF_TARGET STREQUAL "esp32s3" OR IDF_TARGET STREQUAL "esp32p4" OR IDF_TARGET STREQUAL "esp32s31")
         maybe_add_component(espressif__esp_video)
     endif()
 endif()

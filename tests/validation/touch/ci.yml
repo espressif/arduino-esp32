@@ -1,4 +1,8 @@
-fqbn_append: DebugLevel=verbose
+fqbn_append:
+  default: DebugLevel=verbose
+  # Logging can mask an unread first sample.
+  esp32s2: DebugLevel=none
+  esp32s3: DebugLevel=none
 
 platforms:
   qemu: false

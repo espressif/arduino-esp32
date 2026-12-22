@@ -1,4 +1,4 @@
-// Copyright 2024 Espressif Systems (Shanghai) PTE LTD
+// Copyright 2026 Espressif Systems (Shanghai) PTE LTD
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -73,6 +73,14 @@ void setup() {
   // Init button for factory reset
   pinMode(button, INPUT_PULLUP);
 
+  // Initialize Zigbee stack as end device
+  if (!Zigbee.role(ZIGBEE_END_DEVICE)) {
+    Serial.println("Zigbee failed to init!");
+    Serial.println("Rebooting...");
+    delay(1000);
+    ESP.restart();
+  }
+
   // Set callback function for light change
   zbDimmableLight.onLightChange(setLight);
 
@@ -82,16 +90,25 @@ void setup() {
   // Optional: Set Zigbee device name and model
   zbDimmableLight.setManufacturerAndModel("Espressif", "ZBLightBulb");
 
-  // Add endpoint to Zigbee Core
-  Serial.println("Adding ZigbeeLight endpoint to Zigbee Core");
+  // Optional: keep the on/off and level state across reboot.
+  // A level fade writes the level on each step.
+  zbDimmableLight.setAttributePersistent(ZIGBEE_DIMMABLE_LIGHT_ON_OFF);
+  zbDimmableLight.setAttributePersistent(ZIGBEE_DIMMABLE_LIGHT_LEVEL);
+
+  // Add endpoints to Zigbee Core
   Zigbee.addEndpoint(&zbDimmableLight);
 
-  // When all EPs are registered, start Zigbee in End Device mode
+  Serial.println("Starting Zigbee...");
+  // When all EPs are registered, start Zigbee
   if (!Zigbee.begin()) {
     Serial.println("Zigbee failed to start!");
     Serial.println("Rebooting...");
     ESP.restart();
+  } else {
+    Serial.println("Zigbee started successfully!");
   }
+  // Optional: apply the stored on/off and level state
+  zbDimmableLight.restoreState();
   Serial.println("Connecting to network");
   while (!Zigbee.connected()) {
     Serial.print(".");

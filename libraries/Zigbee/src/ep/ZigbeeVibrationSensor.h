@@ -1,4 +1,4 @@
-// Copyright 2025 Espressif Systems (Shanghai) PTE LTD
+// Copyright 2026 Espressif Systems (Shanghai) PTE LTD
 //
 // Licensed under the Apache License, Version 2.0 (the "License");
 // you may not use this file except in compliance with the License.
@@ -21,68 +21,77 @@
 #if CONFIG_ZB_ENABLED
 
 #include "ZigbeeEP.h"
-#include "ha/esp_zigbee_ha_standard.h"
+#include "ezbee/zcl/cluster/ias_zone_desc.h"
 
-// clang-format off
-#define ZIGBEE_DEFAULT_VIBRATION_SENSOR_CONFIG()                                                    \
-    {                                                                                               \
-        .basic_cfg =                                                                                \
-            {                                                                                       \
-                .zcl_version = ESP_ZB_ZCL_BASIC_ZCL_VERSION_DEFAULT_VALUE,                          \
-                .power_source = ESP_ZB_ZCL_BASIC_POWER_SOURCE_DEFAULT_VALUE,                        \
-            },                                                                                      \
-        .identify_cfg =                                                                             \
-            {                                                                                       \
-                .identify_time = ESP_ZB_ZCL_IDENTIFY_IDENTIFY_TIME_DEFAULT_VALUE,                   \
-            },                                                                                      \
-        .ias_zone_cfg =                                                                             \
-            {                                                                                       \
-                .zone_state = ESP_ZB_ZCL_IAS_ZONE_ZONESTATE_NOT_ENROLLED,                           \
-                .zone_type = ESP_ZB_ZCL_IAS_ZONE_ZONETYPE_VIBRATION_MOVEMENT,                       \
-                .zone_status = 0,                                                                   \
-                .ias_cie_addr = ESP_ZB_ZCL_ZONE_IAS_CIE_ADDR_DEFAULT,                               \
-                .zone_id = 0xff,                                                                    \
-                .zone_ctx = {0, 0, 0, 0},                                                           \
-            },                                                                                      \
-    }
-// clang-format on
-
-typedef struct zigbee_vibration_sensor_cfg_s {
-  esp_zb_basic_cluster_cfg_t basic_cfg;
-  esp_zb_identify_cluster_cfg_t identify_cfg;
-  esp_zb_ias_zone_cluster_cfg_t ias_zone_cfg;
-} zigbee_vibration_sensor_cfg_t;
-
+/**
+ * @brief Vibration sensor endpoint for vibration detection (Zigbee HA IAS Zone).
+ */
 class ZigbeeVibrationSensor : public ZigbeeEP {
 public:
+  /**
+   * @brief Create a Zigbee vibration sensor endpoint.
+   * @param endpoint Endpoint number (1-254).
+   */
   ZigbeeVibrationSensor(uint8_t endpoint);
   ~ZigbeeVibrationSensor() {}
 
-  // Set the IAS Client endpoint number (default is 1)
+  /**
+   * @brief Set the IAS Client endpoint number (default is 1).
+   * @param ep_number IAS Client endpoint number.
+   */
   void setIASClientEndpoint(uint8_t ep_number);
 
-  // Set the vibration sensor value (true = sensed, false = not sensed)
+  /**
+   * @brief Set the vibration detection state.
+   * @param sensed true if vibration is sensed, false if not.
+   * @return true if successful.
+   */
   bool setVibration(bool sensed);
 
-  // Report the vibration sensor value, done automatically after setting the sensed value
+  /**
+   * @brief Manually report the current vibration state.
+   *
+   * Reporting is also done automatically after setting the sensed value.
+   *
+   * @return true if successful.
+   */
   bool report();
 
-  // Request a new IAS zone enroll, can be called to enroll a new device or to re-enroll an already enrolled device
+  /**
+   * @brief Request a new IAS Zone enrollment.
+   *
+   * Can enroll a new device or re-enroll an already enrolled device. Check
+   * `enrolled()` after waiting for the enrollment response.
+   *
+   * @return true if the enrollment request was sent.
+   */
   bool requestIASZoneEnroll();
 
-  // Restore IAS Zone enroll, needed to be called after rebooting already enrolled device - restored from flash memory (faster for sleepy devices)
+  /**
+   * @brief Restore IAS Zone enrollment from stored attributes.
+   *
+   * Call after rebooting an already enrolled device. Restores zone ID and IAS CIE
+   * address from flash, which is faster for sleepy devices than a new enrollment.
+   * Call after `Zigbee.begin()`.
+   *
+   * @return true if enrollment was restored (stored attributes must be present).
+   */
   bool restoreIASZoneEnroll();
 
-  // Check if the device is enrolled in the IAS Zone
+  /**
+   * @brief Check whether the device is currently enrolled in the IAS Zone.
+   * @return true if enrolled.
+   */
   bool enrolled() {
     return _enrolled;
   }
 
 private:
-  void zbIASZoneEnrollResponse(const esp_zb_zcl_ias_zone_enroll_response_message_t *message) override;
-  uint8_t _zone_status;
+  ezb_zcl_ias_zone_cluster_config_t _ias_zone_cfg;
+  void zbIASZoneEnrollResponse(const ezb_zcl_ias_zone_enroll_rsp_message_t *message) override;
+  uint16_t _zone_status;  // ZoneStatus bitmap
   uint8_t _zone_id;
-  esp_zb_ieee_addr_t _ias_cie_addr;
+  uint8_t _ias_cie_addr[8];  // EUI-64
   uint8_t _ias_cie_endpoint;
   bool _enrolled;
 };

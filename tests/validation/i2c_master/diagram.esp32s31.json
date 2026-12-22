@@ -1,0 +1,16 @@
+{
+  "version": 1,
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-s31-function-coreboard-1", "id": "esp32" },
+    { "type": "wokwi-ds1307", "id": "rtc1", "left": 210 }
+  ],
+  "connections": [
+    ["esp32:TX0", "$serialMonitor:RX", "", []],
+    ["esp32:RX0", "$serialMonitor:TX", "", []],
+    ["esp32:2", "rtc1:SDA", "green", []],
+    ["esp32:3", "rtc1:SCL", "blue", []],
+    ["esp32:5V.1", "rtc1:5V", "red", []],
+    ["esp32:GND.1", "rtc1:GND", "black", []]
+  ]
+}

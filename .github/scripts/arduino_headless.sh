@@ -8,23 +8,42 @@ _HEADLESS_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 SCRIPTS_DIR="${SCRIPTS_DIR:-$_HEADLESS_LIB_DIR}"
 
 function run_with_timeout {
-    local seconds="$1" pid elapsed rc
+    local seconds="$1" pid elapsed rc i winpid="" stat="" monitor_was_on=0
+    case $- in *m*) monitor_was_on=1 ;; esac
     shift
-    "$@" &
+    set -m 2>/dev/null || true
+    "$@" </dev/null &
     pid=$!
+    [ "$monitor_was_on" -eq 0 ] && set +m
     elapsed=0
     while kill -0 "$pid" 2>/dev/null; do
         if [ "$elapsed" -ge "$seconds" ]; then
             echo "ERROR: timed out after ${seconds}s" >&2
-            kill "$pid" 2>/dev/null || true
+            if [ -r "/proc/$pid/winpid" ] && command -v taskkill.exe >/dev/null 2>&1; then
+                winpid="$(cat "/proc/$pid/winpid" 2>/dev/null || true)"
+                [ -n "$winpid" ] && taskkill.exe //F //T //PID "$winpid" >/dev/null 2>&1 || true
+                kill -KILL -"$pid" 2>/dev/null || kill -KILL "$pid" 2>/dev/null || true
+            else
+                kill -TERM -"$pid" 2>/dev/null || kill -TERM "$pid" 2>/dev/null || true
+                for i in 1 2 3 4 5; do
+                    if stat="$(ps -o stat= -p "$pid" 2>/dev/null)"; then
+                        stat="${stat//[[:space:]]/}"
+                        case "$stat" in "" | Z*) break ;; esac
+                    elif ! kill -0 "$pid" 2>/dev/null; then
+                        break
+                    fi
+                    sleep 1
+                done
+                kill -KILL -"$pid" 2>/dev/null || kill -KILL "$pid" 2>/dev/null || true
+            fi
             wait "$pid" 2>/dev/null || true
             return 124
         fi
         sleep 1
         elapsed=$((elapsed + 1))
     done
-    wait "$pid"
-    rc=$?
+    rc=0
+    wait "$pid" || rc=$?
     return "$rc"
 }
 
@@ -37,7 +56,7 @@ function _arduino_headless_log_filter_enabled {
 
 function _filter_arduino_headless_log_noise {
     # arduino-nightly mDNS (jmdns) spams WARN + hex dumps on cloud VM hostnames; not actionable in CI.
-    LC_ALL=C grep -aEv \
+    LC_ALL=C grep --line-buffered -aEv \
         -e '^(DEBUG|TRACE|INFO) StatusLogger' \
         -e '^Picked up JAVA_TOOL_OPTIONS:' \
         -e 'Arduino\[[0-9]+:[0-9]+\] ' \
@@ -61,7 +80,7 @@ function _filter_arduino_headless_log_noise {
         -e '^[[:space:]]*\[[[:space:]]*DNSQuestion@' \
         -e '^[[:space:]]*[0-9a-fA-F]+: [0-9a-fA-F ]' \
         -e '\]\]' \
-    | LC_ALL=C grep -a '^[[:print:][:space:]]*$'
+    | LC_ALL=C grep --line-buffered -a '^[[:print:][:space:]]*$'
 }
 
 function _run_arduino_headless_filtered {
@@ -106,7 +125,7 @@ function _run_arduino_headless {
     [ -d "$appdir" ] || { echo "ERROR: Arduino tree not found at $appdir" >&2; return 1; }
 
     jul_config="$(_arduino_headless_jul_config || true)"
-    java_props=(-Djava.awt.headless=true)
+    java_props=(-Djava.awt.headless=true -Djava.net.preferIPv4Stack=true)
     [ -n "$jul_config" ] && java_props+=("-Djava.util.logging.config.file=$jul_config")
     export JAVA_TOOL_OPTIONS="${java_props[*]}"
 

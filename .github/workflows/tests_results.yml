@@ -3,330 +3,204 @@ name: Publish and clean test results
 on:
   workflow_run:
     workflows: ["Hardware and Wokwi tests"]
-    types:
-      - completed
+    types: [completed]
+  workflow_call:
+    inputs:
+      runtime_result:
+        description: Conclusion of the hardware and Wokwi preview
+        type: string
+        required: true
 
-# No permissions by default
 permissions:
   contents: read
 
 jobs:
-  get-artifacts:
-    name: Get artifacts
-    runs-on: ubuntu-latest
-    outputs:
-      artifacts_available: ${{ steps.check-artifacts.outputs.artifacts_available }}
-      publish_results: ${{ steps.get-info.outputs.publish_results }}
-      original_event: ${{ steps.get-info.outputs.original_event }}
-      original_action: ${{ steps.get-info.outputs.original_action }}
-      original_sha: ${{ steps.get-info.outputs.original_sha }}
-      original_ref: ${{ steps.get-info.outputs.original_ref }}
-      original_conclusion: ${{ steps.get-info.outputs.original_conclusion }}
-      original_run_id: ${{ steps.get-info.outputs.original_run_id }}
-      hw_tests_enabled: ${{ steps.get-info.outputs.hw_tests_enabled }}
-      hw_targets: ${{ steps.get-info.outputs.hw_targets }}
-      hw_types: ${{ steps.get-info.outputs.hw_types }}
-      wokwi_tests_enabled: ${{ steps.get-info.outputs.wokwi_tests_enabled }}
-      wokwi_targets: ${{ steps.get-info.outputs.wokwi_targets }}
-      wokwi_types: ${{ steps.get-info.outputs.wokwi_types }}
-      qemu_tests_enabled: ${{ steps.get-info.outputs.qemu_tests_enabled }}
-      qemu_targets: ${{ steps.get-info.outputs.qemu_targets }}
-      qemu_types: ${{ steps.get-info.outputs.qemu_types }}
-    steps:
-      - name: Download and Extract Artifacts
-        continue-on-error: true
-        uses: dawidd6/action-download-artifact@eab87c9830c39eff17e5a6eadb20bfb4bc880477 # v27
-        with:
-          run_id: ${{ github.event.workflow_run.id }}
-          path: ./artifacts
-
-      - name: Check if artifacts are available
-        id: check-artifacts
-        run: |
-          if [ -f ./artifacts/parent-artifacts/workflow_info.json ]; then
-            echo "artifacts_available=true" >> $GITHUB_OUTPUT
-          else
-            echo "artifacts_available=false" >> $GITHUB_OUTPUT
-            echo "No artifacts found. The triggering workflow may have been cancelled before uploading artifacts."
-          fi
-
-      - name: Get original info
-        id: get-info
-        if: steps.check-artifacts.outputs.artifacts_available == 'true'
-        run: |
-          # Inputs in workflow_info.json are already sanitized and safe to use
-
-          original_event=$(jq -r '.event' ./artifacts/parent-artifacts/workflow_info.json)
-          original_action=$(jq -r '.action' ./artifacts/parent-artifacts/workflow_info.json)
-          original_sha=$(jq -r '.sha' ./artifacts/parent-artifacts/workflow_info.json)
-          original_ref=$(jq -r '.ref' ./artifacts/parent-artifacts/workflow_info.json)
-          original_conclusion=$(jq -r '.conclusion' ./artifacts/parent-artifacts/workflow_info.json)
-          original_run_id=$(jq -r '.run_id' ./artifacts/parent-artifacts/workflow_info.json)
-          publish_results=$(jq -r '.publish_results // "true"' ./artifacts/parent-artifacts/workflow_info.json)
-
-          hw_tests_enabled=$(jq -r '.hw_tests_enabled' ./artifacts/parent-artifacts/workflow_info.json)
-          hw_targets=$(jq -c '.hw_targets' ./artifacts/parent-artifacts/workflow_info.json)
-          hw_types=$(jq -c '.hw_types' ./artifacts/parent-artifacts/workflow_info.json)
-          wokwi_tests_enabled=$(jq -r '.wokwi_tests_enabled' ./artifacts/parent-artifacts/workflow_info.json)
-          wokwi_targets=$(jq -c '.wokwi_targets' ./artifacts/parent-artifacts/workflow_info.json)
-          wokwi_types=$(jq -c '.wokwi_types' ./artifacts/parent-artifacts/workflow_info.json)
-          qemu_tests_enabled=$(jq -r '.qemu_tests_enabled' ./artifacts/parent-artifacts/workflow_info.json)
-          qemu_targets=$(jq -c '.qemu_targets' ./artifacts/parent-artifacts/workflow_info.json)
-          qemu_types=$(jq -c '.qemu_types' ./artifacts/parent-artifacts/workflow_info.json)
-
-          echo "hw_tests_enabled=$hw_tests_enabled" >> $GITHUB_OUTPUT
-          echo "hw_targets=$hw_targets" >> $GITHUB_OUTPUT
-          echo "hw_types=$hw_types" >> $GITHUB_OUTPUT
-          echo "wokwi_tests_enabled=$wokwi_tests_enabled" >> $GITHUB_OUTPUT
-          echo "wokwi_targets=$wokwi_targets" >> $GITHUB_OUTPUT
-          echo "wokwi_types=$wokwi_types" >> $GITHUB_OUTPUT
-          echo "qemu_tests_enabled=$qemu_tests_enabled" >> $GITHUB_OUTPUT
-          echo "qemu_targets=$qemu_targets" >> $GITHUB_OUTPUT
-          echo "qemu_types=$qemu_types" >> $GITHUB_OUTPUT
-          echo "original_event=$original_event" >> $GITHUB_OUTPUT
-          echo "original_action=$original_action" >> $GITHUB_OUTPUT
-          echo "original_sha=$original_sha" >> $GITHUB_OUTPUT
-          echo "original_ref=$original_ref" >> $GITHUB_OUTPUT
-          echo "original_conclusion=$original_conclusion" >> $GITHUB_OUTPUT
-          echo "original_run_id=$original_run_id" >> $GITHUB_OUTPUT
-          echo "publish_results=$publish_results" >> $GITHUB_OUTPUT
-
-          echo "hw_tests_enabled = $hw_tests_enabled"
-          echo "hw_targets = $hw_targets"
-          echo "hw_types = $hw_types"
-          echo "wokwi_tests_enabled = $wokwi_tests_enabled"
-          echo "wokwi_targets = $wokwi_targets"
-          echo "wokwi_types = $wokwi_types"
-          echo "qemu_tests_enabled = $qemu_tests_enabled"
-          echo "qemu_targets = $qemu_targets"
-          echo "qemu_types = $qemu_types"
-          echo "original_event = $original_event"
-          echo "original_action = $original_action"
-          echo "original_sha = $original_sha"
-          echo "original_ref = $original_ref"
-          echo "original_conclusion = $original_conclusion"
-          echo "original_run_id = $original_run_id"
-          echo "publish_results = $publish_results"
-
-      - name: Print links to other runs
-        env:
-          ORIGINAL_RUN_ID: ${{ steps.get-info.outputs.original_run_id }}
-        run: |
-          echo "Build and QEMU tests: https://github.com/${{ github.repository }}/actions/runs/$ORIGINAL_RUN_ID"
-          echo "Hardware and Wokwi tests: https://github.com/${{ github.repository }}/actions/runs/${{ github.event.workflow_run.id }}"
-
   unit-test-results:
     name: Unit Test Results
-    needs: get-artifacts
-    if: |
-      needs.get-artifacts.outputs.artifacts_available == 'true' && (
-        github.event.workflow_run.conclusion == 'success' ||
-        github.event.workflow_run.conclusion == 'failure' ||
-        github.event.workflow_run.conclusion == 'timed_out'
-      )
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion != 'cancelled'
     runs-on: ubuntu-latest
     permissions:
-      actions: write
-      statuses: write
+      actions: read
+      contents: read
       checks: write
+      statuses: write
       pull-requests: write
-      contents: write
+    env:
+      WOKWI_RUN_ID: ${{ github.event.workflow_run.id || github.run_id }}
+      PREVIEW: ${{ github.event_name == 'workflow_dispatch' }}
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - name: Get verified workflow information
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
         with:
-          ref: gh-pages
+          github-token: ${{ github.token }}
+          run-id: ${{ env.WOKWI_RUN_ID }}
+          name: parent-artifacts
+          path: artifacts/parent-artifacts
 
-      - name: Download and Extract Artifacts
-        uses: dawidd6/action-download-artifact@eab87c9830c39eff17e5a6eadb20bfb4bc880477 # v27
-        with:
-          run_id: ${{ github.event.workflow_run.id }}
-          path: ./artifacts
-
-      - name: Download and Extract Artifacts
-        uses: dawidd6/action-download-artifact@eab87c9830c39eff17e5a6eadb20bfb4bc880477 # v27
-        with:
-          run_id: ${{ needs.get-artifacts.outputs.original_run_id }}
-          path: ./build_artifacts
-
-      - name: Generate JUnit files for missing runs
+      - name: Read runtime provenance
+        id: info
         env:
-          GH_TOKEN: ${{ github.token }}
-          HW_TESTS_ENABLED: ${{ needs.get-artifacts.outputs.hw_tests_enabled }}
-          HW_TARGETS: ${{ needs.get-artifacts.outputs.hw_targets }}
-          HW_TYPES: ${{ needs.get-artifacts.outputs.hw_types }}
-          WOKWI_TESTS_ENABLED: ${{ needs.get-artifacts.outputs.wokwi_tests_enabled }}
-          WOKWI_TARGETS: ${{ needs.get-artifacts.outputs.wokwi_targets }}
-          WOKWI_TYPES: ${{ needs.get-artifacts.outputs.wokwi_types }}
-          QEMU_TESTS_ENABLED: ${{ needs.get-artifacts.outputs.qemu_tests_enabled }}
-          QEMU_TARGETS: ${{ needs.get-artifacts.outputs.qemu_targets }}
-          QEMU_TYPES: ${{ needs.get-artifacts.outputs.qemu_types }}
+          EXPECTED_PREVIEW_SHA: ${{ github.sha }}
         run: |
-          ls -la ./artifacts
-          ls -la ./build_artifacts
-          pip3 install pyyaml
-          wget https://raw.githubusercontent.com/${{ github.repository }}/master/.github/scripts/generate_missing_junits.py -O ./generate_missing_junits.py
-          python3 ./generate_missing_junits.py ./build_artifacts ./artifacts ./test_errors --previous-results ./runtime-test-results/test_results.json
+          python3 - <<'PY'
+          import json, os, re
+          from pathlib import Path
 
-      - name: Publish Unit Test Results
-        id: publish-test-results
+          info = json.loads(Path("artifacts/parent-artifacts/workflow_info.json").read_text())
+          if info.get("skip"):
+              with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+                  out.write("skip=true\n")
+              raise SystemExit(0)
+          event = info["event"]
+          assert event in {"schedule", "pull_request", "workflow_dispatch"}
+          for name in ("firmware_sha", "harness_sha", "sha"):
+              assert re.fullmatch(r"[a-f0-9]{40}", info[name]), f"Invalid {name}"
+          run = str(info["run_id"])
+          assert run.isdecimal()
+          preview = os.environ["PREVIEW"] == "true"
+          if preview:
+              assert event == "workflow_dispatch"
+              assert os.environ["GITHUB_REPOSITORY"] == "espressif/arduino-esp32"
+              assert os.environ["EXPECTED_PREVIEW_SHA"] == info["harness_sha"] == info["firmware_sha"]
+              assert run == os.environ["GITHUB_RUN_ID"]
+          elif event == "schedule":
+              assert info["firmware_sha"] == info["harness_sha"] == info["sha"]
+          with open(os.environ["GITHUB_OUTPUT"], "a") as out:
+              out.write(f"run_id={run}\nharness_sha={info['harness_sha']}\nsha={info['sha']}\nevent={event}\n")
+          PY
+
+      - name: Set the original run timestamp
+        if: steps.info.outputs.skip != 'true'
+        env:
+          BUILD_RUN_ID: ${{ steps.info.outputs.run_id }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          created=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN_ID" --jq .created_at)
+          jq --arg created "$created" '.run_started_at = $created' \
+            artifacts/parent-artifacts/workflow_info.json > workflow-info.tmp
+          mv workflow-info.tmp artifacts/parent-artifacts/workflow_info.json
+
+      - name: Download the same verified harness used by the runtime jobs
+        if: steps.info.outputs.skip != 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ env.WOKWI_RUN_ID }}
+          name: runtime-harness
+          path: ${{ runner.temp }}/runtime-harness
+
+      - name: Extract the harness
+        if: steps.info.outputs.skip != 'true'
+        run: |
+          mkdir -p harness
+          tar -xzf "$RUNNER_TEMP/runtime-harness/runtime-harness.tar.gz" -C harness
+
+      - name: Checkout last published runtime coverage
+        if: steps.info.outputs.skip != 'true'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          ref: gh-pages
+          path: previous
+
+      - name: Download runtime results
+        if: steps.info.outputs.skip != 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ env.WOKWI_RUN_ID }}
+          pattern: test-results-*
+          path: artifacts
+
+      - name: Download configuration build metadata
+        if: steps.info.outputs.skip != 'true'
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333 # v8.0.2
+        with:
+          github-token: ${{ github.token }}
+          run-id: ${{ steps.info.outputs.run_id }}
+          pattern: test-build-info-*
+          path: builds
+
+      - name: Reconcile required configurations with current attempts
+        id: coverage
+        if: steps.info.outputs.skip != 'true'
+        env:
+          UPSTREAM_CONCLUSION: ${{ inputs.runtime_result || github.event.workflow_run.conclusion }}
+        run: |
+          python3 -m pip install PyYAML==6.0.3
+          python3 harness/.github/scripts/generate_missing_junits.py \
+            builds artifacts coverage --tests harness/tests \
+            --workflow artifacts/parent-artifacts/workflow_info.json \
+            --previous-results previous/runtime-test-results/test_results.json \
+            --upstream-conclusion "$UPSTREAM_CONCLUSION"
+
+      - name: Publish test case diagnostics
+        id: junit
+        if: steps.info.outputs.skip != 'true'
         uses: EnricoMi/publish-unit-test-result-action@7622c5bf3d112a72ab4fa3951c2aa5723d8ab92d # v2.25.0
         with:
-          commit: ${{ needs.get-artifacts.outputs.original_sha }}
-          event_file: ./artifacts/parent-artifacts/event_file/event.json
-          event_name: ${{ needs.get-artifacts.outputs.original_event }}
+          commit: ${{ steps.info.outputs.sha }}
+          event_name: ${{ steps.info.outputs.event }}
+          event_file: artifacts/parent-artifacts/event_file/event.json
+          comment_mode: ${{ steps.info.outputs.event == 'pull_request' && 'changes in failures' || 'off' }}
           files: |
-            ./artifacts/**/*.xml
-            ./test_errors/**/*.xml
-          action_fail: true
-          action_fail_on_inconclusive: true
+            artifacts/**/*.xml
+            coverage/*.xml
+          action_fail: false
           compare_to_earlier_commit: false
-          json_file: ./unity_results.json
+          json_file: unity_results.json
           json_suite_details: true
 
-      - name: Upload JSON
+      - name: Render runtime report
+        if: ${{ !cancelled() && steps.coverage.outcome == 'success' }}
+        run: |
+          python3 harness/.github/scripts/runtime_table_generator.py \
+            --coverage coverage/runtime-coverage.json \
+            --workflow artifacts/parent-artifacts/workflow_info.json --output report
+          if [[ -f unity_results.json ]]; then
+            cp unity_results.json report/
+          fi
+          {
+            # Keep large matrices in the downloadable report.
+            printf '### Runtime test coverage\n\n'
+            jq -r '([.runs[] | select(.status != "ineligible")] as $req | "\([$req[] | select(.status == "passed")] | length)/\($req | length) configurations passed on the first attempt.")' report/test_results.json
+            jq -r 'if .degraded then "\nDegraded coverage: runner maintenance." else "" end' report/test_results.json
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Retain coverage and attempt summaries
+        if: ${{ !cancelled() && steps.coverage.outcome == 'success' }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        if: always()
         with:
-          name: unity_results
+          name: ${{ steps.info.outputs.event == 'schedule' && 'production-runtime-report' || 'reconciled-runtime-report' }}
+          path: report/
           overwrite: true
-          path: ./unity_results.json
-
-      - name: Clean up caches
-        if: always()
-        uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        env:
-          ORIGINAL_REF: ${{ needs.get-artifacts.outputs.original_ref }}
-          ORIGINAL_EVENT: ${{ needs.get-artifacts.outputs.original_event }}
-          ORIGINAL_ACTION: ${{ needs.get-artifacts.outputs.original_action }}
-        with:
-          script: |
-            const ref = process.env.ORIGINAL_REF;
-            const key_prefix = 'test-' + ref + '-';
-
-            if (process.env.ORIGINAL_EVENT == 'pull_request' && process.env.ORIGINAL_ACTION != 'closed') {
-              console.log('Skipping cache cleanup for open PR');
-              return;
-            }
-
-            await github.paginate(github.rest.actions.getActionsCacheList, {
-              owner: context.repo.owner,
-              repo: context.repo.repo,
-              per_page: 100,
-              key: key_prefix
-            }).then(caches => {
-              if (caches) {
-                for (const cache of caches) {
-                  console.log(`Deleting cache: ${cache.key}`);
-                  github.rest.actions.deleteActionsCacheById({
-                    owner: context.repo.owner,
-                    repo: context.repo.repo,
-                    cache_id: cache.id
-                  });
-                }
-              }
-            });
+          retention-days: 30
+          if-no-files-found: error
 
       - name: Report conclusion
+        if: ${{ !cancelled() && steps.info.outputs.sha != '' }}
         uses: actions/github-script@3a2844b7e9c422d3c10d287c895573f7108da1b3 # v9.0.0
-        if: always()
         env:
-          ORIGINAL_EVENT: ${{ needs.get-artifacts.outputs.original_event }}
-          ORIGINAL_SHA: ${{ needs.get-artifacts.outputs.original_sha }}
+          TEST_SHA: ${{ steps.info.outputs.sha }}
+          ORIGINAL_EVENT: ${{ steps.info.outputs.event }}
+          COVERAGE_FAILED: ${{ steps.coverage.outputs.failed }}
+          COVERAGE_DEGRADED: ${{ steps.coverage.outputs.degraded }}
+          JOB_STATUS: ${{ job.status }}
         with:
           script: |
-            const owner = '${{ github.repository_owner }}';
-            const repo = '${{ github.repository }}'.split('/')[1];
-            const sha = process.env.ORIGINAL_SHA;
-            core.debug(`owner: ${owner}`);
-            core.debug(`repo: ${repo}`);
-            core.debug(`sha: ${sha}`);
-            const { context: name, state } = (await github.rest.repos.createCommitStatus({
-              context: `Runtime Tests / Report results (${process.env.ORIGINAL_EVENT} -> workflow_run -> workflow_run)`,
-              owner: owner,
-              repo: repo,
-              sha: sha,
-              state: '${{ job.status }}',
-              description: '${{ job.status }}' == 'success' ? 'Runtime tests successful' : 'Runtime tests failed',
-              target_url: 'https://github.com/${{ github.repository }}/actions/runs/${{ github.run_id }}'
-            })).data;
-            core.info(`${name} is ${state}`);
+            const failed = process.env.JOB_STATUS !== 'success' || process.env.COVERAGE_FAILED !== 'false';
+            const degraded = process.env.COVERAGE_DEGRADED === 'true';
+            await github.rest.repos.createCommitStatus({
+              ...context.repo,
+              sha: process.env.TEST_SHA,
+              context: process.env.ORIGINAL_EVENT === 'workflow_dispatch'
+                ? 'Runtime Tests / Candidate preview'
+                : `Runtime Tests / Report results (${process.env.ORIGINAL_EVENT} -> workflow_run -> workflow_run)`,
+              state: failed ? 'failure' : 'success',
+              description: failed ? 'Runtime tests failed' : degraded ? 'Degraded: runner maintenance' : 'All required runtime tests passed',
+              target_url: `${context.serverUrl}/${context.repo.owner}/${context.repo.repo}/actions/runs/${context.runId}`
+            });
 
-      - name: Check if results should be published
-        id: check-publish
-        if: always()
-        env:
-          ORIGINAL_CONCLUSION: ${{ needs.get-artifacts.outputs.original_conclusion }}
-          WR_CONCLUSION: ${{ github.event.workflow_run.conclusion }}
-          PUBLISH_RESULTS: ${{ needs.get-artifacts.outputs.publish_results }}
-          ORIGINAL_EVENT: ${{ needs.get-artifacts.outputs.original_event }}
-        run: |
-          if [[ "$ORIGINAL_CONCLUSION" != "cancelled" && \
-                "$WR_CONCLUSION" != "cancelled" && \
-                "$PUBLISH_RESULTS" != "false" && \
-                ("$ORIGINAL_EVENT" == "schedule" || "$ORIGINAL_EVENT" == "workflow_dispatch") ]]; then
-            echo "should_publish=true" >> $GITHUB_OUTPUT
-          else
-            echo "should_publish=false" >> $GITHUB_OUTPUT
-          fi
-
-      - name: Generate report
-        if: ${{ !cancelled() && steps.check-publish.outputs.should_publish == 'true' }}
-        env:
-          HW_TESTS_ENABLED: ${{ needs.get-artifacts.outputs.hw_tests_enabled }}
-          HW_TARGETS: ${{ needs.get-artifacts.outputs.hw_targets }}
-          HW_TYPES: ${{ needs.get-artifacts.outputs.hw_types }}
-          WOKWI_TESTS_ENABLED: ${{ needs.get-artifacts.outputs.wokwi_tests_enabled }}
-          WOKWI_TARGETS: ${{ needs.get-artifacts.outputs.wokwi_targets }}
-          WOKWI_TYPES: ${{ needs.get-artifacts.outputs.wokwi_types }}
-          QEMU_TESTS_ENABLED: ${{ needs.get-artifacts.outputs.qemu_tests_enabled }}
-          QEMU_TARGETS: ${{ needs.get-artifacts.outputs.qemu_targets }}
-          QEMU_TYPES: ${{ needs.get-artifacts.outputs.qemu_types }}
-          WOKWI_RUN_ID: ${{ github.event.workflow_run.id }}
-          BUILD_RUN_ID: ${{ needs.get-artifacts.outputs.original_run_id }}
-          RESULTS_URL: ${{ fromJSON( steps.publish-test-results.outputs.json ).check_url }}
-          RESULTS_RUN_ID: ${{ github.run_id }}
-          REPORT_FILE: ./runtime-test-results/RUNTIME_TEST_RESULTS.md
-          ORIGINAL_SHA: ${{ needs.get-artifacts.outputs.original_sha }}
-          IS_FAILING: >-
-            ${{
-              needs.get-artifacts.outputs.original_conclusion == 'failure' ||
-              needs.get-artifacts.outputs.original_conclusion == 'cancelled' ||
-              needs.get-artifacts.outputs.original_conclusion == 'timed_out' ||
-              github.event.workflow_run.conclusion == 'failure' ||
-              github.event.workflow_run.conclusion == 'cancelled' ||
-              github.event.workflow_run.conclusion == 'timed_out' ||
-              job.status == 'failure'
-            }}
-        run: |
-          rm -rf $REPORT_FILE
-          mv -f ./unity_results.json ./runtime-test-results/unity_results.json
-          touch $REPORT_FILE
-          BUILD_FAILURE_CELLS=""
-          if [ -f ./test_errors/build_failure_cells.json ]; then
-            BUILD_FAILURE_CELLS="--build-failure-cells ./test_errors/build_failure_cells.json"
-          fi
-          wget https://raw.githubusercontent.com/${{ github.repository }}/master/.github/scripts/runtime_table_generator.py -O ./runtime-test-results/runtime_table_generator.py
-          python3 ./runtime-test-results/runtime_table_generator.py --results ./runtime-test-results/unity_results.json --sha $ORIGINAL_SHA --perf-dir ./artifacts --previous-results ./runtime-test-results/test_results.json $BUILD_FAILURE_CELLS >> $REPORT_FILE
-          mv -f ./test_results.json ./runtime-test-results/test_results.json
-          rm -rf artifacts
-
-      - name: Generate badge
-        if: ${{ !cancelled() && steps.check-publish.outputs.should_publish == 'true' }}
-        uses: jaywcjlove/generated-badges@b9f9c103e884574d6330c09c2b3f597a106040c3 # v1.1.0
-        with:
-          label: Runtime Tests
-          status: ${{ job.status == 'success' && 'passing' || 'failing' }}
-          output: runtime-test-results/badge.svg
-          color: ${{ job.status == 'success' && 'green' || 'red' }}
-          style: flat
-
-      - name: Push badge
-        if: ${{ !cancelled() && steps.check-publish.outputs.should_publish == 'true' }}
-        run: |
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          if [[ `git status --porcelain` ]]; then
-            git add runtime-test-results/RUNTIME_TEST_RESULTS.md runtime-test-results/badge.svg runtime-test-results/test_results.json runtime-test-results/unity_results.json
-            git commit -m "Updated runtime test results"
-            git push origin HEAD:gh-pages
-          fi
+      - name: Enforce current coverage
+        if: steps.info.outputs.skip != 'true' && steps.coverage.outputs.failed != 'false'
+        run: exit 1
