@@ -4,7 +4,7 @@
                 "sketches": [
 {"name": "libraries/ArduinoOTA/examples/BasicOTA",
                 "sizes": [{
-                        "flash_bytes": 1038412,
+                        "flash_bytes": 1038416,
                         "flash_percentage": 79,
                         "ram_bytes": 54604,
                         "ram_percentage": 17
@@ -12,7 +12,7 @@
                 },
 {"name": "libraries/BLE/examples/ClientSecure",
                 "sizes": [{
-                        "flash_bytes": 1130609,
+                        "flash_bytes": 1131553,
                         "flash_percentage": 36,
                         "ram_bytes": 42448,
                         "ram_percentage": 13
@@ -20,7 +20,7 @@
                 },
 {"name": "libraries/BLE/examples/MultiClientUART",
                 "sizes": [{
-                        "flash_bytes": 1167333,
+                        "flash_bytes": 1168253,
                         "flash_percentage": 37,
                         "ram_bytes": 42656,
                         "ram_percentage": 13
@@ -28,7 +28,7 @@
                 },
 {"name": "libraries/Console/examples/ConsoleGPIO",
                 "sizes": [{
-                        "flash_bytes": 342325,
+                        "flash_bytes": 342329,
                         "flash_percentage": 11,
                         "ram_bytes": 23464,
                         "ram_percentage": 7
@@ -36,7 +36,7 @@
                 },
 {"name": "libraries/ESP32/examples/CI/CIBoardsTest",
                 "sizes": [{
-                        "flash_bytes": 330957,
+                        "flash_bytes": 330965,
                         "flash_percentage": 11,
                         "ram_bytes": 24760,
                         "ram_percentage": 8
@@ -44,7 +44,7 @@
                 },
 {"name": "libraries/ESP32/examples/RMT/RMTReadXJT",
                 "sizes": [{
-                        "flash_bytes": 317540,
+                        "flash_bytes": 317544,
                         "flash_percentage": 10,
                         "ram_bytes": 24004,
                         "ram_percentage": 7
@@ -52,7 +52,7 @@
                 },
 {"name": "libraries/ESP32/examples/Serial/RS485_Echo_Demo",
                 "sizes": [{
-                        "flash_bytes": 302013,
+                        "flash_bytes": 302017,
                         "flash_percentage": 10,
                         "ram_bytes": 23280,
                         "ram_percentage": 7
@@ -60,7 +60,7 @@
                 },
 {"name": "libraries/ESP_I2S/examples/ES8388_loopback",
                 "sizes": [{
-                        "flash_bytes": 360817,
+                        "flash_bytes": 360821,
                         "flash_percentage": 28,
                         "ram_bytes": 24816,
                         "ram_percentage": 8
@@ -68,7 +68,7 @@
                 },
 {"name": "libraries/ESP_I2S/examples/Record_to_WAV",
                 "sizes": [{
-                        "flash_bytes": 423367,
+                        "flash_bytes": 423371,
                         "flash_percentage": 32,
                         "ram_bytes": 24092,
                         "ram_percentage": 7
@@ -76,7 +76,7 @@
                 },
 {"name": "libraries/ESP_NOW/examples/ESP_NOW_Broadcast_Master",
                 "sizes": [{
-                        "flash_bytes": 970541,
+                        "flash_bytes": 970545,
                         "flash_percentage": 74,
                         "ram_bytes": 48936,
                         "ram_percentage": 15
@@ -84,7 +84,7 @@
                 },
 {"name": "libraries/HTTPUpdate/examples/httpUpdate",
                 "sizes": [{
-                        "flash_bytes": 1141541,
+                        "flash_bytes": 1141545,
                         "flash_percentage": 58,
                         "ram_bytes": 52216,
                         "ram_percentage": 16
@@ -92,7 +92,7 @@
                 },
 {"name": "libraries/Matter/examples/Control/MatterSimpleBlinds",
                 "sizes": [{
-                        "flash_bytes": 1657492,
+                        "flash_bytes": 1657496,
                         "flash_percentage": 53,
                         "ram_bytes": 109892,
                         "ram_percentage": 34
@@ -100,7 +100,7 @@
                 },
 {"name": "libraries/Matter/examples/GettingStarted/MatterStatus",
                 "sizes": [{
-                        "flash_bytes": 1676560,
+                        "flash_bytes": 1676564,
                         "flash_percentage": 53,
                         "ram_bytes": 109708,
                         "ram_percentage": 33
@@ -108,7 +108,7 @@
                 },
 {"name": "libraries/Matter/examples/Sensors/MatterPressureSensor",
                 "sizes": [{
-                        "flash_bytes": 1649332,
+                        "flash_bytes": 1649336,
                         "flash_percentage": 52,
                         "ram_bytes": 109700,
                         "ram_percentage": 33
@@ -116,7 +116,7 @@
                 },
 {"name": "libraries/NetworkClientSecure/examples/WiFiClientTrustOnFirstUse",
                 "sizes": [{
-                        "flash_bytes": 1075609,
+                        "flash_bytes": 1075613,
                         "flash_percentage": 82,
                         "ram_bytes": 50296,
                         "ram_percentage": 15
@@ -124,7 +124,7 @@
                 },
 {"name": "libraries/Ticker/examples/Blinker",
                 "sizes": [{
-                        "flash_bytes": 277001,
+                        "flash_bytes": 277005,
                         "flash_percentage": 21,
                         "ram_bytes": 22932,
                         "ram_percentage": 7
@@ -132,7 +132,7 @@
                 },
 {"name": "libraries/Update/examples/HTTP_Client_AES_OTA_Update",
                 "sizes": [{
-                        "flash_bytes": 1032385,
+                        "flash_bytes": 1032389,
                         "flash_percentage": 79,
                         "ram_bytes": 51592,
                         "ram_percentage": 16
@@ -140,7 +140,7 @@
                 },
 {"name": "libraries/WebServer/examples/MultiHomedServers",
                 "sizes": [{
-                        "flash_bytes": 1048321,
+                        "flash_bytes": 1048325,
                         "flash_percentage": 80,
                         "ram_bytes": 52088,
                         "ram_percentage": 16
@@ -148,7 +148,7 @@
                 },
 {"name": "libraries/WiFi/examples/WiFiIPv6",
                 "sizes": [{
-                        "flash_bytes": 972769,
+                        "flash_bytes": 972773,
                         "flash_percentage": 74,
                         "ram_bytes": 50400,
                         "ram_percentage": 15
@@ -156,7 +156,7 @@
                 },
 {"name": "libraries/Wire/examples/WireSlave",
                 "sizes": [{
-                        "flash_bytes": 327577,
+                        "flash_bytes": 327581,
                         "flash_percentage": 25,
                         "ram_bytes": 24664,
                         "ram_percentage": 8
@@ -177,7 +177,7 @@
                 },
 {"name": "libraries/BLE/examples/ClientSecure",
                 "sizes": [{
-                        "flash_bytes": 631037,
+                        "flash_bytes": 631473,
                         "flash_percentage": 20,
                         "ram_bytes": 18312,
                         "ram_percentage": 6
@@ -185,7 +185,7 @@
                 },
 {"name": "libraries/BLE/examples/MultiClientUART",
                 "sizes": [{
-                        "flash_bytes": 657217,
+                        "flash_bytes": 657653,
                         "flash_percentage": 21,
                         "ram_bytes": 18552,
                         "ram_percentage": 6
@@ -249,7 +249,7 @@
                 },
 {"name": "libraries/Matter/examples/Control/MatterSimpleBlinds",
                 "sizes": [{
-                        "flash_bytes": 1996709,
+                        "flash_bytes": 1997149,
                         "flash_percentage": 63,
                         "ram_bytes": 88416,
                         "ram_percentage": 27
@@ -257,7 +257,7 @@
                 },
 {"name": "libraries/Matter/examples/GettingStarted/MatterStatus",
                 "sizes": [{
-                        "flash_bytes": 2032459,
+                        "flash_bytes": 2032903,
                         "flash_percentage": 65,
                         "ram_bytes": 88548,
                         "ram_percentage": 27
@@ -265,7 +265,7 @@
                 },
 {"name": "libraries/Matter/examples/Sensors/MatterPressureSensor",
                 "sizes": [{
-                        "flash_bytes": 1987077,
+                        "flash_bytes": 1987519,
                         "flash_percentage": 63,
                         "ram_bytes": 88336,
                         "ram_percentage": 27
@@ -334,7 +334,7 @@
                 },
 {"name": "libraries/BLE/examples/ClientSecure",
                 "sizes": [{
-                        "flash_bytes": 799901,
+                        "flash_bytes": 800331,
                         "flash_percentage": 25,
                         "ram_bytes": 22936,
                         "ram_percentage": 7
@@ -342,7 +342,7 @@
                 },
 {"name": "libraries/BLE/examples/MultiClientUART",
                 "sizes": [{
-                        "flash_bytes": 826049,
+                        "flash_bytes": 826479,
                         "flash_percentage": 26,
                         "ram_bytes": 23168,
                         "ram_percentage": 7
@@ -406,7 +406,7 @@
                 },
 {"name": "libraries/Matter/examples/Control/MatterSimpleBlinds",
                 "sizes": [{
-                        "flash_bytes": 2210193,
+                        "flash_bytes": 2210623,
                         "flash_percentage": 70,
                         "ram_bytes": 113576,
                         "ram_percentage": 35
@@ -414,7 +414,7 @@
                 },
 {"name": "libraries/Matter/examples/GettingStarted/MatterStatus",
                 "sizes": [{
-                        "flash_bytes": 2245835,
+                        "flash_bytes": 2246273,
                         "flash_percentage": 71,
                         "ram_bytes": 113580,
                         "ram_percentage": 35
@@ -422,7 +422,7 @@
                 },
 {"name": "libraries/Matter/examples/Sensors/MatterPressureSensor",
                 "sizes": [{
-                        "flash_bytes": 2200503,
+                        "flash_bytes": 2200939,
                         "flash_percentage": 70,
                         "ram_bytes": 113384,
                         "ram_percentage": 35
@@ -523,7 +523,7 @@
                 },
 {"name": "libraries/BLE/examples/ClientSecure",
                 "sizes": [{
-                        "flash_bytes": 741099,
+                        "flash_bytes": 741529,
                         "flash_percentage": 24,
                         "ram_bytes": 18620,
                         "ram_percentage": 6
@@ -531,7 +531,7 @@
                 },
 {"name": "libraries/BLE/examples/MultiClientUART",
                 "sizes": [{
-                        "flash_bytes": 767197,
+                        "flash_bytes": 767627,
                         "flash_percentage": 24,
                         "ram_bytes": 18860,
                         "ram_percentage": 6
@@ -595,7 +595,7 @@
                 },
 {"name": "libraries/Matter/examples/Control/MatterSimpleBlinds",
                 "sizes": [{
-                        "flash_bytes": 2770482,
+                        "flash_bytes": 2770904,
                         "flash_percentage": 88,
                         "ram_bytes": 140176,
                         "ram_percentage": 43
@@ -603,7 +603,7 @@
                 },
 {"name": "libraries/Matter/examples/GettingStarted/MatterStatus",
                 "sizes": [{
-                        "flash_bytes": 2806208,
+                        "flash_bytes": 2806634,
                         "flash_percentage": 89,
                         "ram_bytes": 140196,
                         "ram_percentage": 43
@@ -611,7 +611,7 @@
                 },
 {"name": "libraries/Matter/examples/Sensors/MatterPressureSensor",
                 "sizes": [{
-                        "flash_bytes": 2760852,
+                        "flash_bytes": 2761284,
                         "flash_percentage": 88,
                         "ram_bytes": 139984,
                         "ram_percentage": 43
@@ -704,7 +704,7 @@
                 "sketches": [
 {"name": "libraries/BLE/examples/ClientSecure",
                 "sizes": [{
-                        "flash_bytes": 754869,
+                        "flash_bytes": 755299,
                         "flash_percentage": 24,
                         "ram_bytes": 16940,
                         "ram_percentage": 5
@@ -712,7 +712,7 @@
                 },
 {"name": "libraries/BLE/examples/MultiClientUART",
                 "sizes": [{
-                        "flash_bytes": 780955,
+                        "flash_bytes": 781385,
                         "flash_percentage": 25,
                         "ram_bytes": 17172,
                         "ram_percentage": 5
@@ -760,7 +760,7 @@
                 },
 {"name": "libraries/Matter/examples/Control/MatterSimpleBlinds",
                 "sizes": [{
-                        "flash_bytes": 2283932,
+                        "flash_bytes": 2284364,
                         "flash_percentage": 73,
                         "ram_bytes": 101408,
                         "ram_percentage": 31
@@ -768,7 +768,7 @@
                 },
 {"name": "libraries/Matter/examples/GettingStarted/MatterStatus",
                 "sizes": [{
-                        "flash_bytes": 2321330,
+                        "flash_bytes": 2321762,
                         "flash_percentage": 74,
                         "ram_bytes": 101540,
                         "ram_percentage": 31
@@ -776,7 +776,7 @@
                 },
 {"name": "libraries/Matter/examples/Sensors/MatterPressureSensor",
                 "sizes": [{
-                        "flash_bytes": 2275254,
+                        "flash_bytes": 2275694,
                         "flash_percentage": 72,
                         "ram_bytes": 101344,
                         "ram_percentage": 31
@@ -1151,7 +1151,7 @@
                 },
 {"name": "libraries/BLE/examples/ClientSecure",
                 "sizes": [{
-                        "flash_bytes": 589600,
+                        "flash_bytes": 590008,
                         "flash_percentage": 19,
                         "ram_bytes": 28012,
                         "ram_percentage": 9
@@ -1159,7 +1159,7 @@
                 },
 {"name": "libraries/BLE/examples/MultiClientUART",
                 "sizes": [{
-                        "flash_bytes": 612952,
+                        "flash_bytes": 613360,
                         "flash_percentage": 19,
                         "ram_bytes": 28252,
                         "ram_percentage": 9
@@ -1231,7 +1231,7 @@
                 },
 {"name": "libraries/Matter/examples/Control/MatterSimpleBlinds",
                 "sizes": [{
-                        "flash_bytes": 1796932,
+                        "flash_bytes": 1797344,
                         "flash_percentage": 57,
                         "ram_bytes": 109728,
                         "ram_percentage": 33
@@ -1239,7 +1239,7 @@
                 },
 {"name": "libraries/Matter/examples/GettingStarted/MatterStatus",
                 "sizes": [{
-                        "flash_bytes": 1839548,
+                        "flash_bytes": 1839940,
                         "flash_percentage": 58,
                         "ram_bytes": 110016,
                         "ram_percentage": 34
@@ -1247,7 +1247,7 @@
                 },
 {"name": "libraries/Matter/examples/Sensors/MatterPressureSensor",
                 "sizes": [{
-                        "flash_bytes": 1789780,
+                        "flash_bytes": 1790212,
                         "flash_percentage": 57,
                         "ram_bytes": 109584,
                         "ram_percentage": 33
@@ -1332,7 +1332,7 @@
                 },
 {"name": "libraries/BLE/examples/ClientSecure",
                 "sizes": [{
-                        "flash_bytes": 944588,
+                        "flash_bytes": 945128,
                         "flash_percentage": 30,
                         "ram_bytes": 28716,
                         "ram_percentage": 9
@@ -1340,7 +1340,7 @@
                 },
 {"name": "libraries/BLE/examples/ISO_BigBroadcaster",
                 "sizes": [{
-                        "flash_bytes": 940234,
+                        "flash_bytes": 940770,
                         "flash_percentage": 30,
                         "ram_bytes": 28772,
                         "ram_percentage": 9
@@ -1348,7 +1348,7 @@
                 },
 {"name": "libraries/BLE/examples/MultiClientUART",
                 "sizes": [{
-                        "flash_bytes": 967086,
+                        "flash_bytes": 967622,
                         "flash_percentage": 31,
                         "ram_bytes": 28964,
                         "ram_percentage": 9
@@ -1356,7 +1356,7 @@
                 },
 {"name": "libraries/BLEAudio/examples/AuracastSource",
                 "sizes": [{
-                        "flash_bytes": 1473640,
+                        "flash_bytes": 1474168,
                         "flash_percentage": 47,
                         "ram_bytes": 42520,
                         "ram_percentage": 13
@@ -1428,7 +1428,7 @@
                 },
 {"name": "libraries/Matter/examples/Control/MatterSimpleBlinds",
                 "sizes": [{
-                        "flash_bytes": 2736242,
+                        "flash_bytes": 2736778,
                         "flash_percentage": 87,
                         "ram_bytes": 150072,
                         "ram_percentage": 46
@@ -1436,7 +1436,7 @@
                 },
 {"name": "libraries/Matter/examples/GettingStarted/MatterStatus",
                 "sizes": [{
-                        "flash_bytes": 2778350,
+                        "flash_bytes": 2778886,
                         "flash_percentage": 88,
                         "ram_bytes": 150564,
                         "ram_percentage": 46
@@ -1444,7 +1444,7 @@
                 },
 {"name": "libraries/Matter/examples/Sensors/MatterPressureSensor",
                 "sizes": [{
-                        "flash_bytes": 2727502,
+                        "flash_bytes": 2728038,
                         "flash_percentage": 87,
                         "ram_bytes": 149896,
                         "ram_percentage": 46

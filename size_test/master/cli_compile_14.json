@@ -4,7 +4,7 @@
                 "sketches": [
 {"name": "libraries/BLE/examples/Eddystone",
                 "sizes": [{
-                        "flash_bytes": 1100461,
+                        "flash_bytes": 1101369,
                         "flash_percentage": 35,
                         "ram_bytes": 42376,
                         "ram_percentage": 13
@@ -12,7 +12,7 @@
                 },
 {"name": "libraries/BLE/examples/Scan",
                 "sizes": [{
-                        "flash_bytes": 1104117,
+                        "flash_bytes": 1105025,
                         "flash_percentage": 35,
                         "ram_bytes": 42376,
                         "ram_percentage": 13
@@ -20,15 +20,15 @@
                 },
 {"name": "libraries/BluetoothSerial/examples/PasskeyEntry",
                 "sizes": [{
-                        "flash_bytes": 1093609,
-                        "flash_percentage": 83,
+                        "flash_bytes": 1094533,
+                        "flash_percentage": 84,
                         "ram_bytes": 42080,
                         "ram_percentage": 13
                         }]
                 },
 {"name": "libraries/ESP32/examples/AnalogOut/LEDCSoftwareFade",
                 "sizes": [{
-                        "flash_bytes": 284583,
+                        "flash_bytes": 284587,
                         "flash_percentage": 22,
                         "ram_bytes": 23236,
                         "ram_percentage": 7
@@ -36,7 +36,7 @@
                 },
 {"name": "libraries/ESP32/examples/DeepSleep/SmoothBlink_ULP_Code",
                 "sizes": [{
-                        "flash_bytes": 315120,
+                        "flash_bytes": 315124,
                         "flash_percentage": 24,
                         "ram_bytes": 23544,
                         "ram_percentage": 7
@@ -44,7 +44,7 @@
                 },
 {"name": "libraries/ESP32/examples/GPIO/FunctionalInterrupt",
                 "sizes": [{
-                        "flash_bytes": 307533,
+                        "flash_bytes": 307537,
                         "flash_percentage": 23,
                         "ram_bytes": 23784,
                         "ram_percentage": 7
@@ -52,7 +52,7 @@
                 },
 {"name": "libraries/ESP32/examples/Serial/BaudRateDetect_Demo",
                 "sizes": [{
-                        "flash_bytes": 301457,
+                        "flash_bytes": 301461,
                         "flash_percentage": 23,
                         "ram_bytes": 23280,
                         "ram_percentage": 7
@@ -60,7 +60,7 @@
                 },
 {"name": "libraries/ESP32/examples/Serial/print64bitVariable",
                 "sizes": [{
-                        "flash_bytes": 302749,
+                        "flash_bytes": 302753,
                         "flash_percentage": 23,
                         "ram_bytes": 23280,
                         "ram_percentage": 7
@@ -68,7 +68,7 @@
                 },
 {"name": "libraries/ESP_NOW/examples/ESP_NOW_Network",
                 "sizes": [{
-                        "flash_bytes": 974148,
+                        "flash_bytes": 974152,
                         "flash_percentage": 74,
                         "ram_bytes": 49116,
                         "ram_percentage": 15
@@ -76,7 +76,7 @@
                 },
 {"name": "libraries/HTTPClient/examples/CustomHeaders",
                 "sizes": [{
-                        "flash_bytes": 1175909,
+                        "flash_bytes": 1175913,
                         "flash_percentage": 37,
                         "ram_bytes": 51472,
                         "ram_percentage": 16
@@ -84,7 +84,7 @@
                 },
 {"name": "libraries/Hash/examples/SHA3Stream",
                 "sizes": [{
-                        "flash_bytes": 306365,
+                        "flash_bytes": 306369,
                         "flash_percentage": 10,
                         "ram_bytes": 23296,
                         "ram_percentage": 7
@@ -92,7 +92,7 @@
                 },
 {"name": "libraries/Matter/examples/Control/MatterTemperatureControlledCabinet",
                 "sizes": [{
-                        "flash_bytes": 1645604,
+                        "flash_bytes": 1645608,
                         "flash_percentage": 52,
                         "ram_bytes": 109796,
                         "ram_percentage": 34
@@ -100,7 +100,7 @@
                 },
 {"name": "libraries/Matter/examples/Lighting/MatterDimmableLight",
                 "sizes": [{
-                        "flash_bytes": 1695858,
+                        "flash_bytes": 1695862,
                         "flash_percentage": 54,
                         "ram_bytes": 109984,
                         "ram_percentage": 34
@@ -108,7 +108,7 @@
                 },
 {"name": "libraries/Matter/examples/Sensors/MatterTemperatureSensor",
                 "sizes": [{
-                        "flash_bytes": 1648928,
+                        "flash_bytes": 1648932,
                         "flash_percentage": 52,
                         "ram_bytes": 109700,
                         "ram_percentage": 33
@@ -116,7 +116,7 @@
                 },
 {"name": "libraries/SD_MMC/examples/SDMMC_time",
                 "sizes": [{
-                        "flash_bytes": 1064779,
+                        "flash_bytes": 1064783,
                         "flash_percentage": 81,
                         "ram_bytes": 50692,
                         "ram_percentage": 15
@@ -124,7 +124,7 @@
                 },
 {"name": "libraries/WebServer/examples/AdvancedWebServer",
                 "sizes": [{
-                        "flash_bytes": 1047116,
+                        "flash_bytes": 1047120,
                         "flash_percentage": 80,
                         "ram_bytes": 52588,
                         "ram_percentage": 16
@@ -132,7 +132,7 @@
                 },
 {"name": "libraries/WebServer/examples/HttpBasicAuth",
                 "sizes": [{
-                        "flash_bytes": 1073852,
+                        "flash_bytes": 1073856,
                         "flash_percentage": 82,
                         "ram_bytes": 55020,
                         "ram_percentage": 17
@@ -140,7 +140,7 @@
                 },
 {"name": "libraries/WiFi/examples/FTM/FTM_Initiator",
                 "sizes": [{
-                        "flash_bytes": 958617,
+                        "flash_bytes": 958621,
                         "flash_percentage": 73,
                         "ram_bytes": 48712,
                         "ram_percentage": 15
@@ -148,7 +148,7 @@
                 },
 {"name": "libraries/WiFi/examples/WiFiMultiAdvanced",
                 "sizes": [{
-                        "flash_bytes": 1136617,
+                        "flash_bytes": 1136621,
                         "flash_percentage": 36,
                         "ram_bytes": 51608,
                         "ram_percentage": 16
@@ -156,7 +156,7 @@
                 },
 {"name": "libraries/Zigbee/examples/Zigbee_Range_Extender",
                 "sizes": [{
-                        "flash_bytes": 660225,
+                        "flash_bytes": 660229,
                         "flash_percentage": 50,
                         "ram_bytes": 31216,
                         "ram_percentage": 10
@@ -169,7 +169,7 @@
                 "sketches": [
 {"name": "libraries/BLE/examples/Eddystone",
                 "sizes": [{
-                        "flash_bytes": 598067,
+                        "flash_bytes": 598503,
                         "flash_percentage": 19,
                         "ram_bytes": 18256,
                         "ram_percentage": 6
@@ -177,7 +177,7 @@
                 },
 {"name": "libraries/BLE/examples/Scan",
                 "sizes": [{
-                        "flash_bytes": 605341,
+                        "flash_bytes": 605777,
                         "flash_percentage": 19,
                         "ram_bytes": 18240,
                         "ram_percentage": 6
@@ -241,7 +241,7 @@
                 },
 {"name": "libraries/Matter/examples/Control/MatterTemperatureControlledCabinet",
                 "sizes": [{
-                        "flash_bytes": 1982971,
+                        "flash_bytes": 1983405,
                         "flash_percentage": 63,
                         "ram_bytes": 88440,
                         "ram_percentage": 27
@@ -249,7 +249,7 @@
                 },
 {"name": "libraries/Matter/examples/Lighting/MatterDimmableLight",
                 "sizes": [{
-                        "flash_bytes": 2043191,
+                        "flash_bytes": 2043635,
                         "flash_percentage": 65,
                         "ram_bytes": 88636,
                         "ram_percentage": 27
@@ -257,7 +257,7 @@
                 },
 {"name": "libraries/Matter/examples/Sensors/MatterTemperatureSensor",
                 "sizes": [{
-                        "flash_bytes": 1986755,
+                        "flash_bytes": 1987189,
                         "flash_percentage": 63,
                         "ram_bytes": 88336,
                         "ram_percentage": 27
@@ -265,7 +265,7 @@
                 },
 {"name": "libraries/RainMaker/examples/RMakerCustomAirCooler",
                 "sizes": [{
-                        "flash_bytes": 1768175,
+                        "flash_bytes": 1768611,
                         "flash_percentage": 44,
                         "ram_bytes": 43628,
                         "ram_percentage": 13
@@ -318,7 +318,7 @@
                 "sketches": [
 {"name": "libraries/BLE/examples/Eddystone",
                 "sizes": [{
-                        "flash_bytes": 766491,
+                        "flash_bytes": 766921,
                         "flash_percentage": 24,
                         "ram_bytes": 22880,
                         "ram_percentage": 7
@@ -326,7 +326,7 @@
                 },
 {"name": "libraries/BLE/examples/Scan",
                 "sizes": [{
-                        "flash_bytes": 774479,
+                        "flash_bytes": 774901,
                         "flash_percentage": 25,
                         "ram_bytes": 22864,
                         "ram_percentage": 7
@@ -390,7 +390,7 @@
                 },
 {"name": "libraries/Matter/examples/Control/MatterTemperatureControlledCabinet",
                 "sizes": [{
-                        "flash_bytes": 2196375,
+                        "flash_bytes": 2196803,
                         "flash_percentage": 70,
                         "ram_bytes": 113504,
                         "ram_percentage": 35
@@ -398,7 +398,7 @@
                 },
 {"name": "libraries/Matter/examples/Lighting/MatterDimmableLight",
                 "sizes": [{
-                        "flash_bytes": 2256499,
+                        "flash_bytes": 2256927,
                         "flash_percentage": 72,
                         "ram_bytes": 113668,
                         "ram_percentage": 35
@@ -406,7 +406,7 @@
                 },
 {"name": "libraries/Matter/examples/Sensors/MatterTemperatureSensor",
                 "sizes": [{
-                        "flash_bytes": 2200183,
+                        "flash_bytes": 2200611,
                         "flash_percentage": 70,
                         "ram_bytes": 113384,
                         "ram_percentage": 35
@@ -438,7 +438,7 @@
                 },
 {"name": "libraries/RainMaker/examples/RMakerCustomAirCooler",
                 "sizes": [{
-                        "flash_bytes": 1979799,
+                        "flash_bytes": 1980233,
                         "flash_percentage": 49,
                         "ram_bytes": 56572,
                         "ram_percentage": 17
@@ -507,15 +507,15 @@
                 "sketches": [
 {"name": "libraries/BLE/examples/Eddystone",
                 "sizes": [{
-                        "flash_bytes": 707469,
-                        "flash_percentage": 22,
+                        "flash_bytes": 707899,
+                        "flash_percentage": 23,
                         "ram_bytes": 18556,
                         "ram_percentage": 6
                         }]
                 },
 {"name": "libraries/BLE/examples/Scan",
                 "sizes": [{
-                        "flash_bytes": 715559,
+                        "flash_bytes": 715981,
                         "flash_percentage": 23,
                         "ram_bytes": 18540,
                         "ram_percentage": 6
@@ -579,7 +579,7 @@
                 },
 {"name": "libraries/Matter/examples/Control/MatterTemperatureControlledCabinet",
                 "sizes": [{
-                        "flash_bytes": 2756664,
+                        "flash_bytes": 2757096,
                         "flash_percentage": 88,
                         "ram_bytes": 140088,
                         "ram_percentage": 43
@@ -587,7 +587,7 @@
                 },
 {"name": "libraries/Matter/examples/Lighting/MatterDimmableLight",
                 "sizes": [{
-                        "flash_bytes": 2816912,
+                        "flash_bytes": 2817340,
                         "flash_percentage": 90,
                         "ram_bytes": 140276,
                         "ram_percentage": 43
@@ -595,7 +595,7 @@
                 },
 {"name": "libraries/Matter/examples/Sensors/MatterTemperatureSensor",
                 "sizes": [{
-                        "flash_bytes": 2760520,
+                        "flash_bytes": 2760952,
                         "flash_percentage": 88,
                         "ram_bytes": 139984,
                         "ram_percentage": 43
@@ -627,7 +627,7 @@
                 },
 {"name": "libraries/RainMaker/examples/RMakerCustomAirCooler",
                 "sizes": [{
-                        "flash_bytes": 1923295,
+                        "flash_bytes": 1923719,
                         "flash_percentage": 48,
                         "ram_bytes": 49040,
                         "ram_percentage": 15
@@ -696,7 +696,7 @@
                 "sketches": [
 {"name": "libraries/BLE/examples/Eddystone",
                 "sizes": [{
-                        "flash_bytes": 721235,
+                        "flash_bytes": 721665,
                         "flash_percentage": 23,
                         "ram_bytes": 16892,
                         "ram_percentage": 5
@@ -704,7 +704,7 @@
                 },
 {"name": "libraries/BLE/examples/Scan",
                 "sizes": [{
-                        "flash_bytes": 729313,
+                        "flash_bytes": 729735,
                         "flash_percentage": 23,
                         "ram_bytes": 16876,
                         "ram_percentage": 5
@@ -752,7 +752,7 @@
                 },
 {"name": "libraries/Matter/examples/Control/MatterTemperatureControlledCabinet",
                 "sizes": [{
-                        "flash_bytes": 2271100,
+                        "flash_bytes": 2271524,
                         "flash_percentage": 72,
                         "ram_bytes": 101440,
                         "ram_percentage": 31
@@ -760,7 +760,7 @@
                 },
 {"name": "libraries/Matter/examples/Lighting/MatterDimmableLight",
                 "sizes": [{
-                        "flash_bytes": 2332298,
+                        "flash_bytes": 2332732,
                         "flash_percentage": 74,
                         "ram_bytes": 101620,
                         "ram_percentage": 31
@@ -768,7 +768,7 @@
                 },
 {"name": "libraries/Matter/examples/Sensors/MatterTemperatureSensor",
                 "sizes": [{
-                        "flash_bytes": 2274922,
+                        "flash_bytes": 2275354,
                         "flash_percentage": 72,
                         "ram_bytes": 101344,
                         "ram_percentage": 31
@@ -1103,7 +1103,7 @@
                 "sketches": [
 {"name": "libraries/BLE/examples/Eddystone",
                 "sizes": [{
-                        "flash_bytes": 561932,
+                        "flash_bytes": 562340,
                         "flash_percentage": 18,
                         "ram_bytes": 27964,
                         "ram_percentage": 9
@@ -1111,7 +1111,7 @@
                 },
 {"name": "libraries/BLE/examples/Scan",
                 "sizes": [{
-                        "flash_bytes": 568352,
+                        "flash_bytes": 568760,
                         "flash_percentage": 18,
                         "ram_bytes": 27932,
                         "ram_percentage": 9
@@ -1175,7 +1175,7 @@
                 },
 {"name": "libraries/Matter/examples/Control/MatterTemperatureControlledCabinet",
                 "sizes": [{
-                        "flash_bytes": 1786424,
+                        "flash_bytes": 1786824,
                         "flash_percentage": 57,
                         "ram_bytes": 109696,
                         "ram_percentage": 33
@@ -1183,7 +1183,7 @@
                 },
 {"name": "libraries/Matter/examples/Lighting/MatterDimmableLight",
                 "sizes": [{
-                        "flash_bytes": 1849096,
+                        "flash_bytes": 1849520,
                         "flash_percentage": 59,
                         "ram_bytes": 110080,
                         "ram_percentage": 34
@@ -1191,7 +1191,7 @@
                 },
 {"name": "libraries/Matter/examples/Sensors/MatterTemperatureSensor",
                 "sizes": [{
-                        "flash_bytes": 1789396,
+                        "flash_bytes": 1789772,
                         "flash_percentage": 57,
                         "ram_bytes": 109584,
                         "ram_percentage": 33
@@ -1199,7 +1199,7 @@
                 },
 {"name": "libraries/RainMaker/examples/RMakerCustomAirCooler",
                 "sizes": [{
-                        "flash_bytes": 1628870,
+                        "flash_bytes": 1629278,
                         "flash_percentage": 40,
                         "ram_bytes": 52956,
                         "ram_percentage": 16
@@ -1276,7 +1276,7 @@
                 "sketches": [
 {"name": "libraries/BLE/examples/Eddystone",
                 "sizes": [{
-                        "flash_bytes": 914018,
+                        "flash_bytes": 914554,
                         "flash_percentage": 29,
                         "ram_bytes": 28668,
                         "ram_percentage": 9
@@ -1284,7 +1284,7 @@
                 },
 {"name": "libraries/BLE/examples/Scan",
                 "sizes": [{
-                        "flash_bytes": 921448,
+                        "flash_bytes": 921988,
                         "flash_percentage": 29,
                         "ram_bytes": 28644,
                         "ram_percentage": 9
@@ -1348,7 +1348,7 @@
                 },
 {"name": "libraries/Matter/examples/Control/MatterTemperatureControlledCabinet",
                 "sizes": [{
-                        "flash_bytes": 2723980,
+                        "flash_bytes": 2724516,
                         "flash_percentage": 87,
                         "ram_bytes": 149992,
                         "ram_percentage": 46
@@ -1356,7 +1356,7 @@
                 },
 {"name": "libraries/Matter/examples/Lighting/MatterDimmableLight",
                 "sizes": [{
-                        "flash_bytes": 2787810,
+                        "flash_bytes": 2788346,
                         "flash_percentage": 89,
                         "ram_bytes": 150652,
                         "ram_percentage": 46
@@ -1364,7 +1364,7 @@
                 },
 {"name": "libraries/Matter/examples/Sensors/MatterTemperatureSensor",
                 "sizes": [{
-                        "flash_bytes": 2727148,
+                        "flash_bytes": 2727684,
                         "flash_percentage": 87,
                         "ram_bytes": 149896,
                         "ram_percentage": 46
@@ -1396,7 +1396,7 @@
                 },
 {"name": "libraries/RainMaker/examples/RMakerCustomAirCooler",
                 "sizes": [{
-                        "flash_bytes": 2028934,
+                        "flash_bytes": 2029474,
                         "flash_percentage": 50,
                         "ram_bytes": 59772,
                         "ram_percentage": 18

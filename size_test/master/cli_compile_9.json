@@ -4,7 +4,7 @@
                 "sketches": [
 {"name": "libraries/BLE/examples/Beacon_Scanner",
                 "sizes": [{
-                        "flash_bytes": 1106593,
+                        "flash_bytes": 1107501,
                         "flash_percentage": 35,
                         "ram_bytes": 42376,
                         "ram_percentage": 13
@@ -12,7 +12,7 @@
                 },
 {"name": "libraries/BLE/examples/HID_Keyboard",
                 "sizes": [{
-                        "flash_bytes": 1156269,
+                        "flash_bytes": 1157189,
                         "flash_percentage": 37,
                         "ram_bytes": 42536,
                         "ram_percentage": 13
@@ -20,15 +20,15 @@
                 },
 {"name": "libraries/BluetoothSerial/examples/MultiClientSerial",
                 "sizes": [{
-                        "flash_bytes": 1094133,
-                        "flash_percentage": 83,
+                        "flash_bytes": 1095049,
+                        "flash_percentage": 84,
                         "ram_bytes": 42080,
                         "ram_percentage": 13
                         }]
                 },
 {"name": "libraries/Console/examples/ConsoleWiFi",
                 "sizes": [{
-                        "flash_bytes": 1010917,
+                        "flash_bytes": 1010921,
                         "flash_percentage": 77,
                         "ram_bytes": 50216,
                         "ram_percentage": 15
@@ -36,7 +36,7 @@
                 },
 {"name": "libraries/ESP32/examples/FreeRTOS/Mutex",
                 "sizes": [{
-                        "flash_bytes": 302056,
+                        "flash_bytes": 302060,
                         "flash_percentage": 23,
                         "ram_bytes": 23412,
                         "ram_percentage": 7
@@ -44,7 +44,7 @@
                 },
 {"name": "libraries/ESP32/examples/RMT/RMT_EndOfTransmissionState",
                 "sizes": [{
-                        "flash_bytes": 316352,
+                        "flash_bytes": 316356,
                         "flash_percentage": 24,
                         "ram_bytes": 23452,
                         "ram_percentage": 7
@@ -52,7 +52,7 @@
                 },
 {"name": "libraries/ESP32/examples/Serial/RxTimeout_Demo",
                 "sizes": [{
-                        "flash_bytes": 302477,
+                        "flash_bytes": 302481,
                         "flash_percentage": 23,
                         "ram_bytes": 23296,
                         "ram_percentage": 7
@@ -60,7 +60,7 @@
                 },
 {"name": "libraries/ESP_I2S/examples/Simple_tone",
                 "sizes": [{
-                        "flash_bytes": 329169,
+                        "flash_bytes": 329173,
                         "flash_percentage": 25,
                         "ram_bytes": 23552,
                         "ram_percentage": 7
@@ -68,7 +68,7 @@
                 },
 {"name": "libraries/Ethernet/examples/ETH_WIFI_BRIDGE",
                 "sizes": [{
-                        "flash_bytes": 1059209,
+                        "flash_bytes": 1059213,
                         "flash_percentage": 81,
                         "ram_bytes": 49292,
                         "ram_percentage": 15
@@ -76,7 +76,7 @@
                 },
 {"name": "libraries/HTTPClient/examples/HTTPClientEnterprise",
                 "sizes": [{
-                        "flash_bytes": 1135369,
+                        "flash_bytes": 1135373,
                         "flash_percentage": 36,
                         "ram_bytes": 51560,
                         "ram_percentage": 16
@@ -84,7 +84,7 @@
                 },
 {"name": "libraries/LittleFS/examples/LITTLEFS_test",
                 "sizes": [{
-                        "flash_bytes": 350045,
+                        "flash_bytes": 350049,
                         "flash_percentage": 11,
                         "ram_bytes": 23944,
                         "ram_percentage": 7
@@ -92,7 +92,7 @@
                 },
 {"name": "libraries/Matter/examples/Control/MatterFan",
                 "sizes": [{
-                        "flash_bytes": 1681058,
+                        "flash_bytes": 1681062,
                         "flash_percentage": 53,
                         "ram_bytes": 110112,
                         "ram_percentage": 34
@@ -100,7 +100,7 @@
                 },
 {"name": "libraries/Matter/examples/GettingStarted/MatterEvents",
                 "sizes": [{
-                        "flash_bytes": 1675664,
+                        "flash_bytes": 1675668,
                         "flash_percentage": 53,
                         "ram_bytes": 109692,
                         "ram_percentage": 33
@@ -108,7 +108,7 @@
                 },
 {"name": "libraries/Matter/examples/Sensors/MatterOccupancySensor",
                 "sizes": [{
-                        "flash_bytes": 1650968,
+                        "flash_bytes": 1650972,
                         "flash_percentage": 52,
                         "ram_bytes": 109724,
                         "ram_percentage": 33
@@ -116,7 +116,7 @@
                 },
 {"name": "libraries/NetworkClientSecure/examples/WiFiClientShowPeerCredentials",
                 "sizes": [{
-                        "flash_bytes": 1107465,
+                        "flash_bytes": 1107469,
                         "flash_percentage": 84,
                         "ram_bytes": 51416,
                         "ram_percentage": 16
@@ -124,7 +124,7 @@
                 },
 {"name": "libraries/SD_MMC/examples/SDMMC_Test",
                 "sizes": [{
-                        "flash_bytes": 399663,
+                        "flash_bytes": 399667,
                         "flash_percentage": 30,
                         "ram_bytes": 24468,
                         "ram_percentage": 7
@@ -132,7 +132,7 @@
                 },
 {"name": "libraries/WebServer/examples/WebUpdate",
                 "sizes": [{
-                        "flash_bytes": 1063993,
+                        "flash_bytes": 1063997,
                         "flash_percentage": 81,
                         "ram_bytes": 52840,
                         "ram_percentage": 16
@@ -140,7 +140,7 @@
                 },
 {"name": "libraries/WiFi/examples/WiFiExtender",
                 "sizes": [{
-                        "flash_bytes": 960001,
+                        "flash_bytes": 960005,
                         "flash_percentage": 73,
                         "ram_bytes": 48824,
                         "ram_percentage": 15
@@ -148,7 +148,7 @@
                 },
 {"name": "libraries/Wire/examples/WireScan",
                 "sizes": [{
-                        "flash_bytes": 326665,
+                        "flash_bytes": 326669,
                         "flash_percentage": 25,
                         "ram_bytes": 24664,
                         "ram_percentage": 8
@@ -156,7 +156,7 @@
                 },
 {"name": "libraries/Zigbee/examples/Zigbee_Color_Dimmer_Switch",
                 "sizes": [{
-                        "flash_bytes": 688725,
+                        "flash_bytes": 688729,
                         "flash_percentage": 53,
                         "ram_bytes": 31320,
                         "ram_percentage": 10
@@ -164,7 +164,7 @@
                 },
 {"name": "libraries/Zigbee/examples/Zigbee_On_Off_Switch",
                 "sizes": [{
-                        "flash_bytes": 669969,
+                        "flash_bytes": 669973,
                         "flash_percentage": 51,
                         "ram_bytes": 31760,
                         "ram_percentage": 10
@@ -177,7 +177,7 @@
                 "sketches": [
 {"name": "libraries/BLE/examples/Beacon_Scanner",
                 "sizes": [{
-                        "flash_bytes": 608303,
+                        "flash_bytes": 608731,
                         "flash_percentage": 19,
                         "ram_bytes": 18240,
                         "ram_percentage": 6
@@ -185,7 +185,7 @@
                 },
 {"name": "libraries/BLE/examples/HID_Keyboard",
                 "sizes": [{
-                        "flash_bytes": 644019,
+                        "flash_bytes": 644447,
                         "flash_percentage": 20,
                         "ram_bytes": 18432,
                         "ram_percentage": 6
@@ -257,7 +257,7 @@
                 },
 {"name": "libraries/Matter/examples/Control/MatterFan",
                 "sizes": [{
-                        "flash_bytes": 2023213,
+                        "flash_bytes": 2023645,
                         "flash_percentage": 64,
                         "ram_bytes": 88692,
                         "ram_percentage": 27
@@ -265,7 +265,7 @@
                 },
 {"name": "libraries/Matter/examples/GettingStarted/MatterEvents",
                 "sizes": [{
-                        "flash_bytes": 2016897,
+                        "flash_bytes": 2017329,
                         "flash_percentage": 64,
                         "ram_bytes": 88352,
                         "ram_percentage": 27
@@ -273,7 +273,7 @@
                 },
 {"name": "libraries/Matter/examples/Sensors/MatterOccupancySensor",
                 "sizes": [{
-                        "flash_bytes": 1989119,
+                        "flash_bytes": 1989553,
                         "flash_percentage": 63,
                         "ram_bytes": 88368,
                         "ram_percentage": 27
@@ -334,7 +334,7 @@
                 "sketches": [
 {"name": "libraries/BLE/examples/Beacon_Scanner",
                 "sizes": [{
-                        "flash_bytes": 777435,
+                        "flash_bytes": 777857,
                         "flash_percentage": 25,
                         "ram_bytes": 22864,
                         "ram_percentage": 7
@@ -342,7 +342,7 @@
                 },
 {"name": "libraries/BLE/examples/HID_Keyboard",
                 "sizes": [{
-                        "flash_bytes": 812383,
+                        "flash_bytes": 812805,
                         "flash_percentage": 26,
                         "ram_bytes": 23048,
                         "ram_percentage": 7
@@ -414,7 +414,7 @@
                 },
 {"name": "libraries/Matter/examples/Control/MatterFan",
                 "sizes": [{
-                        "flash_bytes": 2238995,
+                        "flash_bytes": 2239427,
                         "flash_percentage": 71,
                         "ram_bytes": 113908,
                         "ram_percentage": 35
@@ -422,7 +422,7 @@
                 },
 {"name": "libraries/Matter/examples/GettingStarted/MatterEvents",
                 "sizes": [{
-                        "flash_bytes": 2230453,
+                        "flash_bytes": 2230875,
                         "flash_percentage": 71,
                         "ram_bytes": 113392,
                         "ram_percentage": 35
@@ -430,7 +430,7 @@
                 },
 {"name": "libraries/Matter/examples/Sensors/MatterOccupancySensor",
                 "sizes": [{
-                        "flash_bytes": 2202563,
+                        "flash_bytes": 2202991,
                         "flash_percentage": 70,
                         "ram_bytes": 113432,
                         "ram_percentage": 35
@@ -523,7 +523,7 @@
                 "sketches": [
 {"name": "libraries/BLE/examples/Beacon_Scanner",
                 "sizes": [{
-                        "flash_bytes": 718619,
+                        "flash_bytes": 719041,
                         "flash_percentage": 23,
                         "ram_bytes": 18540,
                         "ram_percentage": 6
@@ -531,7 +531,7 @@
                 },
 {"name": "libraries/BLE/examples/HID_Keyboard",
                 "sizes": [{
-                        "flash_bytes": 753585,
+                        "flash_bytes": 754007,
                         "flash_percentage": 24,
                         "ram_bytes": 18724,
                         "ram_percentage": 6
@@ -603,7 +603,7 @@
                 },
 {"name": "libraries/Matter/examples/Control/MatterFan",
                 "sizes": [{
-                        "flash_bytes": 2800052,
+                        "flash_bytes": 2800484,
                         "flash_percentage": 89,
                         "ram_bytes": 140532,
                         "ram_percentage": 43
@@ -611,7 +611,7 @@
                 },
 {"name": "libraries/Matter/examples/GettingStarted/MatterEvents",
                 "sizes": [{
-                        "flash_bytes": 2790842,
+                        "flash_bytes": 2791264,
                         "flash_percentage": 89,
                         "ram_bytes": 139992,
                         "ram_percentage": 43
@@ -619,7 +619,7 @@
                 },
 {"name": "libraries/Matter/examples/Sensors/MatterOccupancySensor",
                 "sizes": [{
-                        "flash_bytes": 2762860,
+                        "flash_bytes": 2763284,
                         "flash_percentage": 88,
                         "ram_bytes": 140016,
                         "ram_percentage": 43
@@ -712,7 +712,7 @@
                 "sketches": [
 {"name": "libraries/BLE/examples/Beacon_Scanner",
                 "sizes": [{
-                        "flash_bytes": 732373,
+                        "flash_bytes": 732795,
                         "flash_percentage": 23,
                         "ram_bytes": 16876,
                         "ram_percentage": 5
@@ -720,7 +720,7 @@
                 },
 {"name": "libraries/BLE/examples/HID_Keyboard",
                 "sizes": [{
-                        "flash_bytes": 767343,
+                        "flash_bytes": 767765,
                         "flash_percentage": 24,
                         "ram_bytes": 17052,
                         "ram_percentage": 5
@@ -768,7 +768,7 @@
                 },
 {"name": "libraries/Matter/examples/Control/MatterFan",
                 "sizes": [{
-                        "flash_bytes": 2315394,
+                        "flash_bytes": 2315824,
                         "flash_percentage": 74,
                         "ram_bytes": 101828,
                         "ram_percentage": 31
@@ -776,7 +776,7 @@
                 },
 {"name": "libraries/Matter/examples/GettingStarted/MatterEvents",
                 "sizes": [{
-                        "flash_bytes": 2304200,
+                        "flash_bytes": 2304634,
                         "flash_percentage": 73,
                         "ram_bytes": 101336,
                         "ram_percentage": 31
@@ -784,7 +784,7 @@
                 },
 {"name": "libraries/Matter/examples/Sensors/MatterOccupancySensor",
                 "sizes": [{
-                        "flash_bytes": 2277262,
+                        "flash_bytes": 2277690,
                         "flash_percentage": 72,
                         "ram_bytes": 101368,
                         "ram_percentage": 31
@@ -1026,7 +1026,7 @@
                 },
 {"name": "libraries/Ethernet/examples/ETH_WIFI_BRIDGE",
                 "sizes": [{
-                        "flash_bytes": 1001837,
+                        "flash_bytes": 1001829,
                         "flash_percentage": 76,
                         "ram_bytes": 44304,
                         "ram_percentage": 14
@@ -1074,7 +1074,7 @@
                 },
 {"name": "libraries/NetworkClientSecure/examples/WiFiClientShowPeerCredentials",
                 "sizes": [{
-                        "flash_bytes": 1035164,
+                        "flash_bytes": 1035156,
                         "flash_percentage": 79,
                         "ram_bytes": 45072,
                         "ram_percentage": 14
@@ -1143,7 +1143,7 @@
                 "sketches": [
 {"name": "libraries/BLE/examples/Beacon_Scanner",
                 "sizes": [{
-                        "flash_bytes": 570656,
+                        "flash_bytes": 571064,
                         "flash_percentage": 18,
                         "ram_bytes": 27932,
                         "ram_percentage": 9
@@ -1151,7 +1151,7 @@
                 },
 {"name": "libraries/BLE/examples/HID_Keyboard",
                 "sizes": [{
-                        "flash_bytes": 601788,
+                        "flash_bytes": 602196,
                         "flash_percentage": 19,
                         "ram_bytes": 28124,
                         "ram_percentage": 9
@@ -1223,7 +1223,7 @@
                 },
 {"name": "libraries/Matter/examples/Control/MatterFan",
                 "sizes": [{
-                        "flash_bytes": 1834504,
+                        "flash_bytes": 1834924,
                         "flash_percentage": 58,
                         "ram_bytes": 110320,
                         "ram_percentage": 34
@@ -1231,7 +1231,7 @@
                 },
 {"name": "libraries/Matter/examples/GettingStarted/MatterEvents",
                 "sizes": [{
-                        "flash_bytes": 1814360,
+                        "flash_bytes": 1814768,
                         "flash_percentage": 58,
                         "ram_bytes": 109552,
                         "ram_percentage": 33
@@ -1239,7 +1239,7 @@
                 },
 {"name": "libraries/Matter/examples/Sensors/MatterOccupancySensor",
                 "sizes": [{
-                        "flash_bytes": 1791380,
+                        "flash_bytes": 1791752,
                         "flash_percentage": 57,
                         "ram_bytes": 109616,
                         "ram_percentage": 33
@@ -1324,7 +1324,7 @@
                 "sketches": [
 {"name": "libraries/BLE/examples/Beacon_Scanner",
                 "sizes": [{
-                        "flash_bytes": 924052,
+                        "flash_bytes": 924592,
                         "flash_percentage": 29,
                         "ram_bytes": 28644,
                         "ram_percentage": 9
@@ -1332,7 +1332,7 @@
                 },
 {"name": "libraries/BLE/examples/HID_Keyboard",
                 "sizes": [{
-                        "flash_bytes": 955786,
+                        "flash_bytes": 956322,
                         "flash_percentage": 30,
                         "ram_bytes": 28844,
                         "ram_percentage": 9
@@ -1340,7 +1340,7 @@
                 },
 {"name": "libraries/BLE/examples/ISO_CisPeripheral",
                 "sizes": [{
-                        "flash_bytes": 969050,
+                        "flash_bytes": 969586,
                         "flash_percentage": 31,
                         "ram_bytes": 28940,
                         "ram_percentage": 9
@@ -1412,7 +1412,7 @@
                 },
 {"name": "libraries/Matter/examples/Control/MatterFan",
                 "sizes": [{
-                        "flash_bytes": 2764448,
+                        "flash_bytes": 2764984,
                         "flash_percentage": 88,
                         "ram_bytes": 150604,
                         "ram_percentage": 46
@@ -1420,7 +1420,7 @@
                 },
 {"name": "libraries/Matter/examples/GettingStarted/MatterEvents",
                 "sizes": [{
-                        "flash_bytes": 2754298,
+                        "flash_bytes": 2754834,
                         "flash_percentage": 88,
                         "ram_bytes": 149920,
                         "ram_percentage": 46
@@ -1428,7 +1428,7 @@
                 },
 {"name": "libraries/Matter/examples/Sensors/MatterOccupancySensor",
                 "sizes": [{
-                        "flash_bytes": 2729494,
+                        "flash_bytes": 2730030,
                         "flash_percentage": 87,
                         "ram_bytes": 149928,
                         "ram_percentage": 46
