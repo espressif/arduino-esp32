@@ -153,7 +153,6 @@ void ulp_setup() {
   // Run ULP program
   size_t size = sizeof(ulp_prog) / sizeof(ulp_insn_t);
   ulp_process_macros_and_load(ULP_START_OFFSET, ulp_prog, &size);
-  esp_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ESP_PD_OPTION_ON);
   ulp_run(ULP_START_OFFSET);
 }
 
@@ -171,6 +170,7 @@ void setup() {
     *fadeCycleDelay = 5;  // 5..200 works fine for a full Fade In + Out cycle
   }
   Serial.println("Entering in Deep Sleep");
+  esp_sleep_pd_config(ESP_PD_DOMAIN_RTC_PERIPH, ESP_PD_OPTION_ON);
   esp_sleep_enable_timer_wakeup(TIME_TO_SLEEP * uS_TO_S_FACTOR /*/ 4*/);  // time set with variable above
   esp_deep_sleep_start();
   // From this point on, no code is executed in DEEP SLEEP mode
