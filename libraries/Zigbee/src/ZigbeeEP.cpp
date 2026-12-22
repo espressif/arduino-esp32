@@ -117,11 +117,9 @@ ZigbeeEP::ZigbeeEP(uint8_t endpoint) {
   _is_bound = false;
   _use_manual_binding = false;
   _allow_multiple_binding = false;
-  if (!lock) {
-    lock = xSemaphoreCreateBinary();
-    if (lock == NULL) {
-      log_e("Semaphore creation failed");
-    }
+  lock = xSemaphoreCreateBinary();
+  if (lock == NULL) {
+    log_e("Semaphore creation failed");
   }
 }
 
@@ -167,6 +165,14 @@ bool ZigbeeEP::setAttributePersistent(uint16_t cluster_id, uint16_t attr_id, boo
   }
   log_v("Attribute 0x%04x persistent %s", attr_id, persistent ? "enabled" : "disabled");
   return true;
+}
+
+void ZigbeeEP::restoreState() {
+  if (!Zigbee.endpointsRegistered()) {
+    log_e("restoreState() must be called after Zigbee.begin()");
+    return;
+  }
+  restorePersistedState();
 }
 
 bool ZigbeeEP::getAttribute(uint16_t cluster_id, uint16_t attr_id, void *value, uint16_t value_size, uint8_t cluster_role) {

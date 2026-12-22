@@ -132,7 +132,15 @@ void test_tls_send_receive(void) {
 
 // ==================== setCiphers Tests ====================
 
-static const int cipher_list_standard[] = {MBEDTLS_TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256, MBEDTLS_TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384, 0};
+// Include both ECDSA and RSA AES-GCM suites so dual-cert servers (e.g. postman-echo.com)
+// can serve the same chain verified by the CA cert probed with default ciphers.
+static const int cipher_list_standard[] = {
+  MBEDTLS_TLS_ECDHE_ECDSA_WITH_AES_128_GCM_SHA256,
+  MBEDTLS_TLS_ECDHE_ECDSA_WITH_AES_256_GCM_SHA384,
+  MBEDTLS_TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
+  MBEDTLS_TLS_ECDHE_RSA_WITH_AES_256_GCM_SHA384,
+  0,
+};
 
 // 0xFFFF is a reserved/unassigned ciphersuite ID: mbedTLS accepts it in the list but never offers
 // it, so this leaves the client with no ciphersuite it can actually propose during the handshake.

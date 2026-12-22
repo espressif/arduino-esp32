@@ -47,6 +47,13 @@ enum ZigbeeFanModeSequence {
 };
 
 /**
+ * @brief Fan control attribute that can be stored across reboots.
+ */
+enum ZigbeeFanControlAttribute {
+  ZIGBEE_FAN_MODE, /**< Current fan mode. */
+};
+
+/**
  * @brief Fan control endpoint for speed and sequence (Zigbee HA Fan Control cluster).
  */
 class ZigbeeFanControl : public ZigbeeEP {
@@ -88,9 +95,17 @@ public:
   void onFanModeChange(void (*callback)(ZigbeeFanMode mode)) {
     _on_fan_mode_change = callback;
   }
+  using ZigbeeEP::setAttributePersistent;
+  /**
+   * @brief Store the fan mode across reboots.
+   *
+   * Call before `Zigbee.begin()`. Call `restoreState()` after `Zigbee.begin()` to apply it.
+   */
+  bool setAttributePersistent(ZigbeeFanControlAttribute attribute, bool persistent = true);
 
 private:
   void zbAttributeSet(const ezb_zcl_set_attr_value_message_t *message) override;
+  void restorePersistedState() override;
   //callback function to be called on fan mode change
   void (*_on_fan_mode_change)(ZigbeeFanMode mode);
   void fanModeChanged();

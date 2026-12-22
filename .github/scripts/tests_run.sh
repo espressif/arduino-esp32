@@ -4,6 +4,7 @@
 SCRIPTS_DIR_CONFIG="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPTS_DIR_CONFIG/../.." && pwd)"
 source "${SCRIPTS_DIR_CONFIG}/socs_config.sh"
+TEST_BINARIES_ROOT="${ARDUINO_TEST_BINARIES_ROOT:-$HOME/.arduino/tests}"
 
 # Activate virtual environment if it exists in tests/ or repo root (tests/ takes priority)
 if [ -d "$REPO_ROOT/tests/.venv" ]; then
@@ -28,7 +29,21 @@ USAGE:
 
     Options:
         -e                 Erase flash before running
+        -o <options>       FQBN board options to build with, e.g. \"PSRAM=disabled\".
+                           REPLACES the FQBN options: target defaults and the
+                           test's ci.yml fqbn_append are dropped.
+                           Selects a single configuration, so the build and run
+                           use build.tmp (same meaning as -o in tests_build.sh)
+                           Multi-device: use | for per-DUT values, like -t:
+                           -o \"PartitionScheme=zigbee_zczr,ZigbeeMode=zczr|PartitionScheme=zigbee,ZigbeeMode=ed\"
+        --build [...build opts]
+                           Rebuild the selected tests with tests_build.sh before
+                           running. Everything after --build is forwarded to
+                           tests_build.sh, so build options work directly:
+                           --build -d verbose   --build -fa DebugLevel=none
+                           --build must come last.
         --skip-autoflash   Do not flash (binaries already on the DUT)
+        --esptool-baud <n> Flash baud rate passed to pytest-embedded (default: its built-in 921600)
         --no-retry         Do not rerun pytest when the first attempt fails
         --skip-rerun       Alias for --no-retry
         -type <type>       Test type directory under tests/ (e.g. validation)
@@ -61,7 +76,6 @@ function run_multi_device_test {
     local erase_flash=$4
     local test_name
     local test_type
-    local result=0
     local error=0
     local devices
     local dut_targets=()
@@ -139,6 +153,10 @@ function run_multi_device_test {
             echo "ERROR: ESPPORT1 and ESPPORT2 must be set for 2-device tests"
             return 1
         fi
+        if [[ "$ESPPORT1" = "$ESPPORT2" || "$ESPPORT1" -ef "$ESPPORT2" ]]; then
+            echo "ERROR: ESPPORT1 and ESPPORT2 must refer to different devices"
+            return 1
+        fi
     else
         echo "ERROR: Only 2-device tests are currently supported"
         return 1
@@ -156,6 +174,24 @@ function run_multi_device_test {
         for ((i=0; i<device_count; i++)); do
             dut_targets+=("$single")
         done
+    fi
+
+    # Skip when any DUT does not meet the sketch requirements, exactly as the
+    # build side does. Without this, a leftover build dir from an earlier run
+    # would be executed even though the current build skipped the test.
+    if [ -f "$test_dir/ci.yml" ]; then
+        local req_soc req_skip=0
+        for req_soc in "${dut_targets[@]}"; do
+            local req_sdkconfig="${SDKCONFIG_DIR:-$REPO_ROOT/tools/esp32-arduino-libs}/$req_soc/sdkconfig"
+            if [ "$("${SCRIPTS_DIR}/sketch_utils.sh" check_requirements "$test_dir" "$req_sdkconfig")" == "0" ]; then
+                req_skip=1
+                break
+            fi
+        done
+        if [ $req_skip -eq 1 ]; then
+            printf "\033[93mSkipping multi-device test %s: requirements not met\033[0m\n" "$test_name"
+            return 0
+        fi
     fi
 
     # FQBN matrix: same-target keeps multi-FQBN; mixed uses a single default config
@@ -182,7 +218,15 @@ function run_multi_device_test {
     # Loop over FQBN configurations (one run per FQBN; mixed always fqbn_len=1)
     for fqbn_idx in $(seq 0 $((fqbn_len - 1))); do
         local fqbn="Default"
-        if [ "$fqbn_len" -ne 1 ]; then
+        if [ "$options" -eq 1 ]; then
+            # -o pins a single configuration. A pipe-separated value is already
+            # reported per device below, so keep the banner readable.
+            if [[ "$build_options" == *"|"* ]]; then
+                fqbn="per-device -o"
+            else
+                fqbn="$build_options"
+            fi
+        elif [ "$fqbn_len" -ne 1 ]; then
             fqbn=$(yq eval ".fqbn.${fqbn_lookup} | sort | .[${fqbn_idx}]" "$test_dir/ci.yml" 2>/dev/null)
         elif [ -f "$test_dir/ci.yml" ]; then
             local has_fqbn
@@ -213,22 +257,57 @@ function run_multi_device_test {
                 sketch_name=$(yq eval ".multi_device.$device" "$test_dir/ci.yml" 2>/dev/null)
             fi
             if [ "$fqbn_len" -eq 1 ]; then
-                build_dir="$HOME/.arduino/tests/$device_target/${test_name}/${sketch_name}/build.tmp"
+                build_dir="$TEST_BINARIES_ROOT/$device_target/${test_name}/${sketch_name}/build.tmp"
             else
-                build_dir="$HOME/.arduino/tests/$device_target/${test_name}/${sketch_name}/build${fqbn_idx}.tmp"
+                build_dir="$TEST_BINARIES_ROOT/$device_target/${test_name}/${sketch_name}/build${fqbn_idx}.tmp"
             fi
 
-            if [ ! -d "$build_dir" ]; then
-                printf "\033[93mSkipping multi-device test %s: build not found for device %s in %s\033[0m\n" "$test_name" "$device" "$build_dir"
-                return 0
-            fi
-
-            # Check if the build is for the correct target
             sdkconfig_path="$build_dir/sdkconfig"
-            if [ -f "$sdkconfig_path" ]; then
-                compiled_target=$(grep -E "CONFIG_IDF_TARGET=" "$sdkconfig_path" | cut -d'"' -f2)
-                if [ "$compiled_target" != "$device_target" ]; then
-                    printf "\033[91mError: Device %s compiled for %s, expected %s\033[0m\n" "$device" "$compiled_target" "$device_target"
+            if [ ! -s "$sdkconfig_path" ] || [ ! -s "$build_dir/$sketch_name.ino.merged.bin" ]; then
+                # With -o there must be a complete build for the requested options.
+                if [ "$options" -eq 1 ]; then
+                    printf "\033[91mERROR: Multi-device test %s has no build for device %s in %s\033[0m\n" "$test_name" "$device" "$build_dir"
+                    printf "\033[91m       -o requires a build made with -o; add --build or rebuild with -o\033[0m\n"
+                    return 1
+                fi
+                printf "\033[93mSkipping configuration %s of %s: build not found for %s in %s\033[0m\n" "$fqbn_idx" "$test_name" "$device" "$build_dir"
+                continue 2
+            fi
+
+            # Skip a configuration whose real build does not satisfy the
+            # sketch's `requires`; reporting judges the same file, so it
+            # shows up as an explicit skip instead of failing the job.
+            local has_requirements
+            has_requirements=$("${SCRIPTS_DIR_CONFIG}/sketch_utils.sh" check_requirements "$test_dir" "$sdkconfig_path")
+            if [ "$has_requirements" == "0" ]; then
+                printf "\033[93mSkipping configuration %s of %s: requirements not met for %s\033[0m\n" "$fqbn_idx" "$test_name" "$device"
+                continue 2
+            fi
+            compiled_target=$(grep -E "CONFIG_IDF_TARGET=" "$sdkconfig_path" | cut -d'"' -f2)
+            if [ "$compiled_target" != "$device_target" ]; then
+                printf "\033[91mError: Device %s compiled for %s, expected %s\033[0m\n" "$device" "$compiled_target" "$device_target"
+                return 1
+            fi
+
+            # -o without --build reuses an existing build; reject it when the
+            # board options differ, or when the build records none at all.
+            # A pipe-separated -o is resolved per device, matching the build.
+            if [ "$options" -eq 1 ]; then
+                local device_options md_reason md_rc
+                device_options=$(per_device_option_value "$build_options" "$dev_idx" "$device_count") || device_options="$build_options"
+                # Capture the status without tripping `set -e` (an earlier test
+                # leaves it enabled), so the report below is actually printed.
+                md_rc=0
+                md_reason=$(check_build_options "$build_dir" "$device_options") || md_rc=$?
+                if [ $md_rc -ne 0 ]; then
+                    if [ $md_rc -eq 2 ]; then
+                        printf "\033[91mERROR: Multi-device test %s build for device %s cannot be verified against -o\033[0m\n" "$test_name" "$device"
+                    else
+                        printf "\033[91mERROR: Multi-device test %s build for device %s does not match -o\033[0m\n" "$test_name" "$device"
+                    fi
+                    printf "\033[91m       -o asked for: %s\033[0m\n" "$device_options"
+                    printf "\033[91m       %s\033[0m\n" "$md_reason"
+                    printf "\033[91m       Rebuild with --build or with tests_build.sh -o to refresh it\033[0m\n"
                     return 1
                 fi
             fi
@@ -243,7 +322,7 @@ function run_multi_device_test {
 
         if [ "$erase_flash" -eq 1 ]; then
             for ((e=0; e<device_count; e++)); do
-                esptool -c "${dut_targets[$e]}" -p "${ports[$e]}" erase-flash
+                esptool -c "${dut_targets[$e]}" -p "${ports[$e]}" erase-flash || return $?
             done
         fi
 
@@ -256,18 +335,16 @@ function run_multi_device_test {
         fi
         mkdir -p "$(dirname "$report_file")"
 
-        # Build pytest command as an array to properly handle arguments
+        # pytest-embedded prioritizes ESPPORT over --port, including for multi-DUT.
+        local suite="${test_type}_${platform}_${report_target}_${test_name}${fqbn_idx}"
         local pytest_cmd=(
-            pytest -s "$test_dir/test_$test_name.py"
+            env -u ESPPORT pytest -s "$test_dir/test_$test_name.py"
             --count "$device_count"
             --build-dir "$build_dirs"
             --port "${ESPPORT1}|${ESPPORT2}"
             --target "$pytest_target"
-            --junit-xml="$report_file"
-            -o "junit_suite_name=${test_type}_${platform}_${report_target}_${test_name}${fqbn_idx}"
             "${extra_args[@]}"
         )
-
         if [ -n "$wifi_ssid" ]; then
             pytest_cmd+=(--wifi-ssid "$wifi_ssid")
         fi
@@ -277,40 +354,42 @@ function run_multi_device_test {
         if [ "$skip_autoflash" -eq 1 ]; then
             pytest_cmd+=(--skip-autoflash y)
         fi
-
-        result=0
-        printf "\033[95m%s\033[0m\n" "${pytest_cmd[*]}"
-
-        set +e
-        "${pytest_cmd[@]}"
-        result=$?
-        set -e
-        printf "\n"
-
-        if [ $result -ne 0 ]; then
-            if [ "${skip_retry:-0}" -eq 1 ]; then
-                printf "\033[91mFailed test: %s -- Config: %s (retry skipped)\033[0m\n\n" "$test_name" "$fqbn"
-                error=$result
-            else
-                result=0
-                printf "\033[95mRetrying test: %s -- Config: %s\033[0m\n" "$test_name" "$fqbn"
-                printf "\033[95m%s\033[0m\n" "${pytest_cmd[*]}"
-
-                set +e
-                "${pytest_cmd[@]}"
-                result=$?
-                set -e
-                printf "\n"
-
-                if [ $result -ne 0 ]; then
-                    printf "\033[91mFailed test: %s -- Config: %s\033[0m\n\n" "$test_name" "$fqbn"
-                    error=$result
-                fi
-            fi
+        if [ -n "$esptool_baud" ]; then
+            pytest_cmd+=(--esptool-baud "$esptool_baud")
         fi
+
+        run_pytest_attempts "$report_file" "$suite" "${pytest_cmd[@]}" || error=$?
     done
 
     return $error
+}
+
+function run_pytest_attempts {
+    local report=$1 suite=$2 first_rc=0 retry_rc
+    shift 2
+    local retry_report="${report%.xml}.retry.xml"
+    local summary="$(dirname "$report")/result_$(basename "${report%.xml}").attempts.json"
+    mkdir -p "$(dirname "$report")"
+    rm -f -- "$report" "$retry_report" "$summary"
+    "$@" --junit-xml="$report" -o "junit_suite_name=$suite" || first_rc=$?
+    printf '{"first_exit":%d}\n' "$first_rc" > "$summary"
+    if [ "$first_rc" -eq 0 ]; then
+        return 0
+    fi
+    if [ "${skip_retry:-0}" -ne 1 ]; then
+        if [ "$platform" = "wokwi" ]; then
+            # Give the server time to recover before gathering retry diagnostics.
+            sleep 10
+        fi
+        echo "Retrying $suite (first attempt exited $first_rc)"
+        retry_rc=0
+        "$@" --junit-xml="$retry_report" -o "junit_suite_name=${suite}_retry" || retry_rc=$?
+        printf '{"first_exit":%d,"retry_exit":%d}\n' "$first_rc" "$retry_rc" > "$summary"
+        if [ "$retry_rc" -eq 0 ]; then
+            echo "$suite passed on retry; first attempt is still a failure."
+        fi
+    fi
+    return "$first_rc"
 }
 
 function generate_wokwi_toml {
@@ -350,11 +429,11 @@ function run_test {
     local erase_flash=$4
     local sketchdir
     local sketchname
-    local result=0
     local error=0
     local sdkconfig_path
     local extra_args
     local test_type
+    local port="${ESPPORT:-${ESPPORT1:-/dev/ttyUSB0}}"
 
     sketchdir=$(dirname "$sketch")
     sketchname=$(basename "$sketchdir")
@@ -369,12 +448,6 @@ function run_test {
         len=1
     fi
 
-    if [ "$len" -eq 1 ]; then
-        sdkconfig_path="$HOME/.arduino/tests/$target/$sketchname/build.tmp/sdkconfig"
-    else
-        sdkconfig_path="$HOME/.arduino/tests/$target/$sketchname/build0.tmp/sdkconfig"
-    fi
-
     if [ -f "$sketchdir"/ci.yml ]; then
         # If the target or platform is listed as false, skip the sketch. Otherwise, include it.
         is_target=$(yq eval ".targets.${target}" "$sketchdir"/ci.yml 2>/dev/null)
@@ -386,32 +459,32 @@ function run_test {
             printf "\n\n\n"
             return 0
         fi
-    fi
 
-    if [ ! -f "$sdkconfig_path" ]; then
-        printf "\033[93mSketch %s build not found in %s\nMight be due to missing target requirements or build failure\033[0m\n" "$(dirname "$sdkconfig_path")" "$sketchname"
-        printf "\n\n\n"
-        return 0
-    fi
-
-    local compiled_target
-    compiled_target=$(grep -E "CONFIG_IDF_TARGET=" "$sdkconfig_path" | cut -d'"' -f2)
-    if [ "$compiled_target" != "$target" ]; then
-        printf "\033[91mError: Sketch %s compiled for %s, expected %s\033[0m\n" "$sketchname" "$compiled_target" "$target"
-        printf "\n\n\n"
-        return 1
+        # Skip when the target does not meet the sketch requirements, exactly as
+        # the build side does. Without this, a leftover build dir from an earlier
+        # run would be executed even though the current build skipped the sketch.
+        local req_sdkconfig="${SDKCONFIG_DIR:-$REPO_ROOT/tools/esp32-arduino-libs}/$target/sdkconfig"
+        if [ "$("${SCRIPTS_DIR}/sketch_utils.sh" check_requirements "$sketchdir" "$req_sdkconfig")" == "0" ]; then
+            printf "\033[93mSkipping %s test for %s: requirements not met\033[0m\n" "$sketchname" "$target"
+            printf "\n\n\n"
+            return 0
+        fi
     fi
 
     if [ "$len" -eq 1 ]; then
         # build_dir="$sketchdir/build"
-        build_dir="$HOME/.arduino/tests/$target/$sketchname/build.tmp"
+        build_dir="$TEST_BINARIES_ROOT/$target/$sketchname/build.tmp"
         report_file="$sketchdir/$target/$sketchname.xml"
     fi
 
     for i in $(seq 0 $((len - 1))); do
         fqbn="Default"
 
-        if [ "$len" -ne 1 ]; then
+        if [ "$options" -eq 1 ]; then
+            # -o pins a single configuration; show the options actually built
+            # instead of the ci.yml fqbn list that was not used.
+            fqbn="$build_options"
+        elif [ "$len" -ne 1 ]; then
             fqbn=$(yq eval ".fqbn.${target} | sort | .[${i}]" "$sketchdir"/ci.yml 2>/dev/null)
         elif [ -f "$sketchdir"/ci.yml ]; then
             has_fqbn=$(yq eval ".fqbn.${target}" "$sketchdir"/ci.yml 2>/dev/null)
@@ -420,16 +493,67 @@ function run_test {
             fi
         fi
 
-        printf "\033[95mRunning test: %s -- Config: %s\033[0m\n" "$sketchname" "$fqbn"
-        if [ "$erase_flash" -eq 1 ]; then
-            esptool -c "$target" erase-flash
-        fi
-
         if [ "$len" -ne 1 ]; then
             # build_dir="$sketchdir/build$i"
-            build_dir="$HOME/.arduino/tests/$target/$sketchname/build$i.tmp"
+            build_dir="$TEST_BINARIES_ROOT/$target/$sketchname/build$i.tmp"
             report_file="$sketchdir/$target/$sketchname$i.xml"
         fi
+
+        sdkconfig_path="$build_dir/sdkconfig"
+        if [ ! -s "$sdkconfig_path" ] || [ ! -s "$build_dir/$sketchname.ino.merged.bin" ]; then
+            if [ "$options" -eq 1 ]; then
+                printf "\033[91mERROR: Sketch %s has no build in %s\033[0m\n" "$sketchname" "$build_dir"
+                printf "\033[91m       -o requires a build made with -o; add --build or rebuild with -o\033[0m\n"
+                printf "\n\n\n"
+                return 1
+            fi
+            printf "\033[93mSkipping %s configuration %s: build not found in %s\033[0m\n" "$sketchname" "$i" "$build_dir"
+            continue
+        fi
+        # Skip a configuration whose real build does not satisfy the sketch's
+        # `requires`. Reporting judges the same file, so the configuration shows
+        # up as an explicit skip instead of running and failing the job.
+        local has_requirements
+        has_requirements=$("${SCRIPTS_DIR_CONFIG}/sketch_utils.sh" check_requirements "$sketchdir" "$sdkconfig_path")
+        if [ "$has_requirements" == "0" ]; then
+            printf "\033[93mSkipping %s configuration %s: requirements not met\033[0m\n" "$sketchname" "$i"
+            continue
+        fi
+        local compiled_target
+        compiled_target=$(grep -E "CONFIG_IDF_TARGET=" "$sdkconfig_path" | cut -d'"' -f2)
+        if [ "$compiled_target" != "$target" ]; then
+            printf "\033[91mError: Sketch %s compiled for %s, expected %s\033[0m\n" "$sketchname" "$compiled_target" "$target"
+            error=1
+            continue
+        fi
+
+        # -o without --build reuses whatever build.tmp is present. Refuse to run
+        # when it was built with different board options, or when the build
+        # carries no record of its options at all: either way the test would
+        # flash and report against a configuration the caller did not verify.
+        # Checked before the banner so a rejected run never looks like it started.
+        if [ "$options" -eq 1 ]; then
+            local options_reason options_rc
+            # `check_build_options` returns non-zero on mismatch; capture it with
+            # `|| rc=$?` so an earlier test having turned `set -e` back on does
+            # not abort the script before the report is printed.
+            options_rc=0
+            options_reason=$(check_build_options "$build_dir" "$build_options") || options_rc=$?
+            if [ $options_rc -ne 0 ]; then
+                if [ $options_rc -eq 2 ]; then
+                    printf "\033[91mERROR: Sketch %s build in %s cannot be verified against -o\033[0m\n" "$sketchname" "$build_dir"
+                else
+                    printf "\033[91mERROR: Sketch %s build in %s does not match -o\033[0m\n" "$sketchname" "$build_dir"
+                fi
+                printf "\033[91m       -o asked for: %s\033[0m\n" "$build_options"
+                printf "\033[91m       %s\033[0m\n" "$options_reason"
+                printf "\033[91m       Rebuild with --build or with tests_build.sh -o to refresh it\033[0m\n"
+                printf "\n\n\n"
+                return 1
+            fi
+        fi
+
+        printf "\033[95mRunning test: %s -- Config: %s\033[0m\n" "$sketchname" "$fqbn"
 
         if [ $platform == "wokwi" ]; then
             # Check if target is supported by Wokwi
@@ -468,17 +592,21 @@ function run_test {
                 exit 1
             fi
         else
-            extra_args=("--embedded-services" "esp,arduino")
+            # The USB download interface is not necessarily the sketch's UART.
+            # Use the same explicit port for erase, upload, and monitoring.
+            extra_args=("--embedded-services" "esp,arduino" "--port" "$port")
+            if [ "$erase_flash" -eq 1 ]; then
+                esptool -c "$target" -p "$port" erase-flash || return $?
+            fi
         fi
 
         rm "$sketchdir"/diagram.json 2>/dev/null || true
 
         # Build pytest command as an array to properly handle arguments
+        local suite="${test_type}_${platform}_${target}_${sketchname}${i}"
         local pytest_cmd=(
             pytest -s "$sketchdir/test_$sketchname.py"
             --build-dir "$build_dir"
-            --junit-xml="$report_file"
-            -o "junit_suite_name=${test_type}_${platform}_${target}_${sketchname}${i}"
             "${extra_args[@]}"
         )
 
@@ -491,39 +619,140 @@ function run_test {
         if [ "$skip_autoflash" -eq 1 ]; then
             pytest_cmd+=(--skip-autoflash y)
         fi
-
-        result=0
-        printf "\033[95m%s\033[0m\n" "${pytest_cmd[*]}"
-        set +e
-        "${pytest_cmd[@]}"
-        result=$?
-        set -e
-        printf "\n"
-        if [ $result -ne 0 ]; then
-            if [ "${skip_retry:-0}" -eq 1 ]; then
-                printf "\033[91mFailed test: %s -- Config: %s (retry skipped)\033[0m\n\n" "$sketchname" "$i"
-                error=$result
-            else
-                result=0
-                if [ $platform == "wokwi" ]; then
-                    # Give the simulation server time to recover from transient connection drops
-                    sleep 10
-                fi
-                printf "\033[95mRetrying test: %s -- Config: %s\033[0m\n" "$sketchname" "$i"
-                printf "\033[95m%s\033[0m\n" "${pytest_cmd[*]}"
-                set +e
-                "${pytest_cmd[@]}"
-                result=$?
-                set -e
-                printf "\n"
-                if [ $result -ne 0 ]; then
-                    printf "\033[91mFailed test: %s -- Config: %s\033[0m\n\n" "$sketchname" "$i"
-                    error=$result
-                fi
-            fi
+        if [ -n "$esptool_baud" ]; then
+            pytest_cmd+=(--esptool-baud "$esptool_baud")
         fi
+
+        run_pytest_attempts "$report_file" "$suite" "${pytest_cmd[@]}" || error=$?
     done
     return $error
+}
+
+# Check a build directory against the -o board options the caller asked for.
+# Prints the reason on failure, nothing on success.
+#
+# Returns:
+#   0  the build matches the requested options
+#   1  the build was made with different options (details printed)
+#   2  the build cannot be verified (details printed)
+#
+# Only the keys the caller passed are compared: defaults and the ci.yml
+# fqbn_append legitimately appear in the built FQBN without being on the command
+# line. Key order and spacing are ignored.
+function check_build_options {
+    local build_dir=$1
+    local expected=$2
+    local options_file="$build_dir/build.options.json"
+
+    # Without a recorded FQBN there is no evidence the build matches -o, so
+    # treat it as a failure instead of running an arbitrary stale binary.
+    if [ ! -f "$options_file" ]; then
+        printf 'missing %s, so the build cannot be verified\n' "$options_file"
+        return 2
+    fi
+
+    local built_fqbn
+    built_fqbn=$(sed -n 's/.*"fqbn"[[:space:]]*:[[:space:]]*"\([^"]*\)".*/\1/p' "$options_file")
+    if [ -z "$built_fqbn" ]; then
+        printf 'no fqbn recorded in %s, so the build cannot be verified\n' "$options_file"
+        return 2
+    fi
+
+    local drift
+    # -o REPLACES the FQBN options, so a matching build must contain exactly the
+    # requested keys. A subset check would let an older non--o build (which also
+    # carries target defaults and fqbn_append) pass as if it were built with -o.
+    drift=$(awk -v expected="$expected" -v built="${built_fqbn#*:*:*:}" -v board="$(echo "$built_fqbn" | cut -d':' -f3)" '
+        BEGIN {
+            # esp32p4 rewrites CDCOnBoot inside the build (apply_cdc_on_boot_opt),
+            # so a matching -o can never be confirmed for that key there.
+            # Other targets keep what the caller asked for, so keep checking it.
+            if (board == "esp32p4") skip["CDCOnBoot"] = 1
+            n = split(built, b, ",")
+            for (i = 1; i <= n; i++) {
+                gsub(/^[[:space:]]+|[[:space:]]+$/, "", b[i])
+                if (b[i] == "") continue
+                k = b[i]; sub(/=.*/, "", k)
+                if (k in skip) continue
+                builtmap[k] = b[i]
+            }
+            m = split(expected, e, ",")
+            for (i = 1; i <= m; i++) {
+                gsub(/^[[:space:]]+|[[:space:]]+$/, "", e[i])
+                if (e[i] == "") continue
+                k = e[i]; sub(/=.*/, "", k)
+                if (k in skip) continue
+                expectedmap[k] = e[i]
+                if (!(k in builtmap)) printf "%s (not in build) ", e[i]
+                else if (builtmap[k] != e[i]) printf "%s (built: %s) ", e[i], builtmap[k]
+            }
+            # Keys the build has but -o did not ask for mean it is not an -o build.
+            for (k in builtmap) {
+                if ((k in expectedmap) || (k in skip)) continue
+                printf "%s (only in build) ", builtmap[k]
+            }
+        }')
+
+    if [ -n "$drift" ]; then
+        printf '%s\n' "$drift"
+        return 1
+    fi
+    return 0
+}
+
+# Rebuild the tests selected on the command line before running them.
+#
+# Options given after --build are forwarded verbatim, so build-only flags
+# (-d, -fa, -prefs=...) reach builders without this script having to know them.
+# Those go LAST: build_sketch treats everything after the first flag it does not
+# recognise as extra compiler arguments, so nothing may be appended behind them.
+function rebuild_selected_tests {
+    local build_script="${SCRIPTS_DIR_CONFIG}/tests_build.sh"
+    local build_args=()
+    local build_targets
+    local build_sketches
+
+    if [ ! -f "$build_script" ]; then
+        printf "\033[91mERROR: Build script not found: %s\033[0m\n" "$build_script"
+        return 1
+    fi
+
+    build_targets=$(IFS=','; echo "${targets_to_run[*]}")
+    build_sketches=$(IFS=','; echo "${sketches_to_run[*]}")
+    build_args+=("-t" "$build_targets")
+    # In chunk mode the run picks its sketches by chunking the folder and ignores
+    # an explicit -s, and the two sides count sketches differently (the run
+    # ignores requirements, the build enforces them), so the chunk boundaries do
+    # not line up. Build the whole set for these targets instead of trying to
+    # mirror a chunk: it is a superset of any chunk the run will execute, and
+    # sketches that still fail requirements are skipped by the run as well.
+    if [ $chunk_run -eq 0 ] && [ -n "$build_sketches" ]; then
+        build_args+=("-s" "$build_sketches")
+    fi
+    if [ -n "$test_type" ] && [ "$test_type" != "all" ]; then
+        build_args+=("-type" "$test_type")
+    fi
+    # -o has the same meaning on both sides: FQBN board options, which select a
+    # single configuration and land in build.tmp instead of the ci.yml fqbn list.
+    # Skipped when it came in through --build, since it is already forwarded.
+    if [ "$options" -eq 1 ] && [ "${build_o_forwarded:-0}" -eq 0 ]; then
+        build_args+=("-o" "$build_options")
+    fi
+
+    # Forwarded options last, so anything build_sketch does not recognise lands
+    # in its extra-args tail as the caller intended.
+    build_args+=("${build_passthrough[@]}")
+
+    printf "\033[95mRebuilding tests before running: %s %s\033[0m\n" "$build_script" "${build_args[*]}"
+
+    local result=0
+    "$build_script" "${build_args[@]}" || result=$?
+
+    if [ $result -ne 0 ]; then
+        printf "\033[91mERROR: Build failed with error code %s\033[0m\n" "$result"
+        return $result
+    fi
+    return 0
 }
 
 SCRIPTS_DIR="./.github/scripts"
@@ -532,23 +761,21 @@ COUNT_SKETCHES="${SCRIPTS_DIR}/sketch_utils.sh count"
 platform="hardware"
 chunk_run=0
 options=0
+build_options=""
 erase=0
+rebuild=0
+build_passthrough=()
 skip_autoflash=0
 skip_retry=0
 wifi_ssid=""
 wifi_password=""
+# Flash baud passed to pytest-embedded (default: its built-in 921600, which
+# some USB-serial bridges cannot sustain). Seed from ESPBAUD if set, and allow
+# --esptool-baud to override on the command line.
+esptool_baud="${ESPBAUD:-}"
 
-# Check for supplied port. Single dut tests will use ESPPORT.
-if [ -n "${ESPPORT}" ]; then
-  echo "Supplied port [ESPPORT]: ${ESPPORT}"
-elif [ -n "${ESPPORT1}" ]; then
-  echo "Supplied port [ESPPORT1]: ${ESPPORT1}"
-  if [ -n "${ESPPORT2}" ]; then
-    echo "Supplied port [ESPPORT2]: ${ESPPORT2}"
-  fi
-else
-  echo "No port supplied. Using ESPPORT=/dev/ttyUSB0, ESPPORT1=/dev/ttyUSB0, ESPPORT2=/dev/ttyUSB1"
-  ESPPORT="/dev/ttyUSB0"
+# Keep the legacy default pair when the bench has no explicit port config.
+if [ -z "${ESPPORT}${ESPPORT1}${ESPPORT2}" ]; then
   ESPPORT1="/dev/ttyUSB0"
   ESPPORT2="/dev/ttyUSB1"
 fi
@@ -585,6 +812,14 @@ while [ -n "$1" ]; do
         platform="wokwi"
         ;;
     -o )
+        shift
+        build_options=$1
+        if [ -z "$build_options" ]; then
+            echo "ERROR: -o requires FQBN board options (e.g. -o \"PSRAM=disabled\")"
+            exit 1
+        fi
+        # Passing board options pins a single configuration, so the ci.yml
+        # fqbn list is not used and the build lands in build.tmp.
         options=1
         ;;
     -s )
@@ -608,6 +843,20 @@ while [ -n "$1" ]; do
         ;;
     --skip-autoflash )
         skip_autoflash=1
+        ;;
+    --esptool-baud )
+        shift
+        esptool_baud=$1
+        ;;
+    --build )
+        # Everything after --build is forwarded verbatim to tests_build.sh, so
+        # build-only options (-d, -fa, -i, -m, ...) can be passed without
+        # tests_run.sh needing to know about each one. --build must therefore
+        # come last.
+        rebuild=1
+        shift
+        build_passthrough=("$@")
+        break
         ;;
     --no-retry | --skip-rerun )
         skip_retry=1
@@ -634,6 +883,23 @@ while [ -n "$1" ]; do
     esac
     shift
 done
+
+# --build forwards everything after it to tests_build.sh unchanged. The one
+# option the run side must understand is -o: it changes the build dir layout
+# (build.tmp instead of build0.tmp/...), so it is mirrored here. Anything else
+# is left to fail in tests_build.sh rather than being validated twice.
+_passthrough_idx=0
+while [ $_passthrough_idx -lt ${#build_passthrough[@]} ]; do
+    if [ "${build_passthrough[$_passthrough_idx]}" == "-o" ]; then
+        build_options="${build_passthrough[$((_passthrough_idx + 1))]:-}"
+        options=1
+        # Already in the forwarded list; do not add it a second time.
+        build_o_forwarded=1
+        _passthrough_idx=$((_passthrough_idx + 1))
+    fi
+    _passthrough_idx=$((_passthrough_idx + 1))
+done
+unset _passthrough_idx
 
 # Parse comma-separated targets
 if [ -n "$target" ]; then
@@ -684,10 +950,6 @@ elif [ -z "$sketch" ]; then
     sketches_to_run=()
 fi
 
-if [ ! $platform == "qemu" ]; then
-    source "${SCRIPTS_DIR}/install-arduino-ide.sh"
-fi
-
 source "${SCRIPTS_DIR}/tests_utils.sh"
 
 # ci.yml parsing relies on mikefarah/yq (yq-go); fail early with a clear message.
@@ -702,6 +964,14 @@ if [[ $test_type == "all" ]] || [[ -z $test_type ]]; then
     fi
 else
     test_folder="$PWD/tests/$test_type"
+fi
+
+# Rebuild the selected tests before running them, when --build was passed.
+# The run's own chunk bounds are never forwarded: in chunk mode the whole test
+# folder is rebuilt for these targets, which covers whatever chunk the run
+# loop picks (see rebuild_selected_tests).
+if [ "$rebuild" -eq 1 ]; then
+    rebuild_selected_tests || exit $?
 fi
 
 # Loop through all targets to run (each entry may be a SoC or a pipe-separated mixed pair)
@@ -781,6 +1051,21 @@ for current_target in "${targets_to_run[@]}"; do
         set -e
         sketches=$(cat sketches.txt)
         rm -rf sketches.txt
+
+        if [[ "$platform" == wokwi ]]; then
+            limited_sketches=$(wokwi_verified_sketches "$current_target")
+            if [[ -n "$limited_sketches" ]]; then
+                selected=()
+                for sketch in $sketches; do
+                    name=${sketch##*/}
+                    if [[ $'\n'"$limited_sketches"$'\n' == *$'\n'"${name%.ino}"$'\n'* ]]; then
+                        selected+=("$sketch")
+                    fi
+                done
+                sketches="${selected[*]}"
+                sketchcount=${#selected[@]}
+            fi
+        fi
 
         chunk_size=$(( sketchcount / chunk_max ))
         all_chunks=$(( chunk_max * chunk_size ))

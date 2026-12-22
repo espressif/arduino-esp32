@@ -295,6 +295,7 @@ set(ARDUINO_LIBRARY_USB_SRCS
   libraries/USB/src/USBHostHIDReportMapDump.cpp
   libraries/USB/src/USBHostMSC.cpp
   libraries/USB/src/USBHostSerial.cpp
+  libraries/USB/src/USBHostMIDI.cpp
   libraries/USB/src/USBMSCFS.cpp
   libraries/USB/src/USBHIDKeyboard.cpp
   libraries/USB/src/keyboardLayout/KeyboardLayout_da_DK.cpp
@@ -512,6 +513,15 @@ if(CONFIG_ESP_MATTER_ENABLE_DATA_MODEL)
     "-u __wrap__Z21esp_matter_mem_callocjj"
     "-u __wrap__Z22esp_matter_mem_reallocPvj"
     "-u __wrap__Z19esp_matter_mem_freePv")
+endif()
+
+# BT memory tracking and post-release init guard (see cores/esp32/esp32-hal-bt.c).
+# Do not add -u __wrap_esp_bt_* here: project.cmake links inside --start-group /
+# --end-group, and -u would force-link the BT controller into non-BT binaries.
+if(CONFIG_BT_CONTROLLER_ENABLED AND CONFIG_SOC_BT_SUPPORTED AND (CONFIG_BLUEDROID_ENABLED OR CONFIG_NIMBLE_ENABLED))
+  idf_build_set_property(LINK_OPTIONS "-Wl,--wrap=esp_bt_mem_release" APPEND)
+  idf_build_set_property(LINK_OPTIONS "-Wl,--wrap=esp_bt_controller_mem_release" APPEND)
+  idf_build_set_property(LINK_OPTIONS "-Wl,--wrap=esp_bt_controller_init" APPEND)
 endif()
 
 # This function adds a dependency on the given component if the component is included into the build.
