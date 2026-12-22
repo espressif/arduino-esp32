@@ -8,6 +8,123 @@
 include:
   - local: ".gitlab/workflows/common.yml"
 
+# Fetch job template cloned once per scheduled (chip, type) pair on Brno runners
+# so Shanghai hardware runners pull binaries from internal GitLab instead of GitHub.
+hw-fetch-template:
+  stage: fetch
+  image: python:3.12-bookworm
+  timeout: 30m
+  tags:
+    - brno
+    - internet
+    - build_brno
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - api_failure
+      - script_failure
+
+  rules:
+    - when: on_success
+
+  variables:
+    DEBIAN_FRONTEND: "noninteractive"
+    TEST_TYPE: $TEST_TYPE
+    TEST_CHIP: $TEST_CHIP
+    PIPELINE_ID: $PIPELINE_ID
+    BINARIES_RUN_ID: $BINARIES_RUN_ID
+    GITHUB_REPOSITORY: $GITHUB_REPOSITORY
+    GITHUB_HARNESS_SHA: $GITHUB_HARNESS_SHA
+    GITHUB_FIRMWARE_SHA: $GITHUB_FIRMWARE_SHA
+    GITHUB_RUNTIME_PREVIEW: $GITHUB_RUNTIME_PREVIEW
+    GIT_STRATEGY: clone
+
+  before_script:
+    - &checkout_runtime_harness |
+      if [[ "$CI_PROJECT_URL" != "https://gitlab.espressif.cn:6688/idf/arduino-esp32" ||
+            "$GITHUB_REPOSITORY" != "espressif/arduino-esp32" ||
+            ! "$GITHUB_HARNESS_SHA" =~ ^[a-f0-9]{40}$ ]]; then
+        echo "Expected an explicit harness SHA for the canonical GitHub repository and GitLab mirror" >&2
+        exit 1
+      fi
+      if [[ "$GITHUB_RUNTIME_PREVIEW" == "true" && "$CI_COMMIT_SHA" != "$GITHUB_HARNESS_SHA" ]]; then
+        echo "Preview pipeline YAML must be loaded at $GITHUB_HARNESS_SHA (got $CI_COMMIT_SHA)" >&2
+        exit 1
+      fi
+      git -c http.version=HTTP/1.1 fetch --depth 1 origin "$GITHUB_HARNESS_SHA"
+      if [[ "$(git rev-parse FETCH_HEAD)" != "$GITHUB_HARNESS_SHA" ]]; then
+        echo "GitLab mirror did not return the requested harness commit" >&2
+        exit 1
+      fi
+      git checkout --detach "$GITHUB_HARNESS_SHA"
+    - apt-get update -y && apt-get install -y jq unzip curl
+
+  script:
+    - rm -rf hw-binaries
+    - ARTIFACT_DEST="hw-binaries/$TEST_CHIP/$TEST_TYPE" bash .gitlab/scripts/get_artifacts.sh
+    # Hardware runners only flash .bin files; dropping .elf shrinks artifacts ~7x.
+    - find "hw-binaries/$TEST_CHIP/$TEST_TYPE" -name '*.elf' -delete
+
+  artifacts:
+    name: "hw-binaries-$TEST_CHIP-$TEST_TYPE"
+    expire_in: 1 day
+    when: on_success
+    paths:
+      - "hw-binaries/"
+
+# Prefetch yq and Python packages on Brno so HIL runners do not need apt,
+# GitHub, or PyPI access to provision their test environment.
+hw-fetch-tools-template:
+  stage: fetch
+  image: python:3.12-bookworm
+  timeout: 15m
+  tags:
+    - brno
+    - internet
+    - build_brno
+  retry:
+    max: 2
+    when:
+      - runner_system_failure
+      - api_failure
+      - script_failure
+
+  rules:
+    - when: on_success
+
+  variables:
+    DEBIAN_FRONTEND: "noninteractive"
+    GITHUB_REPOSITORY: $GITHUB_REPOSITORY
+    GITHUB_HARNESS_SHA: $GITHUB_HARNESS_SHA
+    GITHUB_RUNTIME_PREVIEW: $GITHUB_RUNTIME_PREVIEW
+    GIT_STRATEGY: clone
+
+  before_script:
+    - *checkout_runtime_harness
+
+  script:
+    - rm -rf hw-tools && mkdir -p hw-tools
+    - |
+      YQ_VERSION="v4.48.1"
+      for bin in yq_linux_amd64 yq_linux_arm64 yq_linux_arm; do
+        echo "[tools] Downloading mikefarah/yq ${YQ_VERSION} (${bin})"
+        curl --silent --show-error --fail --location --http1.1 --retry 4 --retry-connrefused \
+          --connect-timeout 30 --max-time 120 \
+          "https://github.com/mikefarah/yq/releases/download/${YQ_VERSION}/${bin}" \
+          -o "hw-tools/${bin}"
+        chmod +x "hw-tools/${bin}"
+      done
+      ./hw-tools/yq_linux_amd64 --version
+    - bash .gitlab/scripts/fetch_hw_python.sh hw-tools/python
+
+  artifacts:
+    name: "hw-tools"
+    expire_in: 1 day
+    when: on_success
+    paths:
+      - "hw-tools/"
+
 # Single job template to be cloned by the dynamic generator
 hw-test-template:
   stage: test
@@ -25,7 +142,9 @@ hw-test-template:
     PIPELINE_ID: $PIPELINE_ID
     BINARIES_RUN_ID: $BINARIES_RUN_ID
     GITHUB_REPOSITORY: $GITHUB_REPOSITORY
-    GITHUB_REF: $GITHUB_REF
+    GITHUB_HARNESS_SHA: $GITHUB_HARNESS_SHA
+    GITHUB_FIRMWARE_SHA: $GITHUB_FIRMWARE_SHA
+    GITHUB_RUNTIME_PREVIEW: $GITHUB_RUNTIME_PREVIEW
     GIT_STRATEGY: clone
 
   tags:
@@ -34,20 +153,41 @@ hw-test-template:
   before_script:
     - echo "Running hardware tests for chip:$TEST_CHIP type:$TEST_TYPE"
     - echo "Pipeline ID:$PIPELINE_ID"
-    - echo "Fetching ref $GITHUB_REF from GitHub:$GITHUB_REPOSITORY"
-    - REF_NAME=$(echo "$GITHUB_REF" | sed 's|refs/heads/||; s|refs/tags/||')
-    - git config --global http.version HTTP/1.1
-    - git config --global http.lowSpeedLimit 0
-    - git config --global http.lowSpeedTime 999999
-    - git fetch origin "$REF_NAME" --depth 1
-    - git checkout FETCH_HEAD
-    - bash .gitlab/scripts/install_dependencies.sh
-    - rm -rf ~/.arduino/tests
-    - mkdir -p ~/.arduino/tests/$TEST_CHIP
-    - echo Fetching binaries for $TEST_CHIP $TEST_TYPE
-    - bash .gitlab/scripts/get_artifacts.sh
-    - pip install -r tests/requirements.txt
-
+    - *checkout_runtime_harness
+    - |
+      if [[ -n "${FETCHED_TOOLS_DIR:-}" ]]; then
+        bash .gitlab/scripts/install_dependencies.sh --prefetched-tools "$FETCHED_TOOLS_DIR"
+        python3 -m pip --disable-pip-version-check install --no-index \
+          --find-links "$FETCHED_TOOLS_DIR/python" -r tests/requirements.txt
+        rm -rf hw-tools
+      else
+        bash .gitlab/scripts/install_dependencies.sh
+        python3 -m pip --disable-pip-version-check install -r tests/requirements.txt
+      fi
+    # Concurrent shell-executor jobs can share $HOME. Keep their artifacts in
+    # the job checkout so one job cannot delete or replace another's firmware.
+    - export ARDUINO_TEST_BINARIES_ROOT="$CI_PROJECT_DIR/hw-test-binaries"
+    - mkdir -p "$ARDUINO_TEST_BINARIES_ROOT/$TEST_CHIP"
+    - |
+      if [[ -n "${FETCHED_BINARIES_DIR:-}" ]]; then
+        if [[ ! -d "$FETCHED_BINARIES_DIR" ]]; then
+          echo "ERROR: Missing pre-fetched binaries directory '$FETCHED_BINARIES_DIR'" >&2
+          exit 1
+        fi
+        if [[ -n "${GITHUB_FIRMWARE_SHA:-}" ]]; then
+          if [[ ! -s "$FETCHED_BINARIES_DIR/sdkconfig.base" || ! -f "$FETCHED_BINARIES_DIR/firmware-sha" ||
+                "$(cat "$FETCHED_BINARIES_DIR/firmware-sha")" != "$GITHUB_FIRMWARE_SHA" ]]; then
+            echo "ERROR: Pre-fetched binaries for $TEST_CHIP $TEST_TYPE are missing provenance or do not match $GITHUB_FIRMWARE_SHA" >&2
+            exit 1
+          fi
+        fi
+        echo "Using pre-fetched binaries from $FETCHED_BINARIES_DIR"
+        cp -a "$FETCHED_BINARIES_DIR/." "$ARDUINO_TEST_BINARIES_ROOT/$TEST_CHIP/"
+        rm -rf hw-binaries
+      else
+        echo "Fetching binaries for $TEST_CHIP $TEST_TYPE"
+        ARTIFACT_DEST="$ARDUINO_TEST_BINARIES_ROOT/$TEST_CHIP" bash .gitlab/scripts/get_artifacts.sh
+      fi
   script:
     - echo "Using binaries for $TEST_CHIP"
     - |

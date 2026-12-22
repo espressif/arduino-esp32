@@ -16,7 +16,7 @@ USAGE:
         Note: Comma-separated lists are supported for both targets and sketches
     ${0} -s ble -t esp32s31|esp32c6
         Mixed-target multi-DUT: device0 built for esp32s31, device1 for esp32c6.
-        Binaries stay under ~/.arduino/tests/<soc>/... (same as comma builds).
+        Binaries stay under ~/.arduino/tests/<soc>/... by default (same as comma builds).
         Pipe is only valid for multi-device tests.
     ${0} -clean
         Remove build and test generated files
@@ -99,7 +99,7 @@ function filter_out_target_args {
 
 # Build all sketches for a multi-device test.
 # $2 may be a single SoC (same-target) or pipe-separated SoCs (mixed-target: device0|device1|...).
-# Artifacts always land under ~/.arduino/tests/<soc>/<test>/<sketch>/build.tmp.
+# Artifacts default to ~/.arduino/tests/<soc>/<test>/<sketch>/build.tmp.
 function build_multi_device_test {
     local test_dir=$1
     local target=$2
@@ -362,6 +362,12 @@ fi
 # Loop through all targets to build (each entry may be a SoC or a pipe-separated mixed pair)
 for current_target in "${targets_to_build[@]}"; do
     echo "Building for target: $current_target"
+    if [[ ${RUNTIME_BUILD_METADATA:-0} == 1 ]]; then
+        metadata_dir="${ARDUINO_TEST_BINARIES_ROOT:-$HOME/.arduino/tests}/$current_target"
+        mkdir -p "$metadata_dir" &&
+            cp "$SDKCONFIG_DIR/$current_target/sdkconfig" "$metadata_dir/sdkconfig.base" &&
+            git rev-parse HEAD > "$metadata_dir/firmware-sha" || exit 1
+    fi
     is_mixed_target=0
     if [[ "$current_target" == *"|"* ]]; then
         is_mixed_target=1
