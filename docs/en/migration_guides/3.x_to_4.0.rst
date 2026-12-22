@@ -94,6 +94,33 @@ Bluetooth Classic (BluetoothSerial)
 
 For the full method mapping and before/after sketches, see the `BluetoothSerial migration guide <https://github.com/espressif/arduino-esp32/blob/master/libraries/BluetoothSerial/MIGRATION.md>`_.
 
+Bluetooth Memory Management
+---------------------------
+
+At startup, ``initArduino()`` releases unused BLE and Bluetooth Classic controller memory into the system heap unless a Bluetooth library marks its mode as in use. In 4.0, the combined header and weak hook from 3.3.x were removed and replaced with per-mode equivalents:
+
+* ``esp32-hal-bt-mem.h`` (introduced in 3.3.7 and deprecated in 3.3.9) was removed. Include ``esp32-hal-alloc-ble-mem.h`` for BLE and ``esp32-hal-alloc-bt-classic-mem.h`` for Bluetooth Classic.
+* ``btInUse()`` was removed. Override ``extern "C" bool bleInUse(void)`` for BLE and ``extern "C" bool btClassicInUse(void)`` for Bluetooth Classic when using hook functions instead of the headers.
+* Bundled libraries (``BLE``, ``BluetoothSerial``, ``SimpleBLE``, ``Matter``, and ``WiFiProv``) include the required header automatically. Sketches using ESP-IDF Bluetooth APIs directly or third-party libraries (such as ``ArduinoBLE`` or ``NimBLE-Arduino``) must include the matching header to retain controller memory.
+
+.. code-block:: cpp
+
+    // 3.3.7 - 3.3.8
+    #include "esp32-hal-bt-mem.h"
+
+    // 4.0 (BLE)
+    #include "esp32-hal-alloc-ble-mem.h"
+
+    // 4.0 (Bluetooth Classic)
+    #include "esp32-hal-alloc-bt-classic-mem.h"
+
+    // Cross-version guard for libraries supporting both 3.x and 4.0
+    #if __has_include("esp32-hal-alloc-ble-mem.h")
+    #include "esp32-hal-alloc-ble-mem.h"
+    #elif __has_include("esp32-hal-bt-mem.h")
+    #include "esp32-hal-bt-mem.h"
+    #endif
+
 Boards
 ------
 
