@@ -1314,9 +1314,13 @@ bool uartSetPins(uint8_t uart_num, int8_t rxPin, int8_t txPin, int8_t ctsPin, in
     }
   }
 
-  // Check if current UART lost both RX and TX pins (was functional, now has none)
+  // Check if current UART lost both RX and TX pins (was functional, now has none).
+  // While _remapping, detach callbacks defer termination to here, so cover pins lost
+  // by a concurrent detach (or a failed attach) even when this call named new pins;
+  // rxPin/txPin >= 0 also catches a first begin() that loses its just-attached pin,
+  // while an initial (-1, -1) begin with no pins is not a loss and stays unterminated.
   bool terminateCurrentUart = false;
-  if ((originalRxPin >= 0 || originalTxPin >= 0) && rxPin < 0 && txPin < 0 && uart->_rxPin < 0 && uart->_txPin < 0) {
+  if ((originalRxPin >= 0 || originalTxPin >= 0 || rxPin >= 0 || txPin >= 0) && uart->_rxPin < 0 && uart->_txPin < 0) {
     log_d("UART%d marked for termination (RX/TX pins removed)", uart_num);
     terminateCurrentUart = true;
   }
