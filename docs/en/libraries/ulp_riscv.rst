@@ -187,9 +187,9 @@ For ``ULP_RISCV_WAKEUP_SOURCE_GPIO``, the main CPU configures the pad before ``u
 
 These calls run on the coprocessor.
 
-``ulp_riscv_wakeup_main_processor()`` wakes the main CPU. The CPU leaves deep sleep after the ULP program halts.
+``ulp_riscv_wakeup_main_processor()`` requests a wakeup of the main CPU. The ULP can continue running; halting it is not required for the wakeup.
 
-``ulp_riscv_delay_us(uint32_t us)`` delays on the ULP. The main CPU stays asleep during the delay.
+``ulp_riscv_delay_us(uint32_t us)`` delays execution on the ULP without controlling whether the main CPU is awake.
 
 ``ulp_riscv_gpio_wakeup_clear()`` clears the latched GPIO wakeup. Without it, a low pin starts the program again as soon as it halts.
 
