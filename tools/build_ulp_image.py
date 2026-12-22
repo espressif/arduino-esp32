@@ -606,23 +606,38 @@ SECTIONS
 """
 
 
-def find_ulp_tool(gcc: Path, name: str) -> Path:
-    """esp32ulp-elf tool used to assemble ulp_fsm_main.h. Not used for RISC-V."""
-    found = shutil.which(name)
+def find_ulp_tool(gcc: Path, name: str, fsm_bin: Path | None = None) -> Path:
+    """esp32ulp-elf tool used to assemble ulp_fsm_main.h. Not used for RISC-V.
+
+    get.py installs the package-index tool as tools/esp32ulp-elf next to the
+    other compilers. A released core passes that bin directory as --fsm-bin.
+    """
+    suffix = ".exe" if gcc.suffix.lower() == ".exe" else ""
+    if fsm_bin is not None:
+        direct = fsm_bin.expanduser() / f"{name}{suffix}"
+        if not direct.is_file():
+            direct = fsm_bin.expanduser() / name
+        if direct.is_file():
+            return direct
+    found = shutil.which(name + suffix) or shutil.which(name)
     if found:
         return Path(found)
     roots = []
+    sibling = gcc.resolve().parent.parent.parent / "esp32ulp-elf"
+    if sibling.is_dir():
+        roots.append(sibling)
     tools = os.environ.get("IDF_TOOLS_PATH")
     if tools:
         roots.append(Path(tools) / "tools" / "esp32ulp-elf")
         roots.append(Path(tools) / "esp32ulp-elf")
     roots.append(Path.home() / ".espressif" / "tools" / "esp32ulp-elf")
     roots.append(Path(r"C:\espressif\tools\esp32ulp-elf"))
-    suffix = ".exe" if gcc.suffix.lower() == ".exe" else ""
     candidates = []
     for root in roots:
         if not root.is_dir():
             continue
+        candidates.extend(root.glob(f"bin/{name}{suffix}"))
+        candidates.extend(root.glob(f"bin/{name}"))
         candidates.extend(root.glob(f"*/esp32ulp-elf/bin/{name}{suffix}"))
         candidates.extend(root.glob(f"*/esp32ulp-elf/bin/{name}"))
     files = [path for path in candidates if path.is_file()]
@@ -709,13 +724,13 @@ def clean_fsm_artifacts(out_dir: Path) -> None:
             artifact.unlink()
 
 
-def build_fsm(gcc: Path, chip: str, chip_root: Path, source: Path, out_dir: Path, reserve: int) -> None:
+def build_fsm(gcc: Path, chip: str, chip_root: Path, source: Path, out_dir: Path, reserve: int, fsm_bin: Path | None = None) -> None:
     mcu = base_chip(chip)
     sdk_dir = sdkconfig_dir(chip_root)
-    assembler = find_ulp_tool(gcc, "esp32ulp-elf-as")
-    linker = find_ulp_tool(gcc, "esp32ulp-elf-ld")
-    objcopy = find_ulp_tool(gcc, "esp32ulp-elf-objcopy")
-    readelf = find_ulp_tool(gcc, "esp32ulp-elf-readelf")
+    assembler = find_ulp_tool(gcc, "esp32ulp-elf-as", fsm_bin)
+    linker = find_ulp_tool(gcc, "esp32ulp-elf-ld", fsm_bin)
+    objcopy = find_ulp_tool(gcc, "esp32ulp-elf-objcopy", fsm_bin)
+    readelf = find_ulp_tool(gcc, "esp32ulp-elf-readelf", fsm_bin)
     elf = out_dir / "ulp_fsm.elf"
     binary = out_dir / "ulp_fsm.bin"
     header = out_dir / "ulp_fsm_image.h"
@@ -815,6 +830,7 @@ def main() -> None:
     parser.add_argument("--chip", required=True, help="chip variant, for example esp32s3")
     parser.add_argument("--gcc", type=Path, help="riscv32-esp-elf-gcc. Do not pass the Xtensa sketch compiler.")
     parser.add_argument("--sdk", type=Path, help="chip library directory (compiler.sdk.path)")
+    parser.add_argument("--fsm-bin", type=Path, help="directory that contains esp32ulp-elf-as")
     args = parser.parse_args()
     mcu = base_chip(args.chip)
     source_ready = args.source is not None and args.source.is_file()
@@ -842,7 +858,7 @@ def main() -> None:
     reserve_text = config_value(sdk_text, "CONFIG_ULP_COPROC_RESERVE_MEM")
     if reserve_text is None:
         die("CONFIG_ULP_COPROC_RESERVE_MEM is not set in sdkconfig.h")
-    build_fsm(gcc, args.chip, chip_root, fsm, out_dir, int(reserve_text, 0))
+    build_fsm(gcc, args.chip, chip_root, fsm, out_dir, int(reserve_text, 0), args.fsm_bin)
 
 
 if __name__ == "__main__":
