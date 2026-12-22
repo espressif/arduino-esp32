@@ -5,13 +5,13 @@ ULP
 About
 -----
 
-The ESP32, ESP32-S2, and ESP32-S3 can run a ULP program from RTC slow memory while the main CPU is in deep sleep. The ESP32-S2 and ESP32-S3 have a ULP RISC-V coprocessor. The original ESP32, the ESP32-S2, and the ESP32-S3 have an FSM ULP.
+The ESP32, ESP32-S2, and ESP32-S3 can run a ULP program from RTC slow memory while the main CPU is in deep sleep. The ESP32-S2 and ESP32-S3 have a ULP RISC-V coprocessor. The ESP32, the ESP32-S2, and the ESP32-S3 have an FSM ULP.
 
 The ULP RISC-V coprocessor is a small RISC-V core.
 A sketch uses it by placing ``arduino_ulp_lp_code.h`` in the sketch folder. The build compiles that file with the RISC-V toolchain shipped in the core, links the prebuilt ULP runtime from the chip libraries, and embeds the image in the firmware.
 The sketch loads the image with ``ulp_riscv_load_binary()`` and starts it with ``ulp_riscv_config_and_run()`` or ``ulp_riscv_run()``.
 
-The main CPU on these chips is Xtensa. The ULP image is still RISC-V. The build does not use the sketch compiler for ``arduino_ulp_lp_code.h``.
+These chips use an Xtensa main CPU, while the ULP image still targets RISC-V. The build does not use the sketch compiler for ``arduino_ulp_lp_code.h``.
 
 A sketch without ``arduino_ulp_lp_code.h`` gets a stub header, and calling ``ULP_RISCV_IMAGE_DECLARE()`` without that file is a compile error. On any chip other than the ESP32-S2 and ESP32-S3 the same macro is a compile error. The same build also assembles an FSM program from ``ulp_fsm_main.h``. That file is described under :ref:`ulp-source-files` and :ref:`ulp-fsm`.
 
@@ -50,7 +50,7 @@ A sketch folder can contain one or both of these files. The sketch does not incl
 
 The hook assembles only ``ulp_fsm_main.h``, and that assembler accepts the FSM instruction set. A ``.S`` file in the sketch folder is compiled for the Xtensa main CPU.
 
-On the ESP32-S2 and ESP32-S3 the two images share the 4096-byte RTC slow-memory reserve and run one at a time. A sketch that contains both files loads one image, stops that coprocessor, then loads the other. ``Mixed_FSM_RISCV_Counter`` does that. The original ESP32 reserve for the FSM image is 512 bytes, and that chip has no RISC-V ULP.
+On the ESP32-S2 and ESP32-S3 the two images share the 4096-byte RTC slow-memory reserve and run one at a time. A sketch that contains both files loads one image, stops that coprocessor, then loads the other. ``Mixed_FSM_RISCV_Counter`` does that. The ESP32 reserve for the FSM image is 512 bytes, and that chip has no RISC-V ULP.
 
 Supported chips
 ---------------
@@ -219,7 +219,7 @@ On a later wake the sketch calls ``ulp_riscv_timer_stop()`` and ``ulp_riscv_halt
 FSM ULP
 -------
 
-``ulp_fsm_main.h`` is the FSM program for the original ESP32, the ESP32-S2, and the ESP32-S3. The hook preprocesses it and assembles it with ``esp32ulp-elf``. The generated header is ``ulp_fsm_image.h``. The sketch includes the chip ULP header (``esp32/ulp.h``, ``esp32s2/ulp.h``, or ``esp32s3/ulp.h``), declares the image, and starts it at the ``entry`` label:
+``ulp_fsm_main.h`` is the FSM program for the ESP32, the ESP32-S2, and the ESP32-S3. The hook preprocesses it and assembles it with ``esp32ulp-elf``. The generated header is ``ulp_fsm_image.h``. The sketch includes the chip ULP header (``esp32/ulp.h``, ``esp32s2/ulp.h``, or ``esp32s3/ulp.h``), declares the image, and starts it at the ``entry`` label:
 
 .. code-block:: arduino
 
@@ -273,9 +273,9 @@ The example is in ``libraries/ULP/examples``:
 * ``DS18B20`` — ESP32-S2 only. A DS18B20 on GPIO4. The ULP starts a conversion, reads it 750 ms later, and wakes the main CPU above 32.5 °C.
 * ``Interrupts`` — the ULP triggers a software interrupt once per second and wakes the main CPU every five counts (5, 10, 15, ...). A rising edge on GPIO0 also wakes it. This example requires ``CONFIG_ULP_RISCV_INTERRUPT_ENABLE`` in the published S2/S3 runtime.
 * ``Mixed_FSM_RISCV_Counter`` — the ULP FSM counts from 0 to 100, the RISC-V ULP continues from 100 to 500, and the main CPU finishes at 1500. The FSM assembly is in ``ulp_fsm_main.h`` in the sketch folder. The two coprocessors run one after the other in the same RTC reserve.
-* ``FSM_SmoothBlink`` — the FSM assembly in ``ulp_fsm_main.h`` fades GPIO2 while the main CPU is in deep sleep. This sketch builds for the original ESP32, the ESP32-S2, and the ESP32-S3. The sketch folder contains ``ulp_fsm_main.h``.
+* ``FSM_SmoothBlink`` — the FSM assembly in ``ulp_fsm_main.h`` fades GPIO2 while the main CPU is in deep sleep. This sketch builds for the ESP32, the ESP32-S2, and the ESP32-S3. The sketch folder contains ``ulp_fsm_main.h``.
 * ``RISCV_SmoothBlink`` — the ULP RISC-V program fades GPIO2 while the main CPU is in deep sleep. The main CPU changes the fade time every 5 seconds. ESP32-S2 and ESP32-S3 only.
 * ``TouchButton_S2_S3`` — a debounced touch on GPIO1 wakes the main CPU once per press. ESP32-S2 and ESP32-S3.
-* ``TouchButton_ESP32`` — the FSM assembly in ``ulp_fsm_main.h`` debounces a touch on GPIO4 and wakes the main CPU once per press. Original ESP32 only.
+* ``TouchButton_ESP32`` — the FSM assembly in ``ulp_fsm_main.h`` debounces a touch on GPIO4 and wakes the main CPU once per press. ESP32 only.
 
-Open the example ``.ino``. Leave ``arduino_ulp_lp_code.h``, ``ulp_fsm_main.h``, or both in the sketch folder. A RISC-V sketch needs an ESP32-S2 or ESP32-S3. ``FSM_SmoothBlink`` also accepts the original ESP32. ``TouchButton_ESP32`` is the original ESP32. ``Mixed_FSM_RISCV_Counter`` needs both coprocessors, so it is the ESP32-S2 or ESP32-S3. Upload and open the Serial Monitor at 115200 baud.
+Open the example ``.ino``. Leave ``arduino_ulp_lp_code.h``, ``ulp_fsm_main.h``, or both in the sketch folder. A RISC-V sketch needs an ESP32-S2 or ESP32-S3. ``FSM_SmoothBlink`` also accepts the ESP32. ``TouchButton_ESP32`` is the ESP32. ``Mixed_FSM_RISCV_Counter`` needs both coprocessors, so it is the ESP32-S2 or ESP32-S3. Upload and open the Serial Monitor at 115200 baud.
