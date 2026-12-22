@@ -696,6 +696,42 @@ stopCapture
 Stops the stream (``VIDIOC_STREAMOFF``) if capture was started.
 Returns ``true`` on success or ``false`` if capture was not started or stopped.
 
+setCaptureTimeout
+^^^^^^^^^^^^^^^^^
+
+.. code-block:: cpp
+
+    bool setCaptureTimeout(uint32_t timeout_ms);
+
+Sets the frame dequeue timeout in milliseconds using ``VIDIOC_S_DQBUF_TIMEOUT``.
+The capture device must already be open (after a successful ``begin()``).
+The timeout may be changed before ``startCapture()`` or while capture is running.
+Returns ``true`` if the driver accepts the setting and ``false`` if the device is not open or the ioctl fails.
+
+The underlying driver converts timeouts to FreeRTOS ticks, so the effective timeout
+may differ from the requested value due to tick granularity and rounding.
+The meaning of zero and very large timeout values is defined by the underlying
+``esp_video`` driver; do not assume that zero means an infinite wait.
+
+getCaptureTimeout
+^^^^^^^^^^^^^^^^^
+
+.. code-block:: cpp
+
+    bool getCaptureTimeout(uint32_t &timeout_ms);
+
+Reads the current frame dequeue timeout from the driver using
+``VIDIOC_G_DQBUF_TIMEOUT`` and converts it to milliseconds.
+The capture device must already be open (after a successful ``begin()``).
+On success, stores the returned duration in ``timeout_ms`` and returns ``true``.
+Returns ``false`` if the device is not open, the ioctl fails, or the
+returned duration exceeds the range of ``uint32_t`` milliseconds.
+The output argument is unchanged on failure.
+
+The returned value reflects the driver's timeout representation; FreeRTOS
+tick granularity may make it differ from the originally requested milliseconds.
+Zero and very large timeout values retain the underlying driver's semantics.
+
 captureBuffer
 ^^^^^^^^^^^^^
 
