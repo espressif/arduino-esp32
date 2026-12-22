@@ -403,7 +403,7 @@ static bool _rmtRead(int pin, rmt_data_t *data, size_t *num_rmt_symbols, bool wa
   receive_config.signal_range_min_ns = bus->signal_range_min_ns;
   receive_config.signal_range_max_ns = bus->signal_range_max_ns;
 
-  xSemaphoreTake(bus->done, 0);
+  bool restore_done = (xSemaphoreTake(bus->done, 0) == pdTRUE) || waitForData;
   bus->num_symbols_read = num_rmt_symbols;
 
   if (waitForData) {
@@ -414,6 +414,9 @@ static bool _rmtRead(int pin, rmt_data_t *data, size_t *num_rmt_symbols, bool wa
 
   size_t req_size = *num_rmt_symbols * sizeof(rmt_data_t);
   if (rmt_receive(bus->rmt_channel_h, data, req_size, &receive_config) != ESP_OK) {
+    if (restore_done) {
+      xSemaphoreGive(bus->done);
+    }
     log_e("GPIO %d - rmt_receive failed.", pin);
     retCode = false;
   }
