@@ -24,6 +24,7 @@ import hashlib
 import os
 import re
 import shutil
+import struct
 import subprocess
 import sys
 from pathlib import Path
@@ -577,6 +578,7 @@ FSM_LD = """
 MEMORY
 {
     ram(RW) : ORIGIN = 0, LENGTH = CONFIG_ULP_COPROC_RESERVE_MEM
+    meta(RW) : ORIGIN = 0x80000000, LENGTH = HEADER_SIZE
 }
 SECTIONS
 {
@@ -601,7 +603,7 @@ SECTIONS
         SHORT(SIZEOF(.text))
         SHORT(SIZEOF(.data))
         SHORT(SIZEOF(.bss))
-    }
+    } >meta
 }
 """
 
@@ -815,10 +817,19 @@ def build_fsm(gcc: Path, chip: str, chip_root: Path, source: Path, out_dir: Path
         out_dir,
     )
     run([str(objcopy), "-O", "binary", str(elf), str(binary)], out_dir)
-    size = binary.stat().st_size
-    print(f"ulp fsm image {size} bytes")
+    raw = binary.read_bytes()
+    size = len(raw)
+    if size < 12:
+        die("FSM image is missing the ULP binary header")
+    magic, _text_offset, text_size, data_size, bss_size = struct.unpack_from("<IHHHH", raw)
+    if magic != 0x00706C75:
+        die("FSM image is missing the ULP binary header")
+    loaded = text_size + data_size + bss_size
+    print(f"ulp fsm image {size} bytes ({loaded} bytes in RTC memory)")
+    if loaded > reserve:
+        die(f"FSM image uses {loaded} bytes of RTC memory, larger than the {reserve} byte reserve")
     if size > reserve:
-        die(f"FSM image is {size} bytes, larger than the {reserve} byte reserve")
+        die(f"FSM image is {size} bytes (including 12-byte header), larger than the {reserve} byte reserve accepted by ulp_load_binary()")
     write_fsm_header(readelf, elf, binary, header, chip, mcu)
     write_lf(stamp, source_stamp(source, headers, sdk_files, depfile_inputs(depfile)))
 
