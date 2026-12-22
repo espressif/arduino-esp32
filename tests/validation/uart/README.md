@@ -19,6 +19,8 @@ Tests run in the order listed in `setup()` (`RUN_TEST` sequence).
 | `periman_test` | Attach I2C to UART RX pin; verify UART cannot receive; reattach UART and verify reception |
 | `change_pins_test` | Move RX to alternate GPIO (keep TX on default when only one test UART); verify transmission |
 | `irda_mode_test` | IrDA mode/direction API checks; with 2+ UARTs, cross-UART IrDA RX/TX behavior at 9600 baud |
+| `concurrent_uart_pin_detach_test` | Detach another UART's RX pin from a second task while a remap is paused in a GPIO deinit callback; ownership stays consistent (**requires 2+ test UARTs**) |
+| `mid_remap_detach_test` | Detach the remapping UART's own still-registered TX pin from inside its RX detach callback mid-`setPins()`; driver is not terminated/deadlocked and ends up on the new pins |
 | `inter_uart_pin_move_test` | Move UART1 to UART2's pins; UART2 terminates (**requires 2+ test UARTs**) |
 | `same_uart_pin_swap_test` | Swap RX/TX on the same UART; driver stays up; echo works |
 | `move_rx_tx_to_cts_rts_test` | Move RX/TX into CTS/RTS slots; UART terminates (no valid RX/TX) |

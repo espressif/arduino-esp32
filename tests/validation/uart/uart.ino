@@ -874,6 +874,69 @@ void concurrent_uart_pin_detach_test(void) {
   TEST_ASSERT_EQUAL(ESP32_BUS_TYPE_UART_RX, perimanGetPinBusType(NEW_RX1));
 }
 
+// Detach this UART's still-registered TX pin from inside its own RX detach
+// callback, while uartSetPins() holds the UART mutex mid-remap (old RX already
+// detached, TX not yet). Without the _remapping guard, _uartDetachBus_TX sees
+// RX already detached and calls hardware_serial_end(), which deadlocks on the
+// non-recursive UART mutex (same task) instead of letting the remap finish.
+struct MidRemapDetachContext {
+  void *uart_bus;
+  peripheral_bus_deinit_cb_t rx_deinit;
+  int8_t tx_pin;
+  bool invoked;
+  bool detached;
+};
+
+static MidRemapDetachContext *mid_remap_ctx = nullptr;
+
+static bool rx_deinit_during_uart_remap(void *bus) {
+  MidRemapDetachContext *ctx = mid_remap_ctx;
+  if (bus != ctx->uart_bus || ctx->invoked) {
+    return ctx->rx_deinit(bus);
+  }
+  ctx->invoked = true;
+  ctx->detached = perimanClearPinBus(ctx->tx_pin);
+  return ctx->rx_deinit(bus);
+}
+
+void mid_remap_detach_test(void) {
+  UARTTestConfig &config = *uart_test_configs[0];
+  TEST_ASSERT_TRUE(config.serial);
+
+  const int8_t old_rx = uart_get_RxPin(config.uart_num);
+  const int8_t old_tx = uart_get_TxPin(config.uart_num);
+  TEST_ASSERT_TRUE(old_rx >= 0 && old_tx >= 0 && old_rx != old_tx);
+  TEST_ASSERT_TRUE(NEW_RX1 != old_rx && NEW_RX1 != old_tx && NEW_TX1 != old_rx && NEW_TX1 != old_tx && NEW_RX1 != NEW_TX1);
+
+  pinMode(NEW_RX1, INPUT);
+  pinMode(NEW_TX1, INPUT);
+  MidRemapDetachContext ctx = {};
+  ctx.uart_bus = perimanGetPinBus(old_rx, ESP32_BUS_TYPE_UART_RX);
+  ctx.rx_deinit = perimanGetBusDeinit(ESP32_BUS_TYPE_UART_RX);
+  ctx.tx_pin = old_tx;
+  TEST_ASSERT_NOT_NULL(ctx.uart_bus);
+  TEST_ASSERT_TRUE(ctx.rx_deinit != nullptr);
+
+  mid_remap_ctx = &ctx;
+  bool installed = perimanSetBusDeinit(ESP32_BUS_TYPE_UART_RX, rx_deinit_during_uart_remap);
+  bool remapped = installed && config.serial.setPins(NEW_RX1, NEW_TX1);
+
+  // Restore the callback before Unity assertions.
+  bool restored = perimanSetBusDeinit(ESP32_BUS_TYPE_UART_RX, ctx.rx_deinit);
+  mid_remap_ctx = nullptr;
+
+  TEST_ASSERT_TRUE(installed && restored);
+  TEST_ASSERT_TRUE(ctx.invoked);
+  TEST_ASSERT_TRUE(ctx.detached);
+  TEST_ASSERT_TRUE(remapped);
+  // Driver must not have been terminated mid-remap; it now runs on the new pins.
+  TEST_ASSERT_TRUE(config.serial);
+  TEST_ASSERT_EQUAL(NEW_RX1, uart_get_RxPin(config.uart_num));
+  TEST_ASSERT_EQUAL(NEW_TX1, uart_get_TxPin(config.uart_num));
+  TEST_ASSERT_EQUAL(ESP32_BUS_TYPE_INIT, perimanGetPinBusType(old_rx));
+  TEST_ASSERT_EQUAL(ESP32_BUS_TYPE_INIT, perimanGetPinBusType(old_tx));
+}
+
 // This test checks that moving both UART RX and TX pins to another UART terminates the source UART
 void inter_uart_pin_move_test(void) {
   if (TEST_UART_NUM < 2) {
@@ -1357,6 +1420,7 @@ void setup() {
   RUN_TEST(change_pins_test);
   RUN_TEST(irda_mode_test);
   RUN_TEST(concurrent_uart_pin_detach_test);
+  RUN_TEST(mid_remap_detach_test);
   RUN_TEST(inter_uart_pin_move_test);
   RUN_TEST(same_uart_pin_swap_test);
   RUN_TEST(move_rx_tx_to_cts_rts_test);
