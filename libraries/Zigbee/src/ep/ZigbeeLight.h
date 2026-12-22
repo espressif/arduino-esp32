@@ -23,6 +23,13 @@
 #include "ZigbeeEP.h"
 
 /**
+ * @brief On/Off light attribute that can be stored across reboots.
+ */
+enum ZigbeeLightAttribute {
+  ZIGBEE_LIGHT_ON_OFF, /**< On/Off state. */
+};
+
+/**
  * @brief Simple on/off light endpoint (Zigbee HA basic lighting control).
  */
 class ZigbeeLight : public ZigbeeEP {
@@ -60,9 +67,17 @@ public:
   bool getLightState() {
     return _current_state;
   }
+  using ZigbeeEP::setAttributePersistent;
+  /**
+   * @brief Store an on/off light attribute across reboots.
+   *
+   * Call before `Zigbee.begin()`. Call `restoreState()` after `Zigbee.begin()` to apply it.
+   */
+  bool setAttributePersistent(ZigbeeLightAttribute attribute, bool persistent = true);
 
 private:
   void zbAttributeSet(const ezb_zcl_set_attr_value_message_t *message) override;
+  void restorePersistedState() override;
   void addOnOffEffectAttributes();
   //callback function to be called on light change
   void (*_on_light_change)(bool);

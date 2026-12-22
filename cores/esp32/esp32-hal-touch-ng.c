@@ -18,6 +18,7 @@
 #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 5, 0) || SOC_TOUCH_SENSOR_VERSION == 3
 
 #include "esp32-hal-touch-ng.h"
+#include "esp32-hal.h"
 #include "esp32-hal-periman.h"
 
 /*
@@ -70,6 +71,11 @@ static bool initialized = false;
 static bool enabled = false;
 static bool running = false;
 static bool channels_initialized[SOC_TOUCH_SENSOR_NUM] = {false};
+#if SOC_TOUCH_SENSOR_VERSION == 2
+// The smooth register reads all ones until the first sample.
+static const uint32_t TOUCH_SMOOTH_UNREAD = 0x3FFFFFu;
+static bool smooth_valid[SOC_TOUCH_SENSOR_NUM] = {false};
+#endif
 
 static touch_sensor_handle_t touch_sensor_handle = NULL;
 static touch_channel_handle_t touch_channel_handle[SOC_TOUCH_SENSOR_NUM] = {};
@@ -141,6 +147,10 @@ bool touchStart() {
     log_e("Touch sensor not enabled!");
     return false;
   }
+#if SOC_TOUCH_SENSOR_VERSION == 2
+  // Restarting the controller invalidates the first-sample state for every pad.
+  memset(smooth_valid, 0, sizeof(smooth_valid));
+#endif
   if (touch_sensor_start_continuous_scanning(touch_sensor_handle) != ESP_OK) {
     log_e("Touch sensor failed to start continuous scanning!");
     return false;
@@ -269,10 +279,24 @@ static void __touchInit() {
     .max_meas_time_us = 0,
     .sample_cfg_num = _sample_num,
     .sample_cfg = sample_cfg,
-#elif SOC_TOUCH_SENSOR_VERSION == 3  // ESP32P4
+#elif SOC_TOUCH_SENSOR_VERSION == 3  // ESP32P4, ESP32H4, ESP32S31
     .power_on_wait_us = __touchSleepTime,
     .meas_interval_us = __touchMeasureTime,
-    .max_meas_time_us = 0,
+    // A pad whose electrode never oscillates leaves the touch FSM waiting
+    // forever when this is 0, because 0 disables the hardware timeout
+    // (touch_ll_set_timeout()). The FSM then stays latched on that channel, so
+    // one unmeasurable pad (for example GPIO8-12 on the S31 CoreBoard, which the
+    // Ethernet PHY holds) stalls every later touchRead() on that controller.
+    // Bound each measurement instead.
+    //
+    // The field is in microseconds but the hardware counter runs on RTC_FAST,
+    // so the largest value the driver accepts is 0xFFFF ticks: about 3.7 ms at
+    // the 17.5 MHz RC_FAST used by S31/P4 and 3.27 ms at H4's 20 MHz. A
+    // one-touch measurement with the 500 charge cycles configured below takes
+    // about 1 ms measured (1.6 ms worst case, independent of charge cycles),
+    // so 3 ms leaves ample margin on every one of these SoCs and stays under
+    // the smallest ceiling.
+    .max_meas_time_us = 3000,
     .output_mode = TOUCH_PAD_OUT_AS_CLOCK,
     .sample_cfg_num = _sample_num,
     .sample_cfg = sample_cfg,
@@ -362,10 +386,26 @@ static touch_value_t __touchRead(uint8_t pin) {
   }
 
   uint32_t touch_read[_sample_num] = {};
-  touch_channel_read_data(touch_channel_handle[pad], TOUCH_CHAN_DATA_TYPE_SMOOTH, touch_read);
-  touch_value_t touch_value = touch_read[0];  // only one sample configuration for now
-
-  return touch_value;
+  if (touch_channel_read_data(touch_channel_handle[pad], TOUCH_CHAN_DATA_TYPE_SMOOTH, touch_read) != ESP_OK) {
+    return 0;
+  }
+#if SOC_TOUCH_SENSOR_VERSION == 2
+  if (!smooth_valid[pad]) {
+    uint32_t start_ms = millis();
+    while (touch_read[0] == TOUCH_SMOOTH_UNREAD) {
+      // Don't block an ISR or cache an unread sample.
+      if (xPortInIsrContext() || millis() - start_ms >= 30) {
+        return 0;
+      }
+      vTaskDelay(1);
+      if (touch_channel_read_data(touch_channel_handle[pad], TOUCH_CHAN_DATA_TYPE_SMOOTH, touch_read) != ESP_OK) {
+        return 0;
+      }
+    }
+    smooth_valid[pad] = true;
+  }
+#endif
+  return touch_read[0];
 }
 
 static void __touchConfigInterrupt(uint8_t pin, void (*userFunc)(void), void *Args, bool callWithArgs, touch_value_t threshold) {

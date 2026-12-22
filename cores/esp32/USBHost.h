@@ -32,6 +32,10 @@ extern "C" void arduino_usb_host_hid_pre_task(void);
 extern "C" void arduino_usb_host_hid_dispatch(void);
 /** Weak in core; USBHostHID arms HID IN only after the whole device has enumerated. */
 extern "C" void arduino_usb_host_hid_device_mounted(uint8_t daddr);
+/** Weak in core; USBHostMIDI flushes queued MIDI after tuh_task(). */
+extern "C" void arduino_usb_host_midi_service(void);
+/** Weak in core; USBHostMIDI delivers mount and event callbacks on the loop task. */
+extern "C" void arduino_usb_host_midi_dispatch(void);
 
 /**
  * Board mux / VBUS hook. Weak empty default is in esp32-hal-misc.c;
@@ -49,7 +53,7 @@ extern "C" void USBHostBoardInit(void);
  *
  * Call begin() once in setup(), then task() in loop().
  * After begin(), TinyUSB runs on a background worker — task() still dispatches HID
- * report callbacks (do not call tuh_* from those callbacks).
+ * report callbacks and MIDI event callbacks (do not call tuh_* from those callbacks).
  */
 class USBHostClass {
 public:

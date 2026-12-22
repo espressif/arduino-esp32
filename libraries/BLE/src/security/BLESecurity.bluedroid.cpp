@@ -351,12 +351,15 @@ void BLESecurity::Impl::handleGAP(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_p
     {
       // OOB is not supported. Do not reply with a zero TK: that is the public
       // Temporary Key and pairing would succeed (Vol 3, Part H, §2.3.5.4).
-      // Wake the auth waiter and drop the ACL so SMP aborts instead of hanging
-      // on a TK the application cannot supply.
+      // Drop the ACL so SMP aborts instead of hanging on a TK the application
+      // cannot supply; Bluedroid emits ESP_GAP_BLE_AUTH_CMPL_EVT on link-down
+      // to deliver the single failure notification (calling notifyAuthComplete
+      // here as well fires the callback twice and races subsequent tests).
       log_w("Security: OOB not supported; failing pairing");
-      BLEConnInfo conn = BLEConnInfoImpl::make(param->ble_security.ble_req.bd_addr);
-      sec->notifyAuthComplete(conn, false);
-      (void)esp_ble_gap_disconnect(param->ble_security.ble_req.bd_addr);
+      if (esp_ble_gap_disconnect(param->ble_security.ble_req.bd_addr) != ESP_OK) {
+        BLEConnInfo conn = BLEConnInfoImpl::make(param->ble_security.ble_req.bd_addr);
+        sec->notifyAuthComplete(conn, false);
+      }
       break;
     }
 

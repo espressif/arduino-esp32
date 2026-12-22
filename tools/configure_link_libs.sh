@@ -23,8 +23,18 @@ if [ ! -f "$LD_LIBS" ]; then
     exit 1
 fi
 
+edits=()
+sdk_variant="${SDK_PATH##*/}"
+if [[ "$sdk_variant" == esp32p4 || "$sdk_variant" == esp32p4_es ]]; then
+    # Use normal archive extraction for Hosted. Raw Wi-Fi callers initialize it on demand.
+    edits+=(-e 's/(^|[[:blank:]])-Wl,--whole-archive[[:blank:]]+-lespressif__esp_hosted[[:blank:]]+-Wl,--no-whole-archive([[:blank:]]|$)/\1-lespressif__esp_hosted -Wl,--wrap=esp_wifi_remote_init\2/')
+fi
 if [ -d "${BUILD_PATH}/libraries/Matter" ] && [ -f "$LIBBT_MATTER_A" ]; then
-    sed -E 's/(^| )-lbt( |$)/\1-lbt.matter\2/g' "$LD_LIBS" > "$OUT"
+    edits+=(-e 's/(^| )-lbt( |$)/\1-lbt.matter\2/g')
+fi
+
+if [ "${#edits[@]}" -ne 0 ]; then
+    sed -E "${edits[@]}" "$LD_LIBS" > "$OUT"
 else
     cp -f "$LD_LIBS" "$OUT"
 fi

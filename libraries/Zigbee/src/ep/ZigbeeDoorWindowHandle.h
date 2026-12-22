@@ -24,6 +24,13 @@
 #include "ezbee/zcl/cluster/ias_zone_desc.h"
 
 /**
+ * @brief Door/window handle attribute that can be stored across reboots.
+ */
+enum ZigbeeDoorWindowAttribute {
+  ZIGBEE_DOOR_WINDOW_ZONE_STATUS, /**< Zone status. */
+};
+
+/**
  * @brief Door/window handle endpoint for handle position sensors (Zigbee HA IAS Zone).
  *
  * Reports closed, open, and tilted positions.
@@ -98,8 +105,17 @@ public:
   bool enrolled() {
     return _enrolled;
   }
+  using ZigbeeEP::setAttributePersistent;
+  /**
+   * @brief Store the door/window zone status across reboots.
+   *
+   * Call before `Zigbee.begin()`. Call `restoreState()` after `Zigbee.begin()` to copy it back.
+   * Zone state, CIE address and zone id are already stored.
+   */
+  bool setAttributePersistent(ZigbeeDoorWindowAttribute attribute, bool persistent = true);
 
 private:
+  void restorePersistedState() override;
   ezb_zcl_ias_zone_cluster_config_t _ias_zone_cfg;
   void zbIASZoneEnrollResponse(const ezb_zcl_ias_zone_enroll_rsp_message_t *message) override;
   uint16_t _zone_status;  // ZoneStatus bitmap

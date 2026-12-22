@@ -104,6 +104,10 @@ void setup() {
   zbAnalogPercent.setAnalogInputDescription("Percentage");
   zbAnalogPercent.setAnalogInputResolution(0.01);
 
+  // Optional: keep the analog output across reboot.
+  // The inputs are rewritten from the ADC every 2 seconds, so they are not stored.
+  zbAnalogDevice.setAttributePersistent(ANALOG_OUTPUT);
+
   // Add endpoints to Zigbee Core
   Zigbee.addEndpoint(&zbAnalogDevice);
   Zigbee.addEndpoint(&zbAnalogTemp);
@@ -119,6 +123,8 @@ void setup() {
   } else {
     Serial.println("Zigbee started successfully!");
   }
+  // Optional: apply the stored output value
+  zbAnalogDevice.restoreState();
   Serial.println("Connecting to network");
   while (!Zigbee.connected()) {
     Serial.print(".");

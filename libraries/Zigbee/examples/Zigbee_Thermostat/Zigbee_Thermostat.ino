@@ -117,6 +117,9 @@ void setup() {
   // Set time and gmt offset (timezone in seconds -> CET = +3600 seconds)
   zbThermostat.addTimeCluster(timeinfo, 3600);
 
+  // Optional: keep the system mode across reboot
+  zbThermostat.setAttributePersistent(ZIGBEE_THERMOSTAT_SYSTEM_MODE);
+
   // Add endpoints to Zigbee Core
   Zigbee.addEndpoint(&zbThermostat);
 
