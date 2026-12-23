@@ -10,7 +10,7 @@ This example reads a BH1750 on the LP I2C bus while the main CPU sleeps. The LP 
 | ESP32-C5 | `GPIO2` | `GPIO3` | Fixed LP IOMUX pads |
 | ESP32-P4 | `GPIO5` | `GPIO4` | Default LP GPIO-matrix pads |
 | ESP32-S31 | `GPIO2` | `GPIO3` | On header J2 of Function-Coreboard-1 |
-| ESP32, ESP32-C2, ESP32-C3, ESP32-C61, ESP32-H2, ESP32-S2, ESP32-S3 | — | — | No LP I2C |
+| ESP32, ESP32-C2, ESP32-C3, ESP32-C61, ESP32-H2, ESP32-S2, ESP32-S3 | - | - | No LP I2C |
 
 ## Features
 
@@ -23,7 +23,7 @@ This example reads a BH1750 on the LP I2C bus while the main CPU sleeps. The LP 
 
 - One of the boards in the table
 - BH1750 powered at 3.3 V, `ADDR` tied to GND
-- External 4.7 kΩ–10 kΩ pull-ups on SDA and SCL are recommended at 400 kHz
+- External 4.7 kΩ-10 kΩ pull-ups on SDA and SCL are recommended at 400 kHz
 
 `LP_CORE_I2C_DEFAULT_CONFIG()` also enables the internal weak pull-ups.
 

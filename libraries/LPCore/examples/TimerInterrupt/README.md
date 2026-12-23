@@ -54,7 +54,7 @@ Interrupt count: 3
 ## Code Structure
 
 1. **`setup()`** loads the image, starts the LP core, and returns. The main CPU stays awake.
-2. **`loop()`** prints `ulp_lp_timer_intr_count` about once a second.
+2. **`loop()`** prints `ulp_lp_timer_intr_count` whenever it changes (the loop polls every 100 ms).
 3. **`arduino_ulp_lp_code.h`** holds `main()` and the timer ISR.
 
 ## Troubleshooting

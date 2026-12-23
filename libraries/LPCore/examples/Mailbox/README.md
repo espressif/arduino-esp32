@@ -35,7 +35,7 @@ Messages go through `lp_core_mailbox_send()` and `lp_core_mailbox_receive()`. Th
 
 ## Sketch and LP core
 
-The sketch loads the image, starts the LP core with `ULP_LP_CORE_WAKEUP_SOURCE_HP_CPU`, waits 100 ms, and calls `mailbox_exchange()` in `mailbox_hp.c`. That function receives the ten values, squares each one, and sends the squares back. The sketch prints the sum the LP core returns.
+The sketch loads the image, starts the LP core with `ULP_LP_CORE_WAKEUP_SOURCE_HP_CPU`, and calls `mailbox_exchange()` in `mailbox_hp.c` (which waits 100 ms for the LP core to initialize the mailbox). That function receives the ten values, squares each one, and sends the squares back. The sketch prints the sum the LP core returns.
 
 `main()` calls `lp_core_mailbox_init()`, `lp_core_mailbox_send()`, and `lp_core_mailbox_receive()` (`ulp_lp_core_mailbox.h`). A timeout of `-1` waits until the message moves. After the ten squares are added, `ulp_lp_core_delay_us(10000)` runs and `lp_core_mailbox_send_async()` sends the sum. The LP program does not export that sum as a `ulp_` variable.
 

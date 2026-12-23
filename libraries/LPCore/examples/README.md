@@ -27,6 +27,7 @@ volatile int adc_raw[2] = {0, 0};
 volatile int adc_mv[2] = {0, 0};
 
 int main(void) {
+  int raw0 = 0;
   lp_core_lp_adc_read_channel_raw(ADC_UNIT_1, EXAMPLE_LP_ADC1_CHAN0, &raw0);
   adc_raw[0] = raw0;
   lp_core_printf("lpadc1 chan0 raw value = %d\r\n", raw0);
@@ -38,7 +39,7 @@ int main(void) {
 - The LP program reserve is all of LP RAM except about 7 KB. That 7 KB holds the deep-sleep wake stub and `RTC_DATA_ATTR` variables. ESP32-C5 and ESP32-C6 give the program 9176 bytes. ESP32-P4 gives it 23680 bytes (23936 bytes before v3.00). ESP32-S31 gives it 25560 bytes. A larger image fails the build. A sketch with no `arduino_ulp_lp_code.h` gives those bytes back to `malloc()`. `LP_CORE_IMAGE_DECLARE()` keeps the reserve. The calls used inside `arduino_ulp_lp_code.h` are listed in the [LP Core documentation](https://docs.espressif.com/projects/arduino-esp32/en/latest/libraries/lp_core.html).
 - A global such as `adc_raw` is exported to the sketch as `ulp_adc_raw`. A `static` variable stays inside the LP image and is not exported.
 - The main CPU in `AnalogRead` does not print those values. The LP core prints them on the LP UART. The names are still available if a sketch wants to read them after an LP wakeup.
-- The sketch initializes the peripheral on the main CPU before the LP core starts. For this example that is `lp_core_lp_adc_init()` and `lp_core_uart_init()`, then `ulp_lp_core_load_binary()` and `ulp_lp_core_run()`.
+- The sketch initializes the peripheral on the main CPU before the LP core starts. For this example that is `lp_core_lp_adc_init()`, `lp_core_lp_adc_config_channel()`, and `lp_core_uart_init()`, then `ulp_lp_core_load_binary()` and `ulp_lp_core_run()`.
 
 Other sketches use the same rule. `Periodic` shares `ulp_lp_timer_intr_count`. `I2C_LightSensor` shares `ulp_lux`. `SPI_TemperatureHumiditySensor` shares `ulp_temperature` and `ulp_humidity`. `TouchButton` shares `ulp_touch_data`.
 

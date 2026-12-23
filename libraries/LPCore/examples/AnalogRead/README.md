@@ -9,8 +9,8 @@ The LP program is `arduino_ulp_lp_code.h`. It stores each sample in `adc_raw` an
 | SoC | This sketch | Output |
 | --- | --- | --- |
 | ESP32-P4 | LP ADC1 channels 4 and 5 | LP UART |
-| ESP32-C5, C6, S31 | Stops on `#error`. `SOC_LP_ADC_SUPPORTED` is unset | — |
-| ESP32, ESP32-C2, ESP32-C3, ESP32-C61, ESP32-H2, ESP32-S2, ESP32-S3 | No LP core | — |
+| ESP32-C5, C6, S31 | Stops on `#error`. `SOC_LP_ADC_SUPPORTED` is unset | - |
+| ESP32, ESP32-C2, ESP32-C3, ESP32-C61, ESP32-H2, ESP32-S2, ESP32-S3 | No LP core | - |
 
 ## Features
 
@@ -29,8 +29,8 @@ The LP program is `arduino_ulp_lp_code.h`. It stores each sample in `adc_raw` an
 
 | Signal | Function | Pin |
 | --- | --- | --- |
-| LP ADC1 channel 4 | Analog input 0, about 0–3.1 V at `ADC_ATTEN_DB_12` | `GPIO20` |
-| LP ADC1 channel 5 | Analog input 1, about 0–3.1 V at `ADC_ATTEN_DB_12` | `GPIO21` |
+| LP ADC1 channel 4 | Analog input 0, about 0-3.1 V at `ADC_ATTEN_DB_12` | `GPIO20` |
+| LP ADC1 channel 5 | Analog input 1, about 0-3.1 V at `ADC_ATTEN_DB_12` | `GPIO21` |
 | LP UART TX | LP core console, 115200 8N1 | `GPIO14` |
 
 Connect the adapter RX to `GPIO14` and connect GND.

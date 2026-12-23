@@ -9,7 +9,7 @@ This example prints from the LP core on the LP UART once per second. USB serial 
 | ESP32-C5, ESP32-C6 | `GPIO5` | `GPIO4` |
 | ESP32-P4 | `GPIO14` | `GPIO15` |
 | ESP32-S31 | `GPIO2` | `GPIO3` |
-| ESP32, ESP32-C2, ESP32-C3, ESP32-C61, ESP32-H2, ESP32-S2, ESP32-S3 | No LP UART | — |
+| ESP32, ESP32-C2, ESP32-C3, ESP32-C61, ESP32-H2, ESP32-S2, ESP32-S3 | No LP UART | - |
 
 On the ESP32-S31 Function-Coreboard-1, `GPIO2` and `GPIO3` are on header J2. The LP UART is 115200 baud, 8N1.
 

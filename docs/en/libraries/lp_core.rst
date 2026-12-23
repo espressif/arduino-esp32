@@ -202,14 +202,14 @@ Examples
 
 The examples are in ``libraries/LPCore/examples``:
 
-* ``PinWake`` — a button on an LP GPIO wakes the main CPU.
-* ``Periodic`` — the LP timer wakes the main CPU every 2 seconds.
-* ``TimerInterrupt`` — the LP timer interrupt counts while the main CPU stays awake.
-* ``I2C_LightSensor`` — a BH1750 on LP I2C wakes the main CPU when the light crosses a threshold.
-* ``LPPrint`` — the LP core prints on the LP UART.
-* ``SPI_TemperatureHumiditySensor`` — a BME280 on LP SPI. Temperature above 30 °C wakes the main CPU. ESP32-P4 and ESP32-S31.
-* ``Mailbox`` — the two cores exchange messages. ESP32-P4 and ESP32-S31.
-* ``AnalogRead`` — the LP ADC reads two pins and prints them on the LP UART. ESP32-P4.
-* ``TouchButton`` — a debounced touch wakes the main CPU (GPIO2 on ESP32-P4, GPIO6 on ESP32-S31). ESP32-P4 and ESP32-S31.
+* ``PinWake`` - a button on an LP GPIO wakes the main CPU.
+* ``Periodic`` - the LP timer wakes the main CPU every 2 seconds.
+* ``TimerInterrupt`` - the LP timer interrupt counts while the main CPU stays awake.
+* ``I2C_LightSensor`` - a BH1750 on LP I2C wakes the main CPU when the light crosses a threshold.
+* ``LPPrint`` - the LP core prints on the LP UART.
+* ``SPI_TemperatureHumiditySensor`` - a BME280 on LP SPI. Temperature above 30 °C wakes the main CPU. ESP32-P4 and ESP32-S31.
+* ``Mailbox`` - the two cores exchange messages. ESP32-P4 and ESP32-S31.
+* ``AnalogRead`` - the LP ADC reads two pins and prints them on the LP UART. ESP32-P4.
+* ``TouchButton`` - a debounced touch wakes the main CPU (GPIO2 on ESP32-P4, GPIO6 on ESP32-S31). ESP32-P4 and ESP32-S31.
 
 Open the example ``.ino``. ``arduino_ulp_lp_code.h`` is a second tab and stays in the sketch folder. Select a board from that example's supported-targets table, upload, and open the Serial Monitor at 115200 baud. Examples that print from the LP core also need a USB-to-UART adapter on the LP UART pins listed in the example.
