@@ -604,12 +604,24 @@ static bool _uartDetachBus_RX(void *busptr) {
   }
   if (bus->_txPin < 0) {  // both rx and tx pins are detached, terminate the uart driver
     log_d("_uartDetachBus_RX: both RX and TX pins detached for UART%u, terminating driver", bus->num);
-    if (!uartIsDriverInstalled(bus) || _uartIsRemapping(bus)) {
+    if (!uartIsDriverInstalled(bus)) {
       // No driver to terminate (pads registered at boot): release the UART route on this last pad.
+      return _uartDetachPins(bus->num, bus->_rxPin, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
+    }
+    if (_uartIsRemapping(bus)) {
       // While _remapping, uartSetPins() holds the (non-recursive) UART mutex and its deferred
       // termination after unlock handles the end; hardware_serial_end() here would deadlock
       // on that mutex (same task) or tear the driver down mid-remap (other task).
-      return _uartDetachPins(bus->num, bus->_rxPin, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
+      bool ret = _uartDetachPins(bus->num, bus->_rxPin, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
+      // Re-check after _uartDetachPins() cleared _rxPin: if uartSetPins() already exited
+      // its remap window before _rxPin became -1, terminate now.
+      portENTER_CRITICAL(&_uart_remap_mux);
+      bool needEnd = !bus->_remapping && bus->_rxPin < 0 && bus->_txPin < 0;
+      portEXIT_CRITICAL(&_uart_remap_mux);
+      if (needEnd) {
+        hardware_serial_end(bus->num);
+      }
+      return ret;
     }
     hardware_serial_end(bus->num);
     return true;
@@ -633,12 +645,24 @@ static bool _uartDetachBus_TX(void *busptr) {
   }
   if (bus->_rxPin < 0) {  // both rx and tx pins are detached, terminate the uart driver
     log_d("_uartDetachBus_TX: both RX and TX pins detached for UART%u, terminating driver", bus->num);
-    if (!uartIsDriverInstalled(bus) || _uartIsRemapping(bus)) {
+    if (!uartIsDriverInstalled(bus)) {
       // No driver to terminate (pads registered at boot): release the UART route on this last pad.
+      return _uartDetachPins(bus->num, UART_PIN_NO_CHANGE, bus->_txPin, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
+    }
+    if (_uartIsRemapping(bus)) {
       // While _remapping, uartSetPins() holds the (non-recursive) UART mutex and its deferred
       // termination after unlock handles the end; hardware_serial_end() here would deadlock
       // on that mutex (same task) or tear the driver down mid-remap (other task).
-      return _uartDetachPins(bus->num, UART_PIN_NO_CHANGE, bus->_txPin, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
+      bool ret = _uartDetachPins(bus->num, UART_PIN_NO_CHANGE, bus->_txPin, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
+      // Re-check after _uartDetachPins() cleared _txPin: if uartSetPins() already exited
+      // its remap window before _txPin became -1, terminate now.
+      portENTER_CRITICAL(&_uart_remap_mux);
+      bool needEnd = !bus->_remapping && bus->_rxPin < 0 && bus->_txPin < 0;
+      portEXIT_CRITICAL(&_uart_remap_mux);
+      if (needEnd) {
+        hardware_serial_end(bus->num);
+      }
+      return ret;
     }
     hardware_serial_end(bus->num);
     return true;
@@ -1334,13 +1358,19 @@ bool uartSetPins(uint8_t uart_num, int8_t rxPin, int8_t txPin, int8_t ctsPin, in
   // by a concurrent detach (or a failed attach) even when this call named new pins;
   // rxPin/txPin >= 0 also catches a first begin() that loses its just-attached pin,
   // while an initial (-1, -1) begin with no pins is not a loss and stays unterminated.
+  // Clear _remapping and snapshot the pin state together under _uart_remap_mux so a
+  // concurrent detach cannot slip between the check and clearing _remapping.
   bool terminateCurrentUart = false;
+  portENTER_CRITICAL(&_uart_remap_mux);
+  uart->_remapping = false;
   if ((originalRxPin >= 0 || originalTxPin >= 0 || rxPin >= 0 || txPin >= 0) && uart->_rxPin < 0 && uart->_txPin < 0) {
-    log_d("UART%d marked for termination (RX/TX pins removed)", uart_num);
     terminateCurrentUart = true;
   }
+  portEXIT_CRITICAL(&_uart_remap_mux);
+  if (terminateCurrentUart) {
+    log_d("UART%d marked for termination (RX/TX pins removed)", uart_num);
+  }
 
-  _uartSetRemapping(uart, false);
   UART_MUTEX_UNLOCK();
 
   if (!retCode) {
