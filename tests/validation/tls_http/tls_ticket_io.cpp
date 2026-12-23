@@ -13,8 +13,10 @@ namespace {
 // connections, including the HTTP integration tests, use the unmodified SDK.
 struct TicketIO {
   mbedtls_ssl_context *ctx = nullptr;
+  bool *transport_eof = nullptr;
   unsigned int read_steps = 0;
   bool readable = false;
+  bool empty_record = false;
   bool eof = false;
   unsigned int writes = 0;
 };
@@ -28,6 +30,7 @@ public:
     sslclient->socket_timeout = 1000;
     io = {};
     io.ctx = &sslclient->ssl_ctx;
+    io.transport_eof = &sslclient->transport_eof;
     io.ctx->MBEDTLS_PRIVATE(state) = MBEDTLS_SSL_HANDSHAKE_OVER;
   }
 
@@ -58,7 +61,13 @@ extern "C" int __wrap_mbedtls_ssl_read(mbedtls_ssl_context *ctx, unsigned char *
   }
 
   if (io.eof) {
-    return 0;  // TCP closed without a TLS close-notify.
+    // The socket BIO observed EOF without a TLS close-notify.
+    *io.transport_eof = true;
+    return 0;
+  }
+  if (io.empty_record) {
+    io.empty_record = false;
+    return 0;  // No application bytes, but the transport is still open.
   }
   if (!len) {
     return io.readable ? 0 : MBEDTLS_ERR_SSL_WANT_READ;
@@ -121,6 +130,22 @@ void test_tls13_ticket_write() {
   TEST_ASSERT_EQUAL(1, written);
   TEST_ASSERT_EQUAL(2, writes);
   TEST_ASSERT_TRUE(connected);
+}
+
+void test_tls_empty_record_keeps_connection() {
+  int available, byte;
+  bool connected;
+  {
+    TicketClient client;
+    io.empty_record = true;
+    available = client.available();
+    connected = client.connected();
+    io.readable = true;
+    byte = client.read();
+  }
+  TEST_ASSERT_EQUAL(0, available);
+  TEST_ASSERT_TRUE(connected);
+  TEST_ASSERT_EQUAL_CHAR('R', byte);
 }
 
 void test_tls_eof_preserves_peeked_byte() {

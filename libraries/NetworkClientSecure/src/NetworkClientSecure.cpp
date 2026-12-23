@@ -303,12 +303,12 @@ int NetworkClientSecure::read(uint8_t *buf, size_t size) {
   if (ssl_io_should_retry(res)) {
     return peeked;
   }
-  if (res <= 0) {
-    if (res < 0 && res != MBEDTLS_ERR_SSL_CONN_EOF && res != MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY) {
+  if (res < 0) {
+    if (res != MBEDTLS_ERR_SSL_CONN_EOF && res != MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY) {
       log_e("Closing connection on failed read");
     }
     stop();
-    return peeked ? peeked : (res == 0 ? -1 : res);
+    return peeked ? peeked : res;
   }
   return res + peeked;
 }

@@ -37,6 +37,7 @@ void tearDown(void) {}
 #ifdef ARDUINO_TEST_TLS13_TICKET_IO
 void test_tls13_ticket_read();
 void test_tls13_ticket_write();
+void test_tls_empty_record_keeps_connection();
 void test_tls_eof_preserves_peeked_byte();
 void test_tls_reconnect_discards_peeked_byte();
 #endif
@@ -612,6 +613,7 @@ void setup() {
 #ifdef ARDUINO_TEST_TLS13_TICKET_IO
   RUN_TEST(test_tls13_ticket_read);
   RUN_TEST(test_tls13_ticket_write);
+  RUN_TEST(test_tls_empty_record_keeps_connection);
   RUN_TEST(test_tls_eof_preserves_peeked_byte);
   RUN_TEST(test_tls_reconnect_discards_peeked_byte);
 #endif

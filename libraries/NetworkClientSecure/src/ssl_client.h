@@ -39,6 +39,7 @@ typedef struct sslclient_context {
 
   int last_error;
   int peek_buf;
+  bool transport_eof;
 
 } sslclient_context;
 

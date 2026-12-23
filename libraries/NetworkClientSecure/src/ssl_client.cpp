@@ -66,6 +66,22 @@ void attach_ssl_certificate_bundle(sslclient_context *ssl_client, bool att) {
   }
 }
 
+static int ssl_net_send(void *ctx, const unsigned char *buf, size_t len) {
+  auto *client = static_cast<sslclient_context *>(ctx);
+  mbedtls_net_context net{client->socket};
+  return mbedtls_net_send(&net, buf, len);
+}
+
+static int ssl_net_recv(void *ctx, unsigned char *buf, size_t len) {
+  auto *client = static_cast<sslclient_context *>(ctx);
+  mbedtls_net_context net{client->socket};
+  int ret = mbedtls_net_recv(&net, buf, len);
+  if (ret == 0 && len != 0) {
+    client->transport_eof = true;
+  }
+  return ret;
+}
+
 int start_ssl_client(
   sslclient_context *ssl_client, const IPAddress &ip, uint32_t port, const char *hostname, int timeout, const char *rootCABuff, bool useRootCABundle,
   const char *cli_cert, const char *cli_key, const char *pskIdent, const char *psKey, bool insecure, const char **alpn_protos, const int *ciphersuites
@@ -82,6 +98,7 @@ int start_ssl_client(
   log_v("Starting socket (domain %d)", domain);
   // A byte retained after EOF belongs to the previous connection.
   ssl_client->peek_buf = -1;
+  ssl_client->transport_eof = false;
   ssl_client->socket = -1;
 
   ssl_client->socket = lwip_socket(domain, SOCK_STREAM, IPPROTO_TCP);
@@ -341,7 +358,7 @@ int start_ssl_client(
     return handle_error(ret);
   }
 
-  mbedtls_ssl_set_bio(&ssl_client->ssl_ctx, &ssl_client->socket, mbedtls_net_send, mbedtls_net_recv, NULL);
+  mbedtls_ssl_set_bio(&ssl_client->ssl_ctx, ssl_client, ssl_net_send, ssl_net_recv, NULL);
   return ssl_client->socket;
 }
 
@@ -439,31 +456,34 @@ void stop_ssl_socket(sslclient_context *ssl_client) {
   ssl_client->peek_buf = -1;
 }
 
-static int read_ssl_data(mbedtls_ssl_context *ctx, uint8_t *data, size_t length) {
+static int read_ssl_data(sslclient_context *client, uint8_t *data, size_t length) {
+  auto *ctx = &client->ssl_ctx;
 #if defined(MBEDTLS_SSL_PROTO_TLS1_3) && defined(MBEDTLS_SSL_SESSION_TICKETS)
   static constexpr int max_ticket_steps = 16;
-  for (int step = 1; step < max_ticket_steps; ++step) {
+  int ret;
+  for (int step = 1;; ++step) {
     bool had_pending_ticket = ctx->MBEDTLS_PRIVATE(state) == MBEDTLS_SSL_TLS1_3_NEW_SESSION_TICKET;
-    int ret = mbedtls_ssl_read(ctx, data, length);
+    ret = mbedtls_ssl_read(ctx, data, length);
     // The first step queues a ticket and returns WANT_READ even though the record is already buffered.
     // The next step parses it and may signal that a ticket was received. Neither step delivers app data.
     bool queued_ticket = ret == MBEDTLS_ERR_SSL_WANT_READ && !had_pending_ticket && ctx->MBEDTLS_PRIVATE(state) == MBEDTLS_SSL_TLS1_3_NEW_SESSION_TICKET;
-    if (ret != MBEDTLS_ERR_SSL_RECEIVED_NEW_SESSION_TICKET && !queued_ticket) {
-      return ret;
+    if (step == max_ticket_steps || (ret != MBEDTLS_ERR_SSL_RECEIVED_NEW_SESSION_TICKET && !queued_ticket)) {
+      break;
     }
   }
+#else
+  int ret = mbedtls_ssl_read(ctx, data, length);
 #endif
-  return mbedtls_ssl_read(ctx, data, length);
+  // mbedTLS also returns zero for empty records or a zero-length probe.
+  return ret == 0 && client->transport_eof ? MBEDTLS_ERR_SSL_CONN_EOF : ret;
 }
 
 int data_to_read(sslclient_context *ssl_client) {
-  int ret = read_ssl_data(&ssl_client->ssl_ctx, nullptr, 0);
+  int ret = read_ssl_data(ssl_client, nullptr, 0);
   if (ret < 0 && !ssl_io_should_retry(ret)) {
-    return handle_error(ret);
+    return ret == MBEDTLS_ERR_SSL_CONN_EOF ? ret : handle_error(ret);
   }
-  int buffered = mbedtls_ssl_get_bytes_avail(&ssl_client->ssl_ctx);
-  // A zero-length probe also returns zero when it buffers application data.
-  return ret == 0 && buffered == 0 ? MBEDTLS_ERR_SSL_CONN_EOF : buffered;
+  return mbedtls_ssl_get_bytes_avail(&ssl_client->ssl_ctx);
 }
 
 int send_ssl_data(sslclient_context *ssl_client, const uint8_t *data, size_t len) {
@@ -559,7 +579,7 @@ int send_net_data(sslclient_context *ssl_client, const uint8_t *data, size_t len
 }
 
 int get_ssl_receive(sslclient_context *ssl_client, uint8_t *data, int length) {
-  return read_ssl_data(&ssl_client->ssl_ctx, data, length);
+  return read_ssl_data(ssl_client, data, length);
 }
 
 static bool parseHexNibble(char pb, uint8_t *res) {

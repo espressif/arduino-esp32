@@ -8,9 +8,48 @@ The stock SDK runs the TLS 1.2 and HTTP tests. To validate TLS 1.3, use an SDK
 rebuilt with TLS 1.3 and session tickets enabled. The regular HTTPS tests check
 negotiation and keep-alive against `postman-echo.com`. The optional ticket I/O
 tests stub mbedTLS return values for one client to check that buffered reads
-continue after ticket processing and writes retry a pending ticket. After
-transport EOF, `connected()` stays true while a peeked byte can still be read,
-but writes fail and a reconnect discards the old byte.
+continue after ticket processing and writes retry a pending ticket. An empty
+TLS record leaves the connection open. After transport EOF, `connected()`
+stays true while a peeked byte can still be read, but writes fail and a
+reconnect discards the old byte.
+
+From the core root, build the full suite for ESP32 with the SDK root (the
+directory containing `esp32/`):
+
+```sh
+sdk_dir=/path/to/esp32-arduino-libs
+build_dir=/tmp/tls-http-tls13
+
+python3 tools/arduino_cmake.py compile \
+  --fqbn espressif:esp32:esp32:PartitionScheme=huge_app \
+  --sketch tests/validation/tls_http \
+  --build-path "$build_dir" \
+  --build-property "tools.esp32-arduino-libs.path=$sdk_dir" \
+  --build-property compiler.cpp.extra_flags=-DARDUINO_TEST_TLS13_TICKET_IO \
+  --build-property compiler.c.elf.extra_flags=-Wl,--wrap=mbedtls_ssl_read,--wrap=mbedtls_ssl_write,--wrap=mbedtls_ssl_get_bytes_avail
+```
+
+The define and linker flags enable the ticket and EOF mocks for this build only.
+Flash the resulting firmware and run the test with your Wi-Fi settings:
+
+```sh
+port=/dev/ttyUSB0
+image="$build_dir/tls_http.ino"
+
+esptool --chip esp32 --port "$port" write-flash \
+  0x1000 "$image.bootloader.bin" \
+  0x8000 "$image.partitions.bin" \
+  0xe000 "$build_dir/boot_app0.bin" \
+  0x10000 "$image.bin"
+
+ARDUINO_REQUIRE_TLS13=1 python3 -m pytest \
+  --embedded-services esp --target esp32 --port "$port" \
+  --wifi-ssid "$WIFI_SSID" --wifi-password "${WIFI_PASSWORD:-}" \
+  tests/validation/tls_http/test_tls_http.py
+```
+
+`ARDUINO_REQUIRE_TLS13=1` makes the test fail if the image lacks TLS 1.3 or
+the wrappers. The existing CI job still uses the stock SDK.
 
 ## Test Cases
 
