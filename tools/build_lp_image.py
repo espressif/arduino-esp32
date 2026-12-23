@@ -67,11 +67,11 @@ def compiler_file(path: Path) -> Path | None:
     """Return path when it is a compiler. Windows recipes omit the .exe suffix."""
     path = path.expanduser()
     if path.is_file():
-        return path.resolve()
+        return Path(os.path.abspath(path))
     if path.suffix.lower() != ".exe":
         exe = Path(f"{path}.exe")
         if exe.is_file():
-            return exe.resolve()
+            return Path(os.path.abspath(exe))
     return None
 
 
