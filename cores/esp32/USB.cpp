@@ -21,9 +21,7 @@
 #include "esp32-hal.h"
 #include "esp32-hal-tinyusb.h"
 #include "common/tusb_common.h"
-#include "StreamString.h"
 #include "rom/ets_sys.h"
-#include "esp_mac.h"
 
 #ifndef USB_VID
 #define USB_VID USB_ESPRESSIF_VID
@@ -38,7 +36,7 @@
 #define USB_PRODUCT ARDUINO_BOARD
 #endif
 #ifndef USB_SERIAL
-#if CONFIG_IDF_TARGET_ESP32S3
+#if CONFIG_IDF_TARGET_ESP32S3 || CONFIG_IDF_TARGET_ESP32S31 || CONFIG_IDF_TARGET_ESP32H4
 #define USB_SERIAL "__MAC__"
 #else
 #define USB_SERIAL "0"
@@ -104,9 +102,15 @@ void tud_mount_cb(void) {
   arduino_usb_event_post(ARDUINO_USB_EVENTS, ARDUINO_USB_STARTED_EVENT, &p, sizeof(arduino_usb_event_data_t), portMAX_DELAY);
 }
 
+// The audio library provides this hook only when synchronous mic support is built in.
+void arduino_usb_audio_umount_cb(void) __attribute__((weak));
+
 // Invoked when device is unmounted
 void tud_umount_cb(void) {
   tinyusb_device_mounted = false;
+  if (arduino_usb_audio_umount_cb) {
+    arduino_usb_audio_umount_cb();
+  }
   arduino_usb_event_data_t p;
   p.suspend.remote_wakeup_en = 0;
   arduino_usb_event_post(ARDUINO_USB_EVENTS, ARDUINO_USB_STOPPED_EVENT, &p, sizeof(arduino_usb_event_data_t), portMAX_DELAY);
@@ -159,15 +163,11 @@ ESPUSB::~ESPUSB() {
 
 bool ESPUSB::begin() {
   if (!_started) {
-#if CONFIG_IDF_TARGET_ESP32S2 || CONFIG_IDF_TARGET_ESP32S3
     if (serial_number == "__MAC__") {
-      StreamString s;
-      uint8_t m[6];
-      esp_efuse_mac_get_default(m);
-      s.printf("%02X%02X%02X%02X%02X%02X", m[0], m[1], m[2], m[3], m[4], m[5]);
-      serial_number = s;
+      char mac_serial[13];
+      tinyusb_format_mac_serial(mac_serial, true);
+      serial_number = mac_serial;
     }
-#endif
     tinyusb_device_config_t tinyusb_device_config = {
       .vid = vid,
       .pid = pid,
