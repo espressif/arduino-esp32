@@ -1398,7 +1398,8 @@ bool uartSetPins(uint8_t uart_num, int8_t rxPin, int8_t txPin, int8_t ctsPin, in
   uart->_remapping = false;
   bool deferredEnd = _uart_remap_deferred_end[uart_num];
   _uart_remap_deferred_end[uart_num] = false;
-  if ((originalRxPin >= 0 || originalTxPin >= 0 || rxPin >= 0 || txPin >= 0 || deferredEnd) && uart->_rxPin < 0 && uart->_txPin < 0 && !_uart_terminate_claimed[uart_num]) {
+  if ((originalRxPin >= 0 || originalTxPin >= 0 || rxPin >= 0 || txPin >= 0 || deferredEnd) && uart->_rxPin < 0 && uart->_txPin < 0
+      && !_uart_terminate_claimed[uart_num]) {
     _uart_terminate_claimed[uart_num] = true;
     terminateCurrentUart = true;
   }
