@@ -16,7 +16,7 @@ LP_CORE_IMAGE_DECLARE();
 /*
  * ESP32-P4 uses the IDF LP SPI pins.
  * ESP32-S31 uses GPIO0-GPIO3, which are on header J2 of Function-Coreboard-1.
- * CSB must be this CS pin. Tying CSB to GND selects I2C and the LP program will not see the chip.
+ * CSB must be this CS pin. Tying CSB to VDDIO (high) selects I2C and the LP program will not see the chip.
  */
 #if CONFIG_IDF_TARGET_ESP32S31
 #define LP_SPI_MISO_PIN GPIO_NUM_0

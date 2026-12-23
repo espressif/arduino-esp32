@@ -26,7 +26,7 @@ On the ESP32-S31 Function-Coreboard-1, `GPIO0` through `GPIO3` are on header J2.
 
 - ESP32-P4 or ESP32-S31
 - BME280 at 3.3 V
-- `CSB` wired to the CS pin in the table. Tying `CSB` to GND selects I2C, and this sketch will not see the chip
+- `CSB` wired to the CS pin in the table. Tying `CSB` to VDDIO (high) selects I2C, and this sketch will not see the chip.
 
 ## Pin Configuration
 
@@ -78,7 +78,7 @@ The pin numbers in the init line follow the chip.
 ## Troubleshooting
 
 - **Build stops on `#error`**: C5 and C6 have no LP SPI.
-- **Repeated resets and no temperature line**: the LP program called `abort()` because the chip id was not `0x60`. Check power, CS, and that `CSB` is not grounded.
+- **Repeated resets and no temperature line**: the LP program called `abort()` because the chip id was not `0x60`. Check power, CS, and that `CSB` is not tied to VDDIO.
 - **No wake at room temperature**: that is the 30 °C threshold, not a missed wakeup.
 
 ## Related Documentation
