@@ -317,6 +317,37 @@ void ZigbeeMultistate::zbAttributeSet(const ezb_zcl_set_attr_value_message_t *me
   }
 }
 
+bool ZigbeeMultistate::setAttributePersistent(ZigbeeMultistateAttribute attribute, bool persistent) {
+  switch (attribute) {
+    case ZIGBEE_MULTISTATE_INPUT:
+      return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_MULTISTATE_INPUT, EZB_ZCL_ATTR_MULTISTATE_INPUT_PRESENT_VALUE_ID, persistent);
+    case ZIGBEE_MULTISTATE_OUTPUT:
+      return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_MULTISTATE_OUTPUT, EZB_ZCL_ATTR_MULTISTATE_OUTPUT_PRESENT_VALUE_ID, persistent);
+    default: log_e("Unknown multistate attribute"); return false;
+  }
+}
+
+void ZigbeeMultistate::restorePersistedState() {
+  if (_multistate_clusters & MULTISTATE_INPUT) {
+    getClusterAttribute(
+      EZB_ZCL_CLUSTER_ID_MULTISTATE_INPUT, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_MULTISTATE_INPUT_PRESENT_VALUE_ID, &_input_state, sizeof(_input_state)
+    );
+  }
+  if ((_multistate_clusters & MULTISTATE_OUTPUT) == 0) {
+    return;
+  }
+  uint16_t state = 0;
+  if (!getClusterAttribute(
+        EZB_ZCL_CLUSTER_ID_MULTISTATE_OUTPUT, EZB_ZCL_CLUSTER_SERVER, EZB_ZCL_ATTR_MULTISTATE_OUTPUT_PRESENT_VALUE_ID, &state, sizeof(state)
+      )) {
+    return;
+  }
+  _output_state = state;
+  if (_on_multistate_output_change) {
+    multistateOutputChanged();
+  }
+}
+
 void ZigbeeMultistate::multistateOutputChanged() {
   if (_on_multistate_output_change) {
     _on_multistate_output_change(_output_state);

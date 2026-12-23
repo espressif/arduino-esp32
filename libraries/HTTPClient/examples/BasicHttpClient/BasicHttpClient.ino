@@ -75,7 +75,7 @@ void loop() {
     // http.begin("https://example.com/", rootCA);        // one PEM; ~1.3 KB of flash
     // http.setInsecure();                                // skip validation (opt-in, MITM-vulnerable)
     // http.begin("https://www.howsmyssl.com/a/check");  // HTTPS
-    http.begin("http://example.com/index.html");  // HTTP
+    http.begin("http://example.com");  // HTTP
 
     Serial.print("[HTTP] GET...\n");
     // start connection and send HTTP header

@@ -154,7 +154,15 @@ hooks close two gaps that a two-DUT bench cannot exercise:
   `onLinkReady()`, so the engine secures and discovers the link on both NimBLE and
   Bluedroid before any profile procedure starts.
 
-## Benign stack logs (expected `E` lines, not failures)
+## Host and LE Audio stack logging
+
+Published Arduino SDK builds (`-D default` / `-D none` in
+`esp32-arduino-lib-builder`) disable ESP-IDF's BLE host, ISO, and Audio stack
+logs via Kconfig (`CONFIG_BT_NIMBLE_LOG_LEVEL_NONE=y`,
+`CONFIG_BT_STACK_NO_LOG=y`, `CONFIG_BT_ISO_LOG_LEVEL_NONE=y`, and
+`CONFIG_BT_AUDIO_LOG_LEVEL_NONE=y`), so no stack `E (...)` lines are emitted
+during default runs. When rebuilding the SDK with `-D error` (or higher), the
+following negative-path `E` lines are expected and not failures:
 
 - Phase 1 Busy guard: `LEA_NINIT: [N]GattsResetFail[15]` (`BLE_HS_EBUSY`,
   `audio.begin()` while GAP/ACL active; Arduino returns `Busy`).

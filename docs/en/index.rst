@@ -13,7 +13,7 @@ This documentation is valid for the Arduino Core for ESP32 version |version| bas
    :caption: Contents:
 
    Getting Started <getting_started>
-   Libraries <libraries>
+   Libraries <libraries/index>
    Guides <guides/guides>
    Tutorials <tutorials/tutorials>
    Advanced Utilities <advanced_utils>

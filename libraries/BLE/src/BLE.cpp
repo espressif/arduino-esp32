@@ -41,6 +41,7 @@
 #include "esp32-hal-alloc-ble-mem.h"
 #include "esp32-hal-log.h"
 
+#include <cstdint>
 #include <cstring>
 
 #if BLE_LOCAL_CONTROLLER_SUPPORTED
@@ -76,18 +77,13 @@ void isoPreEndTrampoline() {
 }
 #endif
 
-void bleEndWorker(void *) {
-  BLE.end(false);
-  vTaskDelete(nullptr);
-}
-
-bool bleStartEndWorker() {
+bool bleStartEndWorker(TaskFunction_t fn, uint32_t token) {
 #if BLE_VALIDATION_HOOKS
   if (BLEValidationHooks::consumeFailure(BLEHooks.lifecycle.endWorkerStartFailures)) {
     return false;
   }
 #endif
-  return xTaskCreate(bleEndWorker, "ble-end", 6144, nullptr, 1, nullptr) == pdPASS;
+  return xTaskCreate(fn, "ble-end", 6144, reinterpret_cast<void *>(static_cast<uintptr_t>(token)), 1, nullptr) == pdPASS;
 }
 
 }  // namespace
@@ -156,7 +152,11 @@ BTStatus BLEClass::begin(const String &deviceName) {
     return st;
   }
 
+  _impl->endWaiters = 0;
+  _impl->endReleaseMemory = false;
   _impl->ending = false;
+  ++_impl->sessionEpoch;
+  ++_impl->deferredEndToken;
   setInitialized(true);
   _ownAddressType = static_cast<BTAddress::Type>(_impl->ownAddrType);
 #if BLE_SCANNING_SUPPORTED
@@ -186,11 +186,27 @@ BTStatus BLEClass::begin(const String &deviceName) {
   return BTStatus::OK;
 }
 
+void BLEClass::endWorkerTask(void *arg) {
+#if BLE_VALIDATION_HOOKS
+  if (BLEHooks.lifecycle.holdDeferredEndWorker.load(std::memory_order_acquire)) {
+    BLEHooks.lifecycle.deferredWorkerEntered.store(true, std::memory_order_release);
+    BLEValidationHooks::holdWhile(BLEHooks.lifecycle.holdDeferredEndWorker);
+  }
+#endif
+  const uint32_t token = static_cast<uint32_t>(reinterpret_cast<uintptr_t>(arg));
+  BLE.endImpl(false, true, token);
+#if BLE_VALIDATION_HOOKS
+  BLEHooks.lifecycle.deferredWorkerExited.store(true, std::memory_order_release);
+#endif
+  vTaskDelete(nullptr);
+}
+
 void BLEClass::end(bool releaseMemory) {
   if (BLETask::inStackCallbackTask()) {
     // Claim ending before returning so begin() cannot treat the still-live
     // stack as a successful re-init. The worker, or a later user-thread end(),
-    // runs the teardown body.
+    // runs the teardown body for this deferred token only.
+    uint32_t token = 0;
     {
       BLELockGuard lifecycle(_impl ? _impl->lifecycleMtx : nullptr);
       if (!_impl || (!isInitialized() && !_impl->endRunning)) {
@@ -203,13 +219,21 @@ void BLEClass::end(bool releaseMemory) {
         return;
       }
       _impl->ending = true;
+      token = ++_impl->deferredEndToken;
     }
-    if (!bleStartEndWorker()) {
+    if (!bleStartEndWorker(&BLEClass::endWorkerTask, token)) {
       log_e("BLE.end: cannot defer stack-task teardown");
     }
     return;
   }
 
+  endImpl(releaseMemory, false, 0);
+}
+
+void BLEClass::endImpl(bool releaseMemory, bool isDeferred, uint32_t deferredToken) {
+  uint32_t targetEpoch = 0;
+  bool haveTargetEpoch = false;
+  bool registeredWaiter = false;
   while (true) {
     bool waitForWorker = false;
     {
@@ -217,8 +241,27 @@ void BLEClass::end(bool releaseMemory) {
       if (!_impl) {
         return;
       }
-      if (!isInitialized() && !_impl->endRunning) {
-        return;
+      if (isDeferred) {
+        // Exit without touching the stack if a user-thread end() already ran
+        // or claimed teardown (or a new begin() started) before this worker
+        // got scheduled.
+        if (_impl->deferredEndToken != deferredToken || !_impl->ending || (!isInitialized() && !_impl->endRunning)) {
+          if (registeredWaiter && _impl->sessionEpoch == targetEpoch) {
+            --_impl->endWaiters;
+          }
+          return;
+        }
+      } else {
+        if ((haveTargetEpoch && _impl->sessionEpoch != targetEpoch) || (!isInitialized() && !_impl->endRunning)) {
+          if (registeredWaiter && _impl->sessionEpoch == targetEpoch) {
+            --_impl->endWaiters;
+          }
+          return;
+        }
+      }
+      if (!haveTargetEpoch) {
+        targetEpoch = _impl->sessionEpoch;
+        haveTargetEpoch = true;
       }
       if (releaseMemory) {
         _impl->endReleaseMemory = true;
@@ -227,8 +270,19 @@ void BLEClass::end(bool releaseMemory) {
         if (_impl->endTask == xTaskGetCurrentTaskHandle()) {
           return;
         }
+        if (!registeredWaiter) {
+          ++_impl->endWaiters;
+          registeredWaiter = true;
+        }
         waitForWorker = true;
       } else {
+        if (registeredWaiter) {
+          --_impl->endWaiters;
+          registeredWaiter = false;
+        }
+        if (!isDeferred) {
+          ++_impl->deferredEndToken;
+        }
         _impl->ending = true;
         _impl->endRunning = true;
         _impl->endTask = xTaskGetCurrentTaskHandle();
@@ -237,6 +291,13 @@ void BLEClass::end(bool releaseMemory) {
     if (!waitForWorker) {
       break;
     }
+#if BLE_VALIDATION_HOOKS
+    BLEHooks.lifecycle.endWaiterEntered.store(true, std::memory_order_release);
+    if (BLEHooks.lifecycle.holdEndWaiter.load(std::memory_order_acquire)) {
+      BLEValidationHooks::holdWhile(BLEHooks.lifecycle.holdEndWaiter);
+      continue;
+    }
+#endif
     vTaskDelay(1);
   }
 
@@ -245,6 +306,13 @@ void BLEClass::end(bool releaseMemory) {
   }
 
 #if BLE_VALIDATION_HOOKS
+  if (BLEHooks.lifecycle.injectNestedEndReleaseMemory.exchange(false, std::memory_order_acq_rel)) {
+    end(true);
+  }
+  if (BLEHooks.lifecycle.holdPreEnd.load(std::memory_order_acquire)) {
+    BLEHooks.lifecycle.preEndEntered.store(true, std::memory_order_release);
+    BLEValidationHooks::holdWhile(BLEHooks.lifecycle.holdPreEnd);
+  }
   if (BLEValidationHooks::consumeFailure(BLEHooks.lifecycle.preEndAbortFailures)) {
     _impl->abortEnd();
     return;
@@ -310,15 +378,11 @@ void BLEClass::end(bool releaseMemory) {
     hook();
   }
 
-  bool release = false;
   {
     BLELockGuard lifecycle(_impl->lifecycleMtx);
-    release = _impl->endReleaseMemory;
+    const bool release = _impl->endReleaseMemory;
     _impl->endReleaseMemory = false;
-  }
-  _impl->backendFinalizeEnd(release);
-  {
-    BLELockGuard lifecycle(_impl->lifecycleMtx);
+    _impl->backendFinalizeEnd(release);
     _impl->endTask = nullptr;
     _impl->endRunning = false;
     _impl->ending = false;

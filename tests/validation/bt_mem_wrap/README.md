@@ -1,6 +1,6 @@
 # BT Memory Wrap Validation Test
 
-Validates the `--wrap` linker intercepts on `esp_bt_mem_release` and `esp_bt_controller_mem_release` that provide double-free protection and cross-API tracking for Bluetooth memory management. Each phase runs after a hard reset to ensure fresh BT memory state.
+Validates the `--wrap` linker intercepts on `esp_bt_mem_release`, `esp_bt_controller_mem_release`, and `esp_bt_controller_init` that provide double-free protection, cross-API tracking, and post-release controller initialization guards for Bluetooth memory management. Each phase runs after a hard reset to ensure fresh BT memory state.
 
 ## Test Cases
 
@@ -12,7 +12,7 @@ Validates the `--wrap` linker intercepts on `esp_bt_mem_release` and `esp_bt_con
 | 4 | Cross-API double-free: `btMemRelease()` then `esp_bt_controller_mem_release()` — second is no-op |
 | 5 | Cross-API double-free (reversed): `esp_bt_mem_release()` then `btMemRelease()` — second is no-op |
 | 6 | `btMarkMemReleased()` sentinel marks memory released without real call; all subsequent releases are no-ops |
-| 7 | `btStartMode(BLE)` fails after `btMemRelease(BLE)` — freed memory cannot be reclaimed |
+| 7 | `btStartMode(BLE)` and direct `esp_bt_controller_init(BLE)` fail cleanly with diagnostic log after `btMemRelease(BLE)` |
 | 8 | Full lifecycle: `btStart()` → `btMemRelease()` rejected while running → `btStop()` → `btMemRelease()` succeeds |
 | 9 | Matter-style release: `esp_bt_controller_mem_release(CLASSIC_BT)` frees Classic BT only, BLE remains usable (skipped on non-BTDM chips) |
 | 10 | Shared Bluedroid host manager: first user starts, last user stops, external host is adopted and left up, BTDM partial release stays logical-only (Bluedroid builds only) |
