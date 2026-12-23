@@ -37,6 +37,10 @@ static uint32_t read_validation_count(void) {
   return ulp_validation_count & UINT16_MAX;
 }
 
+static uint32_t read_validation_double(void) {
+  return ulp_validation_double & UINT16_MAX;
+}
+
 static bool wait_for_count(uint32_t minimum, uint32_t timeout_ms) {
   const uint32_t start = millis();
   while ((uint32_t)(millis() - start) < timeout_ms) {
@@ -73,8 +77,28 @@ void test_one_increment_per_wake(void) {
   delay(60);
   const uint32_t second = read_validation_count();
   TEST_ASSERT_GREATER_THAN(first, second);
-  /* 60 ms at a 20 ms period is a few wakes, not a free-running loop. */
-  TEST_ASSERT_LESS_OR_EQUAL(first + 6, second);
+  /* 60 ms at a 20 ms period is about 3 wakes; allow phase margin, not a free-running loop. */
+  TEST_ASSERT_LESS_OR_EQUAL(first + 5, second);
+}
+
+void test_shared_typed_variables(void) {
+  start_ulp();
+  TEST_ASSERT_TRUE(wait_for_count(1, 200));
+  /* Snapshot in one wake epoch: retry until the count is stable across the reads. */
+  uint32_t count = 0;
+  uint32_t doubled = 0;
+  bool consistent = false;
+  for (int attempt = 0; attempt < 100 && !consistent; attempt++) {
+    const uint32_t before = read_validation_count();
+    doubled = read_validation_double();
+    count = read_validation_count();
+    consistent = (before == count);
+    if (!consistent) {
+      delay(1);
+    }
+  }
+  TEST_ASSERT_TRUE(consistent);
+  TEST_ASSERT_EQUAL(count * 2, doubled);
 }
 
 void test_timer_stop(void) {
@@ -87,6 +111,17 @@ void test_timer_stop(void) {
   TEST_ASSERT_EQUAL(frozen, read_validation_count());
 }
 
+void test_restart_after_stop(void) {
+  start_ulp();
+  TEST_ASSERT_TRUE(wait_for_count(1, 200));
+  ulp_timer_stop();
+  delay(5);
+  const uint32_t frozen = read_validation_count();
+  /* Restart without reloading: the loaded image and wake period are retained. */
+  TEST_ASSERT_EQUAL(ESP_OK, ulp_run(&ulp_entry - RTC_SLOW_MEM));
+  TEST_ASSERT_TRUE(wait_for_count(frozen + 1, 200));
+}
+
 void setup() {
   Serial.begin(115200);
   while (!Serial) {
@@ -97,7 +132,9 @@ void setup() {
   RUN_TEST(test_image_present);
   RUN_TEST(test_load_and_run);
   RUN_TEST(test_one_increment_per_wake);
+  RUN_TEST(test_shared_typed_variables);
   RUN_TEST(test_timer_stop);
+  RUN_TEST(test_restart_after_stop);
   UNITY_END();
 }
 
