@@ -44,9 +44,9 @@ class ArduinoMatter;
  * @c MatterTags::createTag() for a custom namespace/tag/label combination.
  */
 struct MatterTag {
-  uint8_t namespaceId;           ///< Matter namespace identifier.
-  uint8_t tag;                   ///< Tag value within that namespace.
-  const char *label = nullptr;   ///< Optional label; nullptr means no label. Not copied; must outlive the endpoint.
+  uint8_t namespaceId;          ///< Matter namespace identifier.
+  uint8_t tag;                  ///< Tag value within that namespace.
+  const char *label = nullptr;  ///< Optional label; nullptr means no label. Not copied; must outlive the endpoint.
 };
 
 /**
@@ -99,8 +99,8 @@ public:
    * @brief Attribute write flavor used by helper methods.
    */
   enum attrOperation_t {
-    ATTR_SET = false,     ///< Write via set (controller-writable path).
-    ATTR_UPDATE = true    ///< Update via update (device-originated / read-only path).
+    ATTR_SET = false,   ///< Write via set (controller-writable path).
+    ATTR_UPDATE = true  ///< Update via update (device-originated / read-only path).
   };
 
   /**

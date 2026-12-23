@@ -44,9 +44,9 @@ public:
    * @brief ValveStateEnum values. This library reports CLOSED or OPEN via the delegate (TRANSITIONING is not set locally).
    */
   enum ValveState_t {
-    VALVE_STATE_CLOSED = (uint8_t)chip::app::Clusters::ValveConfigurationAndControl::ValveStateEnum::kClosed,               ///< Valve is closed.
-    VALVE_STATE_OPEN = (uint8_t)chip::app::Clusters::ValveConfigurationAndControl::ValveStateEnum::kOpen,                   ///< Valve is open.
-    VALVE_STATE_TRANSITIONING = (uint8_t)chip::app::Clusters::ValveConfigurationAndControl::ValveStateEnum::kTransitioning, ///< Spec value; not set locally.
+    VALVE_STATE_CLOSED = (uint8_t)chip::app::Clusters::ValveConfigurationAndControl::ValveStateEnum::kClosed,                ///< Valve is closed.
+    VALVE_STATE_OPEN = (uint8_t)chip::app::Clusters::ValveConfigurationAndControl::ValveStateEnum::kOpen,                    ///< Valve is open.
+    VALVE_STATE_TRANSITIONING = (uint8_t)chip::app::Clusters::ValveConfigurationAndControl::ValveStateEnum::kTransitioning,  ///< Spec value; not set locally.
   };
 
   /**

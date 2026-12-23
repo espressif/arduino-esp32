@@ -73,8 +73,8 @@ public:
    * Stored in firmware only; not published as a Matter cluster attribute in ESP-Matter 1.5.
    */
   struct PositionCalibration {
-    uint16_t open = 0;       ///< Physical units when fully open.
-    uint16_t closed = 65534; ///< Physical units when fully closed.
+    uint16_t open = 0;        ///< Physical units when fully open.
+    uint16_t closed = 65534;  ///< Physical units when fully closed.
   };
 
   /**

@@ -36,10 +36,10 @@ public:
    * @brief Occupancy sensor type advertised in the Occupancy Sensing cluster.
    */
   enum OccupancySensorType_t {
-    OCCUPANCY_SENSOR_TYPE_PIR = (uint8_t)OccupancySensorTypeEnum::kPir,                         ///< Passive Infrared (PIR).
-    OCCUPANCY_SENSOR_TYPE_ULTRASONIC = (uint8_t)OccupancySensorTypeEnum::kUltrasonic,           ///< Ultrasonic.
+    OCCUPANCY_SENSOR_TYPE_PIR = (uint8_t)OccupancySensorTypeEnum::kPir,                              ///< Passive Infrared (PIR).
+    OCCUPANCY_SENSOR_TYPE_ULTRASONIC = (uint8_t)OccupancySensorTypeEnum::kUltrasonic,                ///< Ultrasonic.
     OCCUPANCY_SENSOR_TYPE_PIR_AND_ULTRASONIC = (uint8_t)OccupancySensorTypeEnum::kPIRAndUltrasonic,  ///< Combined PIR and Ultrasonic.
-    OCCUPANCY_SENSOR_TYPE_PHYSICAL_CONTACT = (uint8_t)OccupancySensorTypeEnum::kPhysicalContact ///< Physical contact.
+    OCCUPANCY_SENSOR_TYPE_PHYSICAL_CONTACT = (uint8_t)OccupancySensorTypeEnum::kPhysicalContact      ///< Physical contact.
   };
 
   /**

@@ -50,13 +50,13 @@ public:
    * sequence includes Auto, otherwise HIGH. CHIP remaps those writes the same way.
    */
   enum FanMode_t {
-    FAN_MODE_OFF = (uint8_t)FanModeEnum::kOff,       ///< Fan is off.
-    FAN_MODE_LOW = (uint8_t)FanModeEnum::kLow,       ///< Low speed.
-    FAN_MODE_MEDIUM = (uint8_t)FanModeEnum::kMedium, ///< Medium speed.
-    FAN_MODE_HIGH = (uint8_t)FanModeEnum::kHigh,     ///< High speed.
-    FAN_MODE_ON = (uint8_t)FanModeEnum::kOn,         ///< Alias: stored as FAN_MODE_HIGH.
-    FAN_MODE_AUTO = (uint8_t)FanModeEnum::kAuto,     ///< Auto mode (only valid in an Auto sequence).
-    FAN_MODE_SMART = (uint8_t)FanModeEnum::kSmart    ///< Alias: stored as AUTO if the sequence includes Auto, otherwise HIGH.
+    FAN_MODE_OFF = (uint8_t)FanModeEnum::kOff,        ///< Fan is off.
+    FAN_MODE_LOW = (uint8_t)FanModeEnum::kLow,        ///< Low speed.
+    FAN_MODE_MEDIUM = (uint8_t)FanModeEnum::kMedium,  ///< Medium speed.
+    FAN_MODE_HIGH = (uint8_t)FanModeEnum::kHigh,      ///< High speed.
+    FAN_MODE_ON = (uint8_t)FanModeEnum::kOn,          ///< Alias: stored as FAN_MODE_HIGH.
+    FAN_MODE_AUTO = (uint8_t)FanModeEnum::kAuto,      ///< Auto mode (only valid in an Auto sequence).
+    FAN_MODE_SMART = (uint8_t)FanModeEnum::kSmart     ///< Alias: stored as AUTO if the sequence includes Auto, otherwise HIGH.
   };
 
   /**
@@ -64,11 +64,11 @@ public:
    */
   enum FanModeSequence_t {
     FAN_MODE_SEQ_OFF_LOW_MED_HIGH = (uint8_t)FanModeSequenceEnum::kOffLowMedHigh,           ///< OFF, LOW, MEDIUM, HIGH.
-    FAN_MODE_SEQ_OFF_LOW_HIGH = (uint8_t)FanModeSequenceEnum::kOffLowHigh,                   ///< OFF, LOW, HIGH.
-    FAN_MODE_SEQ_OFF_LOW_MED_HIGH_AUTO = (uint8_t)FanModeSequenceEnum::kOffLowMedHighAuto,   ///< OFF, LOW, MEDIUM, HIGH, AUTO.
-    FAN_MODE_SEQ_OFF_LOW_HIGH_AUTO = (uint8_t)FanModeSequenceEnum::kOffLowHighAuto,          ///< OFF, LOW, HIGH, AUTO.
-    FAN_MODE_SEQ_OFF_HIGH_AUTO = (uint8_t)FanModeSequenceEnum::kOffHighAuto,                 ///< OFF, HIGH, AUTO.
-    FAN_MODE_SEQ_OFF_HIGH = (uint8_t)FanModeSequenceEnum::kOffHigh                           ///< OFF, HIGH.
+    FAN_MODE_SEQ_OFF_LOW_HIGH = (uint8_t)FanModeSequenceEnum::kOffLowHigh,                  ///< OFF, LOW, HIGH.
+    FAN_MODE_SEQ_OFF_LOW_MED_HIGH_AUTO = (uint8_t)FanModeSequenceEnum::kOffLowMedHighAuto,  ///< OFF, LOW, MEDIUM, HIGH, AUTO.
+    FAN_MODE_SEQ_OFF_LOW_HIGH_AUTO = (uint8_t)FanModeSequenceEnum::kOffLowHighAuto,         ///< OFF, LOW, HIGH, AUTO.
+    FAN_MODE_SEQ_OFF_HIGH_AUTO = (uint8_t)FanModeSequenceEnum::kOffHighAuto,                ///< OFF, HIGH, AUTO.
+    FAN_MODE_SEQ_OFF_HIGH = (uint8_t)FanModeSequenceEnum::kOffHigh                          ///< OFF, HIGH.
   };
 
   /**
