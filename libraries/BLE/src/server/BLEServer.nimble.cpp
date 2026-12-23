@@ -832,9 +832,8 @@ BTStatus BLEServerInternal::removeService(BLEServer::Impl *impl, std::shared_ptr
   // The engine owns the committed table in audio mode. Never reset it; hide
   // the removed range and signal Service Changed instead.
   if (BLEGattDatabase::audioModeFrozen()) {
-    if (startHandle == 0 && ble_gatts_find_svc(&svc->nimbleUUID.u, &startHandle) == 0) {
-      svc->handle = startHandle;
-    }
+    // Do not fill a missing handle with ble_gatts_find_svc: it returns the first
+    // UUID match, so a second instId would hide the wrong service.
     if (startHandle == 0 || ble_gatts_svc_set_visibility(startHandle, 0) != 0) {
       BLELockGuard lock(impl->mtx);
       size_t insertIndex = originalIndex < impl->services.size() ? originalIndex : impl->services.size();

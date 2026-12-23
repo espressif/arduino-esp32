@@ -164,32 +164,20 @@ int BLESecurity::Impl::handleGapEvent(struct ble_gap_event *event) {
       } else if (pkey.action == BLE_SM_IOACT_OOB) {
         // Legacy OOB inject copies a 16-byte TK (ble_sm.c). A zeroed TK is the
         // public Temporary Key and pairing would succeed. OOB is not supported;
-        // fail with OOB Not Available and wake the auth waiter. NimBLE has no
-        // reject flag on BLE_SM_IOACT_OOB inject (unlike NUMCMP).
+        // return BLE_SM_ERR_OOB so NimBLE aborts SMP and emits ENC_CHANGE.
         log_w("Security: legacy OOB not supported; failing pairing");
-        sec->notifyAuthComplete(connInfo, false);
         return BLE_HS_SM_US_ERR(BLE_SM_ERR_OOB);
       } else if (pkey.action == BLE_SM_IOACT_OOB_SC) {
-        // Null oob_sc_data pointers make ble_sm_inject_io set BLE_SM_ERR_OOB.
+        // Null oob_sc_data pointers make ble_sm_inject_io abort SMP with
+        // BLE_SM_ERR_OOB and emit ENC_CHANGE.
         log_w("Security: OOB-SC not supported; failing pairing");
-        int rcOob = ble_sm_inject_io(connHandle, &pkey);
-        if (rcOob != 0) {
-          log_e("Security: ble_sm_inject_io for OOB-SC failed rc=%d", rcOob);
-        }
-        sec->notifyAuthComplete(connInfo, false);
-        return 0;
       } else {
         log_w("Security: unsupported passkey action %u; failing pairing", pkey.action);
-        sec->notifyAuthComplete(connInfo, false);
         return BLE_HS_SM_US_ERR(BLE_SM_ERR_UNSPECIFIED);
       }
       int rc = ble_sm_inject_io(connHandle, &pkey);
-      if (rc == 0 && pkey.action == BLE_SM_IOACT_NUMCMP && pkey.numcmp_accept == 0) {
-        // Upstream NimBLE's ble_sm_inject_io (ble_sm.c) sets res.sm_err = BLE_SM_ERR_NUMCMP
-        // and transmits Pairing Failed to the peer, but omits res.app_status and res.enc_cb,
-        // so BLE_GAP_EVENT_ENC_CHANGE never fires locally on the side that rejected.
-        sec->notifyAuthComplete(connInfo, false);
-        return BLE_HS_SM_US_ERR(BLE_SM_ERR_NUMCMP);
+      if (rc != 0) {
+        log_e("Security: ble_sm_inject_io action=%u failed rc=%d", pkey.action, rc);
       }
       return 0;
     }
