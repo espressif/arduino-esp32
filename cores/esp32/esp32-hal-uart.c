@@ -99,8 +99,23 @@ struct uart_struct_t {
   uint32_t inv_mask;                          // UART inverse mask used to maintain related pin state
   bool _rxPullEnabled;                        // internal pull on RX pad (default true)
   uart_mode_t _uart_mode;                     // current UART mode for pin validation
-  volatile bool _remapping;                   // true while uartSetPins() holds the UART mutex; detach callbacks must not terminate the driver in this window
+  bool _remapping;                            // true while uartSetPins() holds the UART mutex; guarded by _uart_remap_mux
 };
+
+static portMUX_TYPE _uart_remap_mux = portMUX_INITIALIZER_UNLOCKED;
+
+static inline bool _uartIsRemapping(const uart_t *bus) {
+  portENTER_CRITICAL(&_uart_remap_mux);
+  bool remapping = bus->_remapping;
+  portEXIT_CRITICAL(&_uart_remap_mux);
+  return remapping;
+}
+
+static inline void _uartSetRemapping(uart_t *bus, bool remapping) {
+  portENTER_CRITICAL(&_uart_remap_mux);
+  bus->_remapping = remapping;
+  portEXIT_CRITICAL(&_uart_remap_mux);
+}
 
 #if CONFIG_DISABLE_HAL_LOCKS
 
@@ -543,7 +558,7 @@ static bool _uartDetachBus_RX_TX(void *busptr) {
   esp_rom_gpio_connect_out_signal(pin, SIG_GPIO_OUT_IDX, false, false);
   bus->_rxPin = -1;
   bus->_txPin = -1;
-  if (!bus->_remapping) {
+  if (!_uartIsRemapping(bus)) {
     // While uartSetPins() holds this UART's (non-recursive) mutex, deferred termination
     // after it unlocks handles the end; calling hardware_serial_end() here would deadlock
     // on the mutex or tear the driver down mid-remap.
@@ -589,7 +604,7 @@ static bool _uartDetachBus_RX(void *busptr) {
   }
   if (bus->_txPin < 0) {  // both rx and tx pins are detached, terminate the uart driver
     log_d("_uartDetachBus_RX: both RX and TX pins detached for UART%u, terminating driver", bus->num);
-    if (!uartIsDriverInstalled(bus) || bus->_remapping) {
+    if (!uartIsDriverInstalled(bus) || _uartIsRemapping(bus)) {
       // No driver to terminate (pads registered at boot): release the UART route on this last pad.
       // While _remapping, uartSetPins() holds the (non-recursive) UART mutex and its deferred
       // termination after unlock handles the end; hardware_serial_end() here would deadlock
@@ -618,7 +633,7 @@ static bool _uartDetachBus_TX(void *busptr) {
   }
   if (bus->_rxPin < 0) {  // both rx and tx pins are detached, terminate the uart driver
     log_d("_uartDetachBus_TX: both RX and TX pins detached for UART%u, terminating driver", bus->num);
-    if (!uartIsDriverInstalled(bus) || bus->_remapping) {
+    if (!uartIsDriverInstalled(bus) || _uartIsRemapping(bus)) {
       // No driver to terminate (pads registered at boot): release the UART route on this last pad.
       // While _remapping, uartSetPins() holds the (non-recursive) UART mutex and its deferred
       // termination after unlock handles the end; hardware_serial_end() here would deadlock
@@ -1135,7 +1150,7 @@ bool uartSetPins(uint8_t uart_num, int8_t rxPin, int8_t txPin, int8_t ctsPin, in
   UART_MUTEX_LOCK();
   // While set, UART detach callbacks for this UART release pin routes without terminating
   // the driver; termination is deferred until after the mutex is released below.
-  uart->_remapping = true;
+  _uartSetRemapping(uart, true);
 
   // Resolve -1 (keep current). Same-pin effective RX/TX becomes an explicit (p, p) one-wire request.
   int8_t setRx = (rxPin >= 0) ? rxPin : uart->_rxPin;
@@ -1171,7 +1186,7 @@ bool uartSetPins(uint8_t uart_num, int8_t rxPin, int8_t txPin, int8_t ctsPin, in
     if (rtsPin >= 0) {
       uart->_rtsPin = rtsPin;
     }
-    uart->_remapping = false;
+    _uartSetRemapping(uart, false);
     UART_MUTEX_UNLOCK();
     return true;
   }
@@ -1325,7 +1340,7 @@ bool uartSetPins(uint8_t uart_num, int8_t rxPin, int8_t txPin, int8_t ctsPin, in
     terminateCurrentUart = true;
   }
 
-  uart->_remapping = false;
+  _uartSetRemapping(uart, false);
   UART_MUTEX_UNLOCK();
 
   if (!retCode) {
