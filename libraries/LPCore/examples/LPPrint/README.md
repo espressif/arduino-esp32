@@ -79,7 +79,7 @@ The run count increases by one each second.
 
 - **USB serial is silent after startup**: the text is on the LP UART pin, not the USB connector.
 - **Nothing on the LP UART**: TX and RX are swapped, or the adapter is not at 115200.
-- **The image is too large**: the build prints the image size and the reserve (13272 bytes on ESP32-C5 and ESP32-C6, 27776 on ESP32-P4 v3.00 or newer, 28032 on ESP32-P4 before v3.00, 29656 on ESP32-S31). This example prints with `lp_core_print_char()`.
+- **The image is too large**: the build prints the image size and the reserve (9176 bytes on ESP32-C5 and ESP32-C6, 23680 on ESP32-P4 v3.00 or newer, 23936 on ESP32-P4 before v3.00, 25560 on ESP32-S31). This example prints with `lp_core_print_char()`.
 
 ## Related Documentation
 

@@ -126,7 +126,7 @@ Here is a matrix of the library support status for the main features and periphe
    For more information, see the :doc:`Arduino as an ESP-IDF component documentation </esp-idf_component>` or the
    :doc:`Lib Builder documentation </lib_builder>`, respectively.
 
-.. [10] The LP core program is ``arduino_ulp_lp_code.h`` in the sketch folder. The LP program uses all of LP RAM except 3 KB, which stays available for the deep-sleep wake stub and ``RTC_DATA_ATTR``. See :doc:`/libraries/lp_core`.
+.. [10] The LP core program is ``arduino_ulp_lp_code.h`` in the sketch folder. The LP program uses all of LP RAM except about 7 KB, which stays available for the deep-sleep wake stub and ``RTC_DATA_ATTR``. See :doc:`/libraries/lp_core`.
 
 .. note:: The ESP32-C2 and ESP32-C61 are only supported using Arduino as an ESP-IDF component or by rebuilding the static libraries.
 

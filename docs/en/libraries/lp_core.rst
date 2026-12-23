@@ -94,7 +94,7 @@ Output from ``lp_core_printf()`` and ``lp_core_print_str()`` goes to the LP UART
 LP RAM
 ------
 
-``CONFIG_ULP_COPROC_RESERVE_MEM`` is the LP program. The build fails when the linked image is larger than that reserve. What remains of LP RAM, 3 KB, holds the deep-sleep wake stub and ``RTC_DATA_ATTR`` variables. Fixed holes (the RTC timer and bootloader block, and on ESP32-P4 the LP ROM and the deep-sleep workaround) sit outside both of those regions.
+``CONFIG_ULP_COPROC_RESERVE_MEM`` is the LP program. The build fails when the linked image is larger than that reserve. What remains of LP RAM, about 7 KB, holds the deep-sleep wake stub and ``RTC_DATA_ATTR`` variables. Fixed holes (the RTC timer and bootloader block, and on ESP32-P4 the LP ROM and the deep-sleep workaround) sit outside both of those regions.
 
 A sketch with no ``arduino_ulp_lp_code.h`` does not load an LP program. On the ESP32-C5, ESP32-C6, ESP32-P4, and ESP32-S31, ``initArduino()`` gives that program reserve back to the heap. ``malloc()`` and ``ESP.getFreeHeap()`` can use it. DMA allocations stay in SRAM. The wake stub, ``RTC_DATA_ATTR``, and the fixed holes stay reserved. ``ulp_lp_core_load_binary()`` must not be called in that sketch: it clears the reserve and would overwrite the heap. ``LP_CORE_IMAGE_DECLARE()`` keeps the reserve for the LP image.
 
@@ -107,20 +107,20 @@ A sketch with no ``arduino_ulp_lp_code.h`` does not load an LP program. On the E
       - Wake stub and ``RTC_DATA_ATTR``
     * - ESP32-C5, ESP32-C6
       - 16 KB
-      - 13272 bytes
-      - 3 KB
+      - 9176 bytes
+      - 7 KB
     * - ESP32-P4 (v3.00 or newer)
       - 32 KB
-      - 27776 bytes
-      - 3 KB
+      - 23680 bytes
+      - 7 KB
     * - ESP32-P4 (Before v3.00)
       - 32 KB
-      - 28032 bytes
-      - 3 KB
+      - 23936 bytes
+      - 7 KB
     * - ESP32-S31
       - 32 KB
-      - 29656 bytes
-      - 3 KB
+      - 25560 bytes
+      - 7 KB
 
 Inside the program reserve, the first 128 bytes are the exception vectors and the last 16 bytes hold the sleep period the main CPU writes before ``ulp_lp_core_run()``. Globals such as ``adc_raw`` live in the middle and appear in the sketch as ``ulp_adc_raw``.
 
