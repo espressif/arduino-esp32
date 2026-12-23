@@ -87,6 +87,8 @@ The main CPU initializes peripherals before the image runs. ``AnalogRead`` calls
         esp_deep_sleep_start();
     }
 
+``LP_CORE_IMAGE_DECLARE()`` is required whenever the sketch calls ``ulp_lp_core_load_binary()``: it embeds the image and registers a constructor that keeps the LP program reserve out of the heap. Including ``lp_core_image.h`` and calling ``ulp_lp_core_load_binary()`` without it lets ``initArduino()`` release the reserve to ``malloc()``, and loading the binary would then overwrite heap memory.
+
 Other examples share state the same way. ``Periodic`` uses ``ulp_lp_timer_intr_count``. ``I2C_LightSensor`` uses ``ulp_lux``. ``SPI_TemperatureHumiditySensor`` uses ``ulp_temperature`` and ``ulp_humidity``. ``TouchButton`` uses ``ulp_touch_data``.
 
 Output from ``lp_core_printf()`` and ``lp_core_print_str()`` goes to the LP UART. USB serial is the main CPU. After deep sleep, USB serial stops and the LP UART continues.
