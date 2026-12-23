@@ -99,7 +99,29 @@ struct uart_struct_t {
   uint32_t inv_mask;                          // UART inverse mask used to maintain related pin state
   bool _rxPullEnabled;                        // internal pull on RX pad (default true)
   uart_mode_t _uart_mode;                     // current UART mode for pin validation
+  bool _remapping;                            // true while uartSetPins() holds the UART mutex; guarded by _uart_remap_mux
 };
+
+static portMUX_TYPE _uart_remap_mux = portMUX_INITIALIZER_UNLOCKED;
+static bool _uart_terminate_claimed[SOC_UART_NUM] = {false};
+static bool _uart_remap_deferred_end[SOC_UART_NUM] = {false};
+
+static inline bool _uartIsRemapping(const uart_t *bus) {
+  portENTER_CRITICAL(&_uart_remap_mux);
+  bool remapping = bus->_remapping;
+  portEXIT_CRITICAL(&_uart_remap_mux);
+  return remapping;
+}
+
+static inline void _uartSetRemapping(uart_t *bus, bool remapping) {
+  portENTER_CRITICAL(&_uart_remap_mux);
+  bus->_remapping = remapping;
+  if (remapping) {
+    _uart_terminate_claimed[bus->num] = false;
+    _uart_remap_deferred_end[bus->num] = false;
+  }
+  portEXIT_CRITICAL(&_uart_remap_mux);
+}
 
 #if CONFIG_DISABLE_HAL_LOCKS
 
@@ -107,21 +129,21 @@ struct uart_struct_t {
 #define UART_MUTEX_UNLOCK()
 
 static uart_t _uart_bus_array[] = {
-  {0, false, 0, NULL, -1, -1, -1, -1, 0, 0, 0, 0, false, 0, -1, 0, true, UART_MODE_UART},
+  {0, false, 0, NULL, -1, -1, -1, -1, 0, 0, 0, 0, false, 0, -1, 0, true, UART_MODE_UART, false},
 #if SOC_UART_NUM > 1
-  {1, false, 0, NULL, -1, -1, -1, -1, 0, 0, 0, 0, false, 0, -1, 0, true, UART_MODE_UART},
+  {1, false, 0, NULL, -1, -1, -1, -1, 0, 0, 0, 0, false, 0, -1, 0, true, UART_MODE_UART, false},
 #endif
 #if SOC_UART_NUM > 2
-  {2, false, 0, NULL, -1, -1, -1, -1, 0, 0, 0, 0, false, 0, -1, 0, true, UART_MODE_UART},
+  {2, false, 0, NULL, -1, -1, -1, -1, 0, 0, 0, 0, false, 0, -1, 0, true, UART_MODE_UART, false},
 #endif
 #if SOC_UART_NUM > 3
-  {3, false, 0, NULL, -1, -1, -1, -1, 0, 0, 0, 0, false, 0, -1, 0, true, UART_MODE_UART},
+  {3, false, 0, NULL, -1, -1, -1, -1, 0, 0, 0, 0, false, 0, -1, 0, true, UART_MODE_UART, false},
 #endif
 #if SOC_UART_NUM > 4
-  {4, false, 0, NULL, -1, -1, -1, -1, 0, 0, 0, 0, false, 0, -1, 0, true, UART_MODE_UART},
+  {4, false, 0, NULL, -1, -1, -1, -1, 0, 0, 0, 0, false, 0, -1, 0, true, UART_MODE_UART, false},
 #endif
 #if SOC_UART_NUM > 5
-  {5, false, 0, NULL, -1, -1, -1, -1, 0, 0, 0, 0, false, 0, -1, 0, true, UART_MODE_UART},
+  {5, false, 0, NULL, -1, -1, -1, -1, 0, 0, 0, 0, false, 0, -1, 0, true, UART_MODE_UART, false},
 #endif
 };
 
@@ -136,21 +158,21 @@ static uart_t _uart_bus_array[] = {
   xSemaphoreGive(uart->lock)
 
 static uart_t _uart_bus_array[] = {
-  {NULL, 0, false, 0, NULL, -1, -1, -1, -1, 0, 0, 0, 0, false, 0, -1, 0, true, UART_MODE_UART},
+  {NULL, 0, false, 0, NULL, -1, -1, -1, -1, 0, 0, 0, 0, false, 0, -1, 0, true, UART_MODE_UART, false},
 #if SOC_UART_NUM > 1
-  {NULL, 1, false, 0, NULL, -1, -1, -1, -1, 0, 0, 0, 0, false, 0, -1, 0, true, UART_MODE_UART},
+  {NULL, 1, false, 0, NULL, -1, -1, -1, -1, 0, 0, 0, 0, false, 0, -1, 0, true, UART_MODE_UART, false},
 #endif
 #if SOC_UART_NUM > 2
-  {NULL, 2, false, 0, NULL, -1, -1, -1, -1, 0, 0, 0, 0, false, 0, -1, 0, true, UART_MODE_UART},
+  {NULL, 2, false, 0, NULL, -1, -1, -1, -1, 0, 0, 0, 0, false, 0, -1, 0, true, UART_MODE_UART, false},
 #endif
 #if SOC_UART_NUM > 3
-  {NULL, 3, false, 0, NULL, -1, -1, -1, -1, 0, 0, 0, 0, false, 0, -1, 0, true, UART_MODE_UART},
+  {NULL, 3, false, 0, NULL, -1, -1, -1, -1, 0, 0, 0, 0, false, 0, -1, 0, true, UART_MODE_UART, false},
 #endif
 #if SOC_UART_NUM > 4
-  {NULL, 4, false, 0, NULL, -1, -1, -1, -1, 0, 0, 0, 0, false, 0, -1, 0, true, UART_MODE_UART},
+  {NULL, 4, false, 0, NULL, -1, -1, -1, -1, 0, 0, 0, 0, false, 0, -1, 0, true, UART_MODE_UART, false},
 #endif
 #if SOC_UART_NUM > 5
-  {NULL, 5, false, 0, NULL, -1, -1, -1, -1, 0, 0, 0, 0, false, 0, -1, 0, true, UART_MODE_UART},
+  {NULL, 5, false, 0, NULL, -1, -1, -1, -1, 0, 0, 0, 0, false, 0, -1, 0, true, UART_MODE_UART, false},
 #endif
 };
 
@@ -542,7 +564,21 @@ static bool _uartDetachBus_RX_TX(void *busptr) {
   esp_rom_gpio_connect_out_signal(pin, SIG_GPIO_OUT_IDX, false, false);
   bus->_rxPin = -1;
   bus->_txPin = -1;
-  hardware_serial_end(bus->num);
+  // While uartSetPins() holds this UART's (non-recursive) mutex, deferred termination
+  // after it unlocks handles the end; calling hardware_serial_end() here would deadlock
+  // on the mutex or tear the driver down mid-remap. Check remap state, pin state, and
+  // termination claim atomically under _uart_remap_mux so only one path ends it.
+  portENTER_CRITICAL(&_uart_remap_mux);
+  bool needEnd = !bus->_remapping && bus->_rxPin < 0 && bus->_txPin < 0 && !_uart_terminate_claimed[bus->num];
+  if (needEnd) {
+    _uart_terminate_claimed[bus->num] = true;
+  } else if (bus->_remapping && bus->_rxPin < 0 && bus->_txPin < 0) {
+    _uart_remap_deferred_end[bus->num] = true;
+  }
+  portEXIT_CRITICAL(&_uart_remap_mux);
+  if (needEnd) {
+    hardware_serial_end(bus->num);
+  }
   return retCode;
 }
 
@@ -587,6 +623,26 @@ static bool _uartDetachBus_RX(void *busptr) {
       // No driver to terminate (pads registered at boot): release the UART route on this last pad.
       return _uartDetachPins(bus->num, bus->_rxPin, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
     }
+    if (_uartIsRemapping(bus)) {
+      // While _remapping, uartSetPins() holds the (non-recursive) UART mutex and its deferred
+      // termination after unlock handles the end; hardware_serial_end() here would deadlock
+      // on that mutex (same task) or tear the driver down mid-remap (other task).
+      bool ret = _uartDetachPins(bus->num, bus->_rxPin, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
+      // Re-check after _uartDetachPins() cleared _rxPin: if uartSetPins() already exited
+      // its remap window before _rxPin became -1, claim termination so only one path ends it.
+      portENTER_CRITICAL(&_uart_remap_mux);
+      bool needEnd = !bus->_remapping && bus->_rxPin < 0 && bus->_txPin < 0 && !_uart_terminate_claimed[bus->num];
+      if (needEnd) {
+        _uart_terminate_claimed[bus->num] = true;
+      } else if (bus->_remapping && bus->_rxPin < 0 && bus->_txPin < 0) {
+        _uart_remap_deferred_end[bus->num] = true;
+      }
+      portEXIT_CRITICAL(&_uart_remap_mux);
+      if (needEnd) {
+        hardware_serial_end(bus->num);
+      }
+      return ret;
+    }
     hardware_serial_end(bus->num);
     return true;
   }
@@ -612,6 +668,26 @@ static bool _uartDetachBus_TX(void *busptr) {
     if (!uartIsDriverInstalled(bus)) {
       // No driver to terminate (pads registered at boot): release the UART route on this last pad.
       return _uartDetachPins(bus->num, UART_PIN_NO_CHANGE, bus->_txPin, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
+    }
+    if (_uartIsRemapping(bus)) {
+      // While _remapping, uartSetPins() holds the (non-recursive) UART mutex and its deferred
+      // termination after unlock handles the end; hardware_serial_end() here would deadlock
+      // on that mutex (same task) or tear the driver down mid-remap (other task).
+      bool ret = _uartDetachPins(bus->num, UART_PIN_NO_CHANGE, bus->_txPin, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
+      // Re-check after _uartDetachPins() cleared _txPin: if uartSetPins() already exited
+      // its remap window before _txPin became -1, claim termination so only one path ends it.
+      portENTER_CRITICAL(&_uart_remap_mux);
+      bool needEnd = !bus->_remapping && bus->_rxPin < 0 && bus->_txPin < 0 && !_uart_terminate_claimed[bus->num];
+      if (needEnd) {
+        _uart_terminate_claimed[bus->num] = true;
+      } else if (bus->_remapping && bus->_rxPin < 0 && bus->_txPin < 0) {
+        _uart_remap_deferred_end[bus->num] = true;
+      }
+      portEXIT_CRITICAL(&_uart_remap_mux);
+      if (needEnd) {
+        hardware_serial_end(bus->num);
+      }
+      return ret;
     }
     hardware_serial_end(bus->num);
     return true;
@@ -1121,6 +1197,9 @@ bool uartSetPins(uint8_t uart_num, int8_t rxPin, int8_t txPin, int8_t ctsPin, in
 
   bool retCode = true;
   UART_MUTEX_LOCK();
+  // While set, UART detach callbacks for this UART release pin routes without terminating
+  // the driver; termination is deferred until after the mutex is released below.
+  _uartSetRemapping(uart, true);
 
   // Resolve -1 (keep current). Same-pin effective RX/TX becomes an explicit (p, p) one-wire request.
   int8_t setRx = (rxPin >= 0) ? rxPin : uart->_rxPin;
@@ -1156,21 +1235,18 @@ bool uartSetPins(uint8_t uart_num, int8_t rxPin, int8_t txPin, int8_t ctsPin, in
     if (rtsPin >= 0) {
       uart->_rtsPin = rtsPin;
     }
+    _uartSetRemapping(uart, false);
     UART_MUTEX_UNLOCK();
     return true;
   }
 
-  // mute bus detaching callbacks to avoid terminating the UART driver when both RX and TX pins are detached
-  peripheral_bus_deinit_cb_t rxDeinit = perimanGetBusDeinit(ESP32_BUS_TYPE_UART_RX);
-  peripheral_bus_deinit_cb_t txDeinit = perimanGetBusDeinit(ESP32_BUS_TYPE_UART_TX);
-  peripheral_bus_deinit_cb_t rxTxDeinit = perimanGetBusDeinit(ESP32_BUS_TYPE_UART_RX_TX);
-  peripheral_bus_deinit_cb_t ctsDeinit = perimanGetBusDeinit(ESP32_BUS_TYPE_UART_CTS);
-  peripheral_bus_deinit_cb_t rtsDeinit = perimanGetBusDeinit(ESP32_BUS_TYPE_UART_RTS);
-  perimanClearBusDeinit(ESP32_BUS_TYPE_UART_RX);
-  perimanClearBusDeinit(ESP32_BUS_TYPE_UART_TX);
-  perimanClearBusDeinit(ESP32_BUS_TYPE_UART_RX_TX);
-  perimanClearBusDeinit(ESP32_BUS_TYPE_UART_CTS);
-  perimanClearBusDeinit(ESP32_BUS_TYPE_UART_RTS);
+  // _uartDetachPins() and _uartDetachSharedPin() clear the stored pins before
+  // releasing PeriMan ownership. The UART detach callbacks therefore return
+  // without terminating a driver for these internal releases. Keep callbacks
+  // registered so independent tasks can still detach other UART pins.
+  // _remapping (set above) additionally stops callbacks for this UART from
+  // terminating its driver while the mutex is held; the deferred termination
+  // below ends it cleanly after unlock if the remap lost both RX and TX.
 
   // Track original pins to detect if current UART lost RX/TX capability
   int8_t originalRxPin = uart->_rxPin;
@@ -1295,35 +1371,41 @@ bool uartSetPins(uint8_t uart_num, int8_t rxPin, int8_t txPin, int8_t ctsPin, in
     }
     if (!alreadyTracked) {
       uart_t *prevUart = &_uart_bus_array[prevU];
-      if (prevUart->_rxPin < 0 && prevUart->_txPin < 0) {
+      portENTER_CRITICAL(&_uart_remap_mux);
+      bool queuePrev = !prevUart->_remapping && prevUart->_rxPin < 0 && prevUart->_txPin < 0 && !_uart_terminate_claimed[prevU];
+      if (queuePrev) {
+        _uart_terminate_claimed[prevU] = true;
+      } else if (prevUart->_remapping && prevUart->_rxPin < 0 && prevUart->_txPin < 0) {
+        _uart_remap_deferred_end[prevU] = true;
+      }
+      portEXIT_CRITICAL(&_uart_remap_mux);
+      if (queuePrev) {
         log_d("UART%d marked for termination (lost both RX and TX pins)", prevU);
         uartsToTerminate[terminateCount++] = prevU;
       }
     }
   }
 
-  // Check if current UART lost both RX and TX pins (was functional, now has none)
+  // Check if current UART lost both RX and TX pins (was functional, now has none).
+  // While _remapping, detach callbacks defer termination to here, so cover pins lost
+  // by a concurrent detach (or a failed attach) even when this call named new pins;
+  // rxPin/txPin >= 0 also catches a first begin() that loses its just-attached pin,
+  // while an initial (-1, -1) begin with no pins is not a loss and stays unterminated.
+  // Clear _remapping and snapshot the pin state together under _uart_remap_mux so a
+  // concurrent detach cannot slip between the check and clearing _remapping.
   bool terminateCurrentUart = false;
-  if ((originalRxPin >= 0 || originalTxPin >= 0) && rxPin < 0 && txPin < 0 && uart->_rxPin < 0 && uart->_txPin < 0) {
-    log_d("UART%d marked for termination (RX/TX pins removed)", uart_num);
+  portENTER_CRITICAL(&_uart_remap_mux);
+  uart->_remapping = false;
+  bool deferredEnd = _uart_remap_deferred_end[uart_num];
+  _uart_remap_deferred_end[uart_num] = false;
+  if ((originalRxPin >= 0 || originalTxPin >= 0 || rxPin >= 0 || txPin >= 0 || deferredEnd) && uart->_rxPin < 0 && uart->_txPin < 0
+      && !_uart_terminate_claimed[uart_num]) {
+    _uart_terminate_claimed[uart_num] = true;
     terminateCurrentUart = true;
   }
-
-  // Restore peripheral manager callbacks after all pin operations
-  if (rxDeinit != NULL) {
-    perimanSetBusDeinit(ESP32_BUS_TYPE_UART_RX, rxDeinit);
-  }
-  if (txDeinit != NULL) {
-    perimanSetBusDeinit(ESP32_BUS_TYPE_UART_TX, txDeinit);
-  }
-  if (rxTxDeinit != NULL) {
-    perimanSetBusDeinit(ESP32_BUS_TYPE_UART_RX_TX, rxTxDeinit);
-  }
-  if (ctsDeinit != NULL) {
-    perimanSetBusDeinit(ESP32_BUS_TYPE_UART_CTS, ctsDeinit);
-  }
-  if (rtsDeinit != NULL) {
-    perimanSetBusDeinit(ESP32_BUS_TYPE_UART_RTS, rtsDeinit);
+  portEXIT_CRITICAL(&_uart_remap_mux);
+  if (terminateCurrentUart) {
+    log_d("UART%d marked for termination (RX/TX pins removed)", uart_num);
   }
 
   UART_MUTEX_UNLOCK();
