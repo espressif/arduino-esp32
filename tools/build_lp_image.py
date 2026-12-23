@@ -44,8 +44,6 @@ CFLAGS = [
     "-ffunction-sections",
     "-DIS_ULP_COCPU",
 ]
-P4_ALIAS = 0x40000000
-P4_LP_BASE = 0x50000000
 SYM_RE = re.compile(
     r"^.*(?P<address>[a-fA-F0-9]{8})\s+(?P<size>\d+) "
     r"(OBJECT|NOTYPE)\s+GLOBAL\s+DEFAULT\s+\S+ (?P<name>\S+)\s*$"
@@ -347,8 +345,6 @@ def link_image(gcc: Path, chip: str, chip_root: Path, script: Path, sketch_obj: 
 
 
 def hp_address(addr: int, chip: str) -> int:
-    if base_chip(chip) == "esp32p4" and addr < P4_LP_BASE:
-        return addr + P4_ALIAS
     return addr
 
 
@@ -539,7 +535,11 @@ def write_stub(header: Path, other_chip: bool = False) -> None:
         header,
         f"""#pragma once
 /* This sketch has no LP-core image. */
+#ifdef __cplusplus
+#define LP_CORE_IMAGE_DECLARE() static_assert(0, "{reason}")
+#else
 #define LP_CORE_IMAGE_DECLARE() _Static_assert(0, "{reason}")
+#endif
 """,
     )
     print(f"no LP program in this sketch ({header})")
