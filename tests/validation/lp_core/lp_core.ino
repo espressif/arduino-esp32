@@ -60,7 +60,7 @@ void test_stop(void) {
   }
   TEST_ASSERT_GREATER_THAN(first, ulp_validation_count);
 
-  TEST_ASSERT_EQUAL(ESP_OK, ulp_lp_core_stop());
+  ulp_lp_core_stop();
 
   // Counter must stay frozen after stop (bounded polling).
   uint32_t frozen = ulp_validation_count;
