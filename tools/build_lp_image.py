@@ -67,11 +67,11 @@ def compiler_file(path: Path) -> Path | None:
     """Return path when it is a compiler. Windows recipes omit the .exe suffix."""
     path = path.expanduser()
     if path.is_file():
-        return path
+        return path.resolve()
     if path.suffix.lower() != ".exe":
         exe = Path(f"{path}.exe")
         if exe.is_file():
-            return exe
+            return exe.resolve()
     return None
 
 
@@ -117,7 +117,7 @@ def resolve_chip_root(chip: str, sdk: Path | None) -> Path | None:
         root = sdk.expanduser()
         if not root.is_dir():
             die(f"--sdk is not a directory: {sdk}")
-        return root
+        return root.resolve()
     root = LIBS / chip
     return root if root.is_dir() else None
 
