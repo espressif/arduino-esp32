@@ -137,11 +137,8 @@ void BLESecurity::Impl::disarmBondWait() {
 
 bool BLESecurity::Impl::giveBondWaitIfMatching(const esp_bd_addr_t completedBda, BTStatus status) {
   BLELockGuard lock(mtx);
-  if (
-    !bondWaitArmed ||
-    (memcmp(bondWaitBda, completedBda, sizeof(esp_bd_addr_t)) != 0 &&
-     memcmp(bondWaitCanonicalBda, completedBda, sizeof(esp_bd_addr_t)) != 0)
-  ) {
+  if (!bondWaitArmed
+      || (memcmp(bondWaitBda, completedBda, sizeof(esp_bd_addr_t)) != 0 && memcmp(bondWaitCanonicalBda, completedBda, sizeof(esp_bd_addr_t)) != 0)) {
     return false;
   }
   bondWaitArmed = false;

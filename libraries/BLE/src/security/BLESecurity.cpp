@@ -98,9 +98,11 @@ void BLESecurity::onAuthenticationComplete(AuthCompleteHandler handler) {
 void BLESecurity::onBondStoreOverflow(BondStoreOverflowHandler handler) {
 #if !BLE_BOND_STORE_OVERFLOW_SUPPORTED
   if (handler) {
-    log_w("%s: bond store overflow notification is not available on this backend. "
-          "The handler will never fire",
-          __func__);
+    log_w(
+      "%s: bond store overflow notification is not available on this backend. "
+      "The handler will never fire",
+      __func__
+    );
   }
 #endif
   BLE_CHECK_IMPL();

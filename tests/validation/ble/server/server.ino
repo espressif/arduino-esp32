@@ -1420,8 +1420,7 @@ void loop() {
 #endif
     secOobNp.setAuthenticationMode(true, true, true);
     Serial.printf(
-      "[SERVER] Phase10 oobNoPairing sawPeer=%d authCount=%lu\n", (int)sawPeer,
-      (unsigned long)serverAuthCompleteCount.load(std::memory_order_relaxed)
+      "[SERVER] Phase10 oobNoPairing sawPeer=%d authCount=%lu\n", (int)sawPeer, (unsigned long)serverAuthCompleteCount.load(std::memory_order_relaxed)
     );
     (void)secOobNp.deleteAllBonds();
     phase10MitmRestored = true;
@@ -1486,9 +1485,7 @@ void loop() {
 #endif
     }
     unsigned srvBondsAfter = static_cast<unsigned>(secDb.getBondedDevices().size());
-    Serial.printf(
-      "[SERVER] Phase10 deleteBondConnectServerDone hadBond=%d delOk=%d bondsAfter=%u\n", (int)srvHadBond, (int)(bool)srvDelSt, srvBondsAfter
-    );
+    Serial.printf("[SERVER] Phase10 deleteBondConnectServerDone hadBond=%d delOk=%d bondsAfter=%u\n", (int)srvHadBond, (int)(bool)srvDelSt, srvBondsAfter);
     (void)secDb.deleteAllBonds();
     secDb.setAuthenticationMode(true, true, true);
     phase10MitmRestored = true;
@@ -5176,8 +5173,8 @@ void loop() {
       BLEService firstDis = srv.getService(MS_DIS_SVC_UUID);
       bool firstDisIsInst0 = firstDis && dis0 && firstDis.getHandle() == dis0.getHandle() && dis0.getHandle() != 0 && dis0.getHandle() != dis1.getHandle();
       Serial.printf(
-        "[SERVER] Phase39 envIdempotent=%d services=%u disInst=%d firstDisIsInst0=%d dis0=%u dis1=%u\n", (int)envIdempotent,
-        (unsigned)srv.getServices().size(), disInst, (int)firstDisIsInst0, (unsigned)dis0.getHandle(), (unsigned)dis1.getHandle()
+        "[SERVER] Phase39 envIdempotent=%d services=%u disInst=%d firstDisIsInst0=%d dis0=%u dis1=%u\n", (int)envIdempotent, (unsigned)srv.getServices().size(),
+        disInst, (int)firstDisIsInst0, (unsigned)dis0.getHandle(), (unsigned)dis1.getHandle()
       );
 
       BLEAdvertising adv = BLE.getAdvertising();

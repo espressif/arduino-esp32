@@ -502,7 +502,9 @@ def _phase_security(server, client):
         assert int(m_jwc.group(6)) == 0, "Just Works drop before encryption left a bond behind"
     else:
         assert int(m_jwc.group(4)) == 1, "completed Just Works pairing was reported as an authentication failure"
-    assert int(m_jws.group(1)) == 1 and int(m_jws.group(3)) == 1, "Just Works link drop must also report an authentication result on the server"
+    assert (
+        int(m_jws.group(1)) == 1 and int(m_jws.group(3)) == 1
+    ), "Just Works link drop must also report an authentication result on the server"
     assert int(m_jws.group(4)) == int(m_jws.group(2)), "server auth result disagrees with the link's state at the drop"
 
     # Leg 4: Unbonded Peripheral startSecurity() (SMP Security Request) aborted
@@ -535,7 +537,9 @@ def _phase_security(server, client):
     m_nps = server.expect(r"\[SERVER\] Phase10 oobNoPairing sawPeer=([01]) authCount=(\d+)", timeout=20)
     assert int(m_np.group(1)) == 1, "oobNoPairing link did not connect"
     assert int(m_np.group(2)) == 0, "advertised OOB flag fabricated a client auth failure without pairing"
-    assert int(m_nps.group(1)) == 1 and int(m_nps.group(2)) == 0, "advertised OOB flag fabricated a server auth failure without pairing"
+    assert (
+        int(m_nps.group(1)) == 1 and int(m_nps.group(2)) == 0
+    ), "advertised OOB flag fabricated a server auth failure without pairing"
 
     # Leg 6: deleteBond() invoked inside BLEClient::onConnect on a live bonded
     # link must delete the bond without deadlocking or fabricating an auth
@@ -556,7 +560,9 @@ def _phase_security(server, client):
     )
     assert int(m_dbc.group(1)) == 1, "deleteBondConnect initial bonding failed"
     assert int(m_dbc.group(2)) == 1 and int(m_dbc.group(3)) == 1, "deleteBond() inside BLEClient::onConnect failed"
-    assert int(m_dbc.group(4)) == 1 and int(m_dbc.group(5)) == 0, "deleteBond() inside onConnect did not unpair and disconnect"
+    assert (
+        int(m_dbc.group(4)) == 1 and int(m_dbc.group(5)) == 0
+    ), "deleteBond() inside onConnect did not unpair and disconnect"
     assert int(m_dbc.group(6)) == 0, "deleteBond() inside onConnect fabricated onAuthenticationComplete on DISCONNECT"
     assert int(m_dbs.group(1)) == 1, "server did not hold bond before deleteBond()"
     assert (
@@ -1789,7 +1795,9 @@ def _phase_nc_reject(server, client):
     # Exactly-once reporting: a rejected pairing must produce exactly one
     # onAuthenticationComplete. A second report means per-connection pairing state
     # was cleared and rebuilt for the same link (e.g. by the deferred CONNECT).
-    assert int(m_c.group(8)) == 1, f"onAuthenticationComplete fired {int(m_c.group(8))} times for one rejected pairing, expected exactly 1"
+    assert (
+        int(m_c.group(8)) == 1
+    ), f"onAuthenticationComplete fired {int(m_c.group(8))} times for one rejected pairing, expected exactly 1"
 
     m_s = server.expect(r"\[SERVER\] Phase31 ncReject sawPeer=([01]) bonds=(\d+) identityCount=(\d+)\r?\n", timeout=60)
     assert int(m_s.group(2)) == 0, "server retained a bond despite the numeric-comparison reject"
@@ -2542,7 +2550,9 @@ def _phase_multi_service(server, client):
 
     m_label = client.expect(r"\[CLIENT\] Phase39 labelEnv=(\S+) labelCtrl=(\S+)", timeout=10)
     assert m_label.group(1).decode() == "env-label", "shared characteristic UUID must resolve inside ESS"
-    assert m_label.group(2).decode() == "ctrl-label", "shared characteristic UUID must resolve inside the control service"
+    assert (
+        m_label.group(2).decode() == "ctrl-label"
+    ), "shared characteristic UUID must resolve inside the control service"
 
     m_iso = client.expect(r"\[CLIENT\] Phase39 isoOk=([01]) mfr=(\S+)", timeout=10)
     assert int(m_iso.group(1)) == 1, "write to DIS must not change ESS values"
