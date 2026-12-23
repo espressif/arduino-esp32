@@ -10,6 +10,7 @@
 #error "TouchButton_ESP32 FSM source requires the original ESP32."
 #endif
 
+#include "soc/rtc_cntl_reg.h"
 #include "soc/sens_reg.h"
 #include "soc/soc_ulp.h"
 
@@ -65,10 +66,12 @@ at_limit:
 	jumpr check_latch, 3, ge /* if (r0 >= 3) goto check_latch; */
 	jump done              /* goto done; */
 check_latch:
-	/* if (!latched) { latched = 1; touch_data = 1; wake(); } */
+	/* if (!latched && rdy_for_wakeup) { latched = 1; touch_data = 1; wake(); } */
 	move r1, latched       /* r1 = &latched; */
 	ld r0, r1, 0           /* r0 = latched; */
 	jumpr done, 1, ge      /* if (r0 >= 1) goto done; */
+	READ_RTC_REG(RTC_CNTL_LOW_POWER_ST_REG, RTC_CNTL_RDY_FOR_WAKEUP_S, 1)
+	jumpr done, 1, lt      /* if (!rdy_for_wakeup) goto done; retry next tick */
 	move r0, 1             /* r0 = 1; */
 	st r0, r1, 0           /* latched = 1; */
 	move r1, touch_data    /* r1 = &touch_data; */
