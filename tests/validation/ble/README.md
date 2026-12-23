@@ -150,7 +150,7 @@ payload.
 - The test verifies PIN match between server and client via assertion.
 - BLE5 phases (2, 11, 24, 26, 27, 34) and L2CAP (14, 28, 37) self-skip on targets or builds without support, so the suite runs unchanged on non-BLE5 silicon. If only one DUT has L2CAP CoC (mixed NimBLE/Bluedroid), pytest aborts the capable peer with `PHASE{n}_SKIP` so it does not wait out the CoC disconnect budget.
 - The conn-param reject phase (29) self-skips on Bluedroid, which negotiates connection-parameter updates inside L2CAP and exposes no application pre-accept hook.
-- Mixed NimBLE/Bluedroid pairs (either DUT as server) must pass the shared GATT/GAP/SMP phases. Phase 35's public `stop()` leaves GAP idle on both backends (`advertiseOnDisconnect` restart is cancelled). The sketch then calls `start()` itself so the Bluedroid-client `terminalShutdown` reconnect can find the server; that restart is sketch procedure, not a NimBLE/Bluedroid advertising divergence.
+- Mixed NimBLE/Bluedroid pairs (either DUT as server) must pass the shared GATT/GAP/SMP phases. Phase 35's public `stop()` leaves GAP idle on both backends (`advertiseOnDisconnect` restart is canceled). The sketch then calls `start()` itself so the Bluedroid-client `terminalShutdown` reconnect can find the server; that restart is sketch procedure, not a NimBLE/Bluedroid advertising divergence.
 
 ## Host stack logging
 

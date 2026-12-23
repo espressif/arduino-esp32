@@ -510,6 +510,12 @@ BTStatus BLESecurity::deleteBond(const BTAddress &address) {
     log_w("Security: deleteBond called while BLE is not initialized");
     return BTStatus::InvalidState;
   }
+  // esp_ble_remove_bond_device posts work to the BTC task and completes via
+  // ESP_GAP_BLE_REMOVE_BOND_DEV_COMPLETE_EVT — wait so the public API is
+  // synchronous (matching NimBLE's ble_gap_unpair), except when invoked on
+  // BTC_TASK itself (e.g. inside onConnect) where waiting would self-deadlock.
+  const bool wait = !isBluedroidCallbackTask();
+  BLELockGuard bondOpLock(wait ? _impl->bondOpMtx.get() : nullptr);
   esp_bd_addr_t bda;
   BLEAddressUtil::toNative(address, bda);
   // Resolve the canonical identity address before Bluedroid deletes the bond
@@ -517,11 +523,6 @@ BTStatus BLESecurity::deleteBond(const BTAddress &address) {
   // ACL-teardown completions re-keyed under BLE_PERIPH_PSEUDO_ADDR_BOND match).
   esp_bd_addr_t canonicalBda = {};
   const bool wasBonded = BLESecurityInternal::resolveBondedPeer(bda, canonicalBda);
-  // esp_ble_remove_bond_device posts work to the BTC task and completes via
-  // ESP_GAP_BLE_REMOVE_BOND_DEV_COMPLETE_EVT — wait so the public API is
-  // synchronous (matching NimBLE's ble_gap_unpair), except when invoked on
-  // BTC_TASK itself (e.g. inside onConnect) where waiting would self-deadlock.
-  const bool wait = !isBluedroidCallbackTask();
   if (!wait && !wasBonded) {
     return BTStatus::Fail;
   }
@@ -567,6 +568,12 @@ BTStatus BLESecurity::deleteAllBonds() {
     return BTStatus::InvalidState;
   }
 
+  // Remove one-by-one and wait for each matching REMOVE_BOND_DEV_COMPLETE_EVT so
+  // the store is empty by the time this returns (NimBLE ble_store_clear is sync),
+  // except on BTC_TASK where waiting would self-deadlock.
+  const bool wait = !isBluedroidCallbackTask();
+  BLELockGuard bondOpLock(wait ? _impl->bondOpMtx.get() : nullptr);
+
   int num = esp_ble_get_bond_device_num();
 #if BLE_VALIDATION_HOOKS
   if (BLEValidationHooks::consumeFailure(BLEHooks.security.bondNumQueryFailures)) {
@@ -591,10 +598,6 @@ BTStatus BLESecurity::deleteAllBonds() {
     return BTStatus::Fail;
   }
 
-  // Remove one-by-one and wait for each matching REMOVE_BOND_DEV_COMPLETE_EVT so
-  // the store is empty by the time this returns (NimBLE ble_store_clear is sync),
-  // except on BTC_TASK where waiting would self-deadlock.
-  const bool wait = !isBluedroidCallbackTask();
   bool allOk = true;
   for (int i = 0; i < num; i++) {
     esp_bd_addr_t canonicalBda = {};

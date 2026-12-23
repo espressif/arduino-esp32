@@ -19,6 +19,7 @@
 
 #include "security/BLESecurity.h"
 #include "security/BLESecurityImpl.h"
+#include "core/BLEMutex.h"
 
 #if BLE_BLUEDROID
 
@@ -43,6 +44,9 @@ struct BLESecurity::Impl : BLESecurityImplCommon {
   /// @c deleteBond / @c deleteAllBonds APIs. Signaled from
   /// @c ESP_GAP_BLE_REMOVE_BOND_DEV_COMPLETE_EVT only when the completed
   /// address matches the armed synchronous waiter (@c bondWaitArmed).
+  /// @c bondOpMtx serializes synchronous callers across tasks so two concurrent
+  /// removals cannot overwrite or disarm each other's waiter (never taken on @c BTC_TASK).
+  BLESharedMutex bondOpMtx;
   BLESync bondSync{"bondSync"};
   bool bondWaitArmed = false;
   esp_bd_addr_t bondWaitBda = {};

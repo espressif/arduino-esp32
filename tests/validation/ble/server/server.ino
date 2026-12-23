@@ -4485,7 +4485,7 @@ void loop() {
         delay(10);
       }
       delay(500);
-      // Public stop() cancelled the pending advertiseOnDisconnect restart on
+      // Public stop() canceled the pending advertiseOnDisconnect restart on
       // both backends (DESIGN.md), so GAP is idle. Restart here for the next
       // client connect — the Bluedroid-client terminalShutdown race, not a
       // server-stack difference.

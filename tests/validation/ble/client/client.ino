@@ -779,7 +779,7 @@ bool phase_ble5_scan() {
 
 // ======================== Phase 3+ — GATT Client =============================
 
-bool scanForServer() {
+bool scanForServer(volatile bool *skipFlag) {
   bool found = false;
   BLEScan scan = BLE.getScan();
   scan.onResult([&](BLEAdvertisedDevice dev) {
@@ -804,14 +804,26 @@ bool scanForServer() {
   });
 
   for (int attempt = 1; attempt <= 5 && !found; attempt++) {
+    checkSerial();
+    if (skipFlag && *skipFlag) {
+      break;
+    }
     Serial.printf("[CLIENT] Scanning (attempt %d)...\n", attempt);
     (void)scan.startBlocking(5000);
+    checkSerial();
+    if (skipFlag && *skipFlag) {
+      break;
+    }
     if (!found) {
       delay(200);
     }
   }
   scan.resetCallbacks();
   return found;
+}
+
+bool scanForServer() {
+  return scanForServer(nullptr);
 }
 
 static void waitForHostGo(volatile bool &flag, uint32_t timeoutMs) {
@@ -1718,20 +1730,20 @@ void setup() {
           std::atomic<bool> started{false};
           std::atomic<bool> done{false};
           bool ok{true};
-          uint32_t elapsedMs{1500};
+          uint32_t elapsedMs{3000};
         };
         static AuthWaitJob jwWaitJob;
         jwWaitJob.started.store(false, std::memory_order_relaxed);
         jwWaitJob.done.store(false, std::memory_order_relaxed);
         jwWaitJob.ok = true;
-        jwWaitJob.elapsedMs = 1500;
+        jwWaitJob.elapsedMs = 3000;
         bool waiterCreated = jwConn
                              && xTaskCreate(
                                   [](void *arg) {
                                     auto *job = static_cast<AuthWaitJob *>(arg);
                                     unsigned long t0 = millis();
                                     job->started.store(true, std::memory_order_release);
-                                    job->ok = BLE.getSecurity().waitForAuthenticationComplete(1500);
+                                    job->ok = BLE.getSecurity().waitForAuthenticationComplete(3000);
                                     job->elapsedMs = millis() - t0;
                                     job->done.store(true, std::memory_order_release);
                                     vTaskDelete(nullptr);
@@ -1747,14 +1759,15 @@ void setup() {
         if (jwConn) {
           client.disconnect();
         }
-        unsigned long jobDeadline = millis() + 2500;
+        unsigned long jobDeadline = millis() + 4000;
         while (waiterCreated && !jwWaitJob.done.load(std::memory_order_acquire) && millis() < jobDeadline) {
           delay(10);
         }
         delay(100);
         Serial.printf(
-          "[CLIENT] Phase10 jwDrop start=%d encAtDrop=%d authFired=%d authSuccess=%d waitOk=%d bonds=%u\n", (int)(bool)jwStart,
-          (int)clientLastDisconnectEncrypted.load(std::memory_order_acquire), (int)clientAuthCompleteFired, (int)clientLastAuthSuccess, (int)jwWaitJob.ok,
+          "[CLIENT] Phase10 jwDrop start=%d encAtDrop=%d authFired=%d authSuccess=%d waitCreated=%d waitDone=%d waitOk=%d waitMs=%lu bonds=%u\n",
+          (int)(bool)jwStart, (int)clientLastDisconnectEncrypted.load(std::memory_order_acquire), (int)clientAuthCompleteFired, (int)clientLastAuthSuccess,
+          (int)waiterCreated, (int)jwWaitJob.done.load(std::memory_order_acquire), (int)jwWaitJob.ok, (unsigned long)jwWaitJob.elapsedMs,
           (unsigned)secNoMitm.getBondedDevices().size()
         );
       }
@@ -3903,7 +3916,7 @@ void setup() {
       if (sleepOrSkip(1500, phase28Skip)) {
         break;
       }
-      bool found = scanForServer();
+      bool found = scanForServer(&phase28Skip);
       Serial.printf("[CLIENT] Phase28 rescan found=%d\n", (int)found);
       if (phase28Skip) {
         break;
@@ -5263,7 +5276,7 @@ void setup() {
       if (sleepOrSkip(1500, phase37Skip)) {
         break;
       }
-      bool found = scanForServer();
+      bool found = scanForServer(&phase37Skip);
       Serial.printf("[CLIENT] Phase37 rescan found=%d\n", (int)found);
       if (phase37Skip) {
         break;

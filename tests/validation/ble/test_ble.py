@@ -488,7 +488,7 @@ def _phase_security(server, client):
     client.write("PHASE10_JW_DROP_CLIENT_GO\n")
     m_jwc = client.expect(
         r"\[CLIENT\] Phase10 jwDrop start=([01]) encAtDrop=([01]) authFired=([01]) "
-        r"authSuccess=([01]) waitOk=([01]) bonds=(\d+)",
+        r"authSuccess=([01]) waitCreated=([01]) waitDone=([01]) waitOk=([01]) waitMs=(\d+) bonds=(\d+)",
         timeout=20,
     )
     m_jws = server.expect(
@@ -497,9 +497,12 @@ def _phase_security(server, client):
     )
     assert int(m_jwc.group(1)) == 1, "Just Works drop link did not connect"
     assert int(m_jwc.group(3)) == 1, "Just Works link drop must always report an authentication result"
+    assert int(m_jwc.group(5)) == 1 and int(m_jwc.group(6)) == 1, "Just Works auth waiter task did not finish"
+    assert int(m_jwc.group(7)) == int(m_jwc.group(4)), "waitForAuthenticationComplete() disagreed with authSuccess"
+    assert int(m_jwc.group(8)) < 2000, f"auth waiter timed out instead of waking on drop ({m_jwc.group(8)} ms)"
     if int(m_jwc.group(2)) == 0:
         assert int(m_jwc.group(4)) == 0, "Just Works drop before encryption reported authentication success"
-        assert int(m_jwc.group(6)) == 0, "Just Works drop before encryption left a bond behind"
+        assert int(m_jwc.group(9)) == 0, "Just Works drop before encryption left a bond behind"
     else:
         assert int(m_jwc.group(4)) == 1, "completed Just Works pairing was reported as an authentication failure"
     assert (
@@ -513,7 +516,8 @@ def _phase_security(server, client):
     server.expect_exact("[SERVER] Phase10 secReqDropReady", timeout=15)
     client.write("PHASE10_SEC_REQ_DROP_CLIENT_GO\n")
     m_sdc = client.expect(
-        r"\[CLIENT\] Phase10 secReqDrop connected=([01]) triggered=([01]) encAtDrop=([01]) authFired=([01]) authSuccess=([01]) bonds=(\d+)",
+        r"\[CLIENT\] Phase10 secReqDrop connected=([01]) triggered=([01]) encAtDrop=([01]) "
+        r"authFired=([01]) authSuccess=([01]) bonds=(\d+)",
         timeout=25,
     )
     m_sds = server.expect(
@@ -551,7 +555,8 @@ def _phase_security(server, client):
     server.expect_exact("[SERVER] Phase10 deleteBondConnectReconnectReady", timeout=25)
     client.write("PHASE10_DELETE_BOND_CONNECT_RECONNECT_GO\n")
     m_dbc = client.expect(
-        r"\[CLIENT\] Phase10 deleteBondConnect bonded=([01]) cbFired=([01]) deleteOk=([01]) disconnected=([01]) bondsAfter=(\d+) authFired=([01])",
+        r"\[CLIENT\] Phase10 deleteBondConnect bonded=([01]) cbFired=([01]) deleteOk=([01]) "
+        r"disconnected=([01]) bondsAfter=(\d+) authFired=([01])",
         timeout=25,
     )
     m_dbs = server.expect(
@@ -2510,7 +2515,8 @@ def _phase_multi_service(server, client):
     receive a notification on ESS while reading/writing the other services.
     """
     m_srv = server.expect(
-        r"\[SERVER\] Phase39 envIdempotent=([01]) services=(\d+) disInst=(\d+) firstDisIsInst0=([01]) dis0=(\d+) dis1=(\d+)",
+        r"\[SERVER\] Phase39 envIdempotent=([01]) services=(\d+) disInst=(\d+) "
+        r"firstDisIsInst0=([01]) dis0=(\d+) dis1=(\d+)",
         timeout=30,
     )
     assert int(m_srv.group(1)) == 1, "createService(uuid) must return the existing handle for the same instId"

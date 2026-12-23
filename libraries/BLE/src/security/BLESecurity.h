@@ -268,16 +268,32 @@ public:
    * @brief Delete the bond for a specific device.
    * @param address Address of the bonded device to remove.
    * @return BTStatus indicating success or error.
-   * @note Blocks until the bond store update completes. On success,
-   *       @ref getBondedDevices no longer includes @p address.
+   * @note From normal caller tasks (and always on NimBLE), blocks until the bond
+   *       store update completes; on success, @ref getBondedDevices no longer
+   *       includes @p address.
+   * @note Nonblocking exception on Bluedroid callbacks: waiting on the host
+   *       callback task would self-deadlock, so the call submits the removal
+   *       request without blocking and returns @c BTStatus::OK once queued (or
+   *       @c BTStatus::Fail if @p address is not currently bonded or submission
+   *       fails). The bond store update completes asynchronously after the
+   *       callback returns, and any later removal failure cannot be reported
+   *       through the return value.
    */
   BTStatus deleteBond(const BTAddress &address);
 
   /**
    * @brief Delete all stored bonds.
    * @return BTStatus indicating success or error.
-   * @note Blocks until every bond has been removed from the store. On
-   *       success, @ref getBondedDevices returns an empty list.
+   * @note From normal caller tasks (and always on NimBLE), blocks until every
+   *       bond has been removed from the store; on success,
+   *       @ref getBondedDevices returns an empty list.
+   * @note Nonblocking exception on Bluedroid callbacks: waiting on the host
+   *       callback task would self-deadlock, so the call submits the removal
+   *       requests without blocking and returns @c BTStatus::OK once all
+   *       requests are queued (or @c BTStatus::Fail if querying or submission
+   *       fails). The removals complete asynchronously after the callback
+   *       returns, and any later removal failure cannot be reported through the
+   *       return value.
    */
   BTStatus deleteAllBonds();
 
@@ -291,7 +307,7 @@ public:
    *       proceeds with the write and, only if that write actually overflows,
    *       evicts a peer using the configured policy (@c BT_NIMBLE_STORE_OVERFLOW_POLICY:
    *       round-robin or least-recently-used). Calling @ref deleteBond from the
-   *       handler frees a slot early; doing nothing keeps the default behaviour.
+   *       handler frees a slot early; doing nothing keeps the default behavior.
    * @note Runs on a stack context per the execution-context rule: keep it short
    *       and do not block.
    * @note NimBLE only. With Bluedroid there is no preflight hook: the host evicts
