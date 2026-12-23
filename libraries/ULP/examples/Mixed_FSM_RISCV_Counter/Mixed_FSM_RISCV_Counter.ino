@@ -7,7 +7,11 @@
 #else
 
 #include "esp_sleep.h"
-#include "ulp.h"
+#if CONFIG_IDF_TARGET_ESP32S2
+#include "esp32s2/ulp.h"
+#elif CONFIG_IDF_TARGET_ESP32S3
+#include "esp32s3/ulp.h"
+#endif
 #include "ulp_riscv.h"
 #include "ulp_fsm_image.h"
 #include "ulp_riscv_image.h"
