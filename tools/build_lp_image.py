@@ -520,9 +520,7 @@ def lp_core_available(chip: str, sdk: Path | None) -> bool:
             return False
         sdk = found[0]
     text = sdk.read_text(encoding="utf-8", errors="replace")
-    if not config_enabled(text, "CONFIG_ULP_COPROC_TYPE_LP_CORE"):
-        return False
-    return (chip_root / "ld" / "lp_core_riscv.ld").is_file()
+    return config_enabled(text, "CONFIG_ULP_COPROC_TYPE_LP_CORE")
 
 
 def write_stub(header: Path, other_chip: bool = False) -> None:
