@@ -13,7 +13,7 @@
 #include "ulp_lp_core_lp_timer_shared.h"
 
 /* The sketch reads this as ulp_lp_timer_intr_count. The ISR adds one every 500 ms. */
-uint32_t lp_timer_intr_count = 0;
+volatile uint32_t lp_timer_intr_count = 0;
 
 /* The LP core calls this name when its timer interrupt fires. */
 void LP_CORE_ISR_ATTR ulp_lp_core_lp_timer_intr_handler(void) {
