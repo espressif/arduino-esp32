@@ -219,7 +219,7 @@ On a later wake the sketch calls ``ulp_riscv_timer_stop()`` and ``ulp_riscv_halt
 FSM ULP
 -------
 
-``ulp_fsm_main.h`` is the FSM program for the ESP32, the ESP32-S2, and the ESP32-S3. The hook preprocesses it and assembles it with ``esp32ulp-elf``. The generated header is ``ulp_fsm_image.h``. The sketch includes the chip ULP header (``esp32/ulp.h``, ``esp32s2/ulp.h``, or ``esp32s3/ulp.h``), declares the image, and starts it at the ``entry`` label:
+``ulp_fsm_main.h`` is the FSM program for the ESP32, the ESP32-S2, and the ESP32-S3. The hook preprocesses it and assembles it with the bundled ``esp32ulp-elf`` toolchain (installed with the core tools under ``tools/esp32ulp-elf``; a released core passes its bin directory as ``--fsm-bin``). The generated header is ``ulp_fsm_image.h``. The sketch includes the chip ULP header (``esp32/ulp.h``, ``esp32s2/ulp.h``, or ``esp32s3/ulp.h``), declares the image, and starts it at the ``entry`` label:
 
 .. code-block:: arduino
 

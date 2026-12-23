@@ -10,7 +10,7 @@ The FSM program reads the hardware count. A finger lowers that count. ESP32-S2 a
 | --- | --- | --- |
 | ESP32 | Channel 0, `GPIO4` | Yes |
 | ESP32-S2, ESP32-S3 | Touch version 2 | Use `TouchButton_S2_S3` |
-| C3, C5, C6, H2, P4, S31 | No FSM touch | Stops on `#error` |
+| C2, C3, C5, C6, C61, H2, P4, S31 | No FSM touch | Stops on `#error` |
 
 ## Features
 

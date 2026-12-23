@@ -9,7 +9,7 @@ The LP-core light-sensor example is a different sketch. This one is the BMP180 t
 | SoC | Wake | Pins |
 | --- | --- | --- |
 | ESP32-S2, ESP32-S3 | Raw temperature or pressure above the threshold | SDA `GPIO3`, SCL `GPIO2` |
-| ESP32, C3, C5, C6, H2, P4, S31 | No ULP RISC-V coprocessor | — |
+| ESP32, C2, C3, C5, C6, C61, H2, P4, S31 | No ULP RISC-V coprocessor | — |
 
 ## Features
 

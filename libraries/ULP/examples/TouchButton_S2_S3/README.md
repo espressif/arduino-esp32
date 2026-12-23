@@ -10,7 +10,7 @@ The original ESP32 uses the FSM and touch version 1, so it has [TouchButton_ESP3
 | --- | --- | --- |
 | ESP32-S2, ESP32-S3 | Channel 1, `GPIO1` | Yes |
 | ESP32 | FSM, touch version 1 | Use `TouchButton_ESP32` |
-| C3, C5, C6, H2, P4, S31 | No ULP RISC-V touch | Stops on `#error` |
+| C2, C3, C5, C6, C61, H2, P4, S31 | No ULP RISC-V touch | Stops on `#error` |
 
 ## Features
 

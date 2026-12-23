@@ -7,7 +7,7 @@ This example fades an LED on GPIO2 while the main CPU is in deep sleep. The ULP 
 | SoC | Wake | Pin |
 | --- | --- | --- |
 | ESP32-S2, ESP32-S3 | Timer, every 5 seconds | `GPIO2` output |
-| ESP32, C3, C5, C6, H2, P4, S31 | No ULP RISC-V coprocessor | — |
+| ESP32, C2, C3, C5, C6, C61, H2, P4, S31 | No ULP RISC-V coprocessor | — |
 
 ## Features
 

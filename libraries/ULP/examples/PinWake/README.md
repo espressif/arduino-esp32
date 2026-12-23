@@ -7,7 +7,7 @@ This example wakes the main CPU from deep sleep when a button on GPIO0 goes low.
 | SoC | Wake | Pin |
 | --- | --- | --- |
 | ESP32-S2, ESP32-S3 | Low level | `GPIO0` |
-| ESP32, C3, C5, C6, H2, P4, S31 | No ULP RISC-V coprocessor | — |
+| ESP32, C2, C3, C5, C6, C61, H2, P4, S31 | No ULP RISC-V coprocessor | — |
 
 `GPIO0` is a bootstrap pin. Release the button before reset.
 

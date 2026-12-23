@@ -7,7 +7,7 @@ This example fades an LED on GPIO2 while the main CPU is in deep sleep. The ULP 
 | SoC | Wake | Pin |
 | --- | --- | --- |
 | ESP32, ESP32-S2, ESP32-S3 | Timer, every 5 seconds | `GPIO2` output |
-| C3, C5, C6, H2, P4, S31 | No FSM ULP | — |
+| C2, C3, C5, C6, C61, H2, P4, S31 | No FSM ULP | — |
 
 ## Features
 
@@ -50,7 +50,7 @@ The chip then sleeps for 5 seconds. After wake, the delay increases by 10 until 
 3. Select an ESP32, ESP32-S2, or ESP32-S3 board.
 4. Upload and open the Serial Monitor at **115200**.
 
-The FSM program needs the `esp32ulp-elf` assembler on PATH, or under the ESP-IDF tools directory.
+The FSM program is assembled with the `esp32ulp-elf` toolchain bundled with the core (installed under `tools/esp32ulp-elf`); no separate ESP-IDF install is needed.
 
 ## Expected Output
 
@@ -72,7 +72,7 @@ The delay continues in steps of 10 through 195, then returns to 5. The LED fades
 ## Troubleshooting
 
 - **Build stops on `#error`**: use an ESP32, ESP32-S2, or ESP32-S3 board.
-- **`esp32ulp-elf-as` was not found**: install the ESP-IDF ULP FSM toolchain, or add its `bin` directory to PATH.
+- **`esp32ulp-elf-as` was not found**: the bundled `esp32ulp-elf` toolchain is missing from the core tools install; reinstall the core, or add an `esp32ulp-elf` `bin` directory to PATH.
 - **The LED stays off**: confirm the LED is on GPIO2 and that its other side returns to GND through a resistor.
 - **USB serial stays quiet**: the main CPU is in deep sleep. It prints again after 5 seconds.
 

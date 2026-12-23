@@ -2,14 +2,14 @@
 
 This example demonstrates software and GPIO interrupts handled by the ULP RISC-V coprocessor. The ULP triggers a software interrupt once per second and wakes the main CPU after five triggers. A GPIO transition also wakes the main CPU.
 
-This example requires S2 and S3 runtimes built with `CONFIG_ULP_RISCV_INTERRUPT_ENABLE=y`.
+The published ESP32-S2 and ESP32-S3 runtimes define `CONFIG_ULP_RISCV_INTERRUPT_ENABLE=y`, so no library rebuild is needed for this example.
 
 ## Supported Targets
 
 | SoC | Wake | GPIO |
 | --- | --- | --- |
 | ESP32-S2, ESP32-S3 | Five ULP software interrupts, or a GPIO transition | `GPIO0` |
-| ESP32, C3, C5, C6, H2, P4, S31 | No ULP RISC-V coprocessor | — |
+| ESP32, C2, C3, C5, C6, C61, H2, P4, S31 | No ULP RISC-V coprocessor | — |
 
 `GPIO0` is the BOOT button on the S2 and S3 development boards. The interrupt is a rising edge. BOOT is active-low, so the edge happens when the button is released.
 
@@ -56,16 +56,15 @@ Software interrupts are unaffected by that power-down. `ulp_riscv_trigger_sw_int
 
 `main()` calls `ulp_riscv_enable_sw_intr()`, `ulp_riscv_trigger_sw_intr()`, and `ulp_riscv_gpio_isr_register()`. The generated image exports `sw_int_cnt`, `sw_wake_cnt`, `wake_by_sw`, and `wake_by_gpio` as `ulp_sw_int_cnt`, `ulp_sw_wake_cnt`, `ulp_wake_by_sw`, and `ulp_wake_by_gpio`.
 
-The interrupt APIs are available only when the published runtime and `sdkconfig.h` define `CONFIG_ULP_RISCV_INTERRUPT_ENABLE`. The current lib-builder configs enable it for S2 and S3; rebuild and publish those runtimes before compiling this example.
+The published S2/S3 runtimes define `CONFIG_ULP_RISCV_INTERRUPT_ENABLE`, so the interrupt APIs are available without rebuilding the libraries.
 
 These headers ship with the chip libraries. The same calls are described in the [ULP RISC-V API](https://docs.espressif.com/projects/arduino-esp32/en/latest/libraries/ulp_riscv.html), the [ESP-IDF ULP RISC-V guide](https://docs.espressif.com/projects/esp-idf/en/v6.1.1/esp32s3/api-reference/system/ulp-risc-v.html), and the IDF [interrupts example](https://github.com/espressif/esp-idf/tree/v6.1.1/examples/system/ulp/ulp_riscv/interrupts).
 
 ## Building and Flashing
 
-1. Rebuild the S2/S3 Arduino libraries with `CONFIG_ULP_RISCV_INTERRUPT_ENABLE=y`.
-2. Open `Interrupts.ino`.
-3. Select ESP32-S2 or ESP32-S3.
-4. Upload and open the Serial Monitor at **115200**.
+1. Open `Interrupts.ino`.
+2. Select ESP32-S2 or ESP32-S3.
+3. Upload and open the Serial Monitor at **115200**.
 
 ## Expected Output
 
@@ -95,7 +94,7 @@ Entering deep sleep
 
 ## Troubleshooting
 
-- **Build stops on `CONFIG_ULP_RISCV_INTERRUPT_ENABLE`**: rebuild the S2/S3 lib-builder runtime with that option enabled.
+- **Build stops on `CONFIG_ULP_RISCV_INTERRUPT_ENABLE`**: update to a core/libraries release whose published S2/S3 runtime defines it.
 - **No software wake**: wait about 5 seconds after entering deep sleep. The ULP triggers one software interrupt per second.
 - **No GPIO wake**: press and release BOOT. The interrupt is the rising edge on release.
 - **The main CPU wakes repeatedly**: the GPIO signal is still changing, or a wake flag was not cleared before deep sleep.

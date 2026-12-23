@@ -7,7 +7,7 @@ This example prints from the ULP RISC-V coprocessor while the main CPU is in dee
 | SoC | Output | Pin |
 | --- | --- | --- |
 | ESP32-S2, ESP32-S3 | 9600 8N1, once per second | `GPIO4` TX |
-| ESP32, C3, C5, C6, H2, P4, S31 | No ULP RISC-V coprocessor | — |
+| ESP32, C2, C3, C5, C6, C61, H2, P4, S31 | No ULP RISC-V coprocessor | — |
 
 ## Features
 

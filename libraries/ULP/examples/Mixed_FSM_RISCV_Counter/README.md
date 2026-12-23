@@ -7,7 +7,7 @@ This example counts from 0 to 1500 in three stages. The ULP FSM counts from 0 to
 | SoC | Wake | Pins |
 | --- | --- | --- |
 | ESP32-S2, ESP32-S3 | ULP, twice, from light sleep | None |
-| ESP32, C3, C5, C6, H2, P4, S31 | No ULP FSM and RISC-V pair | — |
+| ESP32, C2, C3, C5, C6, C61, H2, P4, S31 | No ULP FSM and RISC-V pair | — |
 
 ## Features
 
