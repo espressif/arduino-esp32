@@ -521,6 +521,35 @@ bool HWCDC::isCDC_Connected() {
   return open;
 }
 
+// Whether queued output can still reach the host: the port is open, or the host polled the IN
+// endpoint within HWCDC_TOKEN_RECENT_US (the ISR stamps each IN token) without an unplug,
+// bus reset, or newer DTR/line-coding event invalidating it.
+static bool hw_cdc_host_taking_data(void) {
+  if (HWCDC::isConnected()) {
+    return true;
+  }
+  if (!HWCDC::isPlugged()) {
+    return false;
+  }
+#ifdef HWCDC_BUS_RESET_ST_REG
+  if ((REG_READ(HWCDC_BUS_RESET_ST_REG) & USB_SERIAL_JTAG_USB_BUS_RESET_ST) == 0) {
+    return false;
+  }
+#endif
+  portENTER_CRITICAL_SAFE(&hw_cdc_tx_mux);
+  const int64_t token_us = last_in_token_us;
+#ifdef USB_SERIAL_JTAG_DTR_CHG_INT_ENA
+  const int64_t line_us = line_event_us;
+#endif
+  portEXIT_CRITICAL_SAFE(&hw_cdc_tx_mux);
+#ifdef USB_SERIAL_JTAG_DTR_CHG_INT_ENA
+  if (line_us != 0 && (token_us == 0 || token_us <= line_us)) {
+    return false;
+  }
+#endif
+  return token_us != 0 && (esp_timer_get_time() - token_us) <= HWCDC_TOKEN_RECENT_US;
+}
+
 static void flushTXBuffer(const uint8_t *buffer, size_t size) {
   if (!tx_ring_buf) {
     return;
@@ -888,7 +917,10 @@ void HWCDC::flush(void) {
   if (xSemaphoreTake(tx_lock, tx_timeout_ms / portTICK_PERIOD_MS) != pdPASS) {
     return;
   }
-  if (!isCDC_Connected()) {
+  // A host that is polling the IN endpoint is taking data, even while isCDC_Connected() still
+  // waits out HWCDC_TOKEN_STABLE_US before calling the port open. Drop the queue only when
+  // nobody is polling; otherwise output written just after the host opened the port is lost.
+  if (!hw_cdc_host_taking_data()) {
     flushTXBuffer(NULL, 0);
   } else {
     UBaseType_t uxItemsWaiting = 0;
@@ -906,7 +938,7 @@ void HWCDC::flush(void) {
         tries--;
       }
       hw_cdc_prime_tx();
-      open = isCDC_Connected();
+      open = hw_cdc_host_taking_data();
     }
     if (!open) {
       // Host stopped polling. Drop the queue instead of waiting out a closed port.
