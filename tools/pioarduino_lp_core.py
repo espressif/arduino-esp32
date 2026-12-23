@@ -545,7 +545,7 @@ def configure_lp_core(env, chip_variant: str, framework_libs_dir: str | None) ->
         return 0
 
     lp_cmd = env.Command(
-        lp_header,
+        [lp_header, str(lp_out_dir / "ulp.elf"), str(lp_out_dir / "ulp.bin")],
         inputs,
         env.Action(_build_action, "Building LP-core image $TARGET"),
     )
