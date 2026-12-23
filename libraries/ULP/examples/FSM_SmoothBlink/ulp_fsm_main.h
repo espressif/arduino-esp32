@@ -124,4 +124,4 @@ duty_top:
 	move r0, 0             /* r0 = 0; */
 	st r0, r2, 0           /* direction = 0; */
 	jump duty_down         /* goto duty_down; */
-/* clang-format on */
+  /* clang-format on */

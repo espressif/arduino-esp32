@@ -27,4 +27,4 @@ entry:
 done:
 	wake                   /* wake the main CPU */
 	halt                   /* wait for the next timer wake */
-/* clang-format on */
+         /* clang-format on */

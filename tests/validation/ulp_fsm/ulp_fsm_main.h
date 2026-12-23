@@ -27,4 +27,4 @@ entry:
 	add r0, r0, 2              /* r0 = r0 + 2; */
 	st r0, r1, 0               /* validation_double = r0; */
 	halt                       /* wait for the next timer wake */
-/* clang-format on */
+  /* clang-format on */
