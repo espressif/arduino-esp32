@@ -103,6 +103,7 @@ struct uart_struct_t {
 };
 
 static portMUX_TYPE _uart_remap_mux = portMUX_INITIALIZER_UNLOCKED;
+static bool _uart_terminate_claimed[SOC_UART_NUM] = {false};
 
 static inline bool _uartIsRemapping(const uart_t *bus) {
   portENTER_CRITICAL(&_uart_remap_mux);
@@ -114,6 +115,9 @@ static inline bool _uartIsRemapping(const uart_t *bus) {
 static inline void _uartSetRemapping(uart_t *bus, bool remapping) {
   portENTER_CRITICAL(&_uart_remap_mux);
   bus->_remapping = remapping;
+  if (remapping) {
+    _uart_terminate_claimed[bus->num] = false;
+  }
   portEXIT_CRITICAL(&_uart_remap_mux);
 }
 
@@ -614,9 +618,12 @@ static bool _uartDetachBus_RX(void *busptr) {
       // on that mutex (same task) or tear the driver down mid-remap (other task).
       bool ret = _uartDetachPins(bus->num, bus->_rxPin, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
       // Re-check after _uartDetachPins() cleared _rxPin: if uartSetPins() already exited
-      // its remap window before _rxPin became -1, terminate now.
+      // its remap window before _rxPin became -1, claim termination so only one path ends it.
       portENTER_CRITICAL(&_uart_remap_mux);
-      bool needEnd = !bus->_remapping && bus->_rxPin < 0 && bus->_txPin < 0;
+      bool needEnd = !bus->_remapping && bus->_rxPin < 0 && bus->_txPin < 0 && !_uart_terminate_claimed[bus->num];
+      if (needEnd) {
+        _uart_terminate_claimed[bus->num] = true;
+      }
       portEXIT_CRITICAL(&_uart_remap_mux);
       if (needEnd) {
         hardware_serial_end(bus->num);
@@ -655,9 +662,12 @@ static bool _uartDetachBus_TX(void *busptr) {
       // on that mutex (same task) or tear the driver down mid-remap (other task).
       bool ret = _uartDetachPins(bus->num, UART_PIN_NO_CHANGE, bus->_txPin, UART_PIN_NO_CHANGE, UART_PIN_NO_CHANGE);
       // Re-check after _uartDetachPins() cleared _txPin: if uartSetPins() already exited
-      // its remap window before _txPin became -1, terminate now.
+      // its remap window before _txPin became -1, claim termination so only one path ends it.
       portENTER_CRITICAL(&_uart_remap_mux);
-      bool needEnd = !bus->_remapping && bus->_rxPin < 0 && bus->_txPin < 0;
+      bool needEnd = !bus->_remapping && bus->_rxPin < 0 && bus->_txPin < 0 && !_uart_terminate_claimed[bus->num];
+      if (needEnd) {
+        _uart_terminate_claimed[bus->num] = true;
+      }
       portEXIT_CRITICAL(&_uart_remap_mux);
       if (needEnd) {
         hardware_serial_end(bus->num);
@@ -1363,7 +1373,8 @@ bool uartSetPins(uint8_t uart_num, int8_t rxPin, int8_t txPin, int8_t ctsPin, in
   bool terminateCurrentUart = false;
   portENTER_CRITICAL(&_uart_remap_mux);
   uart->_remapping = false;
-  if ((originalRxPin >= 0 || originalTxPin >= 0 || rxPin >= 0 || txPin >= 0) && uart->_rxPin < 0 && uart->_txPin < 0) {
+  if ((originalRxPin >= 0 || originalTxPin >= 0 || rxPin >= 0 || txPin >= 0) && uart->_rxPin < 0 && uart->_txPin < 0 && !_uart_terminate_claimed[uart_num]) {
+    _uart_terminate_claimed[uart_num] = true;
     terminateCurrentUart = true;
   }
   portEXIT_CRITICAL(&_uart_remap_mux);
