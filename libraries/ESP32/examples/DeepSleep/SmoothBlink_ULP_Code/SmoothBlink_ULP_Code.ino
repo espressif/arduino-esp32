@@ -21,8 +21,8 @@
 #include "driver/rtc_io.h"
 #include "soc/rtc_io_reg.h"
 
-// ESP32 compares R0 >= imm (M_BGE). S2 and S3 compare R0 > imm (M_BG).
-// Every use here is "R0 >= 1", which is "R0 > 0" on S2/S3.
+// ESP32: M_BGE branches if R0 >= imm. S2/S3 ulp.h has no M_BGE; M_BG
+// branches if R0 > imm, so the "R0 >= 1" test below is written as "R0 > 0" there.
 #if defined(ULP_FSM_TARGET_ESP32)
 #define M_BRANCH_R0_GE1(label) M_BGE(label, 1)
 #else
