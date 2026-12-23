@@ -155,7 +155,7 @@ This function is used to get resolution in Hz of the timer.
 
 .. code-block:: arduino
 
-    uint16_t timerGetFrequency(hw_timer_t * timer);
+    uint32_t timerGetFrequency(hw_timer_t * timer);
 
 * ``timer`` timer struct.
 
