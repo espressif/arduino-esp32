@@ -576,7 +576,7 @@ def build(gcc: Path, chip: str, chip_root: Path, source: Path, out_dir: Path) ->
     expected = source_stamp(source, headers, sdk_files, dep_files)
     header_text = header.read_text(encoding="utf-8", errors="replace") if header.is_file() else ""
     header_ready = (
-        "static const uint8_t ulp_riscv_image[] __attribute__((used))" in header_text
+        "static const uint8_t ulp_riscv_image[]" in header_text
         and f"/* Chip variant: {chip} */" in header_text
     )
     stamp_ready = stamp.is_file() and stamp.read_text(encoding="utf-8") == expected
