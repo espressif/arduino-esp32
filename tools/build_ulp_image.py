@@ -74,11 +74,11 @@ def compiler_file(path: Path) -> Path | None:
     """Return path when it is a compiler. Windows recipes omit the .exe suffix."""
     path = path.expanduser()
     if path.is_file():
-        return path.resolve()
+        return Path(os.path.abspath(path))
     if path.suffix.lower() != ".exe":
         exe = Path(f"{path}.exe")
         if exe.is_file():
-            return exe.resolve()
+            return Path(os.path.abspath(exe))
     return None
 
 
@@ -620,7 +620,7 @@ def find_ulp_tool(gcc: Path, name: str, fsm_bin: Path | None = None) -> Path:
         if not direct.is_file():
             direct = fsm_bin.expanduser() / name
         if direct.is_file():
-            return direct.resolve()
+            return Path(os.path.abspath(direct))
     found = shutil.which(name + suffix) or shutil.which(name)
     if found:
         return Path(found)
