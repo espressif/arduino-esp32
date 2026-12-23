@@ -57,6 +57,7 @@ SYM_RE = re.compile(
     r"^.*(?P<address>[a-fA-F0-9]{8})\s+(?P<size>\d+) "
     r"(OBJECT|NOTYPE)\s+GLOBAL\s+DEFAULT\s+(?P<section>\S+) (?P<name>\S+)\s*$"
 )
+IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
 def die(message: str) -> None:
@@ -467,7 +468,7 @@ def write_header(readelf: Path, elf: Path, binary: Path, header: Path, chip: str
     macros = []
     for line in sym.stdout.splitlines():
         match = SYM_RE.match(line)
-        if not match or int(match.group("size")) <= 0:
+        if not match or int(match.group("size")) <= 0 or not IDENT_RE.match(match.group("name")):
             continue
         # ulp_riscv.ld links at address 0. The HP core sees that RAM at 0x50000000.
         addr = int(match.group("address"), 16) + RTC_SLOW_BASE
@@ -674,7 +675,7 @@ def write_fsm_header(readelf: Path, elf: Path, binary: Path, header: Path, chip:
     macros = []
     for line in sym.stdout.splitlines():
         match = SYM_RE.match(line)
-        if not match:
+        if not match or not IDENT_RE.match(match.group("name")):
             continue
         addr = int(match.group("address"), 16) + RTC_SLOW_BASE
         size = int(match.group("size"))
