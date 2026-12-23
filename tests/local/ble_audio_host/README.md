@@ -113,7 +113,7 @@ other work outside this suite.
 From the repository root, build the local test binaries:
 
 ```bash
-bash .github/scripts/tests_build.sh -type local -t esp32s31 -s ble_audio_host
+bash .github/scripts/tests_build.sh --type local -t esp32s31 -s ble_audio_host
 ```
 
 Then run pytest directly from this directory. The CI test matrix does not
