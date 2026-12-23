@@ -485,7 +485,7 @@ def write_header(readelf: Path, elf: Path, binary: Path, header: Path, chip: str
 /* Addresses the HP core uses for ULP RISC-V globals. */
 {chr(10).join(macros)}
 
-#define ULP_RISCV_IMAGE_DECLARE() static const uint8_t ulp_riscv_image[] __attribute__((used)) = {{ {body} }}; static const size_t ulp_riscv_image_len __attribute__((used)) = sizeof(ulp_riscv_image)
+#define ULP_RISCV_IMAGE_DECLARE() static const uint8_t ulp_riscv_image[] __attribute__((used, retain, aligned(4))) = {{ {body} }}; static const size_t ulp_riscv_image_len __attribute__((used, retain)) = sizeof(ulp_riscv_image)
 """
     write_lf(header, text)
 
@@ -504,7 +504,11 @@ def write_stub(header: Path, present_on_other_chip: bool) -> None:
         header,
         f"""#pragma once
 /* This sketch has no ULP RISC-V image. */
+#ifdef __cplusplus
+#define ULP_RISCV_IMAGE_DECLARE() static_assert(0, "{reason}")
+#else
 #define ULP_RISCV_IMAGE_DECLARE() _Static_assert(0, "{reason}")
+#endif
 """,
     )
     print(f"no ULP RISC-V program for this build ({header})")
@@ -609,13 +613,17 @@ SECTIONS
 """
 
 
-def find_ulp_tool(gcc: Path, name: str, fsm_bin: Path | None = None) -> Path:
+def find_ulp_tool(gcc: Path | None, name: str, fsm_bin: Path | None = None) -> Path:
     """esp32ulp-elf tool used to assemble ulp_fsm_main.h. Not used for RISC-V.
 
     get.py installs the package-index tool as tools/esp32ulp-elf next to the
     other compilers. A released core passes that bin directory as --fsm-bin.
+    gcc may be None on FSM-only chips (e.g. ESP32), which have no RISC-V compiler.
     """
-    suffix = ".exe" if gcc.suffix.lower() == ".exe" else ""
+    if gcc is not None:
+        suffix = ".exe" if gcc.suffix.lower() == ".exe" else ""
+    else:
+        suffix = ".exe" if os.name == "nt" else ""
     if fsm_bin is not None:
         direct = fsm_bin.expanduser() / f"{name}{suffix}"
         if not direct.is_file():
@@ -626,9 +634,10 @@ def find_ulp_tool(gcc: Path, name: str, fsm_bin: Path | None = None) -> Path:
     if found:
         return Path(found)
     roots = []
-    sibling = gcc.resolve().parent.parent.parent / "esp32ulp-elf"
-    if sibling.is_dir():
-        roots.append(sibling)
+    if gcc is not None:
+        sibling = gcc.resolve().parent.parent.parent / "esp32ulp-elf"
+        if sibling.is_dir():
+            roots.append(sibling)
     tools = os.environ.get("IDF_TOOLS_PATH")
     if tools:
         roots.append(Path(tools) / "tools" / "esp32ulp-elf")
@@ -703,18 +712,33 @@ def write_fsm_header(readelf: Path, elf: Path, binary: Path, header: Path, chip:
 /* Addresses the HP core uses for ULP FSM symbols. */
 {chr(10).join(macros)}
 
-#define ULP_FSM_IMAGE_DECLARE() static const uint8_t ulp_fsm_image[] __attribute__((used)) = {{ {body} }}; static const size_t ulp_fsm_image_len __attribute__((used)) = sizeof(ulp_fsm_image)
+#define ULP_FSM_IMAGE_DECLARE() static const uint8_t ulp_fsm_image[] __attribute__((used, retain, aligned(4))) = {{ {body} }}; static const size_t ulp_fsm_image_len __attribute__((used, retain)) = sizeof(ulp_fsm_image)
 """
     write_lf(header, text)
 
 
+def write_fsm_stub(out_dir: Path) -> None:
+    """Write a stub FSM header so including ulp_fsm_image.h fails at DECLARE()."""
+    out_dir.mkdir(parents=True, exist_ok=True)
+    write_lf(
+        out_dir / "ulp_fsm_image.h",
+        """#pragma once
+/* This sketch has no ULP FSM image. */
+#ifdef __cplusplus
+#define ULP_FSM_IMAGE_DECLARE() static_assert(0, "Add ulp_fsm_main.h to the sketch folder before using ULP_FSM_IMAGE_DECLARE().")
+#else
+#define ULP_FSM_IMAGE_DECLARE() _Static_assert(0, "Add ulp_fsm_main.h to the sketch folder before using ULP_FSM_IMAGE_DECLARE().")
+#endif
+""",
+    )
+
+
 def clean_fsm_artifacts(out_dir: Path) -> None:
-    """Remove stale FSM outputs when ulp_fsm_main.h is absent or unsupported."""
+    """Remove stale FSM outputs and write a stub header when ulp_fsm_main.h is absent or unsupported."""
     for name in (
         "ulp_fsm.elf",
         "ulp_fsm.bin",
         "ulp_fsm.d",
-        "ulp_fsm_image.h",
         "ulp_fsm_source.sha256",
         "ulp_fsm_main.ulp.S",
         "ulp_fsm_main.o",
@@ -725,9 +749,10 @@ def clean_fsm_artifacts(out_dir: Path) -> None:
         artifact = out_dir / name
         if artifact.is_file():
             artifact.unlink()
+    write_fsm_stub(out_dir)
 
 
-def build_fsm(gcc: Path, chip: str, chip_root: Path, source: Path, out_dir: Path, reserve: int, fsm_bin: Path | None = None) -> None:
+def build_fsm(gcc: Path | None, chip: str, chip_root: Path, source: Path, out_dir: Path, reserve: int, fsm_bin: Path | None = None) -> None:
     mcu = base_chip(chip)
     sdk_dir = sdkconfig_dir(chip_root)
     assembler = find_ulp_tool(gcc, "esp32ulp-elf-as", fsm_bin)
@@ -838,7 +863,7 @@ def build_fsm(gcc: Path, chip: str, chip_root: Path, source: Path, out_dir: Path
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build a ULP RISC-V image, or a stub header when the sketch has none.")
     parser.add_argument("--source", type=Path, help="arduino_ulp_lp_code.h")
-    parser.add_argument("--out", type=Path, required=True, help="directory for ulp.elf, ulp.bin, and ulp_riscv_image.h")
+    parser.add_argument("--out", type=Path, required=True, help="directory for ulp_riscv.elf, ulp_riscv.bin, ulp_fsm.elf, ulp_fsm.bin, and the generated image headers")
     parser.add_argument("--chip", required=True, help="chip variant, for example esp32s3")
     parser.add_argument("--gcc", type=Path, help="riscv32-esp-elf-gcc. Do not pass the Xtensa sketch compiler.")
     parser.add_argument("--sdk", type=Path, help="chip library directory (compiler.sdk.path)")
@@ -862,7 +887,9 @@ def main() -> None:
     if not fsm.is_file():
         clean_fsm_artifacts(out_dir)
         return
-    if gcc is None:
+    if gcc is None and args.gcc is not None:
+        # An explicit --gcc is validated; FSM tools do not otherwise need the
+        # RISC-V compiler (FSM-only ESP32 builds may not have one installed).
         gcc = find_gcc(args.gcc)
     if chip_root is None:
         chip_root = resolve_chip_root(args.chip, args.sdk)
