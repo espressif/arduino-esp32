@@ -72,26 +72,15 @@ void test_one_increment_per_wake(void) {
 void test_shared_typed_variables(void) {
   start_ulp();
   TEST_ASSERT_TRUE(wait_for_count(1, 200));
-  /* Snapshot in one wake epoch: retry until the count is stable across the reads. */
-  uint32_t count = 0;
-  uint16_t half = 0;
-  uint8_t byte = 0;
-  uint32_t values0 = 0;
-  uint32_t values1 = 0;
-  bool consistent = false;
-  for (int attempt = 0; attempt < 100 && !consistent; attempt++) {
-    const uint32_t before = ulp_validation_count;
-    half = ulp_validation_half;
-    byte = ulp_validation_byte;
-    values0 = ulp_validation_values[0];
-    values1 = ulp_validation_values[1];
-    count = ulp_validation_count;
-    consistent = (before == count);
-    if (!consistent) {
-      delay(1);
-    }
-  }
-  TEST_ASSERT_TRUE(consistent);
+  /* Stop the timer and let any in-flight ULP wake finish before reading shared globals. */
+  ulp_riscv_timer_stop();
+  delay(5);
+  const uint32_t count = ulp_validation_count;
+  const uint16_t half = ulp_validation_half;
+  const uint8_t byte = ulp_validation_byte;
+  const uint32_t values0 = ulp_validation_values[0];
+  const uint32_t values1 = ulp_validation_values[1];
+  TEST_ASSERT_GREATER_OR_EQUAL(1, count);
   TEST_ASSERT_EQUAL(count, half);
   TEST_ASSERT_EQUAL(count, byte);
   TEST_ASSERT_EQUAL(count, values0);
