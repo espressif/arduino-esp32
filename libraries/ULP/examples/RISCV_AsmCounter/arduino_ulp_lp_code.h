@@ -27,6 +27,9 @@ int main(void)
         "lw   t1, 0(t0)\n"       /* uint32_t value = *p; */
         "addi t1, t1, 1\n"       /* value = value + 1; */
         "sw   t1, 0(t0)\n"       /* *p = value; */
+        :
+        :
+        : "t0", "t1", "memory"
     );
 
     ulp_riscv_wakeup_main_processor();
