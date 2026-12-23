@@ -2,156 +2,140 @@
 { "board": "espressif:esp32:esp32",
                 "target": "esp32",
                 "sketches": [
-{"name": "libraries/BLE/examples/Notify",
+{"name": "libraries/BLE/examples/Server_multiconnect",
                 "sizes": [{
-                        "flash_bytes": 1127184,
+                        "flash_bytes": 1127316,
                         "flash_percentage": 36,
                         "ram_bytes": 41508,
                         "ram_percentage": 13
                         }]
                 },
-{"name": "libraries/BluetoothSerial/examples/GetLocalMAC",
+{"name": "libraries/BluetoothSerial/examples/bt_classic_device_discovery",
                 "sizes": [{
-                        "flash_bytes": 1095441,
+                        "flash_bytes": 1095385,
                         "flash_percentage": 35,
-                        "ram_bytes": 42040,
+                        "ram_bytes": 42024,
                         "ram_percentage": 13
                         }]
                 },
-{"name": "libraries/Console/examples/ConsoleManual",
+{"name": "libraries/Console/examples/ConsoleFS",
                 "sizes": [{
-                        "flash_bytes": 301925,
-                        "flash_percentage": 10,
-                        "ram_bytes": 22412,
+                        "flash_bytes": 368937,
+                        "flash_percentage": 12,
+                        "ram_bytes": 22820,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/FreeRTOS/BasicMultiThreading",
+{"name": "libraries/EEPROM/examples/eeprom_write",
                 "sizes": [{
-                        "flash_bytes": 299121,
+                        "flash_bytes": 299036,
                         "flash_percentage": 10,
-                        "ram_bytes": 22332,
+                        "ram_bytes": 22384,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/RMT/RMT_CPUFreq_Test",
+{"name": "libraries/ESP32/examples/CI/CIBoardsTest",
                 "sizes": [{
-                        "flash_bytes": 307572,
+                        "flash_bytes": 319237,
                         "flash_percentage": 10,
-                        "ram_bytes": 22964,
+                        "ram_bytes": 23724,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/RxPull_Demo",
+{"name": "libraries/ESP32/examples/RMT/RMTReadXJT",
                 "sizes": [{
-                        "flash_bytes": 293489,
+                        "flash_bytes": 306280,
+                        "flash_percentage": 10,
+                        "ram_bytes": 23580,
+                        "ram_percentage": 7
+                        }]
+                },
+{"name": "libraries/ESP32/examples/Serial/RS485_Echo_Demo",
+                "sizes": [{
+                        "flash_bytes": 290657,
                         "flash_percentage": 9,
                         "ram_bytes": 22236,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/HTTPUpdate/examples/httpUpdateSecure",
+{"name": "libraries/Ethernet/examples/ETH_W5500_IDF_SPI",
                 "sizes": [{
-                        "flash_bytes": 1122284,
-                        "flash_percentage": 36,
-                        "ram_bytes": 50156,
+                        "flash_bytes": 555273,
+                        "flash_percentage": 18,
+                        "ram_bytes": 28288,
+                        "ram_percentage": 9
+                        }]
+                },
+{"name": "libraries/HTTPClient/examples/BasicHttpClient",
+                "sizes": [{
+                        "flash_bytes": 1087444,
+                        "flash_percentage": 83,
+                        "ram_bytes": 49400,
                         "ram_percentage": 15
                         }]
                 },
-{"name": "libraries/Insights/examples/DiagnosticsSmokeTest",
+{"name": "libraries/HTTPUpdateServer/examples/WebUpdater",
                 "sizes": [{
-                        "flash_bytes": 1055277,
-                        "flash_percentage": 81,
-                        "ram_bytes": 49536,
+                        "flash_bytes": 1012985,
+                        "flash_percentage": 77,
+                        "ram_bytes": 50240,
                         "ram_percentage": 15
                         }]
                 },
-{"name": "libraries/Matter/examples/Advanced/MatterLambdaSingleCallbackManyEPs",
+{"name": "libraries/Hash/examples/PBKDF2_HMAC",
                 "sizes": [{
-                        "flash_bytes": 1575252,
-                        "flash_percentage": 50,
-                        "ram_bytes": 106276,
-                        "ram_percentage": 32
-                        }]
-                },
-{"name": "libraries/Matter/examples/GettingStarted/MatterDeviceIdentity",
-                "sizes": [{
-                        "flash_bytes": 1582756,
-                        "flash_percentage": 50,
-                        "ram_bytes": 105980,
-                        "ram_percentage": 32
-                        }]
-                },
-{"name": "libraries/Matter/examples/Sensors/MatterOccupancyWithHoldTime",
-                "sizes": [{
-                        "flash_bytes": 1580524,
-                        "flash_percentage": 50,
-                        "ram_bytes": 106252,
-                        "ram_percentage": 32
-                        }]
-                },
-{"name": "libraries/NetworkClientSecure/examples/WiFiClientSecureProtocolUpgrade",
-                "sizes": [{
-                        "flash_bytes": 1017321,
-                        "flash_percentage": 78,
-                        "ram_bytes": 47944,
-                        "ram_percentage": 15
-                        }]
-                },
-{"name": "libraries/SD_MMC/examples/SDMMC_Test",
-                "sizes": [{
-                        "flash_bytes": 380206,
-                        "flash_percentage": 29,
-                        "ram_bytes": 23624,
+                        "flash_bytes": 303793,
+                        "flash_percentage": 23,
+                        "ram_bytes": 22236,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/Ticker/examples/TickerParameter",
+{"name": "libraries/Matter/examples/Advanced/MatterEarlyBLERelease",
                 "sizes": [{
-                        "flash_bytes": 270877,
-                        "flash_percentage": 21,
-                        "ram_bytes": 22076,
-                        "ram_percentage": 7
+                        "flash_bytes": 1578736,
+                        "flash_percentage": 50,
+                        "ram_bytes": 105972,
+                        "ram_percentage": 32
                         }]
                 },
-{"name": "libraries/WebServer/examples/HttpBasicAuth",
+{"name": "libraries/Matter/examples/GettingStarted/MatterStatus",
                 "sizes": [{
-                        "flash_bytes": 1019236,
+                        "flash_bytes": 1576316,
+                        "flash_percentage": 50,
+                        "ram_bytes": 105916,
+                        "ram_percentage": 32
+                        }]
+                },
+{"name": "libraries/Matter/examples/Sensors/MatterTemperatureSensor",
+                "sizes": [{
+                        "flash_bytes": 1573384,
+                        "flash_percentage": 50,
+                        "ram_bytes": 105948,
+                        "ram_percentage": 32
+                        }]
+                },
+{"name": "libraries/Update/examples/HTTP_Server_AES_OTA_Update",
+                "sizes": [{
+                        "flash_bytes": 1020949,
                         "flash_percentage": 78,
-                        "ram_bytes": 52380,
-                        "ram_percentage": 16
+                        "ram_bytes": 50304,
+                        "ram_percentage": 15
                         }]
                 },
-{"name": "libraries/WiFi/examples/SimpleWiFiServer",
+{"name": "libraries/WebServer/examples/HelloServer",
                 "sizes": [{
-                        "flash_bytes": 929777,
+                        "flash_bytes": 991725,
+                        "flash_percentage": 76,
+                        "ram_bytes": 49832,
+                        "ram_percentage": 15
+                        }]
+                },
+{"name": "libraries/WiFi/examples/WiFiClientStaticIP",
+                "sizes": [{
+                        "flash_bytes": 924613,
                         "flash_percentage": 71,
-                        "ram_bytes": 47384,
+                        "ram_bytes": 47496,
                         "ram_percentage": 14
-                        }]
-                },
-{"name": "libraries/WiFi/examples/WiFiScanTime",
-                "sizes": [{
-                        "flash_bytes": 908657,
-                        "flash_percentage": 69,
-                        "ram_bytes": 46088,
-                        "ram_percentage": 14
-                        }]
-                },
-{"name": "libraries/Wire/examples/WireScan",
-                "sizes": [{
-                        "flash_bytes": 315145,
-                        "flash_percentage": 24,
-                        "ram_bytes": 23628,
-                        "ram_percentage": 7
-                        }]
-                },
-{"name": "libraries/Zigbee/examples/Zigbee_Electrical_AC_Sensor_MultiPhase",
-                "sizes": [{
-                        "flash_bytes": 638221,
-                        "flash_percentage": 49,
-                        "ram_bytes": 38420,
-                        "ram_percentage": 12
                         }]
                 }
 ]
@@ -159,148 +143,132 @@
 { "board": "espressif:esp32:esp32c3",
                 "target": "esp32c3",
                 "sketches": [
-{"name": "libraries/BLE/examples/Notify",
+{"name": "libraries/BLE/examples/Server_multiconnect",
                 "sizes": [{
-                        "flash_bytes": 627901,
+                        "flash_bytes": 628197,
                         "flash_percentage": 20,
                         "ram_bytes": 17780,
                         "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/Console/examples/ConsoleManual",
+{"name": "libraries/Console/examples/ConsoleFS",
                 "sizes": [{
-                        "flash_bytes": 294844,
+                        "flash_bytes": 368902,
+                        "flash_percentage": 12,
+                        "ram_bytes": 13860,
+                        "ram_percentage": 4
+                        }]
+                },
+{"name": "libraries/EEPROM/examples/eeprom_write",
+                "sizes": [{
+                        "flash_bytes": 291744,
                         "flash_percentage": 9,
-                        "ram_bytes": 13444,
+                        "ram_bytes": 13336,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESP32/examples/FreeRTOS/BasicMultiThreading",
+{"name": "libraries/ESP32/examples/CI/CIBoardsTest",
                 "sizes": [{
-                        "flash_bytes": 315574,
+                        "flash_bytes": 330730,
+                        "flash_percentage": 11,
+                        "ram_bytes": 14840,
+                        "ram_percentage": 5
+                        }]
+                },
+{"name": "libraries/ESP32/examples/RMT/RMTReadXJT",
+                "sizes": [{
+                        "flash_bytes": 300796,
                         "flash_percentage": 10,
-                        "ram_bytes": 14588,
+                        "ram_bytes": 14568,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESP32/examples/RMT/RMT_CPUFreq_Test",
+{"name": "libraries/ESP32/examples/Serial/RS485_Echo_Demo",
                 "sizes": [{
-                        "flash_bytes": 303214,
-                        "flash_percentage": 10,
-                        "ram_bytes": 14408,
-                        "ram_percentage": 4
-                        }]
-                },
-{"name": "libraries/ESP32/examples/Serial/RxPull_Demo",
-                "sizes": [{
-                        "flash_bytes": 284344,
+                        "flash_bytes": 281820,
                         "flash_percentage": 9,
                         "ram_bytes": 13304,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/HTTPUpdate/examples/httpUpdateSecure",
+{"name": "libraries/Ethernet/examples/ETH_W5500_IDF_SPI",
                 "sizes": [{
-                        "flash_bytes": 1185035,
-                        "flash_percentage": 38,
-                        "ram_bytes": 39244,
+                        "flash_bytes": 588804,
+                        "flash_percentage": 19,
+                        "ram_bytes": 19720,
+                        "ram_percentage": 6
+                        }]
+                },
+{"name": "libraries/HTTPClient/examples/BasicHttpClient",
+                "sizes": [{
+                        "flash_bytes": 1135407,
+                        "flash_percentage": 87,
+                        "ram_bytes": 37836,
                         "ram_percentage": 12
                         }]
                 },
-{"name": "libraries/Insights/examples/DiagnosticsSmokeTest",
+{"name": "libraries/HTTPUpdateServer/examples/WebUpdater",
                 "sizes": [{
-                        "flash_bytes": 1104749,
-                        "flash_percentage": 84,
-                        "ram_bytes": 39204,
+                        "flash_bytes": 1080321,
+                        "flash_percentage": 82,
+                        "ram_bytes": 40692,
                         "ram_percentage": 12
                         }]
                 },
-{"name": "libraries/Matter/examples/Advanced/MatterLambdaSingleCallbackManyEPs",
+{"name": "libraries/Hash/examples/PBKDF2_HMAC",
                 "sizes": [{
-                        "flash_bytes": 1936501,
-                        "flash_percentage": 62,
-                        "ram_bytes": 84556,
-                        "ram_percentage": 26
-                        }]
-                },
-{"name": "libraries/Matter/examples/GettingStarted/MatterDeviceIdentity",
-                "sizes": [{
-                        "flash_bytes": 1962441,
-                        "flash_percentage": 62,
-                        "ram_bytes": 85068,
-                        "ram_percentage": 26
-                        }]
-                },
-{"name": "libraries/Matter/examples/Sensors/MatterOccupancyWithHoldTime",
-                "sizes": [{
-                        "flash_bytes": 1942133,
-                        "flash_percentage": 62,
-                        "ram_bytes": 84364,
-                        "ram_percentage": 26
-                        }]
-                },
-{"name": "libraries/NetworkClientSecure/examples/WiFiClientSecureProtocolUpgrade",
-                "sizes": [{
-                        "flash_bytes": 1060527,
-                        "flash_percentage": 81,
-                        "ram_bytes": 37596,
-                        "ram_percentage": 11
-                        }]
-                },
-{"name": "libraries/RainMaker/examples/RMakerSonoffDualR3",
-                "sizes": [{
-                        "flash_bytes": 1770293,
-                        "flash_percentage": 44,
-                        "ram_bytes": 43060,
-                        "ram_percentage": 13
-                        }]
-                },
-{"name": "libraries/Ticker/examples/TickerParameter",
-                "sizes": [{
-                        "flash_bytes": 283244,
-                        "flash_percentage": 7,
-                        "ram_bytes": 14296,
+                        "flash_bytes": 298632,
+                        "flash_percentage": 23,
+                        "ram_bytes": 13304,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/WebServer/examples/HttpBasicAuth",
+{"name": "libraries/Matter/examples/Advanced/MatterEarlyBLERelease",
                 "sizes": [{
-                        "flash_bytes": 1086667,
+                        "flash_bytes": 1990989,
+                        "flash_percentage": 63,
+                        "ram_bytes": 85380,
+                        "ram_percentage": 26
+                        }]
+                },
+{"name": "libraries/Matter/examples/GettingStarted/MatterStatus",
+                "sizes": [{
+                        "flash_bytes": 1955799,
+                        "flash_percentage": 62,
+                        "ram_bytes": 84996,
+                        "ram_percentage": 26
+                        }]
+                },
+{"name": "libraries/Matter/examples/Sensors/MatterTemperatureSensor",
+                "sizes": [{
+                        "flash_bytes": 1934175,
+                        "flash_percentage": 61,
+                        "ram_bytes": 84252,
+                        "ram_percentage": 26
+                        }]
+                },
+{"name": "libraries/Update/examples/HTTP_Server_AES_OTA_Update",
+                "sizes": [{
+                        "flash_bytes": 1089827,
                         "flash_percentage": 83,
-                        "ram_bytes": 42716,
-                        "ram_percentage": 13
-                        }]
-                },
-{"name": "libraries/WiFi/examples/SimpleWiFiServer",
-                "sizes": [{
-                        "flash_bytes": 983879,
-                        "flash_percentage": 75,
-                        "ram_bytes": 37812,
+                        "ram_bytes": 40756,
                         "ram_percentage": 12
                         }]
                 },
-{"name": "libraries/WiFi/examples/WiFiScanTime",
+{"name": "libraries/WebServer/examples/HelloServer",
                 "sizes": [{
-                        "flash_bytes": 943749,
-                        "flash_percentage": 72,
-                        "ram_bytes": 35764,
+                        "flash_bytes": 1055059,
+                        "flash_percentage": 80,
+                        "ram_bytes": 40284,
+                        "ram_percentage": 12
+                        }]
+                },
+{"name": "libraries/WiFi/examples/WiFiClientStaticIP",
+                "sizes": [{
+                        "flash_bytes": 961571,
+                        "flash_percentage": 73,
+                        "ram_bytes": 37132,
                         "ram_percentage": 11
-                        }]
-                },
-{"name": "libraries/Wire/examples/WireScan",
-                "sizes": [{
-                        "flash_bytes": 308236,
-                        "flash_percentage": 24,
-                        "ram_bytes": 14000,
-                        "ram_percentage": 4
-                        }]
-                },
-{"name": "libraries/Zigbee/examples/Zigbee_Electrical_AC_Sensor_MultiPhase",
-                "sizes": [{
-                        "flash_bytes": 680966,
-                        "flash_percentage": 52,
-                        "ram_bytes": 29908,
-                        "ram_percentage": 9
                         }]
                 }
 ]
@@ -308,179 +276,163 @@
 { "board": "espressif:esp32:esp32c5",
                 "target": "esp32c5",
                 "sketches": [
-{"name": "libraries/BLE/examples/Notify",
+{"name": "libraries/BLE/examples/Server_multiconnect",
                 "sizes": [{
-                        "flash_bytes": 799411,
+                        "flash_bytes": 799709,
                         "flash_percentage": 25,
                         "ram_bytes": 22596,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/Console/examples/ConsoleManual",
+{"name": "libraries/Console/examples/ConsoleFS",
                 "sizes": [{
-                        "flash_bytes": 315516,
-                        "flash_percentage": 10,
-                        "ram_bytes": 17236,
+                        "flash_bytes": 389608,
+                        "flash_percentage": 12,
+                        "ram_bytes": 17652,
                         "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/ESP32/examples/FreeRTOS/BasicMultiThreading",
+{"name": "libraries/EEPROM/examples/eeprom_write",
                 "sizes": [{
-                        "flash_bytes": 336250,
+                        "flash_bytes": 312582,
+                        "flash_percentage": 10,
+                        "ram_bytes": 17128,
+                        "ram_percentage": 5
+                        }]
+                },
+{"name": "libraries/ESP32/examples/CI/CIBoardsTest",
+                "sizes": [{
+                        "flash_bytes": 351544,
                         "flash_percentage": 11,
-                        "ram_bytes": 18016,
-                        "ram_percentage": 5
+                        "ram_bytes": 18668,
+                        "ram_percentage": 6
                         }]
                 },
-{"name": "libraries/ESP32/examples/RMT/RMT_CPUFreq_Test",
+{"name": "libraries/ESP32/examples/RMT/RMTReadXJT",
                 "sizes": [{
-                        "flash_bytes": 322546,
+                        "flash_bytes": 320142,
                         "flash_percentage": 10,
-                        "ram_bytes": 17596,
+                        "ram_bytes": 17756,
                         "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/RxPull_Demo",
+{"name": "libraries/ESP32/examples/Serial/RS485_Echo_Demo",
                 "sizes": [{
-                        "flash_bytes": 305136,
+                        "flash_bytes": 302964,
                         "flash_percentage": 10,
                         "ram_bytes": 17096,
                         "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/HTTPUpdate/examples/httpUpdateSecure",
+{"name": "libraries/Ethernet/examples/ETH_W5500_IDF_SPI",
                 "sizes": [{
-                        "flash_bytes": 1264757,
-                        "flash_percentage": 40,
-                        "ram_bytes": 50952,
-                        "ram_percentage": 16
+                        "flash_bytes": 608896,
+                        "flash_percentage": 19,
+                        "ram_bytes": 23040,
+                        "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/Insights/examples/DiagnosticsSmokeTest",
+{"name": "libraries/HTTPClient/examples/BasicHttpClient",
                 "sizes": [{
-                        "flash_bytes": 1184855,
-                        "flash_percentage": 90,
-                        "ram_bytes": 51492,
-                        "ram_percentage": 16
-                        }]
-                },
-{"name": "libraries/Matter/examples/Advanced/MatterLambdaSingleCallbackManyEPs",
-                "sizes": [{
-                        "flash_bytes": 2152873,
-                        "flash_percentage": 68,
-                        "ram_bytes": 96944,
-                        "ram_percentage": 30
-                        }]
-                },
-{"name": "libraries/Matter/examples/GettingStarted/MatterDeviceIdentity",
-                "sizes": [{
-                        "flash_bytes": 2177457,
-                        "flash_percentage": 69,
-                        "ram_bytes": 96844,
-                        "ram_percentage": 30
-                        }]
-                },
-{"name": "libraries/Matter/examples/Sensors/MatterOccupancyWithHoldTime",
-                "sizes": [{
-                        "flash_bytes": 2158541,
-                        "flash_percentage": 69,
-                        "ram_bytes": 96744,
-                        "ram_percentage": 30
-                        }]
-                },
-{"name": "libraries/NetworkClientSecure/examples/WiFiClientSecureProtocolUpgrade",
-                "sizes": [{
-                        "flash_bytes": 1139477,
-                        "flash_percentage": 87,
-                        "ram_bytes": 49892,
+                        "flash_bytes": 1214667,
+                        "flash_percentage": 93,
+                        "ram_bytes": 50132,
                         "ram_percentage": 15
                         }]
                 },
-{"name": "libraries/OpenThread/examples/CLI/SimpleThreadNetwork/ExtendedRouterNode",
+{"name": "libraries/HTTPUpdateServer/examples/WebUpdater",
                 "sizes": [{
-                        "flash_bytes": 1195733,
+                        "flash_bytes": 1158287,
+                        "flash_percentage": 88,
+                        "ram_bytes": 52736,
+                        "ram_percentage": 16
+                        }]
+                },
+{"name": "libraries/Hash/examples/PBKDF2_HMAC",
+                "sizes": [{
+                        "flash_bytes": 319506,
+                        "flash_percentage": 24,
+                        "ram_bytes": 17096,
+                        "ram_percentage": 5
+                        }]
+                },
+{"name": "libraries/Matter/examples/Advanced/MatterEarlyBLERelease",
+                "sizes": [{
+                        "flash_bytes": 2208875,
+                        "flash_percentage": 70,
+                        "ram_bytes": 97156,
+                        "ram_percentage": 30
+                        }]
+                },
+{"name": "libraries/Matter/examples/GettingStarted/MatterStatus",
+                "sizes": [{
+                        "flash_bytes": 2170807,
+                        "flash_percentage": 69,
+                        "ram_bytes": 96772,
+                        "ram_percentage": 30
+                        }]
+                },
+{"name": "libraries/Matter/examples/Sensors/MatterTemperatureSensor",
+                "sizes": [{
+                        "flash_bytes": 2150487,
+                        "flash_percentage": 68,
+                        "ram_bytes": 96624,
+                        "ram_percentage": 29
+                        }]
+                },
+{"name": "libraries/OpenThread/examples/CLI/SimpleThreadNetwork/LeaderNode",
+                "sizes": [{
+                        "flash_bytes": 1192269,
                         "flash_percentage": 91,
                         "ram_bytes": 64320,
                         "ram_percentage": 20
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_Secure/secure_server",
+{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_Sensor/sensor_client",
                 "sizes": [{
-                        "flash_bytes": 1084309,
+                        "flash_bytes": 1084349,
                         "flash_percentage": 83,
-                        "ram_bytes": 63784,
-                        "ram_percentage": 19
+                        "ram_bytes": 64368,
+                        "ram_percentage": 20
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/ThreadDNSSD/ThreadDNSSD_Remove",
+{"name": "libraries/OpenThread/examples/Native/ThreadDNSSD/ThreadDNSSD_UDP_Light/light",
                 "sizes": [{
-                        "flash_bytes": 1083887,
-                        "flash_percentage": 83,
-                        "ram_bytes": 63776,
-                        "ram_percentage": 19
+                        "flash_bytes": 1108239,
+                        "flash_percentage": 85,
+                        "ram_bytes": 64628,
+                        "ram_percentage": 20
                         }]
                 },
-{"name": "libraries/RainMaker/examples/RMakerSonoffDualR3",
+{"name": "libraries/Update/examples/HTTP_Server_AES_OTA_Update",
                 "sizes": [{
-                        "flash_bytes": 1984235,
-                        "flash_percentage": 49,
-                        "ram_bytes": 54556,
-                        "ram_percentage": 17
-                        }]
-                },
-{"name": "libraries/Ticker/examples/TickerParameter",
-                "sizes": [{
-                        "flash_bytes": 300728,
-                        "flash_percentage": 7,
-                        "ram_bytes": 17404,
-                        "ram_percentage": 5
-                        }]
-                },
-{"name": "libraries/WebServer/examples/HttpBasicAuth",
-                "sizes": [{
-                        "flash_bytes": 1164621,
+                        "flash_bytes": 1167795,
                         "flash_percentage": 89,
-                        "ram_bytes": 54760,
-                        "ram_percentage": 17
+                        "ram_bytes": 52800,
+                        "ram_percentage": 16
                         }]
                 },
-{"name": "libraries/WiFi/examples/SimpleWiFiServer",
+{"name": "libraries/WebServer/examples/HelloServer",
                 "sizes": [{
-                        "flash_bytes": 1061473,
-                        "flash_percentage": 81,
-                        "ram_bytes": 49520,
+                        "flash_bytes": 1133115,
+                        "flash_percentage": 86,
+                        "ram_bytes": 52336,
+                        "ram_percentage": 16
+                        }]
+                },
+{"name": "libraries/WiFi/examples/WiFiClientStaticIP",
+                "sizes": [{
+                        "flash_bytes": 1040539,
+                        "flash_percentage": 79,
+                        "ram_bytes": 49436,
                         "ram_percentage": 15
                         }]
                 },
-{"name": "libraries/WiFi/examples/WiFiScanTime",
+{"name": "libraries/Zigbee/examples/Zigbee_On_Off_Light",
                 "sizes": [{
-                        "flash_bytes": 1022509,
-                        "flash_percentage": 78,
-                        "ram_bytes": 48036,
-                        "ram_percentage": 15
-                        }]
-                },
-{"name": "libraries/Wire/examples/WireScan",
-                "sizes": [{
-                        "flash_bytes": 330570,
-                        "flash_percentage": 25,
-                        "ram_bytes": 18432,
-                        "ram_percentage": 6
-                        }]
-                },
-{"name": "libraries/Zigbee/examples/Zigbee_Electrical_AC_Sensor_MultiPhase",
-                "sizes": [{
-                        "flash_bytes": 781033,
-                        "flash_percentage": 60,
-                        "ram_bytes": 40348,
-                        "ram_percentage": 12
-                        }]
-                },
-{"name": "libraries/Zigbee/examples/Zigbee_Privilege_Command",
-                "sizes": [{
-                        "flash_bytes": 677995,
-                        "flash_percentage": 52,
-                        "ram_bytes": 36844,
+                        "flash_bytes": 672763,
+                        "flash_percentage": 51,
+                        "ram_bytes": 36516,
                         "ram_percentage": 11
                         }]
                 }
@@ -489,179 +441,163 @@
 { "board": "espressif:esp32:esp32c6",
                 "target": "esp32c6",
                 "sketches": [
-{"name": "libraries/BLE/examples/Notify",
+{"name": "libraries/BLE/examples/Server_multiconnect",
                 "sizes": [{
-                        "flash_bytes": 733003,
+                        "flash_bytes": 733309,
                         "flash_percentage": 23,
                         "ram_bytes": 17948,
                         "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/Console/examples/ConsoleManual",
+{"name": "libraries/Console/examples/ConsoleFS",
                 "sizes": [{
-                        "flash_bytes": 272870,
-                        "flash_percentage": 9,
-                        "ram_bytes": 13708,
+                        "flash_bytes": 328348,
+                        "flash_percentage": 10,
+                        "ram_bytes": 14132,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESP32/examples/FreeRTOS/BasicMultiThreading",
+{"name": "libraries/EEPROM/examples/eeprom_write",
                 "sizes": [{
-                        "flash_bytes": 294710,
+                        "flash_bytes": 269692,
                         "flash_percentage": 9,
-                        "ram_bytes": 15092,
+                        "ram_bytes": 13600,
+                        "ram_percentage": 4
+                        }]
+                },
+{"name": "libraries/ESP32/examples/CI/CIBoardsTest",
+                "sizes": [{
+                        "flash_bytes": 309700,
+                        "flash_percentage": 10,
+                        "ram_bytes": 15744,
                         "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/ESP32/examples/RMT/RMT_CPUFreq_Test",
+{"name": "libraries/ESP32/examples/RMT/RMTReadXJT",
                 "sizes": [{
-                        "flash_bytes": 280786,
+                        "flash_bytes": 278372,
                         "flash_percentage": 9,
-                        "ram_bytes": 14664,
-                        "ram_percentage": 4
+                        "ram_bytes": 14832,
+                        "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/RxPull_Demo",
+{"name": "libraries/ESP32/examples/Serial/RS485_Echo_Demo",
                 "sizes": [{
-                        "flash_bytes": 262256,
+                        "flash_bytes": 260070,
                         "flash_percentage": 8,
-                        "ram_bytes": 13576,
+                        "ram_bytes": 13568,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/HTTPUpdate/examples/httpUpdateSecure",
+{"name": "libraries/Ethernet/examples/ETH_W5500_IDF_SPI",
                 "sizes": [{
-                        "flash_bytes": 1198137,
-                        "flash_percentage": 38,
-                        "ram_bytes": 44800,
-                        "ram_percentage": 14
+                        "flash_bytes": 567634,
+                        "flash_percentage": 18,
+                        "ram_bytes": 20032,
+                        "ram_percentage": 6
                         }]
                 },
-{"name": "libraries/Insights/examples/DiagnosticsSmokeTest",
+{"name": "libraries/HTTPClient/examples/BasicHttpClient",
                 "sizes": [{
-                        "flash_bytes": 1150657,
+                        "flash_bytes": 1154447,
                         "flash_percentage": 88,
-                        "ram_bytes": 44712,
-                        "ram_percentage": 14
-                        }]
-                },
-{"name": "libraries/Matter/examples/Advanced/MatterLambdaSingleCallbackManyEPs",
-                "sizes": [{
-                        "flash_bytes": 2690691,
-                        "flash_percentage": 86,
-                        "ram_bytes": 137524,
-                        "ram_percentage": 42
-                        }]
-                },
-{"name": "libraries/Matter/examples/GettingStarted/MatterDeviceIdentity",
-                "sizes": [{
-                        "flash_bytes": 2716413,
-                        "flash_percentage": 86,
-                        "ram_bytes": 138036,
-                        "ram_percentage": 42
-                        }]
-                },
-{"name": "libraries/Matter/examples/Sensors/MatterOccupancyWithHoldTime",
-                "sizes": [{
-                        "flash_bytes": 2695957,
-                        "flash_percentage": 86,
-                        "ram_bytes": 137524,
-                        "ram_percentage": 42
-                        }]
-                },
-{"name": "libraries/NetworkClientSecure/examples/WiFiClientSecureProtocolUpgrade",
-                "sizes": [{
-                        "flash_bytes": 1087555,
-                        "flash_percentage": 83,
-                        "ram_bytes": 43096,
-                        "ram_percentage": 13
-                        }]
-                },
-{"name": "libraries/OpenThread/examples/CLI/SimpleThreadNetwork/ExtendedRouterNode",
-                "sizes": [{
-                        "flash_bytes": 1136987,
-                        "flash_percentage": 87,
-                        "ram_bytes": 59732,
-                        "ram_percentage": 18
-                        }]
-                },
-{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_Secure/secure_server",
-                "sizes": [{
-                        "flash_bytes": 1025553,
-                        "flash_percentage": 78,
-                        "ram_bytes": 59196,
-                        "ram_percentage": 18
-                        }]
-                },
-{"name": "libraries/OpenThread/examples/Native/ThreadDNSSD/ThreadDNSSD_Remove",
-                "sizes": [{
-                        "flash_bytes": 1025135,
-                        "flash_percentage": 78,
-                        "ram_bytes": 59188,
-                        "ram_percentage": 18
-                        }]
-                },
-{"name": "libraries/RainMaker/examples/RMakerSonoffDualR3",
-                "sizes": [{
-                        "flash_bytes": 1920105,
-                        "flash_percentage": 48,
-                        "ram_bytes": 48332,
-                        "ram_percentage": 15
-                        }]
-                },
-{"name": "libraries/Ticker/examples/TickerParameter",
-                "sizes": [{
-                        "flash_bytes": 259176,
-                        "flash_percentage": 6,
-                        "ram_bytes": 14464,
-                        "ram_percentage": 4
-                        }]
-                },
-{"name": "libraries/WebServer/examples/HttpBasicAuth",
-                "sizes": [{
-                        "flash_bytes": 1113361,
-                        "flash_percentage": 85,
-                        "ram_bytes": 48224,
-                        "ram_percentage": 15
-                        }]
-                },
-{"name": "libraries/WiFi/examples/SimpleWiFiServer",
-                "sizes": [{
-                        "flash_bytes": 1010597,
-                        "flash_percentage": 77,
                         "ram_bytes": 43344,
                         "ram_percentage": 13
                         }]
                 },
-{"name": "libraries/WiFi/examples/WiFiScanTime",
+{"name": "libraries/HTTPUpdateServer/examples/WebUpdater",
                 "sizes": [{
-                        "flash_bytes": 970295,
-                        "flash_percentage": 74,
-                        "ram_bytes": 41256,
+                        "flash_bytes": 1107003,
+                        "flash_percentage": 84,
+                        "ram_bytes": 46200,
+                        "ram_percentage": 14
+                        }]
+                },
+{"name": "libraries/Hash/examples/PBKDF2_HMAC",
+                "sizes": [{
+                        "flash_bytes": 276486,
+                        "flash_percentage": 21,
+                        "ram_bytes": 13568,
+                        "ram_percentage": 4
+                        }]
+                },
+{"name": "libraries/Matter/examples/Advanced/MatterEarlyBLERelease",
+                "sizes": [{
+                        "flash_bytes": 2744895,
+                        "flash_percentage": 87,
+                        "ram_bytes": 138356,
+                        "ram_percentage": 42
+                        }]
+                },
+{"name": "libraries/Matter/examples/GettingStarted/MatterStatus",
+                "sizes": [{
+                        "flash_bytes": 2709717,
+                        "flash_percentage": 86,
+                        "ram_bytes": 137964,
+                        "ram_percentage": 42
+                        }]
+                },
+{"name": "libraries/Matter/examples/Sensors/MatterTemperatureSensor",
+                "sizes": [{
+                        "flash_bytes": 2688607,
+                        "flash_percentage": 85,
+                        "ram_bytes": 137220,
+                        "ram_percentage": 42
+                        }]
+                },
+{"name": "libraries/OpenThread/examples/CLI/SimpleThreadNetwork/LeaderNode",
+                "sizes": [{
+                        "flash_bytes": 1133527,
+                        "flash_percentage": 86,
+                        "ram_bytes": 59732,
+                        "ram_percentage": 18
+                        }]
+                },
+{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_Sensor/sensor_client",
+                "sizes": [{
+                        "flash_bytes": 1025593,
+                        "flash_percentage": 78,
+                        "ram_bytes": 59780,
+                        "ram_percentage": 18
+                        }]
+                },
+{"name": "libraries/OpenThread/examples/Native/ThreadDNSSD/ThreadDNSSD_UDP_Light/light",
+                "sizes": [{
+                        "flash_bytes": 1050669,
+                        "flash_percentage": 80,
+                        "ram_bytes": 60652,
+                        "ram_percentage": 19
+                        }]
+                },
+{"name": "libraries/Update/examples/HTTP_Server_AES_OTA_Update",
+                "sizes": [{
+                        "flash_bytes": 1116503,
+                        "flash_percentage": 85,
+                        "ram_bytes": 46264,
+                        "ram_percentage": 14
+                        }]
+                },
+{"name": "libraries/WebServer/examples/HelloServer",
+                "sizes": [{
+                        "flash_bytes": 1081729,
+                        "flash_percentage": 83,
+                        "ram_bytes": 45784,
+                        "ram_percentage": 14
+                        }]
+                },
+{"name": "libraries/WiFi/examples/WiFiClientStaticIP",
+                "sizes": [{
+                        "flash_bytes": 988583,
+                        "flash_percentage": 75,
+                        "ram_bytes": 42656,
                         "ram_percentage": 13
                         }]
                 },
-{"name": "libraries/Wire/examples/WireScan",
+{"name": "libraries/Zigbee/examples/Zigbee_On_Off_Light",
                 "sizes": [{
-                        "flash_bytes": 287642,
-                        "flash_percentage": 22,
-                        "ram_bytes": 14912,
-                        "ram_percentage": 5
-                        }]
-                },
-{"name": "libraries/Zigbee/examples/Zigbee_Electrical_AC_Sensor_MultiPhase",
-                "sizes": [{
-                        "flash_bytes": 721669,
-                        "flash_percentage": 55,
-                        "ram_bytes": 35800,
-                        "ram_percentage": 11
-                        }]
-                },
-{"name": "libraries/Zigbee/examples/Zigbee_Privilege_Command",
-                "sizes": [{
-                        "flash_bytes": 619257,
+                        "flash_bytes": 614025,
                         "flash_percentage": 47,
-                        "ram_bytes": 32892,
+                        "ram_bytes": 32556,
                         "ram_percentage": 10
                         }]
                 }
@@ -670,124 +606,116 @@
 { "board": "espressif:esp32:esp32h2",
                 "target": "esp32h2",
                 "sketches": [
-{"name": "libraries/BLE/examples/Notify",
+{"name": "libraries/BLE/examples/Server_multiconnect",
                 "sizes": [{
-                        "flash_bytes": 746317,
+                        "flash_bytes": 746623,
                         "flash_percentage": 24,
                         "ram_bytes": 16332,
                         "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/Console/examples/ConsoleManual",
+{"name": "libraries/Console/examples/ConsoleFS",
                 "sizes": [{
-                        "flash_bytes": 296938,
+                        "flash_bytes": 370816,
+                        "flash_percentage": 12,
+                        "ram_bytes": 13856,
+                        "ram_percentage": 4
+                        }]
+                },
+{"name": "libraries/EEPROM/examples/eeprom_write",
+                "sizes": [{
+                        "flash_bytes": 293978,
                         "flash_percentage": 9,
-                        "ram_bytes": 13456,
+                        "ram_bytes": 13340,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESP32/examples/FreeRTOS/BasicMultiThreading",
+{"name": "libraries/ESP32/examples/CI/CIBoardsTest",
                 "sizes": [{
-                        "flash_bytes": 318224,
+                        "flash_bytes": 333922,
+                        "flash_percentage": 11,
+                        "ram_bytes": 15524,
+                        "ram_percentage": 5
+                        }]
+                },
+{"name": "libraries/ESP32/examples/RMT/RMTReadXJT",
+                "sizes": [{
+                        "flash_bytes": 302600,
                         "flash_percentage": 10,
-                        "ram_bytes": 14648,
+                        "ram_bytes": 14564,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESP32/examples/RMT/RMT_CPUFreq_Test",
+{"name": "libraries/ESP32/examples/Serial/RS485_Echo_Demo",
                 "sizes": [{
-                        "flash_bytes": 305016,
-                        "flash_percentage": 10,
-                        "ram_bytes": 14396,
-                        "ram_percentage": 4
-                        }]
-                },
-{"name": "libraries/ESP32/examples/Serial/RxPull_Demo",
-                "sizes": [{
-                        "flash_bytes": 286524,
+                        "flash_bytes": 284230,
                         "flash_percentage": 9,
-                        "ram_bytes": 13292,
+                        "ram_bytes": 13284,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/Matter/examples/Advanced/MatterLambdaSingleCallbackManyEPs",
+{"name": "libraries/Ethernet/examples/ETH_W5500_IDF_SPI",
                 "sizes": [{
-                        "flash_bytes": 2243871,
-                        "flash_percentage": 71,
-                        "ram_bytes": 99544,
-                        "ram_percentage": 30
+                        "flash_bytes": 590920,
+                        "flash_percentage": 19,
+                        "ram_bytes": 19756,
+                        "ram_percentage": 6
                         }]
                 },
-{"name": "libraries/Matter/examples/GettingStarted/MatterDeviceIdentity",
+{"name": "libraries/Hash/examples/PBKDF2_HMAC",
                 "sizes": [{
-                        "flash_bytes": 2270719,
+                        "flash_bytes": 300914,
+                        "flash_percentage": 10,
+                        "ram_bytes": 13284,
+                        "ram_percentage": 4
+                        }]
+                },
+{"name": "libraries/Matter/examples/GettingStarted/MatterStatus",
+                "sizes": [{
+                        "flash_bytes": 2262851,
                         "flash_percentage": 72,
-                        "ram_bytes": 100032,
+                        "ram_bytes": 99968,
                         "ram_percentage": 31
                         }]
                 },
-{"name": "libraries/Matter/examples/Sensors/MatterOccupancyWithHoldTime",
+{"name": "libraries/Matter/examples/Sensors/MatterTemperatureSensor",
                 "sizes": [{
-                        "flash_bytes": 2249563,
-                        "flash_percentage": 72,
-                        "ram_bytes": 99344,
+                        "flash_bytes": 2241749,
+                        "flash_percentage": 71,
+                        "ram_bytes": 99232,
                         "ram_percentage": 30
                         }]
                 },
-{"name": "libraries/OpenThread/examples/CLI/SimpleThreadNetwork/ExtendedRouterNode",
+{"name": "libraries/OpenThread/examples/CLI/SimpleThreadNetwork/LeaderNode",
                 "sizes": [{
-                        "flash_bytes": 1141381,
+                        "flash_bytes": 1137917,
                         "flash_percentage": 87,
-                        "ram_bytes": 58032,
+                        "ram_bytes": 58040,
                         "ram_percentage": 18
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_Secure/secure_server",
+{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_Sensor/sensor_client",
                 "sizes": [{
-                        "flash_bytes": 1029933,
+                        "flash_bytes": 1029973,
                         "flash_percentage": 79,
-                        "ram_bytes": 57504,
+                        "ram_bytes": 58096,
                         "ram_percentage": 18
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/ThreadDNSSD/ThreadDNSSD_Remove",
+{"name": "libraries/OpenThread/examples/Native/ThreadDNSSD/ThreadDNSSD_UDP_Light/light",
                 "sizes": [{
-                        "flash_bytes": 1029511,
-                        "flash_percentage": 79,
-                        "ram_bytes": 57496,
+                        "flash_bytes": 1054999,
+                        "flash_percentage": 80,
+                        "ram_bytes": 58952,
                         "ram_percentage": 18
                         }]
                 },
-{"name": "libraries/Ticker/examples/TickerParameter",
+{"name": "libraries/Zigbee/examples/Zigbee_On_Off_Light",
                 "sizes": [{
-                        "flash_bytes": 285324,
-                        "flash_percentage": 22,
-                        "ram_bytes": 14300,
-                        "ram_percentage": 4
-                        }]
-                },
-{"name": "libraries/Wire/examples/WireScan",
-                "sizes": [{
-                        "flash_bytes": 311876,
-                        "flash_percentage": 24,
-                        "ram_bytes": 14692,
-                        "ram_percentage": 4
-                        }]
-                },
-{"name": "libraries/Zigbee/examples/Zigbee_Electrical_AC_Sensor_MultiPhase",
-                "sizes": [{
-                        "flash_bytes": 715779,
-                        "flash_percentage": 55,
-                        "ram_bytes": 34036,
-                        "ram_percentage": 10
-                        }]
-                },
-{"name": "libraries/Zigbee/examples/Zigbee_Privilege_Command",
-                "sizes": [{
-                        "flash_bytes": 613501,
-                        "flash_percentage": 47,
-                        "ram_bytes": 31176,
-                        "ram_percentage": 10
+                        "flash_bytes": 608273,
+                        "flash_percentage": 46,
+                        "ram_bytes": 30832,
+                        "ram_percentage": 9
                         }]
                 }
 ]
@@ -795,76 +723,92 @@
 { "board": "espressif:esp32:esp32p4",
                 "target": "esp32p4",
                 "sketches": [
-{"name": "libraries/BLE/examples/Notify",
+{"name": "libraries/BLE/examples/Server_multiconnect",
                 "sizes": [{
-                        "flash_bytes": 836022,
+                        "flash_bytes": 836326,
                         "flash_percentage": 27,
                         "ram_bytes": 26808,
                         "ram_percentage": 8
                         }]
                 },
-{"name": "libraries/Console/examples/ConsoleManual",
+{"name": "libraries/Console/examples/ConsoleFS",
                 "sizes": [{
-                        "flash_bytes": 360162,
-                        "flash_percentage": 11,
-                        "ram_bytes": 22256,
+                        "flash_bytes": 435016,
+                        "flash_percentage": 14,
+                        "ram_bytes": 22680,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/FreeRTOS/BasicMultiThreading",
+{"name": "libraries/EEPROM/examples/eeprom_write",
                 "sizes": [{
-                        "flash_bytes": 358642,
+                        "flash_bytes": 357222,
                         "flash_percentage": 11,
-                        "ram_bytes": 22656,
+                        "ram_bytes": 22144,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/RMT/RMT_CPUFreq_Test",
+{"name": "libraries/ESP32/examples/CI/CIBoardsTest",
                 "sizes": [{
-                        "flash_bytes": 374568,
+                        "flash_bytes": 380322,
                         "flash_percentage": 12,
-                        "ram_bytes": 22604,
+                        "ram_bytes": 24112,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/RxPull_Demo",
+{"name": "libraries/ESP32/examples/RMT/RMTReadXJT",
                 "sizes": [{
-                        "flash_bytes": 349784,
+                        "flash_bytes": 372360,
+                        "flash_percentage": 12,
+                        "ram_bytes": 22764,
+                        "ram_percentage": 7
+                        }]
+                },
+{"name": "libraries/ESP32/examples/Serial/RS485_Echo_Demo",
+                "sizes": [{
+                        "flash_bytes": 347606,
                         "flash_percentage": 11,
                         "ram_bytes": 22104,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/HTTPUpdate/examples/httpUpdateSecure",
+{"name": "libraries/Ethernet/examples/ETH_W5500_IDF_SPI",
                 "sizes": [{
-                        "flash_bytes": 1122386,
-                        "flash_percentage": 36,
-                        "ram_bytes": 31824,
-                        "ram_percentage": 10
-                        }]
-                },
-{"name": "libraries/NetworkClientSecure/examples/WiFiClientSecureProtocolUpgrade",
-                "sizes": [{
-                        "flash_bytes": 1047902,
-                        "flash_percentage": 80,
-                        "ram_bytes": 31072,
+                        "flash_bytes": 636160,
+                        "flash_percentage": 20,
+                        "ram_bytes": 27872,
                         "ram_percentage": 9
                         }]
                 },
-{"name": "libraries/SD_MMC/examples/SDMMC_Test",
+{"name": "libraries/HTTPClient/examples/BasicHttpClient",
                 "sizes": [{
-                        "flash_bytes": 449196,
-                        "flash_percentage": 34,
-                        "ram_bytes": 23376,
+                        "flash_bytes": 1091052,
+                        "flash_percentage": 83,
+                        "ram_bytes": 31112,
+                        "ram_percentage": 9
+                        }]
+                },
+{"name": "libraries/HTTPUpdateServer/examples/WebUpdater",
+                "sizes": [{
+                        "flash_bytes": 972352,
+                        "flash_percentage": 74,
+                        "ram_bytes": 33512,
+                        "ram_percentage": 10
+                        }]
+                },
+{"name": "libraries/Hash/examples/PBKDF2_HMAC",
+                "sizes": [{
+                        "flash_bytes": 364138,
+                        "flash_percentage": 28,
+                        "ram_bytes": 22104,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/Ticker/examples/TickerParameter",
+{"name": "libraries/USB/examples/AudioCardMultiRate",
                 "sizes": [{
-                        "flash_bytes": 322600,
-                        "flash_percentage": 25,
-                        "ram_bytes": 21712,
-                        "ram_percentage": 7
+                        "flash_bytes": 482060,
+                        "flash_percentage": 37,
+                        "ram_bytes": 72896,
+                        "ram_percentage": 22
                         }]
                 },
 {"name": "libraries/USB/examples/MIDI/MidiController",
@@ -872,6 +816,14 @@
                         "flash_bytes": 321856,
                         "flash_percentage": 25,
                         "ram_bytes": 21888,
+                        "ram_percentage": 7
+                        }]
+                },
+{"name": "libraries/USB/examples/USBHostIDF",
+                "sizes": [{
+                        "flash_bytes": 410148,
+                        "flash_percentage": 31,
+                        "ram_bytes": 22240,
                         "ram_percentage": 7
                         }]
                 },
@@ -883,36 +835,28 @@
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/WebServer/examples/HttpBasicAuth",
+{"name": "libraries/Update/examples/HTTP_Server_AES_OTA_Update",
                 "sizes": [{
-                        "flash_bytes": 979034,
+                        "flash_bytes": 980512,
                         "flash_percentage": 75,
-                        "ram_bytes": 35544,
-                        "ram_percentage": 11
+                        "ram_bytes": 33624,
+                        "ram_percentage": 10
                         }]
                 },
-{"name": "libraries/WiFi/examples/SimpleWiFiServer",
+{"name": "libraries/WebServer/examples/HelloServer",
                 "sizes": [{
-                        "flash_bytes": 869470,
+                        "flash_bytes": 940808,
+                        "flash_percentage": 72,
+                        "ram_bytes": 33016,
+                        "ram_percentage": 10
+                        }]
+                },
+{"name": "libraries/WiFi/examples/WiFiClientStaticIP",
+                "sizes": [{
+                        "flash_bytes": 865676,
                         "flash_percentage": 66,
-                        "ram_bytes": 30192,
+                        "ram_bytes": 30288,
                         "ram_percentage": 9
-                        }]
-                },
-{"name": "libraries/WiFi/examples/WiFiScanTime",
-                "sizes": [{
-                        "flash_bytes": 842300,
-                        "flash_percentage": 64,
-                        "ram_bytes": 28896,
-                        "ram_percentage": 9
-                        }]
-                },
-{"name": "libraries/Wire/examples/WireScan",
-                "sizes": [{
-                        "flash_bytes": 375080,
-                        "flash_percentage": 29,
-                        "ram_bytes": 24032,
-                        "ram_percentage": 7
                         }]
                 }
 ]
@@ -920,107 +864,115 @@
 { "board": "espressif:esp32:esp32s2",
                 "target": "esp32s2",
                 "sketches": [
-{"name": "libraries/Console/examples/ConsoleManual",
+{"name": "libraries/Console/examples/ConsoleFS",
                 "sizes": [{
-                        "flash_bytes": 253972,
+                        "flash_bytes": 317244,
+                        "flash_percentage": 24,
+                        "ram_bytes": 17220,
+                        "ram_percentage": 5
+                        }]
+                },
+{"name": "libraries/EEPROM/examples/eeprom_write",
+                "sizes": [{
+                        "flash_bytes": 251504,
                         "flash_percentage": 19,
-                        "ram_bytes": 16796,
+                        "ram_bytes": 16684,
                         "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/ESP32/examples/FreeRTOS/BasicMultiThreading",
+{"name": "libraries/ESP32/examples/CI/CIBoardsTest",
                 "sizes": [{
-                        "flash_bytes": 273905,
-                        "flash_percentage": 21,
-                        "ram_bytes": 17320,
-                        "ram_percentage": 5
+                        "flash_bytes": 286761,
+                        "flash_percentage": 22,
+                        "ram_bytes": 18320,
+                        "ram_percentage": 6
                         }]
                 },
-{"name": "libraries/ESP32/examples/RMT/RMT_CPUFreq_Test",
+{"name": "libraries/ESP32/examples/RMT/RMTReadXJT",
                 "sizes": [{
-                        "flash_bytes": 261333,
+                        "flash_bytes": 259089,
                         "flash_percentage": 20,
-                        "ram_bytes": 17136,
+                        "ram_bytes": 17424,
                         "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/RxPull_Demo",
+{"name": "libraries/ESP32/examples/Serial/RS485_Echo_Demo",
                 "sizes": [{
-                        "flash_bytes": 245388,
+                        "flash_bytes": 243424,
                         "flash_percentage": 19,
                         "ram_bytes": 16644,
                         "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/HTTPUpdate/examples/httpUpdateSecure",
+{"name": "libraries/Ethernet/examples/ETH_W5500_IDF_SPI",
                 "sizes": [{
-                        "flash_bytes": 1039008,
-                        "flash_percentage": 33,
-                        "ram_bytes": 44008,
+                        "flash_bytes": 516689,
+                        "flash_percentage": 39,
+                        "ram_bytes": 22684,
+                        "ram_percentage": 7
+                        }]
+                },
+{"name": "libraries/HTTPClient/examples/BasicHttpClient",
+                "sizes": [{
+                        "flash_bytes": 990767,
+                        "flash_percentage": 76,
+                        "ram_bytes": 43160,
                         "ram_percentage": 13
                         }]
                 },
-{"name": "libraries/Insights/examples/DiagnosticsSmokeTest",
+{"name": "libraries/HTTPUpdateServer/examples/WebUpdater",
                 "sizes": [{
-                        "flash_bytes": 963143,
-                        "flash_percentage": 73,
-                        "ram_bytes": 44536,
+                        "flash_bytes": 935076,
+                        "flash_percentage": 71,
+                        "ram_bytes": 45768,
                         "ram_percentage": 14
                         }]
                 },
-{"name": "libraries/Matter/examples/Advanced/MatterLambdaSingleCallbackManyEPs",
+{"name": "libraries/Hash/examples/PBKDF2_HMAC",
                 "sizes": [{
-                        "flash_bytes": 1457499,
-                        "flash_percentage": 46,
-                        "ram_bytes": 88504,
-                        "ram_percentage": 27
-                        }]
-                },
-{"name": "libraries/Matter/examples/GettingStarted/MatterDeviceIdentity",
-                "sizes": [{
-                        "flash_bytes": 1479768,
-                        "flash_percentage": 47,
-                        "ram_bytes": 88400,
-                        "ram_percentage": 27
-                        }]
-                },
-{"name": "libraries/Matter/examples/Sensors/MatterOccupancyWithHoldTime",
-                "sizes": [{
-                        "flash_bytes": 1462451,
-                        "flash_percentage": 46,
-                        "ram_bytes": 88288,
-                        "ram_percentage": 27
-                        }]
-                },
-{"name": "libraries/NetworkClientSecure/examples/WiFiClientSecureProtocolUpgrade",
-                "sizes": [{
-                        "flash_bytes": 923375,
-                        "flash_percentage": 70,
-                        "ram_bytes": 42936,
-                        "ram_percentage": 13
-                        }]
-                },
-{"name": "libraries/RainMaker/examples/RMakerSonoffDualR3",
-                "sizes": [{
-                        "flash_bytes": 1330872,
-                        "flash_percentage": 33,
-                        "ram_bytes": 46112,
-                        "ram_percentage": 14
-                        }]
-                },
-{"name": "libraries/Ticker/examples/TickerParameter",
-                "sizes": [{
-                        "flash_bytes": 247885,
-                        "flash_percentage": 6,
-                        "ram_bytes": 17136,
+                        "flash_bytes": 256472,
+                        "flash_percentage": 20,
+                        "ram_bytes": 16644,
                         "ram_percentage": 5
+                        }]
+                },
+{"name": "libraries/Matter/examples/Advanced/MatterEarlyBLERelease",
+                "sizes": [{
+                        "flash_bytes": 1476240,
+                        "flash_percentage": 47,
+                        "ram_bytes": 88392,
+                        "ram_percentage": 27
+                        }]
+                },
+{"name": "libraries/Matter/examples/GettingStarted/MatterStatus",
+                "sizes": [{
+                        "flash_bytes": 1473936,
+                        "flash_percentage": 47,
+                        "ram_bytes": 88336,
+                        "ram_percentage": 27
+                        }]
+                },
+{"name": "libraries/Matter/examples/Sensors/MatterTemperatureSensor",
+                "sizes": [{
+                        "flash_bytes": 1455483,
+                        "flash_percentage": 46,
+                        "ram_bytes": 88184,
+                        "ram_percentage": 27
+                        }]
+                },
+{"name": "libraries/USB/examples/AudioCardMultiRate",
+                "sizes": [{
+                        "flash_bytes": 367812,
+                        "flash_percentage": 28,
+                        "ram_bytes": 49724,
+                        "ram_percentage": 15
                         }]
                 },
 {"name": "libraries/USB/examples/MIDI/MidiController",
                 "sizes": [{
-                        "flash_bytes": 331444,
+                        "flash_bytes": 330052,
                         "flash_percentage": 25,
-                        "ram_bytes": 50060,
+                        "ram_bytes": 49732,
                         "ram_percentage": 15
                         }]
                 },
@@ -1032,44 +984,28 @@
                         "ram_percentage": 18
                         }]
                 },
-{"name": "libraries/WebServer/examples/HttpBasicAuth",
+{"name": "libraries/Update/examples/HTTP_Server_AES_OTA_Update",
                 "sizes": [{
-                        "flash_bytes": 940912,
+                        "flash_bytes": 943168,
                         "flash_percentage": 72,
-                        "ram_bytes": 47800,
-                        "ram_percentage": 15
+                        "ram_bytes": 45832,
+                        "ram_percentage": 14
                         }]
                 },
-{"name": "libraries/WiFi/examples/SimpleWiFiServer",
+{"name": "libraries/WebServer/examples/HelloServer",
                 "sizes": [{
-                        "flash_bytes": 853200,
-                        "flash_percentage": 65,
-                        "ram_bytes": 42592,
+                        "flash_bytes": 914096,
+                        "flash_percentage": 70,
+                        "ram_bytes": 45400,
+                        "ram_percentage": 14
+                        }]
+                },
+{"name": "libraries/WiFi/examples/WiFiClientStaticIP",
+                "sizes": [{
+                        "flash_bytes": 832839,
+                        "flash_percentage": 64,
+                        "ram_bytes": 42480,
                         "ram_percentage": 13
-                        }]
-                },
-{"name": "libraries/WiFi/examples/WiFiScanTime",
-                "sizes": [{
-                        "flash_bytes": 817539,
-                        "flash_percentage": 62,
-                        "ram_bytes": 41072,
-                        "ram_percentage": 13
-                        }]
-                },
-{"name": "libraries/Wire/examples/WireScan",
-                "sizes": [{
-                        "flash_bytes": 267956,
-                        "flash_percentage": 20,
-                        "ram_bytes": 18084,
-                        "ram_percentage": 6
-                        }]
-                },
-{"name": "libraries/Zigbee/examples/Zigbee_Electrical_AC_Sensor_MultiPhase",
-                "sizes": [{
-                        "flash_bytes": 591396,
-                        "flash_percentage": 45,
-                        "ram_bytes": 33212,
-                        "ram_percentage": 10
                         }]
                 }
 ]
@@ -1077,172 +1013,164 @@
 { "board": "espressif:esp32:esp32s3",
                 "target": "esp32s3",
                 "sketches": [
-{"name": "libraries/BLE/examples/Notify",
+{"name": "libraries/BLE/examples/Server_multiconnect",
                 "sizes": [{
-                        "flash_bytes": 581944,
-                        "flash_percentage": 18,
+                        "flash_bytes": 582240,
+                        "flash_percentage": 19,
                         "ram_bytes": 28004,
                         "ram_percentage": 9
                         }]
                 },
-{"name": "libraries/Console/examples/ConsoleManual",
+{"name": "libraries/Console/examples/ConsoleFS",
                 "sizes": [{
-                        "flash_bytes": 291825,
+                        "flash_bytes": 355541,
+                        "flash_percentage": 11,
+                        "ram_bytes": 22788,
+                        "ram_percentage": 7
+                        }]
+                },
+{"name": "libraries/EEPROM/examples/eeprom_write",
+                "sizes": [{
+                        "flash_bytes": 289177,
                         "flash_percentage": 9,
-                        "ram_bytes": 22380,
+                        "ram_bytes": 22276,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/FreeRTOS/BasicMultiThreading",
+{"name": "libraries/ESP32/examples/CI/CIBoardsTest",
                 "sizes": [{
-                        "flash_bytes": 318730,
+                        "flash_bytes": 333194,
+                        "flash_percentage": 11,
+                        "ram_bytes": 23892,
+                        "ram_percentage": 7
+                        }]
+                },
+{"name": "libraries/ESP32/examples/RMT/RMTReadXJT",
+                "sizes": [{
+                        "flash_bytes": 303838,
                         "flash_percentage": 10,
-                        "ram_bytes": 23044,
+                        "ram_bytes": 22892,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/RMT/RMT_CPUFreq_Test",
+{"name": "libraries/ESP32/examples/Serial/RS485_Echo_Demo",
                 "sizes": [{
-                        "flash_bytes": 306042,
-                        "flash_percentage": 10,
-                        "ram_bytes": 22740,
-                        "ram_percentage": 7
-                        }]
-                },
-{"name": "libraries/ESP32/examples/Serial/RxPull_Demo",
-                "sizes": [{
-                        "flash_bytes": 283341,
+                        "flash_bytes": 281365,
                         "flash_percentage": 9,
                         "ram_bytes": 22220,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/HTTPUpdate/examples/httpUpdateSecure",
+{"name": "libraries/Ethernet/examples/ETH_W5500_IDF_SPI",
                 "sizes": [{
-                        "flash_bytes": 1079817,
-                        "flash_percentage": 34,
-                        "ram_bytes": 48356,
-                        "ram_percentage": 15
+                        "flash_bytes": 556990,
+                        "flash_percentage": 18,
+                        "ram_bytes": 28200,
+                        "ram_percentage": 9
                         }]
                 },
-{"name": "libraries/Insights/examples/DiagnosticsSmokeTest",
+{"name": "libraries/HTTPClient/examples/BasicHttpClient",
                 "sizes": [{
-                        "flash_bytes": 997832,
-                        "flash_percentage": 76,
-                        "ram_bytes": 48828,
-                        "ram_percentage": 15
-                        }]
-                },
-{"name": "libraries/Matter/examples/Advanced/MatterLambdaSingleCallbackManyEPs",
-                "sizes": [{
-                        "flash_bytes": 1703436,
-                        "flash_percentage": 54,
-                        "ram_bytes": 107576,
-                        "ram_percentage": 33
-                        }]
-                },
-{"name": "libraries/Matter/examples/GettingStarted/MatterDeviceIdentity",
-                "sizes": [{
-                        "flash_bytes": 1732293,
-                        "flash_percentage": 55,
-                        "ram_bytes": 107464,
-                        "ram_percentage": 33
-                        }]
-                },
-{"name": "libraries/Matter/examples/Sensors/MatterOccupancyWithHoldTime",
-                "sizes": [{
-                        "flash_bytes": 1708520,
-                        "flash_percentage": 54,
-                        "ram_bytes": 107552,
-                        "ram_percentage": 33
-                        }]
-                },
-{"name": "libraries/NetworkClientSecure/examples/WiFiClientSecureProtocolUpgrade",
-                "sizes": [{
-                        "flash_bytes": 957108,
-                        "flash_percentage": 73,
-                        "ram_bytes": 47220,
+                        "flash_bytes": 1024508,
+                        "flash_percentage": 78,
+                        "ram_bytes": 47468,
                         "ram_percentage": 14
                         }]
                 },
-{"name": "libraries/RainMaker/examples/RMakerSonoffDualR3",
+{"name": "libraries/HTTPUpdateServer/examples/WebUpdater",
                 "sizes": [{
-                        "flash_bytes": 1603233,
-                        "flash_percentage": 40,
-                        "ram_bytes": 52432,
-                        "ram_percentage": 16
+                        "flash_bytes": 975829,
+                        "flash_percentage": 74,
+                        "ram_bytes": 50068,
+                        "ram_percentage": 15
                         }]
                 },
-{"name": "libraries/SD_MMC/examples/SDMMC_Test",
+{"name": "libraries/Hash/examples/PBKDF2_HMAC",
                 "sizes": [{
-                        "flash_bytes": 394122,
-                        "flash_percentage": 30,
-                        "ram_bytes": 23836,
-                        "ram_percentage": 7
-                        }]
-                },
-{"name": "libraries/Ticker/examples/TickerParameter",
-                "sizes": [{
-                        "flash_bytes": 289598,
+                        "flash_bytes": 294261,
                         "flash_percentage": 22,
-                        "ram_bytes": 22572,
+                        "ram_bytes": 22220,
                         "ram_percentage": 7
+                        }]
+                },
+{"name": "libraries/Matter/examples/Advanced/MatterEarlyBLERelease",
+                "sizes": [{
+                        "flash_bytes": 1756309,
+                        "flash_percentage": 56,
+                        "ram_bytes": 107800,
+                        "ram_percentage": 33
+                        }]
+                },
+{"name": "libraries/Matter/examples/GettingStarted/MatterStatus",
+                "sizes": [{
+                        "flash_bytes": 1726089,
+                        "flash_percentage": 55,
+                        "ram_bytes": 107400,
+                        "ram_percentage": 33
+                        }]
+                },
+{"name": "libraries/Matter/examples/Sensors/MatterTemperatureSensor",
+                "sizes": [{
+                        "flash_bytes": 1701512,
+                        "flash_percentage": 54,
+                        "ram_bytes": 107248,
+                        "ram_percentage": 33
+                        }]
+                },
+{"name": "libraries/USB/examples/AudioCardMultiRate",
+                "sizes": [{
+                        "flash_bytes": 440334,
+                        "flash_percentage": 34,
+                        "ram_bytes": 55548,
+                        "ram_percentage": 17
                         }]
                 },
 {"name": "libraries/USB/examples/MIDI/MidiController",
                 "sizes": [{
-                        "flash_bytes": 394194,
+                        "flash_bytes": 391094,
                         "flash_percentage": 30,
-                        "ram_bytes": 55964,
+                        "ram_bytes": 55636,
                         "ram_percentage": 17
+                        }]
+                },
+{"name": "libraries/USB/examples/USBHostIDF",
+                "sizes": [{
+                        "flash_bytes": 335581,
+                        "flash_percentage": 26,
+                        "ram_bytes": 22364,
+                        "ram_percentage": 7
                         }]
                 },
 {"name": "libraries/USB/examples/USBMSC",
                 "sizes": [{
-                        "flash_bytes": 387422,
-                        "flash_percentage": 30,
-                        "ram_bytes": 63652,
+                        "flash_bytes": 384322,
+                        "flash_percentage": 29,
+                        "ram_bytes": 63324,
                         "ram_percentage": 19
                         }]
                 },
-{"name": "libraries/WebServer/examples/HttpBasicAuth",
+{"name": "libraries/Update/examples/HTTP_Server_AES_OTA_Update",
                 "sizes": [{
-                        "flash_bytes": 981337,
+                        "flash_bytes": 983553,
                         "flash_percentage": 75,
-                        "ram_bytes": 52100,
-                        "ram_percentage": 16
+                        "ram_bytes": 50132,
+                        "ram_percentage": 15
                         }]
                 },
-{"name": "libraries/WiFi/examples/SimpleWiFiServer",
+{"name": "libraries/WebServer/examples/HelloServer",
                 "sizes": [{
-                        "flash_bytes": 895209,
-                        "flash_percentage": 68,
-                        "ram_bytes": 46884,
+                        "flash_bytes": 955329,
+                        "flash_percentage": 73,
+                        "ram_bytes": 49700,
+                        "ram_percentage": 15
+                        }]
+                },
+{"name": "libraries/WiFi/examples/WiFiClientStaticIP",
+                "sizes": [{
+                        "flash_bytes": 868080,
+                        "flash_percentage": 66,
+                        "ram_bytes": 46772,
                         "ram_percentage": 14
-                        }]
-                },
-{"name": "libraries/WiFi/examples/WiFiScanTime",
-                "sizes": [{
-                        "flash_bytes": 852804,
-                        "flash_percentage": 65,
-                        "ram_bytes": 45364,
-                        "ram_percentage": 14
-                        }]
-                },
-{"name": "libraries/Wire/examples/WireScan",
-                "sizes": [{
-                        "flash_bytes": 307377,
-                        "flash_percentage": 23,
-                        "ram_bytes": 23652,
-                        "ram_percentage": 7
-                        }]
-                },
-{"name": "libraries/Zigbee/examples/Zigbee_Electrical_AC_Sensor_MultiPhase",
-                "sizes": [{
-                        "flash_bytes": 628813,
-                        "flash_percentage": 48,
-                        "ram_bytes": 38956,
-                        "ram_percentage": 12
                         }]
                 }
 ]

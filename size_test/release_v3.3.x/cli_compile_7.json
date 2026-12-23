@@ -2,156 +2,140 @@
 { "board": "espressif:esp32:esp32",
                 "target": "esp32",
                 "sketches": [
-{"name": "libraries/AsyncUDP/examples/AsyncUDPClient",
+{"name": "libraries/BLE/examples/Client_Server",
                 "sizes": [{
-                        "flash_bytes": 912029,
-                        "flash_percentage": 70,
-                        "ram_bytes": 46128,
-                        "ram_percentage": 14
-                        }]
-                },
-{"name": "libraries/BLE/examples/Client_multiconnect",
-                "sizes": [{
-                        "flash_bytes": 1136148,
+                        "flash_bytes": 1146328,
                         "flash_percentage": 36,
-                        "ram_bytes": 41636,
+                        "ram_bytes": 41572,
                         "ram_percentage": 13
                         }]
                 },
-{"name": "libraries/BluetoothSerial/examples/bt_classic_device_discovery",
+{"name": "libraries/BluetoothSerial/examples/SerialToSerialBT",
                 "sizes": [{
-                        "flash_bytes": 1095385,
+                        "flash_bytes": 1093921,
                         "flash_percentage": 35,
-                        "ram_bytes": 42024,
+                        "ram_bytes": 42040,
                         "ram_percentage": 13
                         }]
                 },
-{"name": "libraries/DNSServer/examples/CaptivePortal",
+{"name": "libraries/Console/examples/ConsoleSysInfo",
                 "sizes": [{
-                        "flash_bytes": 959841,
-                        "flash_percentage": 73,
-                        "ram_bytes": 47880,
-                        "ram_percentage": 15
+                        "flash_bytes": 329865,
+                        "flash_percentage": 10,
+                        "ram_bytes": 22412,
+                        "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/AnalogOut/LEDCSoftwareFade",
+{"name": "libraries/ESP32/examples/AnalogOut/ledcFrequency",
                 "sizes": [{
-                        "flash_bytes": 276198,
-                        "flash_percentage": 21,
+                        "flash_bytes": 278002,
+                        "flash_percentage": 9,
                         "ram_bytes": 22216,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/GPIO/FunctionalInterrupt",
+{"name": "libraries/ESP32/examples/GPIO/FunctionalInterruptLambda",
                 "sizes": [{
-                        "flash_bytes": 296153,
-                        "flash_percentage": 23,
-                        "ram_bytes": 22740,
+                        "flash_bytes": 296429,
+                        "flash_percentage": 9,
+                        "ram_bytes": 22732,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/BaudRateDetect_Demo",
+{"name": "libraries/ESP32/examples/Serial/HardwareFlowControl_Demo",
                 "sizes": [{
-                        "flash_bytes": 290037,
-                        "flash_percentage": 22,
-                        "ram_bytes": 22236,
+                        "flash_bytes": 293041,
+                        "flash_percentage": 9,
+                        "ram_bytes": 22244,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/print64bitVariable",
+{"name": "libraries/ESP32/examples/Template/ExampleTemplate",
                 "sizes": [{
-                        "flash_bytes": 291273,
-                        "flash_percentage": 22,
-                        "ram_bytes": 22236,
+                        "flash_bytes": 266421,
+                        "flash_percentage": 8,
+                        "ram_bytes": 21996,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/TWAI/TWAIreceive",
+{"name": "libraries/ESP_I2S/examples/ES8388_loopback",
                 "sizes": [{
-                        "flash_bytes": 296833,
-                        "flash_percentage": 23,
-                        "ram_bytes": 22260,
+                        "flash_bytes": 350173,
+                        "flash_percentage": 27,
+                        "ram_bytes": 23796,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESPmDNS/examples/mDNS_Web_Server",
+{"name": "libraries/ESP_NOW/examples/ESP_NOW_Broadcast_Master",
                 "sizes": [{
-                        "flash_bytes": 966501,
-                        "flash_percentage": 74,
-                        "ram_bytes": 49472,
-                        "ram_percentage": 15
+                        "flash_bytes": 920257,
+                        "flash_percentage": 70,
+                        "ram_bytes": 46320,
+                        "ram_percentage": 14
                         }]
                 },
-{"name": "libraries/Ethernet/examples/ETH_W5500_Arduino_SPI",
+{"name": "libraries/Matter/examples/Advanced/MatterLambdaSingleCallbackManyEPs",
                 "sizes": [{
-                        "flash_bytes": 556809,
-                        "flash_percentage": 42,
-                        "ram_bytes": 28288,
-                        "ram_percentage": 9
-                        }]
-                },
-{"name": "libraries/HTTPClient/examples/BasicHttpsClient",
-                "sizes": [{
-                        "flash_bytes": 1102076,
-                        "flash_percentage": 84,
-                        "ram_bytes": 49524,
-                        "ram_percentage": 15
-                        }]
-                },
-{"name": "libraries/Hash/examples/PBKDF2_HMAC",
-                "sizes": [{
-                        "flash_bytes": 303793,
-                        "flash_percentage": 23,
-                        "ram_bytes": 22236,
-                        "ram_percentage": 7
-                        }]
-                },
-{"name": "libraries/LittleFS/examples/LITTLEFS_time",
-                "sizes": [{
-                        "flash_bytes": 973790,
-                        "flash_percentage": 74,
-                        "ram_bytes": 47844,
-                        "ram_percentage": 15
-                        }]
-                },
-{"name": "libraries/Matter/examples/Control/MatterFan",
-                "sizes": [{
-                        "flash_bytes": 1601237,
-                        "flash_percentage": 51,
-                        "ram_bytes": 106440,
+                        "flash_bytes": 1575252,
+                        "flash_percentage": 50,
+                        "ram_bytes": 106276,
                         "ram_percentage": 32
                         }]
                 },
-{"name": "libraries/Matter/examples/Lighting/MatterDimmableLight",
+{"name": "libraries/Matter/examples/Control/MatterSmartButton",
                 "sizes": [{
-                        "flash_bytes": 1597517,
-                        "flash_percentage": 51,
-                        "ram_bytes": 106216,
+                        "flash_bytes": 1585116,
+                        "flash_percentage": 50,
+                        "ram_bytes": 105964,
                         "ram_percentage": 32
                         }]
                 },
-{"name": "libraries/WebServer/examples/FSBrowser",
+{"name": "libraries/Matter/examples/Lighting/MatterOnOffLight",
                 "sizes": [{
-                        "flash_bytes": 1037841,
-                        "flash_percentage": 79,
-                        "ram_bytes": 49992,
+                        "flash_bytes": 1581456,
+                        "flash_percentage": 50,
+                        "ram_bytes": 105972,
+                        "ram_percentage": 32
+                        }]
+                },
+{"name": "libraries/NetworkClientSecure/examples/WiFiClientSecureBuiltinCACertBundle",
+                "sizes": [{
+                        "flash_bytes": 1086205,
+                        "flash_percentage": 35,
+                        "ram_bytes": 47952,
                         "ram_percentage": 15
                         }]
                 },
-{"name": "libraries/WebServer/examples/WebUpdate",
+{"name": "libraries/WebServer/examples/MultiHomedServers",
                 "sizes": [{
-                        "flash_bytes": 1009545,
-                        "flash_percentage": 77,
-                        "ram_bytes": 50200,
+                        "flash_bytes": 994357,
+                        "flash_percentage": 76,
+                        "ram_bytes": 49456,
                         "ram_percentage": 15
                         }]
                 },
-{"name": "libraries/WiFi/examples/WiFiMultiAdvanced",
+{"name": "libraries/WiFi/examples/WiFiScanAsync",
                 "sizes": [{
-                        "flash_bytes": 1086472,
-                        "flash_percentage": 83,
-                        "ram_bytes": 49408,
-                        "ram_percentage": 15
+                        "flash_bytes": 908853,
+                        "flash_percentage": 69,
+                        "ram_bytes": 46088,
+                        "ram_percentage": 14
+                        }]
+                },
+{"name": "libraries/WiFi/examples/WiFiSmartConfig",
+                "sizes": [{
+                        "flash_bytes": 946765,
+                        "flash_percentage": 72,
+                        "ram_bytes": 46424,
+                        "ram_percentage": 14
+                        }]
+                },
+{"name": "libraries/Zigbee/examples/Zigbee_Multistate_Input_Output",
+                "sizes": [{
+                        "flash_bytes": 629601,
+                        "flash_percentage": 48,
+                        "ram_bytes": 38476,
+                        "ram_percentage": 12
                         }]
                 }
 ]
@@ -159,148 +143,140 @@
 { "board": "espressif:esp32:esp32c3",
                 "target": "esp32c3",
                 "sketches": [
-{"name": "libraries/AsyncUDP/examples/AsyncUDPClient",
+{"name": "libraries/BLE/examples/Client_Server",
                 "sizes": [{
-                        "flash_bytes": 947585,
-                        "flash_percentage": 72,
-                        "ram_bytes": 35796,
-                        "ram_percentage": 11
-                        }]
-                },
-{"name": "libraries/BLE/examples/Client_multiconnect",
-                "sizes": [{
-                        "flash_bytes": 663485,
+                        "flash_bytes": 670771,
                         "flash_percentage": 21,
-                        "ram_bytes": 17924,
+                        "ram_bytes": 17852,
                         "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/DNSServer/examples/CaptivePortal",
+{"name": "libraries/Console/examples/ConsoleSysInfo",
                 "sizes": [{
-                        "flash_bytes": 1002647,
-                        "flash_percentage": 76,
-                        "ram_bytes": 37532,
-                        "ram_percentage": 11
+                        "flash_bytes": 323018,
+                        "flash_percentage": 10,
+                        "ram_bytes": 13460,
+                        "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESP32/examples/AnalogOut/LEDCSoftwareFade",
+{"name": "libraries/ESP32/examples/AnalogOut/ledcFrequency",
                 "sizes": [{
-                        "flash_bytes": 265966,
-                        "flash_percentage": 20,
+                        "flash_bytes": 267878,
+                        "flash_percentage": 9,
                         "ram_bytes": 13280,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESP32/examples/GPIO/FunctionalInterrupt",
+{"name": "libraries/ESP32/examples/GPIO/FunctionalInterruptLambda",
                 "sizes": [{
-                        "flash_bytes": 288006,
-                        "flash_percentage": 22,
-                        "ram_bytes": 13912,
+                        "flash_bytes": 305226,
+                        "flash_percentage": 10,
+                        "ram_bytes": 14384,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/BaudRateDetect_Demo",
+{"name": "libraries/ESP32/examples/Serial/HardwareFlowControl_Demo",
                 "sizes": [{
-                        "flash_bytes": 281378,
-                        "flash_percentage": 21,
-                        "ram_bytes": 13304,
+                        "flash_bytes": 284822,
+                        "flash_percentage": 9,
+                        "ram_bytes": 13312,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/print64bitVariable",
+{"name": "libraries/ESP32/examples/Template/ExampleTemplate",
                 "sizes": [{
-                        "flash_bytes": 282910,
-                        "flash_percentage": 22,
-                        "ram_bytes": 13304,
+                        "flash_bytes": 256296,
+                        "flash_percentage": 8,
+                        "ram_bytes": 13136,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESP32/examples/TWAI/TWAIreceive",
+{"name": "libraries/ESP_I2S/examples/ES8388_loopback",
                 "sizes": [{
-                        "flash_bytes": 286970,
-                        "flash_percentage": 22,
-                        "ram_bytes": 13304,
-                        "ram_percentage": 4
+                        "flash_bytes": 367454,
+                        "flash_percentage": 28,
+                        "ram_bytes": 14808,
+                        "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/ESPmDNS/examples/mDNS_Web_Server",
+{"name": "libraries/ESP_NOW/examples/ESP_NOW_Broadcast_Master",
                 "sizes": [{
-                        "flash_bytes": 1008997,
-                        "flash_percentage": 77,
-                        "ram_bytes": 39140,
-                        "ram_percentage": 12
-                        }]
-                },
-{"name": "libraries/Ethernet/examples/ETH_W5500_Arduino_SPI",
-                "sizes": [{
-                        "flash_bytes": 590764,
-                        "flash_percentage": 45,
-                        "ram_bytes": 19720,
-                        "ram_percentage": 6
-                        }]
-                },
-{"name": "libraries/HTTPClient/examples/BasicHttpsClient",
-                "sizes": [{
-                        "flash_bytes": 1147095,
-                        "flash_percentage": 88,
-                        "ram_bytes": 37868,
-                        "ram_percentage": 12
-                        }]
-                },
-{"name": "libraries/Hash/examples/PBKDF2_HMAC",
-                "sizes": [{
-                        "flash_bytes": 298632,
-                        "flash_percentage": 23,
-                        "ram_bytes": 13304,
-                        "ram_percentage": 4
-                        }]
-                },
-{"name": "libraries/LittleFS/examples/LITTLEFS_time",
-                "sizes": [{
-                        "flash_bytes": 1014119,
-                        "flash_percentage": 77,
-                        "ram_bytes": 37292,
+                        "flash_bytes": 957031,
+                        "flash_percentage": 73,
+                        "ram_bytes": 35988,
                         "ram_percentage": 11
                         }]
                 },
-{"name": "libraries/Matter/examples/Control/MatterFan",
+{"name": "libraries/Matter/examples/Advanced/MatterLambdaSingleCallbackManyEPs",
                 "sizes": [{
-                        "flash_bytes": 1969475,
-                        "flash_percentage": 63,
-                        "ram_bytes": 85220,
+                        "flash_bytes": 1936501,
+                        "flash_percentage": 62,
+                        "ram_bytes": 84556,
                         "ram_percentage": 26
                         }]
                 },
-{"name": "libraries/Matter/examples/Lighting/MatterDimmableLight",
+{"name": "libraries/Matter/examples/Control/MatterSmartButton",
                 "sizes": [{
-                        "flash_bytes": 1968539,
-                        "flash_percentage": 63,
-                        "ram_bytes": 85076,
+                        "flash_bytes": 1947647,
+                        "flash_percentage": 62,
+                        "ram_bytes": 84268,
                         "ram_percentage": 26
                         }]
                 },
-{"name": "libraries/WebServer/examples/FSBrowser",
+{"name": "libraries/Matter/examples/Lighting/MatterOnOffLight",
                 "sizes": [{
-                        "flash_bytes": 1088857,
-                        "flash_percentage": 83,
-                        "ram_bytes": 39660,
+                        "flash_bytes": 1961041,
+                        "flash_percentage": 62,
+                        "ram_bytes": 85060,
+                        "ram_percentage": 26
+                        }]
+                },
+{"name": "libraries/NetworkClientSecure/examples/WiFiClientSecureBuiltinCACertBundle",
+                "sizes": [{
+                        "flash_bytes": 1129471,
+                        "flash_percentage": 36,
+                        "ram_bytes": 37596,
+                        "ram_percentage": 11
+                        }]
+                },
+{"name": "libraries/RainMaker/examples/RMakerCustomAirCooler",
+                "sizes": [{
+                        "flash_bytes": 1735071,
+                        "flash_percentage": 43,
+                        "ram_bytes": 42724,
+                        "ram_percentage": 13
+                        }]
+                },
+{"name": "libraries/WebServer/examples/MultiHomedServers",
+                "sizes": [{
+                        "flash_bytes": 1057873,
+                        "flash_percentage": 81,
+                        "ram_bytes": 39908,
                         "ram_percentage": 12
                         }]
                 },
-{"name": "libraries/WebServer/examples/WebUpdate",
+{"name": "libraries/WiFi/examples/WiFiScanAsync",
                 "sizes": [{
-                        "flash_bytes": 1076171,
-                        "flash_percentage": 82,
-                        "ram_bytes": 40652,
-                        "ram_percentage": 12
+                        "flash_bytes": 944011,
+                        "flash_percentage": 72,
+                        "ram_bytes": 35764,
+                        "ram_percentage": 11
                         }]
                 },
-{"name": "libraries/WiFi/examples/WiFiMultiAdvanced",
+{"name": "libraries/WiFi/examples/WiFiSmartConfig",
                 "sizes": [{
-                        "flash_bytes": 1134131,
-                        "flash_percentage": 87,
-                        "ram_bytes": 37836,
-                        "ram_percentage": 12
+                        "flash_bytes": 983353,
+                        "flash_percentage": 75,
+                        "ram_bytes": 36084,
+                        "ram_percentage": 11
+                        }]
+                },
+{"name": "libraries/Zigbee/examples/Zigbee_Multistate_Input_Output",
+                "sizes": [{
+                        "flash_bytes": 666580,
+                        "flash_percentage": 51,
+                        "ram_bytes": 29520,
+                        "ram_percentage": 9
                         }]
                 }
 ]
@@ -308,171 +284,179 @@
 { "board": "espressif:esp32:esp32c5",
                 "target": "esp32c5",
                 "sketches": [
-{"name": "libraries/AsyncUDP/examples/AsyncUDPClient",
+{"name": "libraries/BLE/examples/Client_Server",
                 "sizes": [{
-                        "flash_bytes": 1026355,
-                        "flash_percentage": 78,
-                        "ram_bytes": 48084,
-                        "ram_percentage": 15
-                        }]
-                },
-{"name": "libraries/BLE/examples/Client_multiconnect",
-                "sizes": [{
-                        "flash_bytes": 834629,
+                        "flash_bytes": 841931,
                         "flash_percentage": 27,
-                        "ram_bytes": 22732,
+                        "ram_bytes": 22668,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/DNSServer/examples/CaptivePortal",
+{"name": "libraries/Console/examples/ConsoleSysInfo",
                 "sizes": [{
-                        "flash_bytes": 1081557,
-                        "flash_percentage": 83,
-                        "ram_bytes": 49812,
+                        "flash_bytes": 343518,
+                        "flash_percentage": 11,
+                        "ram_bytes": 17244,
+                        "ram_percentage": 5
+                        }]
+                },
+{"name": "libraries/ESP32/examples/AnalogOut/ledcFrequency",
+                "sizes": [{
+                        "flash_bytes": 287520,
+                        "flash_percentage": 9,
+                        "ram_bytes": 17000,
+                        "ram_percentage": 5
+                        }]
+                },
+{"name": "libraries/ESP32/examples/GPIO/FunctionalInterruptLambda",
+                "sizes": [{
+                        "flash_bytes": 324858,
+                        "flash_percentage": 10,
+                        "ram_bytes": 17652,
+                        "ram_percentage": 5
+                        }]
+                },
+{"name": "libraries/ESP32/examples/Serial/HardwareFlowControl_Demo",
+                "sizes": [{
+                        "flash_bytes": 305712,
+                        "flash_percentage": 10,
+                        "ram_bytes": 17104,
+                        "ram_percentage": 5
+                        }]
+                },
+{"name": "libraries/ESP32/examples/Template/ExampleTemplate",
+                "sizes": [{
+                        "flash_bytes": 275098,
+                        "flash_percentage": 9,
+                        "ram_bytes": 16840,
+                        "ram_percentage": 5
+                        }]
+                },
+{"name": "libraries/ESP_I2S/examples/ES8388_loopback",
+                "sizes": [{
+                        "flash_bytes": 388194,
+                        "flash_percentage": 30,
+                        "ram_bytes": 18636,
+                        "ram_percentage": 6
+                        }]
+                },
+{"name": "libraries/ESP_NOW/examples/ESP_NOW_Broadcast_Master",
+                "sizes": [{
+                        "flash_bytes": 1036309,
+                        "flash_percentage": 79,
+                        "ram_bytes": 48284,
                         "ram_percentage": 15
                         }]
                 },
-{"name": "libraries/ESP32/examples/AnalogOut/LEDCSoftwareFade",
+{"name": "libraries/Matter/examples/Advanced/MatterLambdaSingleCallbackManyEPs",
                 "sizes": [{
-                        "flash_bytes": 285430,
-                        "flash_percentage": 22,
-                        "ram_bytes": 17016,
-                        "ram_percentage": 5
-                        }]
-                },
-{"name": "libraries/ESP32/examples/GPIO/FunctionalInterrupt",
-                "sizes": [{
-                        "flash_bytes": 309408,
-                        "flash_percentage": 24,
-                        "ram_bytes": 17784,
-                        "ram_percentage": 5
-                        }]
-                },
-{"name": "libraries/ESP32/examples/Serial/BaudRateDetect_Demo",
-                "sizes": [{
-                        "flash_bytes": 302368,
-                        "flash_percentage": 23,
-                        "ram_bytes": 17096,
-                        "ram_percentage": 5
-                        }]
-                },
-{"name": "libraries/ESP32/examples/Serial/print64bitVariable",
-                "sizes": [{
-                        "flash_bytes": 303774,
-                        "flash_percentage": 23,
-                        "ram_bytes": 17096,
-                        "ram_percentage": 5
-                        }]
-                },
-{"name": "libraries/ESPmDNS/examples/mDNS_Web_Server",
-                "sizes": [{
-                        "flash_bytes": 1088493,
-                        "flash_percentage": 83,
-                        "ram_bytes": 51780,
-                        "ram_percentage": 16
-                        }]
-                },
-{"name": "libraries/Ethernet/examples/ETH_W5500_Arduino_SPI",
-                "sizes": [{
-                        "flash_bytes": 610888,
-                        "flash_percentage": 47,
-                        "ram_bytes": 23040,
-                        "ram_percentage": 7
-                        }]
-                },
-{"name": "libraries/HTTPClient/examples/BasicHttpsClient",
-                "sizes": [{
-                        "flash_bytes": 1226335,
-                        "flash_percentage": 94,
-                        "ram_bytes": 50156,
-                        "ram_percentage": 15
-                        }]
-                },
-{"name": "libraries/Hash/examples/PBKDF2_HMAC",
-                "sizes": [{
-                        "flash_bytes": 319506,
-                        "flash_percentage": 24,
-                        "ram_bytes": 17096,
-                        "ram_percentage": 5
-                        }]
-                },
-{"name": "libraries/LittleFS/examples/LITTLEFS_time",
-                "sizes": [{
-                        "flash_bytes": 1093125,
-                        "flash_percentage": 83,
-                        "ram_bytes": 49604,
-                        "ram_percentage": 15
-                        }]
-                },
-{"name": "libraries/Matter/examples/Control/MatterFan",
-                "sizes": [{
-                        "flash_bytes": 2187113,
-                        "flash_percentage": 70,
-                        "ram_bytes": 97164,
+                        "flash_bytes": 2152873,
+                        "flash_percentage": 68,
+                        "ram_bytes": 96944,
                         "ram_percentage": 30
                         }]
                 },
-{"name": "libraries/Matter/examples/Lighting/MatterDimmableLight",
+{"name": "libraries/Matter/examples/Control/MatterSmartButton",
                 "sizes": [{
-                        "flash_bytes": 2183583,
+                        "flash_bytes": 2164213,
                         "flash_percentage": 69,
-                        "ram_bytes": 96860,
+                        "ram_bytes": 96656,
+                        "ram_percentage": 29
+                        }]
+                },
+{"name": "libraries/Matter/examples/Lighting/MatterOnOffLight",
+                "sizes": [{
+                        "flash_bytes": 2176055,
+                        "flash_percentage": 69,
+                        "ram_bytes": 96836,
                         "ram_percentage": 30
                         }]
                 },
-{"name": "libraries/OpenThread/examples/CLI/UDP/udp_sensor_collector",
+{"name": "libraries/NetworkClientSecure/examples/WiFiClientSecureBuiltinCACertBundle",
                 "sizes": [{
-                        "flash_bytes": 1216871,
-                        "flash_percentage": 93,
-                        "ram_bytes": 86096,
-                        "ram_percentage": 26
+                        "flash_bytes": 1208431,
+                        "flash_percentage": 38,
+                        "ram_bytes": 49900,
+                        "ram_percentage": 15
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/SimpleThreadNetwork/LeaderNode",
+{"name": "libraries/OpenThread/examples/CLI/COAP/coap_switch",
                 "sizes": [{
-                        "flash_bytes": 1084167,
-                        "flash_percentage": 83,
-                        "ram_bytes": 63936,
+                        "flash_bytes": 1212359,
+                        "flash_percentage": 92,
+                        "ram_bytes": 64588,
                         "ram_percentage": 20
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/ThreadScan/ThreadScan_Discover",
+{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_Light_Switch/light",
                 "sizes": [{
-                        "flash_bytes": 1080753,
-                        "flash_percentage": 82,
-                        "ram_bytes": 63752,
+                        "flash_bytes": 1112449,
+                        "flash_percentage": 85,
+                        "ram_bytes": 64004,
+                        "ram_percentage": 20
+                        }]
+                },
+{"name": "libraries/OpenThread/examples/Native/ThreadDNSSD/ThreadDNSSD_Query",
+                "sizes": [{
+                        "flash_bytes": 1091357,
+                        "flash_percentage": 83,
+                        "ram_bytes": 63776,
                         "ram_percentage": 19
                         }]
                 },
-{"name": "libraries/WebServer/examples/FSBrowser",
+{"name": "libraries/RainMaker/examples/RMakerCustomAirCooler",
                 "sizes": [{
-                        "flash_bytes": 1170829,
-                        "flash_percentage": 89,
-                        "ram_bytes": 52468,
+                        "flash_bytes": 1949683,
+                        "flash_percentage": 48,
+                        "ram_bytes": 54156,
+                        "ram_percentage": 17
+                        }]
+                },
+{"name": "libraries/WebServer/examples/MultiHomedServers",
+                "sizes": [{
+                        "flash_bytes": 1135955,
+                        "flash_percentage": 87,
+                        "ram_bytes": 51952,
                         "ram_percentage": 16
                         }]
                 },
-{"name": "libraries/WebServer/examples/WebUpdate",
+{"name": "libraries/WiFi/examples/WiFiScanAsync",
                 "sizes": [{
-                        "flash_bytes": 1154139,
-                        "flash_percentage": 88,
-                        "ram_bytes": 52688,
-                        "ram_percentage": 16
-                        }]
-                },
-{"name": "libraries/WiFi/examples/WiFiMultiAdvanced",
-                "sizes": [{
-                        "flash_bytes": 1213389,
-                        "flash_percentage": 93,
-                        "ram_bytes": 50132,
+                        "flash_bytes": 1022773,
+                        "flash_percentage": 78,
+                        "ram_bytes": 48036,
                         "ram_percentage": 15
                         }]
                 },
-{"name": "libraries/Zigbee/examples/Zigbee_Illuminance_Sensor",
+{"name": "libraries/WiFi/examples/WiFiSmartConfig",
                 "sizes": [{
-                        "flash_bytes": 671291,
-                        "flash_percentage": 51,
-                        "ram_bytes": 36872,
+                        "flash_bytes": 1062573,
+                        "flash_percentage": 81,
+                        "ram_bytes": 48356,
+                        "ram_percentage": 15
+                        }]
+                },
+{"name": "libraries/Zigbee/examples/Zigbee_CarbonDioxide_Sensor",
+                "sizes": [{
+                        "flash_bytes": 652867,
+                        "flash_percentage": 50,
+                        "ram_bytes": 36304,
+                        "ram_percentage": 11
+                        }]
+                },
+{"name": "libraries/Zigbee/examples/Zigbee_Multistate_Input_Output",
+                "sizes": [{
+                        "flash_bytes": 768575,
+                        "flash_percentage": 59,
+                        "ram_bytes": 39868,
+                        "ram_percentage": 12
+                        }]
+                },
+{"name": "libraries/Zigbee/examples/Zigbee_Temperature_Sensor",
+                "sizes": [{
+                        "flash_bytes": 682033,
+                        "flash_percentage": 52,
+                        "ram_bytes": 36472,
                         "ram_percentage": 11
                         }]
                 }
@@ -481,179 +465,179 @@
 { "board": "espressif:esp32:esp32c6",
                 "target": "esp32c6",
                 "sketches": [
-{"name": "libraries/AsyncUDP/examples/AsyncUDPClient",
+{"name": "libraries/BLE/examples/Client_Server",
                 "sizes": [{
-                        "flash_bytes": 974139,
-                        "flash_percentage": 74,
-                        "ram_bytes": 41296,
-                        "ram_percentage": 13
-                        }]
-                },
-{"name": "libraries/BLE/examples/Client_multiconnect",
-                "sizes": [{
-                        "flash_bytes": 750105,
+                        "flash_bytes": 757407,
                         "flash_percentage": 24,
-                        "ram_bytes": 18084,
+                        "ram_bytes": 18028,
                         "ram_percentage": 6
                         }]
                 },
-{"name": "libraries/DNSServer/examples/CaptivePortal",
+{"name": "libraries/Console/examples/ConsoleSysInfo",
                 "sizes": [{
-                        "flash_bytes": 1029621,
-                        "flash_percentage": 79,
-                        "ram_bytes": 43040,
-                        "ram_percentage": 13
-                        }]
-                },
-{"name": "libraries/ESP32/examples/AnalogOut/LEDCSoftwareFade",
-                "sizes": [{
-                        "flash_bytes": 242120,
-                        "flash_percentage": 18,
-                        "ram_bytes": 13516,
+                        "flash_bytes": 282266,
+                        "flash_percentage": 9,
+                        "ram_bytes": 13724,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESP32/examples/GPIO/FunctionalInterrupt",
+{"name": "libraries/ESP32/examples/AnalogOut/ledcFrequency",
                 "sizes": [{
-                        "flash_bytes": 266420,
-                        "flash_percentage": 20,
-                        "ram_bytes": 14264,
+                        "flash_bytes": 244250,
+                        "flash_percentage": 8,
+                        "ram_bytes": 13500,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/BaudRateDetect_Demo",
+{"name": "libraries/ESP32/examples/GPIO/FunctionalInterruptLambda",
                 "sizes": [{
-                        "flash_bytes": 259474,
-                        "flash_percentage": 20,
-                        "ram_bytes": 13568,
+                        "flash_bytes": 282998,
+                        "flash_percentage": 9,
+                        "ram_bytes": 14744,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/print64bitVariable",
+{"name": "libraries/ESP32/examples/Serial/HardwareFlowControl_Demo",
                 "sizes": [{
-                        "flash_bytes": 260890,
-                        "flash_percentage": 20,
-                        "ram_bytes": 13568,
-                        "ram_percentage": 4
-                        }]
-                },
-{"name": "libraries/ESP32/examples/TWAI/TWAIreceive",
-                "sizes": [{
-                        "flash_bytes": 264974,
-                        "flash_percentage": 20,
+                        "flash_bytes": 262700,
+                        "flash_percentage": 8,
                         "ram_bytes": 13584,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESPmDNS/examples/mDNS_Web_Server",
+{"name": "libraries/ESP32/examples/Template/ExampleTemplate",
                 "sizes": [{
-                        "flash_bytes": 1036029,
-                        "flash_percentage": 79,
-                        "ram_bytes": 44648,
-                        "ram_percentage": 14
-                        }]
-                },
-{"name": "libraries/Ethernet/examples/ETH_W5500_Arduino_SPI",
-                "sizes": [{
-                        "flash_bytes": 569604,
-                        "flash_percentage": 43,
-                        "ram_bytes": 20032,
-                        "ram_percentage": 6
-                        }]
-                },
-{"name": "libraries/HTTPClient/examples/BasicHttpsClient",
-                "sizes": [{
-                        "flash_bytes": 1158961,
-                        "flash_percentage": 88,
-                        "ram_bytes": 43376,
-                        "ram_percentage": 13
-                        }]
-                },
-{"name": "libraries/Hash/examples/PBKDF2_HMAC",
-                "sizes": [{
-                        "flash_bytes": 276486,
-                        "flash_percentage": 21,
-                        "ram_bytes": 13568,
+                        "flash_bytes": 232204,
+                        "flash_percentage": 7,
+                        "ram_bytes": 13312,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/LittleFS/examples/LITTLEFS_time",
+{"name": "libraries/ESP_I2S/examples/ES8388_loopback",
                 "sizes": [{
-                        "flash_bytes": 1031587,
-                        "flash_percentage": 79,
-                        "ram_bytes": 42832,
+                        "flash_bytes": 346420,
+                        "flash_percentage": 26,
+                        "ram_bytes": 15712,
+                        "ram_percentage": 5
+                        }]
+                },
+{"name": "libraries/ESP_NOW/examples/ESP_NOW_Broadcast_Master",
+                "sizes": [{
+                        "flash_bytes": 983781,
+                        "flash_percentage": 75,
+                        "ram_bytes": 41496,
                         "ram_percentage": 13
                         }]
                 },
-{"name": "libraries/Matter/examples/Control/MatterFan",
+{"name": "libraries/Matter/examples/Advanced/MatterLambdaSingleCallbackManyEPs",
                 "sizes": [{
-                        "flash_bytes": 2726977,
-                        "flash_percentage": 87,
-                        "ram_bytes": 138460,
+                        "flash_bytes": 2690691,
+                        "flash_percentage": 86,
+                        "ram_bytes": 137524,
                         "ram_percentage": 42
                         }]
                 },
-{"name": "libraries/Matter/examples/Lighting/MatterDimmableLight",
+{"name": "libraries/Matter/examples/Control/MatterSmartButton",
                 "sizes": [{
-                        "flash_bytes": 2722525,
-                        "flash_percentage": 87,
-                        "ram_bytes": 138052,
+                        "flash_bytes": 2701749,
+                        "flash_percentage": 86,
+                        "ram_bytes": 137220,
                         "ram_percentage": 42
                         }]
                 },
-{"name": "libraries/OpenThread/examples/CLI/UDP/udp_sensor_collector",
+{"name": "libraries/Matter/examples/Lighting/MatterOnOffLight",
                 "sizes": [{
-                        "flash_bytes": 1139951,
-                        "flash_percentage": 87,
-                        "ram_bytes": 81508,
-                        "ram_percentage": 25
+                        "flash_bytes": 2715021,
+                        "flash_percentage": 86,
+                        "ram_bytes": 138028,
+                        "ram_percentage": 42
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/SimpleThreadNetwork/LeaderNode",
+{"name": "libraries/NetworkClientSecure/examples/WiFiClientSecureBuiltinCACertBundle",
                 "sizes": [{
-                        "flash_bytes": 1025411,
-                        "flash_percentage": 78,
-                        "ram_bytes": 59348,
-                        "ram_percentage": 18
+                        "flash_bytes": 1156493,
+                        "flash_percentage": 37,
+                        "ram_bytes": 43104,
+                        "ram_percentage": 13
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/ThreadScan/ThreadScan_Discover",
+{"name": "libraries/OpenThread/examples/CLI/COAP/coap_switch",
                 "sizes": [{
-                        "flash_bytes": 1022007,
-                        "flash_percentage": 78,
-                        "ram_bytes": 59164,
-                        "ram_percentage": 18
-                        }]
-                },
-{"name": "libraries/WebServer/examples/FSBrowser",
-                "sizes": [{
-                        "flash_bytes": 1119033,
-                        "flash_percentage": 85,
-                        "ram_bytes": 45360,
-                        "ram_percentage": 14
-                        }]
-                },
-{"name": "libraries/WebServer/examples/WebUpdate",
-                "sizes": [{
-                        "flash_bytes": 1102833,
-                        "flash_percentage": 84,
-                        "ram_bytes": 46152,
-                        "ram_percentage": 14
-                        }]
-                },
-{"name": "libraries/WiFi/examples/WiFiMultiAdvanced",
-                "sizes": [{
-                        "flash_bytes": 1153159,
+                        "flash_bytes": 1154733,
                         "flash_percentage": 88,
-                        "ram_bytes": 43352,
+                        "ram_bytes": 60604,
+                        "ram_percentage": 18
+                        }]
+                },
+{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_Light_Switch/light",
+                "sizes": [{
+                        "flash_bytes": 1054891,
+                        "flash_percentage": 80,
+                        "ram_bytes": 60028,
+                        "ram_percentage": 18
+                        }]
+                },
+{"name": "libraries/OpenThread/examples/Native/ThreadDNSSD/ThreadDNSSD_Query",
+                "sizes": [{
+                        "flash_bytes": 1032607,
+                        "flash_percentage": 79,
+                        "ram_bytes": 59188,
+                        "ram_percentage": 18
+                        }]
+                },
+{"name": "libraries/RainMaker/examples/RMakerCustomAirCooler",
+                "sizes": [{
+                        "flash_bytes": 1869029,
+                        "flash_percentage": 46,
+                        "ram_bytes": 47944,
+                        "ram_percentage": 15
+                        }]
+                },
+{"name": "libraries/WebServer/examples/MultiHomedServers",
+                "sizes": [{
+                        "flash_bytes": 1084565,
+                        "flash_percentage": 83,
+                        "ram_bytes": 45400,
+                        "ram_percentage": 14
+                        }]
+                },
+{"name": "libraries/WiFi/examples/WiFiScanAsync",
+                "sizes": [{
+                        "flash_bytes": 970563,
+                        "flash_percentage": 74,
+                        "ram_bytes": 41256,
                         "ram_percentage": 13
                         }]
                 },
-{"name": "libraries/Zigbee/examples/Zigbee_Illuminance_Sensor",
+{"name": "libraries/WiFi/examples/WiFiSmartConfig",
                 "sizes": [{
-                        "flash_bytes": 612417,
-                        "flash_percentage": 47,
-                        "ram_bytes": 32324,
+                        "flash_bytes": 1010089,
+                        "flash_percentage": 77,
+                        "ram_bytes": 41584,
+                        "ram_percentage": 13
+                        }]
+                },
+{"name": "libraries/Zigbee/examples/Zigbee_CarbonDioxide_Sensor",
+                "sizes": [{
+                        "flash_bytes": 592971,
+                        "flash_percentage": 45,
+                        "ram_bytes": 31732,
+                        "ram_percentage": 10
+                        }]
+                },
+{"name": "libraries/Zigbee/examples/Zigbee_Multistate_Input_Output",
+                "sizes": [{
+                        "flash_bytes": 708237,
+                        "flash_percentage": 54,
+                        "ram_bytes": 35312,
+                        "ram_percentage": 11
+                        }]
+                },
+{"name": "libraries/Zigbee/examples/Zigbee_Temperature_Sensor",
+                "sizes": [{
+                        "flash_bytes": 605703,
+                        "flash_percentage": 46,
+                        "ram_bytes": 31916,
                         "ram_percentage": 10
                         }]
                 }
@@ -662,115 +646,131 @@
 { "board": "espressif:esp32:esp32h2",
                 "target": "esp32h2",
                 "sketches": [
-{"name": "libraries/BLE/examples/Client_multiconnect",
+{"name": "libraries/BLE/examples/Client_Server",
                 "sizes": [{
-                        "flash_bytes": 781625,
+                        "flash_bytes": 788919,
                         "flash_percentage": 25,
-                        "ram_bytes": 16460,
+                        "ram_bytes": 16404,
                         "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/ESP32/examples/AnalogOut/LEDCSoftwareFade",
+{"name": "libraries/Console/examples/ConsoleSysInfo",
                 "sizes": [{
-                        "flash_bytes": 268594,
-                        "flash_percentage": 9,
-                        "ram_bytes": 13328,
+                        "flash_bytes": 324772,
+                        "flash_percentage": 10,
+                        "ram_bytes": 13464,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESP32/examples/GPIO/FunctionalInterrupt",
+{"name": "libraries/ESP32/examples/AnalogOut/ledcFrequency",
                 "sizes": [{
-                        "flash_bytes": 291074,
+                        "flash_bytes": 270684,
                         "flash_percentage": 9,
-                        "ram_bytes": 13988,
+                        "ram_bytes": 13312,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/BaudRateDetect_Demo",
+{"name": "libraries/ESP32/examples/GPIO/FunctionalInterruptLambda",
                 "sizes": [{
-                        "flash_bytes": 283712,
-                        "flash_percentage": 9,
-                        "ram_bytes": 13284,
+                        "flash_bytes": 307772,
+                        "flash_percentage": 10,
+                        "ram_bytes": 14444,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/print64bitVariable",
+{"name": "libraries/ESP32/examples/Serial/HardwareFlowControl_Demo",
                 "sizes": [{
-                        "flash_bytes": 285192,
+                        "flash_bytes": 287108,
                         "flash_percentage": 9,
-                        "ram_bytes": 13284,
-                        "ram_percentage": 4
-                        }]
-                },
-{"name": "libraries/ESP32/examples/TWAI/TWAIreceive",
-                "sizes": [{
-                        "flash_bytes": 289182,
-                        "flash_percentage": 22,
                         "ram_bytes": 13300,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/Ethernet/examples/ETH_W5500_Arduino_SPI",
+{"name": "libraries/ESP32/examples/Template/ExampleTemplate",
                 "sizes": [{
-                        "flash_bytes": 592882,
-                        "flash_percentage": 45,
-                        "ram_bytes": 19756,
-                        "ram_percentage": 6
-                        }]
-                },
-{"name": "libraries/Hash/examples/PBKDF2_HMAC",
-                "sizes": [{
-                        "flash_bytes": 300890,
-                        "flash_percentage": 23,
-                        "ram_bytes": 13284,
+                        "flash_bytes": 258170,
+                        "flash_percentage": 8,
+                        "ram_bytes": 13124,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/Matter/examples/Control/MatterFan",
+{"name": "libraries/ESP_I2S/examples/ES8388_loopback",
                 "sizes": [{
-                        "flash_bytes": 2281215,
-                        "flash_percentage": 73,
-                        "ram_bytes": 100320,
-                        "ram_percentage": 31
+                        "flash_bytes": 370628,
+                        "flash_percentage": 28,
+                        "ram_bytes": 15492,
+                        "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/Matter/examples/Lighting/MatterDimmableLight",
+{"name": "libraries/Matter/examples/Advanced/MatterLambdaSingleCallbackManyEPs",
                 "sizes": [{
-                        "flash_bytes": 2276925,
+                        "flash_bytes": 2243871,
+                        "flash_percentage": 71,
+                        "ram_bytes": 99544,
+                        "ram_percentage": 30
+                        }]
+                },
+{"name": "libraries/Matter/examples/Control/MatterSmartButton",
+                "sizes": [{
+                        "flash_bytes": 2255291,
                         "flash_percentage": 72,
-                        "ram_bytes": 100048,
+                        "ram_bytes": 99256,
+                        "ram_percentage": 30
+                        }]
+                },
+{"name": "libraries/Matter/examples/Lighting/MatterOnOffLight",
+                "sizes": [{
+                        "flash_bytes": 2268165,
+                        "flash_percentage": 72,
+                        "ram_bytes": 100024,
                         "ram_percentage": 31
                         }]
                 },
-{"name": "libraries/OpenThread/examples/CLI/UDP/udp_sensor_collector",
+{"name": "libraries/OpenThread/examples/CLI/COAP/coap_switch",
                 "sizes": [{
-                        "flash_bytes": 1162595,
-                        "flash_percentage": 89,
-                        "ram_bytes": 79808,
-                        "ram_percentage": 24
+                        "flash_bytes": 1159843,
+                        "flash_percentage": 88,
+                        "ram_bytes": 58904,
+                        "ram_percentage": 18
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/SimpleThreadNetwork/LeaderNode",
+{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_Light_Switch/light",
                 "sizes": [{
-                        "flash_bytes": 1029791,
+                        "flash_bytes": 1059209,
+                        "flash_percentage": 81,
+                        "ram_bytes": 58328,
+                        "ram_percentage": 18
+                        }]
+                },
+{"name": "libraries/OpenThread/examples/Native/ThreadDNSSD/ThreadDNSSD_Query",
+                "sizes": [{
+                        "flash_bytes": 1036981,
                         "flash_percentage": 79,
-                        "ram_bytes": 57664,
+                        "ram_bytes": 57496,
                         "ram_percentage": 18
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/ThreadScan/ThreadScan_Discover",
+{"name": "libraries/Zigbee/examples/Zigbee_CarbonDioxide_Sensor",
                 "sizes": [{
-                        "flash_bytes": 1026385,
-                        "flash_percentage": 78,
-                        "ram_bytes": 57472,
-                        "ram_percentage": 18
+                        "flash_bytes": 587479,
+                        "flash_percentage": 45,
+                        "ram_bytes": 30008,
+                        "ram_percentage": 9
                         }]
                 },
-{"name": "libraries/Zigbee/examples/Zigbee_Illuminance_Sensor",
+{"name": "libraries/Zigbee/examples/Zigbee_Multistate_Input_Output",
                 "sizes": [{
-                        "flash_bytes": 606229,
-                        "flash_percentage": 46,
-                        "ram_bytes": 30560,
+                        "flash_bytes": 702769,
+                        "flash_percentage": 54,
+                        "ram_bytes": 33596,
+                        "ram_percentage": 10
+                        }]
+                },
+{"name": "libraries/Zigbee/examples/Zigbee_Temperature_Sensor",
+                "sizes": [{
+                        "flash_bytes": 616631,
+                        "flash_percentage": 47,
+                        "ram_bytes": 30192,
                         "ram_percentage": 9
                         }]
                 }
@@ -779,119 +779,79 @@
 { "board": "espressif:esp32:esp32p4",
                 "target": "esp32p4",
                 "sketches": [
-{"name": "libraries/AsyncUDP/examples/AsyncUDPClient",
+{"name": "libraries/BLE/examples/Client_Server",
                 "sizes": [{
-                        "flash_bytes": 846316,
-                        "flash_percentage": 65,
-                        "ram_bytes": 28928,
-                        "ram_percentage": 9
-                        }]
-                },
-{"name": "libraries/BLE/examples/Client_multiconnect",
-                "sizes": [{
-                        "flash_bytes": 871868,
+                        "flash_bytes": 879170,
                         "flash_percentage": 28,
-                        "ram_bytes": 26936,
+                        "ram_bytes": 26880,
                         "ram_percentage": 8
                         }]
                 },
-{"name": "libraries/DNSServer/examples/CaptivePortal",
+{"name": "libraries/Console/examples/ConsoleSysInfo",
                 "sizes": [{
-                        "flash_bytes": 906480,
-                        "flash_percentage": 69,
-                        "ram_bytes": 30688,
-                        "ram_percentage": 9
+                        "flash_bytes": 388964,
+                        "flash_percentage": 12,
+                        "ram_bytes": 22256,
+                        "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/AnalogOut/LEDCSoftwareFade",
+{"name": "libraries/ESP32/examples/AnalogOut/ledcFrequency",
                 "sizes": [{
-                        "flash_bytes": 328088,
-                        "flash_percentage": 25,
+                        "flash_bytes": 330174,
+                        "flash_percentage": 10,
                         "ram_bytes": 21800,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/GPIO/FunctionalInterrupt",
+{"name": "libraries/ESP32/examples/GPIO/FunctionalInterruptLambda",
                 "sizes": [{
-                        "flash_bytes": 351188,
-                        "flash_percentage": 27,
-                        "ram_bytes": 22776,
+                        "flash_bytes": 351052,
+                        "flash_percentage": 11,
+                        "ram_bytes": 22784,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/BaudRateDetect_Demo",
+{"name": "libraries/ESP32/examples/Serial/HardwareFlowControl_Demo",
                 "sizes": [{
-                        "flash_bytes": 347248,
-                        "flash_percentage": 26,
-                        "ram_bytes": 22104,
+                        "flash_bytes": 350358,
+                        "flash_percentage": 11,
+                        "ram_bytes": 22112,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/print64bitVariable",
+{"name": "libraries/ESP32/examples/Template/ExampleTemplate",
                 "sizes": [{
-                        "flash_bytes": 348396,
-                        "flash_percentage": 27,
-                        "ram_bytes": 22104,
+                        "flash_bytes": 318158,
+                        "flash_percentage": 10,
+                        "ram_bytes": 21616,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/TWAI/TWAIreceive",
+{"name": "libraries/ESP_I2S/examples/ES8388_loopback",
                 "sizes": [{
-                        "flash_bytes": 353156,
-                        "flash_percentage": 27,
-                        "ram_bytes": 22128,
+                        "flash_bytes": 421076,
+                        "flash_percentage": 32,
+                        "ram_bytes": 24312,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP_SR/examples/Basic",
+{"name": "libraries/NetworkClientSecure/examples/WiFiClientSecureBuiltinCACertBundle",
                 "sizes": [{
-                        "flash_bytes": 1819304,
-                        "flash_percentage": 43,
-                        "ram_bytes": 58160,
-                        "ram_percentage": 18
-                        }]
-                },
-{"name": "libraries/ESPmDNS/examples/mDNS_Web_Server",
-                "sizes": [{
-                        "flash_bytes": 914836,
-                        "flash_percentage": 70,
-                        "ram_bytes": 32664,
-                        "ram_percentage": 10
-                        }]
-                },
-{"name": "libraries/Ethernet/examples/ETH_W5500_Arduino_SPI",
-                "sizes": [{
-                        "flash_bytes": 638166,
-                        "flash_percentage": 49,
-                        "ram_bytes": 27872,
+                        "flash_bytes": 1117308,
+                        "flash_percentage": 36,
+                        "ram_bytes": 31072,
                         "ram_percentage": 9
                         }]
                 },
-{"name": "libraries/HTTPClient/examples/BasicHttpsClient",
+{"name": "libraries/SD_MMC/examples/SD2USBMSC",
                 "sizes": [{
-                        "flash_bytes": 1102580,
-                        "flash_percentage": 84,
-                        "ram_bytes": 31136,
-                        "ram_percentage": 10
+                        "flash_bytes": 525348,
+                        "flash_percentage": 40,
+                        "ram_bytes": 73064,
+                        "ram_percentage": 22
                         }]
                 },
-{"name": "libraries/Hash/examples/PBKDF2_HMAC",
-                "sizes": [{
-                        "flash_bytes": 364138,
-                        "flash_percentage": 28,
-                        "ram_bytes": 22104,
-                        "ram_percentage": 7
-                        }]
-                },
-{"name": "libraries/LittleFS/examples/LITTLEFS_time",
-                "sizes": [{
-                        "flash_bytes": 913228,
-                        "flash_percentage": 70,
-                        "ram_bytes": 30488,
-                        "ram_percentage": 9
-                        }]
-                },
-{"name": "libraries/USB/examples/Gamepad",
+{"name": "libraries/USB/examples/HIDVendor",
                 "sizes": [{
                         "flash_bytes": 321856,
                         "flash_percentage": 25,
@@ -899,35 +859,27 @@
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/USB/examples/USBHostGamepad",
+{"name": "libraries/USB/examples/USBHostCDC_MSC_HID",
                 "sizes": [{
-                        "flash_bytes": 436048,
-                        "flash_percentage": 33,
-                        "ram_bytes": 71728,
+                        "flash_bytes": 502434,
+                        "flash_percentage": 38,
+                        "ram_bytes": 72000,
                         "ram_percentage": 22
                         }]
                 },
-{"name": "libraries/WebServer/examples/FSBrowser",
+{"name": "libraries/WebServer/examples/MultiHomedServers",
                 "sizes": [{
-                        "flash_bytes": 998388,
-                        "flash_percentage": 76,
-                        "ram_bytes": 33632,
+                        "flash_bytes": 943620,
+                        "flash_percentage": 72,
+                        "ram_bytes": 32624,
                         "ram_percentage": 10
                         }]
                 },
-{"name": "libraries/WebServer/examples/WebUpdate",
+{"name": "libraries/WiFi/examples/WiFiScanAsync",
                 "sizes": [{
-                        "flash_bytes": 968506,
-                        "flash_percentage": 74,
-                        "ram_bytes": 33448,
-                        "ram_percentage": 10
-                        }]
-                },
-{"name": "libraries/WiFi/examples/WiFiMultiAdvanced",
-                "sizes": [{
-                        "flash_bytes": 1089770,
-                        "flash_percentage": 83,
-                        "ram_bytes": 31112,
+                        "flash_bytes": 842564,
+                        "flash_percentage": 64,
+                        "ram_bytes": 28896,
                         "ram_percentage": 9
                         }]
                 }
@@ -936,156 +888,148 @@
 { "board": "espressif:esp32:esp32s2",
                 "target": "esp32s2",
                 "sketches": [
-{"name": "libraries/AsyncUDP/examples/AsyncUDPClient",
+{"name": "libraries/Console/examples/ConsoleSysInfo",
                 "sizes": [{
-                        "flash_bytes": 820811,
-                        "flash_percentage": 63,
-                        "ram_bytes": 41112,
-                        "ram_percentage": 13
+                        "flash_bytes": 279448,
+                        "flash_percentage": 21,
+                        "ram_bytes": 16804,
+                        "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/DNSServer/examples/CaptivePortal",
+{"name": "libraries/ESP32/examples/AnalogOut/ledcFrequency",
                 "sizes": [{
-                        "flash_bytes": 867263,
-                        "flash_percentage": 66,
-                        "ram_bytes": 42864,
-                        "ram_percentage": 13
-                        }]
-                },
-{"name": "libraries/ESP32/examples/AnalogOut/LEDCSoftwareFade",
-                "sizes": [{
-                        "flash_bytes": 228797,
-                        "flash_percentage": 17,
+                        "flash_bytes": 230633,
+                        "flash_percentage": 18,
                         "ram_bytes": 16640,
                         "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/ESP32/examples/GPIO/FunctionalInterrupt",
+{"name": "libraries/ESP32/examples/GPIO/FunctionalInterruptLambda",
                 "sizes": [{
-                        "flash_bytes": 250828,
-                        "flash_percentage": 19,
-                        "ram_bytes": 17596,
+                        "flash_bytes": 265081,
+                        "flash_percentage": 20,
+                        "ram_bytes": 17456,
                         "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/BaudRateDetect_Demo",
+{"name": "libraries/ESP32/examples/Serial/HardwareFlowControl_Demo",
                 "sizes": [{
-                        "flash_bytes": 242804,
-                        "flash_percentage": 19,
-                        "ram_bytes": 16644,
-                        "ram_percentage": 5
-                        }]
-                },
-{"name": "libraries/ESP32/examples/Serial/print64bitVariable",
-                "sizes": [{
-                        "flash_bytes": 244116,
-                        "flash_percentage": 19,
-                        "ram_bytes": 16644,
-                        "ram_percentage": 5
-                        }]
-                },
-{"name": "libraries/ESP32/examples/TWAI/TWAIreceive",
-                "sizes": [{
-                        "flash_bytes": 248472,
+                        "flash_bytes": 245868,
                         "flash_percentage": 19,
                         "ram_bytes": 16652,
                         "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/ESPmDNS/examples/mDNS_Web_Server",
+{"name": "libraries/ESP32/examples/Template/ExampleTemplate",
                 "sizes": [{
-                        "flash_bytes": 873031,
-                        "flash_percentage": 67,
-                        "ram_bytes": 44808,
-                        "ram_percentage": 14
-                        }]
-                },
-{"name": "libraries/Ethernet/examples/ETH_W5500_Arduino_SPI",
-                "sizes": [{
-                        "flash_bytes": 518337,
-                        "flash_percentage": 40,
-                        "ram_bytes": 22684,
-                        "ram_percentage": 7
-                        }]
-                },
-{"name": "libraries/HTTPClient/examples/BasicHttpsClient",
-                "sizes": [{
-                        "flash_bytes": 1004279,
-                        "flash_percentage": 77,
-                        "ram_bytes": 43200,
-                        "ram_percentage": 13
-                        }]
-                },
-{"name": "libraries/Hash/examples/PBKDF2_HMAC",
-                "sizes": [{
-                        "flash_bytes": 256472,
-                        "flash_percentage": 20,
-                        "ram_bytes": 16644,
+                        "flash_bytes": 220280,
+                        "flash_percentage": 17,
+                        "ram_bytes": 16484,
                         "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/LittleFS/examples/LITTLEFS_time",
+{"name": "libraries/ESP_I2S/examples/ES8388_loopback",
                 "sizes": [{
-                        "flash_bytes": 879355,
-                        "flash_percentage": 67,
-                        "ram_bytes": 42656,
+                        "flash_bytes": 307537,
+                        "flash_percentage": 23,
+                        "ram_bytes": 18280,
+                        "ram_percentage": 6
+                        }]
+                },
+{"name": "libraries/ESP_NOW/examples/ESP_NOW_Broadcast_Master",
+                "sizes": [{
+                        "flash_bytes": 828611,
+                        "flash_percentage": 63,
+                        "ram_bytes": 41320,
                         "ram_percentage": 13
                         }]
                 },
-{"name": "libraries/Matter/examples/Control/MatterFan",
+{"name": "libraries/Matter/examples/Advanced/MatterLambdaSingleCallbackManyEPs",
                 "sizes": [{
-                        "flash_bytes": 1485640,
-                        "flash_percentage": 47,
-                        "ram_bytes": 88544,
+                        "flash_bytes": 1457499,
+                        "flash_percentage": 46,
+                        "ram_bytes": 88504,
                         "ram_percentage": 27
                         }]
                 },
-{"name": "libraries/Matter/examples/Lighting/MatterDimmableLight",
+{"name": "libraries/Matter/examples/Control/MatterSmartButton",
                 "sizes": [{
-                        "flash_bytes": 1484848,
+                        "flash_bytes": 1466871,
                         "flash_percentage": 47,
-                        "ram_bytes": 88432,
+                        "ram_bytes": 88200,
                         "ram_percentage": 27
                         }]
                 },
-{"name": "libraries/USB/examples/Gamepad",
+{"name": "libraries/Matter/examples/Lighting/MatterOnOffLight",
                 "sizes": [{
-                        "flash_bytes": 324004,
+                        "flash_bytes": 1478832,
+                        "flash_percentage": 47,
+                        "ram_bytes": 88392,
+                        "ram_percentage": 27
+                        }]
+                },
+{"name": "libraries/NetworkClientSecure/examples/WiFiClientSecureBuiltinCACertBundle",
+                "sizes": [{
+                        "flash_bytes": 992279,
+                        "flash_percentage": 32,
+                        "ram_bytes": 42944,
+                        "ram_percentage": 13
+                        }]
+                },
+{"name": "libraries/RainMaker/examples/RMakerCustomAirCooler",
+                "sizes": [{
+                        "flash_bytes": 1309513,
+                        "flash_percentage": 32,
+                        "ram_bytes": 45492,
+                        "ram_percentage": 14
+                        }]
+                },
+{"name": "libraries/USB/examples/HIDVendor",
+                "sizes": [{
+                        "flash_bytes": 324964,
                         "flash_percentage": 25,
-                        "ram_bytes": 49964,
+                        "ram_bytes": 49700,
                         "ram_percentage": 15
                         }]
                 },
-{"name": "libraries/USB/examples/USBHostGamepad",
+{"name": "libraries/USB/examples/USBHostCDC_MSC_HID",
                 "sizes": [{
-                        "flash_bytes": 316216,
-                        "flash_percentage": 24,
-                        "ram_bytes": 48772,
+                        "flash_bytes": 373752,
+                        "flash_percentage": 29,
+                        "ram_bytes": 49052,
                         "ram_percentage": 15
                         }]
                 },
-{"name": "libraries/WebServer/examples/FSBrowser",
+{"name": "libraries/WebServer/examples/MultiHomedServers",
                 "sizes": [{
-                        "flash_bytes": 942399,
-                        "flash_percentage": 72,
-                        "ram_bytes": 45360,
+                        "flash_bytes": 916652,
+                        "flash_percentage": 70,
+                        "ram_bytes": 45008,
                         "ram_percentage": 14
                         }]
                 },
-{"name": "libraries/WebServer/examples/WebUpdate",
+{"name": "libraries/WiFi/examples/WiFiScanAsync",
                 "sizes": [{
-                        "flash_bytes": 931268,
-                        "flash_percentage": 71,
-                        "ram_bytes": 45728,
-                        "ram_percentage": 14
-                        }]
-                },
-{"name": "libraries/WiFi/examples/WiFiMultiAdvanced",
-                "sizes": [{
-                        "flash_bytes": 989815,
-                        "flash_percentage": 76,
-                        "ram_bytes": 43168,
+                        "flash_bytes": 817751,
+                        "flash_percentage": 62,
+                        "ram_bytes": 41072,
                         "ram_percentage": 13
+                        }]
+                },
+{"name": "libraries/WiFi/examples/WiFiSmartConfig",
+                "sizes": [{
+                        "flash_bytes": 853291,
+                        "flash_percentage": 65,
+                        "ram_bytes": 41392,
+                        "ram_percentage": 13
+                        }]
+                },
+{"name": "libraries/Zigbee/examples/Zigbee_Multistate_Input_Output",
+                "sizes": [{
+                        "flash_bytes": 579192,
+                        "flash_percentage": 44,
+                        "ram_bytes": 32916,
+                        "ram_percentage": 10
                         }]
                 }
 ]
@@ -1093,172 +1037,164 @@
 { "board": "espressif:esp32:esp32s3",
                 "target": "esp32s3",
                 "sketches": [
-{"name": "libraries/AsyncUDP/examples/AsyncUDPClient",
+{"name": "libraries/BLE/examples/Client_Server",
                 "sizes": [{
-                        "flash_bytes": 856000,
-                        "flash_percentage": 65,
-                        "ram_bytes": 45404,
-                        "ram_percentage": 14
-                        }]
-                },
-{"name": "libraries/BLE/examples/Client_multiconnect",
-                "sizes": [{
-                        "flash_bytes": 613352,
-                        "flash_percentage": 19,
-                        "ram_bytes": 28132,
-                        "ram_percentage": 9
-                        }]
-                },
-{"name": "libraries/DNSServer/examples/CaptivePortal",
-                "sizes": [{
-                        "flash_bytes": 902268,
-                        "flash_percentage": 69,
-                        "ram_bytes": 47156,
-                        "ram_percentage": 14
-                        }]
-                },
-{"name": "libraries/ESP32/examples/AnalogOut/LEDCSoftwareFade",
-                "sizes": [{
-                        "flash_bytes": 266926,
+                        "flash_bytes": 619128,
                         "flash_percentage": 20,
-                        "ram_bytes": 22136,
-                        "ram_percentage": 7
-                        }]
-                },
-{"name": "libraries/ESP32/examples/GPIO/FunctionalInterrupt",
-                "sizes": [{
-                        "flash_bytes": 288877,
-                        "flash_percentage": 22,
-                        "ram_bytes": 23204,
-                        "ram_percentage": 7
-                        }]
-                },
-{"name": "libraries/ESP32/examples/Serial/BaudRateDetect_Demo",
-                "sizes": [{
-                        "flash_bytes": 280781,
-                        "flash_percentage": 21,
-                        "ram_bytes": 22220,
-                        "ram_percentage": 7
-                        }]
-                },
-{"name": "libraries/ESP32/examples/Serial/print64bitVariable",
-                "sizes": [{
-                        "flash_bytes": 281981,
-                        "flash_percentage": 22,
-                        "ram_bytes": 22220,
-                        "ram_percentage": 7
-                        }]
-                },
-{"name": "libraries/ESP32/examples/TWAI/TWAIreceive",
-                "sizes": [{
-                        "flash_bytes": 286337,
-                        "flash_percentage": 22,
-                        "ram_bytes": 22244,
-                        "ram_percentage": 7
-                        }]
-                },
-{"name": "libraries/ESP_SR/examples/Basic",
-                "sizes": [{
-                        "flash_bytes": 1684716,
-                        "flash_percentage": 54,
-                        "ram_bytes": 59260,
-                        "ram_percentage": 18
-                        }]
-                },
-{"name": "libraries/ESPmDNS/examples/mDNS_Web_Server",
-                "sizes": [{
-                        "flash_bytes": 908184,
-                        "flash_percentage": 69,
-                        "ram_bytes": 49100,
-                        "ram_percentage": 15
-                        }]
-                },
-{"name": "libraries/Ethernet/examples/ETH_W5500_Arduino_SPI",
-                "sizes": [{
-                        "flash_bytes": 559034,
-                        "flash_percentage": 43,
-                        "ram_bytes": 28200,
+                        "ram_bytes": 28076,
                         "ram_percentage": 9
                         }]
                 },
-{"name": "libraries/HTTPClient/examples/BasicHttpsClient",
+{"name": "libraries/Console/examples/ConsoleSysInfo",
                 "sizes": [{
-                        "flash_bytes": 1037932,
-                        "flash_percentage": 79,
-                        "ram_bytes": 47508,
-                        "ram_percentage": 14
-                        }]
-                },
-{"name": "libraries/Hash/examples/PBKDF2_HMAC",
-                "sizes": [{
-                        "flash_bytes": 294261,
-                        "flash_percentage": 22,
-                        "ram_bytes": 22220,
+                        "flash_bytes": 318061,
+                        "flash_percentage": 10,
+                        "ram_bytes": 22380,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/LittleFS/examples/LITTLEFS_time",
+{"name": "libraries/ESP32/examples/AnalogOut/ledcFrequency",
                 "sizes": [{
-                        "flash_bytes": 915152,
-                        "flash_percentage": 70,
-                        "ram_bytes": 46964,
+                        "flash_bytes": 268634,
+                        "flash_percentage": 9,
+                        "ram_bytes": 22128,
+                        "ram_percentage": 7
+                        }]
+                },
+{"name": "libraries/ESP32/examples/GPIO/FunctionalInterruptLambda",
+                "sizes": [{
+                        "flash_bytes": 309590,
+                        "flash_percentage": 10,
+                        "ram_bytes": 23068,
+                        "ram_percentage": 7
+                        }]
+                },
+{"name": "libraries/ESP32/examples/Serial/HardwareFlowControl_Demo",
+                "sizes": [{
+                        "flash_bytes": 283789,
+                        "flash_percentage": 9,
+                        "ram_bytes": 22228,
+                        "ram_percentage": 7
+                        }]
+                },
+{"name": "libraries/ESP32/examples/Template/ExampleTemplate",
+                "sizes": [{
+                        "flash_bytes": 258445,
+                        "flash_percentage": 8,
+                        "ram_bytes": 21964,
+                        "ram_percentage": 7
+                        }]
+                },
+{"name": "libraries/ESP_I2S/examples/ES8388_loopback",
+                "sizes": [{
+                        "flash_bytes": 362714,
+                        "flash_percentage": 28,
+                        "ram_bytes": 23860,
+                        "ram_percentage": 7
+                        }]
+                },
+{"name": "libraries/ESP_NOW/examples/ESP_NOW_Broadcast_Master",
+                "sizes": [{
+                        "flash_bytes": 863972,
+                        "flash_percentage": 66,
+                        "ram_bytes": 45596,
                         "ram_percentage": 14
                         }]
                 },
-{"name": "libraries/Matter/examples/Control/MatterFan",
+{"name": "libraries/Matter/examples/Advanced/MatterLambdaSingleCallbackManyEPs",
                 "sizes": [{
-                        "flash_bytes": 1740701,
-                        "flash_percentage": 55,
-                        "ram_bytes": 107872,
+                        "flash_bytes": 1703436,
+                        "flash_percentage": 54,
+                        "ram_bytes": 107576,
                         "ram_percentage": 33
                         }]
                 },
-{"name": "libraries/Matter/examples/Lighting/MatterDimmableLight",
+{"name": "libraries/Matter/examples/Control/MatterSmartButton",
                 "sizes": [{
-                        "flash_bytes": 1737333,
-                        "flash_percentage": 55,
-                        "ram_bytes": 107496,
+                        "flash_bytes": 1712880,
+                        "flash_percentage": 54,
+                        "ram_bytes": 107264,
                         "ram_percentage": 33
                         }]
                 },
-{"name": "libraries/USB/examples/Gamepad",
+{"name": "libraries/Matter/examples/Lighting/MatterOnOffLight",
                 "sizes": [{
-                        "flash_bytes": 386606,
-                        "flash_percentage": 29,
-                        "ram_bytes": 55716,
-                        "ram_percentage": 17
+                        "flash_bytes": 1731065,
+                        "flash_percentage": 55,
+                        "ram_bytes": 107456,
+                        "ram_percentage": 33
                         }]
                 },
-{"name": "libraries/USB/examples/USBHostGamepad",
+{"name": "libraries/NetworkClientSecure/examples/WiFiClientSecureBuiltinCACertBundle",
                 "sizes": [{
-                        "flash_bytes": 383222,
-                        "flash_percentage": 29,
-                        "ram_bytes": 54900,
-                        "ram_percentage": 17
-                        }]
-                },
-{"name": "libraries/WebServer/examples/FSBrowser",
-                "sizes": [{
-                        "flash_bytes": 979588,
-                        "flash_percentage": 75,
-                        "ram_bytes": 49820,
-                        "ram_percentage": 15
-                        }]
-                },
-{"name": "libraries/WebServer/examples/WebUpdate",
-                "sizes": [{
-                        "flash_bytes": 972357,
-                        "flash_percentage": 74,
-                        "ram_bytes": 50028,
-                        "ram_percentage": 15
-                        }]
-                },
-{"name": "libraries/WiFi/examples/WiFiMultiAdvanced",
-                "sizes": [{
-                        "flash_bytes": 1023536,
-                        "flash_percentage": 78,
-                        "ram_bytes": 47476,
+                        "flash_bytes": 1026032,
+                        "flash_percentage": 33,
+                        "ram_bytes": 47228,
                         "ram_percentage": 14
+                        }]
+                },
+{"name": "libraries/RainMaker/examples/RMakerCustomAirCooler",
+                "sizes": [{
+                        "flash_bytes": 1571142,
+                        "flash_percentage": 39,
+                        "ram_bytes": 51780,
+                        "ram_percentage": 16
+                        }]
+                },
+{"name": "libraries/SD_MMC/examples/SD2USBMSC",
+                "sizes": [{
+                        "flash_bytes": 457590,
+                        "flash_percentage": 35,
+                        "ram_bytes": 55724,
+                        "ram_percentage": 17
+                        }]
+                },
+{"name": "libraries/USB/examples/HIDVendor",
+                "sizes": [{
+                        "flash_bytes": 385514,
+                        "flash_percentage": 29,
+                        "ram_bytes": 55468,
+                        "ram_percentage": 17
+                        }]
+                },
+{"name": "libraries/USB/examples/USBHostCDC_MSC_HID",
+                "sizes": [{
+                        "flash_bytes": 438038,
+                        "flash_percentage": 33,
+                        "ram_bytes": 54868,
+                        "ram_percentage": 17
+                        }]
+                },
+{"name": "libraries/WebServer/examples/MultiHomedServers",
+                "sizes": [{
+                        "flash_bytes": 957869,
+                        "flash_percentage": 73,
+                        "ram_bytes": 49308,
+                        "ram_percentage": 15
+                        }]
+                },
+{"name": "libraries/WiFi/examples/WiFiScanAsync",
+                "sizes": [{
+                        "flash_bytes": 852972,
+                        "flash_percentage": 65,
+                        "ram_bytes": 45364,
+                        "ram_percentage": 14
+                        }]
+                },
+{"name": "libraries/WiFi/examples/WiFiSmartConfig",
+                "sizes": [{
+                        "flash_bytes": 888684,
+                        "flash_percentage": 68,
+                        "ram_bytes": 45700,
+                        "ram_percentage": 14
+                        }]
+                },
+{"name": "libraries/Zigbee/examples/Zigbee_Multistate_Input_Output",
+                "sizes": [{
+                        "flash_bytes": 615137,
+                        "flash_percentage": 47,
+                        "ram_bytes": 38500,
+                        "ram_percentage": 12
                         }]
                 }
 ]
