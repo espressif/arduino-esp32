@@ -53,7 +53,7 @@ int main(void)
     while (1) {
         ulp_riscv_trigger_sw_intr();
 
-        if (sw_int_cnt % 5 == 0) {
+        if (sw_int_cnt > 0 && sw_int_cnt % 5 == 0) {
             /* Keep the count from this wake. sw_int_cnt keeps increasing while the main CPU is awake. */
             sw_wake_cnt = sw_int_cnt;
             wake_by_sw = 1;
