@@ -186,8 +186,8 @@ public:
 
   /**
    * @brief Callback invoked when fan mode changes.
-   * @param newMode New fan mode.
-   * @return true if the change was handled successfully.
+   *
+   * Receives the new fan mode and returns true if the change was handled successfully.
    */
   using EndPointModeCB = std::function<bool(FanMode_t)>;
   /**
@@ -200,8 +200,8 @@ public:
 
   /**
    * @brief Callback invoked when fan speed percentage changes.
-   * @param newPercent New speed percentage (0–100).
-   * @return true if the change was handled successfully.
+   *
+   * Receives the new speed percentage (0–100) and returns true if the change was handled successfully.
    */
   using EndPointSpeedCB = std::function<bool(uint8_t)>;
   /**
@@ -214,9 +214,8 @@ public:
 
   /**
    * @brief Callback invoked when any fan parameter changes.
-   * @param newMode New fan mode.
-   * @param newPercent New speed percentage (0–100).
-   * @return true if the change was handled successfully.
+   *
+   * Receives the new fan mode and speed percentage (0–100), and returns true if the change was handled successfully.
    */
   using EndPointCB = std::function<bool(FanMode_t, uint8_t)>;
   /**

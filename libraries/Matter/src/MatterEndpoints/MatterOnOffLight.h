@@ -67,8 +67,8 @@ public:
 
   /**
    * @brief Callback invoked when the light state changes.
-   * @param newState New on/off state (true = on, false = off).
-   * @return true if the change was handled successfully.
+   *
+   * Receives the new on/off state (true = on, false = off) and returns true if the change was handled successfully.
    */
   using EndPointCB = std::function<bool(bool)>;
   /**

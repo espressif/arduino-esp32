@@ -105,8 +105,8 @@ public:
 
   /**
    * @brief Callback for Identify cluster activity.
-   * @param identifyIsEnabled true to start visual feedback; false to stop.
-   * @return true if the change was handled successfully.
+   *
+   * Receives true to start visual feedback or false to stop, and returns true if the change was handled successfully.
    */
   using EndPointIdentifyCB = std::function<bool(bool)>;
 

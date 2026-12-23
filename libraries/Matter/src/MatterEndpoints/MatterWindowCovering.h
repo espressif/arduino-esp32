@@ -318,7 +318,8 @@ public:
 
   /**
    * @brief Callback invoked when the UpOrOpen command is received (target 0% = fully open).
-   * @return true if handled successfully.
+   *
+   * Returns true if handled successfully.
    */
   using EndPointOpenCB = std::function<bool()>;
   /**
@@ -331,7 +332,8 @@ public:
 
   /**
    * @brief Callback invoked when the DownOrClose command is received (target 100% = fully closed).
-   * @return true if handled successfully.
+   *
+   * Returns true if handled successfully.
    */
   using EndPointCloseCB = std::function<bool()>;
   /**
@@ -349,8 +351,7 @@ public:
    * CurrentPosition (and Stall) when the covering actually arrives — CHIP leaves
    * OperationalStatus at Opening/Closing until Current equals Target.
    *
-   * @param liftPercent Target lift percentage (0–100, 0 = open, 100 = closed).
-   * @return true to accept the target write.
+   * Receives the target lift percentage (0–100, 0 = open, 100 = closed) and returns true to accept the target write.
    */
   using EndPointLiftCB = std::function<bool(uint8_t)>;
   /**
@@ -363,8 +364,7 @@ public:
 
   /**
    * @brief Callback invoked when TargetPositionTiltPercent100ths changes.
-   * @param tiltPercent Target tilt percentage (0–100, 0 = open, 100 = closed).
-   * @return true to accept the target write.
+   * Receives the target tilt percentage (0–100, 0 = open, 100 = closed) and returns true to accept the target write.
    */
   using EndPointTiltCB = std::function<bool(uint8_t)>;
   /**
@@ -377,7 +377,8 @@ public:
 
   /**
    * @brief Callback invoked when the StopMotion command is received.
-   * @return true if handled successfully.
+   *
+   * Returns true if handled successfully.
    */
   using EndPointStopCB = std::function<bool()>;
   /**
@@ -393,9 +394,7 @@ public:
    *
    * Not automatically called when Matter commands execute (those modify TargetPosition).
    *
-   * @param liftPercent Current lift percentage (0–100).
-   * @param tiltPercent Current tilt percentage (0–100).
-   * @return true if handled successfully.
+   * Receives the current lift and tilt percentages (0–100) and returns true if handled successfully.
    */
   using EndPointCB = std::function<bool(uint8_t, uint8_t)>;
   /**

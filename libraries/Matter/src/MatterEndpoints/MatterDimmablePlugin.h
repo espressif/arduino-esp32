@@ -86,8 +86,8 @@ public:
 
   /**
    * @brief Callback invoked when the on/off state changes.
-   * @param newState New on/off state (true = on, false = off).
-   * @return true if the change was handled successfully.
+   *
+   * Receives the new on/off state (true = on, false = off) and returns true if the change was handled successfully.
    */
   using EndPointOnOffCB = std::function<bool(bool)>;
   /**
@@ -100,8 +100,8 @@ public:
 
   /**
    * @brief Callback invoked when the power level changes.
-   * @param newLevel New power level (1–254).
-   * @return true if the change was handled successfully.
+   *
+   * Receives the new power level (1–254) and returns true if the change was handled successfully.
    */
   using EndPointLevelCB = std::function<bool(uint8_t)>;
   /**
@@ -114,9 +114,9 @@ public:
 
   /**
    * @brief Callback invoked when any plugin parameter changes.
-   * @param newState New on/off state (true = on, false = off).
-   * @param newLevel New power level (1–254).
-   * @return true if the change was handled successfully.
+   *
+   * Receives the new on/off state (true = on, false = off) and power level (1–254),
+   * and returns true if the change was handled successfully.
    */
   using EndPointCB = std::function<bool(bool, uint8_t)>;
   /**

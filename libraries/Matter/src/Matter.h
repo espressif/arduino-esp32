@@ -130,7 +130,7 @@ enum matterEvent_t {
   //! Signals that the BLE stack is deinitialized and memory has been reclaimed.
   MATTER_BLE_DEINITIALIZED = (uint16_t)chip::DeviceLayer::DeviceEventType::kBLEDeinitialized,
 
-  //! Signals that a secure session (PASE or CASE) is established.  // codespell:ignore
+  //! Signals that a secure session is established through password- or certificate-authenticated exchange.
   MATTER_SECURE_SESSION_ESTABLISHED = (uint16_t)chip::DeviceLayer::DeviceEventType::kSecureSessionEstablished,
 
   //! Signals that factory reset has started.
@@ -203,8 +203,8 @@ class ArduinoMatter {
 public:
   /**
    * @brief Callback invoked for Matter device-layer events.
-   * @param event Event type.
-   * @param eventData CHIP event payload; valid only during this call — do not store it.
+   *
+   * Receives the event type and CHIP event payload. The payload is valid only during this call; do not store it.
    */
   using matterEventCB = std::function<void(matterEvent_t, const chip::DeviceLayer::ChipDeviceEvent *)>;
   static matterEventCB _matterEventCB;

@@ -87,8 +87,8 @@ public:
 
   /**
    * @brief Callback invoked when the on/off state changes.
-   * @param newState New on/off state.
-   * @return true if the change was handled successfully.
+   *
+   * Receives the new on/off state and returns true if the change was handled successfully.
    */
   using EndPointOnOffCB = std::function<bool(bool)>;
   /**
@@ -101,8 +101,8 @@ public:
 
   /**
    * @brief Callback invoked when brightness changes.
-   * @param newBrightness New brightness level (1–254).
-   * @return true if the change was handled successfully.
+   *
+   * Receives the new brightness level (1–254) and returns true if the change was handled successfully.
    */
   using EndPointBrightnessCB = std::function<bool(uint8_t)>;
   /**
@@ -115,9 +115,8 @@ public:
 
   /**
    * @brief Callback invoked when any light parameter changes.
-   * @param newState New on/off state.
-   * @param newBrightness New brightness level (1–254).
-   * @return true if the change was handled successfully.
+   *
+   * Receives the new on/off state and brightness level (1–254), and returns true if the change was handled successfully.
    */
   using EndPointCB = std::function<bool(bool, uint8_t)>;
   /**

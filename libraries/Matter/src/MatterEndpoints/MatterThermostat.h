@@ -226,8 +226,8 @@ public:
 
   /**
    * @brief Callback invoked when thermostat mode changes.
-   * @param mode New thermostat mode.
-   * @return true if the change was handled successfully.
+   *
+   * Receives the new thermostat mode and returns true if the change was handled successfully.
    */
   using EndPointModeCB = std::function<bool(ThermostatMode_t)>;
   /**
@@ -240,8 +240,8 @@ public:
 
   /**
    * @brief Callback invoked when local temperature changes.
-   * @param temperature New local temperature in Celsius.
-   * @return true if the change was handled successfully.
+   *
+   * Receives the new local temperature in Celsius and returns true if the change was handled successfully.
    */
   using EndPointTemperatureCB = std::function<bool(float)>;
   /**
@@ -254,8 +254,8 @@ public:
 
   /**
    * @brief Callback invoked when the cooling setpoint changes.
-   * @param setpoint New cooling setpoint in Celsius.
-   * @return true if the change was handled successfully.
+   *
+   * Receives the new cooling setpoint in Celsius and returns true if the change was handled successfully.
    */
   using EndPointCoolingSetpointCB = std::function<bool(double)>;
   /**
@@ -268,8 +268,8 @@ public:
 
   /**
    * @brief Callback invoked when the heating setpoint changes.
-   * @param setpoint New heating setpoint in Celsius.
-   * @return true if the change was handled successfully.
+   *
+   * Receives the new heating setpoint in Celsius and returns true if the change was handled successfully.
    */
   using EndPointHeatingSetpointCB = std::function<bool(double)>;
   /**
@@ -286,7 +286,7 @@ public:
    * Read current values with getMode(), getLocalTemperature(), getCoolingSetpoint(),
    * and getHeatingSetpoint().
    *
-   * @return true if the change was handled successfully.
+   * Returns true if the change was handled successfully.
    */
   using EndPointCB = std::function<bool(void)>;
   /**

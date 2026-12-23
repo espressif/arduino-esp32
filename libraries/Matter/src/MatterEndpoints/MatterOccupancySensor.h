@@ -152,8 +152,8 @@ public:
 
   /**
    * @brief Callback invoked when HoldTime is changed by a Matter controller.
-   * @param holdTime_seconds New HoldTime in seconds.
-   * @return true to accept the change, false to reject it.
+   *
+   * Receives the new HoldTime in seconds and returns true to accept the change or false to reject it.
    */
   using HoldTimeChangeCB = std::function<bool(uint16_t holdTime_seconds)>;
 

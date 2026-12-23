@@ -175,7 +175,7 @@ public:
    * the CHIP stack lock held — keep work short. A failed Open is rolled back
    * after CHIP OpenValve() returns, which may invoke onClose().
    *
-   * @return true if the physical open completed.
+   * Returns true if the physical open completed.
    */
   using EndPointOpenCB = std::function<bool()>;
   /**
