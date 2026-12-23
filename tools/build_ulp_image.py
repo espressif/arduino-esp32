@@ -518,7 +518,9 @@ def write_header(readelf: Path, elf: Path, binary: Path, header: Path, chip: str
 /* Addresses the HP core uses for ULP RISC-V globals. */
 {chr(10).join(macros)}
 
-#define ULP_RISCV_IMAGE_DECLARE() static const uint8_t ulp_riscv_image[] __attribute__((used, retain, aligned(4))) = {{ {body} }}; static const size_t ulp_riscv_image_len __attribute__((used, retain)) = sizeof(ulp_riscv_image)
+#define ULP_RISCV_IMAGE_DECLARE() \\
+  static const uint8_t ulp_riscv_image[] __attribute__((used, retain, aligned(4))) = {{ {body} }}; \\
+  static const size_t ulp_riscv_image_len __attribute__((used, retain)) = sizeof(ulp_riscv_image)
 """
     write_lf(header, text)
 
@@ -744,7 +746,9 @@ def write_fsm_header(readelf: Path, elf: Path, binary: Path, header: Path, chip:
 /* Addresses the HP core uses for ULP FSM symbols. */
 {chr(10).join(macros)}
 
-#define ULP_FSM_IMAGE_DECLARE() static const uint8_t ulp_fsm_image[] __attribute__((used, retain, aligned(4))) = {{ {body} }}; static const size_t ulp_fsm_image_len __attribute__((used, retain)) = sizeof(ulp_fsm_image)
+#define ULP_FSM_IMAGE_DECLARE() \\
+  static const uint8_t ulp_fsm_image[] __attribute__((used, retain, aligned(4))) = {{ {body} }}; \\
+  static const size_t ulp_fsm_image_len __attribute__((used, retain)) = sizeof(ulp_fsm_image)
 """
     write_lf(header, text)
 
@@ -757,9 +761,11 @@ def write_fsm_stub(out_dir: Path) -> None:
         """#pragma once
 /* This sketch has no ULP FSM image. */
 #ifdef __cplusplus
-#define ULP_FSM_IMAGE_DECLARE() static_assert(0, "Add ulp_fsm_main.h to the sketch folder before using ULP_FSM_IMAGE_DECLARE().")
+#define ULP_FSM_IMAGE_DECLARE() \\
+  static_assert(0, "Add ulp_fsm_main.h to the sketch folder before using ULP_FSM_IMAGE_DECLARE().")
 #else
-#define ULP_FSM_IMAGE_DECLARE() _Static_assert(0, "Add ulp_fsm_main.h to the sketch folder before using ULP_FSM_IMAGE_DECLARE().")
+#define ULP_FSM_IMAGE_DECLARE() \\
+  _Static_assert(0, "Add ulp_fsm_main.h to the sketch folder before using ULP_FSM_IMAGE_DECLARE().")
 #endif
 """,
     )
@@ -891,7 +897,8 @@ def build_fsm(
         die(f"FSM image uses {loaded} bytes of RTC memory, larger than the {reserve} byte reserve")
     if size > reserve:
         die(
-            f"FSM image is {size} bytes (including 12-byte header), larger than the {reserve} byte reserve accepted by ulp_load_binary()"
+            f"FSM image is {size} bytes (including 12-byte header), "
+            f"larger than the {reserve} byte reserve accepted by ulp_load_binary()"
         )
     write_fsm_header(readelf, elf, binary, header, chip, mcu)
     write_lf(stamp, source_stamp(source, headers, sdk_files, depfile_inputs(depfile)))

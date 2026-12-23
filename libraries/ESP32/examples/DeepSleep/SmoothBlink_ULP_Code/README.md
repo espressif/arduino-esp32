@@ -69,7 +69,7 @@ No sketch constants need editing for the default LED on GPIO 2. The fade delay s
 ## Building and Flashing
 
 1. Open the `SmoothBlink_ULP_Code.ino` sketch in the Arduino IDE.
-2. Select **ESP32 Dev Module**, **ESP32S2 Dev Module**, or **ESP32S3 Dev Module** from **Tools > Board**.
+2. Select **ESP32 Dev Module**, **ESP32-S2 Dev Module**, or **ESP32-S3 Dev Module** from **Tools > Board**.
 3. Connect the board to your computer via USB.
 4. Click the **Upload** button to compile and flash the sketch.
 
