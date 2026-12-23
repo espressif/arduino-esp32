@@ -1,3 +1,4 @@
+#include <Arduino.h>
 #include "soc/soc_caps.h"
 
 #if !SOC_LP_SPI_SUPPORTED
@@ -57,9 +58,7 @@ static bool lp_spi_init(void) {
   if (lp_core_lp_spi_bus_initialize(0, &bus_config) != ESP_OK || lp_core_lp_spi_bus_add_device(0, &device) != ESP_OK) {
     halt("LP SPI init failed; halting.");
   }
-  Serial.printf(
-    "LP SPI initialized (MISO=%d MOSI=%d SCLK=%d CS=%d)\n", (int)LP_SPI_MISO_PIN, (int)LP_SPI_MOSI_PIN, (int)LP_SPI_SCLK_PIN, (int)LP_SPI_CS_PIN
-  );
+  Serial.printf("LP SPI initialized (MISO=%d MOSI=%d SCLK=%d CS=%d)\n", (int)LP_SPI_MISO_PIN, (int)LP_SPI_MOSI_PIN, (int)LP_SPI_SCLK_PIN, (int)LP_SPI_CS_PIN);
   return true;
 }
 

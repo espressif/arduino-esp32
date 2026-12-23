@@ -1,3 +1,4 @@
+#include <Arduino.h>
 #include "soc/soc_caps.h"
 
 #if !defined(SOC_LP_CORE_SUPPORTED) || !SOC_LP_CORE_SUPPORTED
@@ -11,8 +12,7 @@
 LP_CORE_IMAGE_DECLARE();
 
 static ulp_lp_core_cfg_t lp_cfg = {
-  .wakeup_source = ULP_LP_CORE_WAKEUP_SOURCE_LP_TIMER,
-  .lp_timer_sleep_duration_us = 2000000, /* 2 s deep-sleep period */
+  .wakeup_source = ULP_LP_CORE_WAKEUP_SOURCE_LP_TIMER, .lp_timer_sleep_duration_us = 2000000, /* 2 s deep-sleep period */
 };
 
 void halt(const char *message) {

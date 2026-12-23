@@ -15,10 +15,10 @@
 #define LP_I2C_TRANS_TIMEOUT_CYCLES 5000
 #define LP_I2C_TRANS_WAIT_FOREVER   -1
 
-#define LUX_THRESHOLD_LOW           5
-#define LUX_THRESHOLD_HIGH          1000
+#define LUX_THRESHOLD_LOW  5
+#define LUX_THRESHOLD_HIGH 1000
 /* Continuous high-resolution mode. The data register stays 0 until this measurement finishes. */
-#define BH1750_H_RES_MEASURE_US     180000
+#define BH1750_H_RES_MEASURE_US 180000
 
 /* lux is ulp_lux in the sketch. The flags stay in the LP image.
  * threshold_state is 0 in range, 1 below 5 lux, and 2 above 1000 lux. */
@@ -29,9 +29,7 @@ volatile uint32_t lux = 0;
 
 static void bh1750_read(void) {
   uint8_t data_rd[2];
-  esp_err_t ret = lp_core_i2c_master_read_from_device(
-    LP_I2C_NUM_0, BH1750_I2C_ADDR, data_rd, sizeof(data_rd), LP_I2C_TRANS_TIMEOUT_CYCLES
-  );
+  esp_err_t ret = lp_core_i2c_master_read_from_device(LP_I2C_NUM_0, BH1750_I2C_ADDR, data_rd, sizeof(data_rd), LP_I2C_TRANS_TIMEOUT_CYCLES);
   if (ret != ESP_OK) {
     /* Skip this round of calculation and retry on the next iteration. */
     return;
@@ -62,9 +60,7 @@ int main(void) {
   while (1) {
     if (!sensor_on) {
       data_wr = BH1750_POWER_ON;
-      ret = lp_core_i2c_master_write_to_device(
-        LP_I2C_NUM_0, BH1750_I2C_ADDR, &data_wr, sizeof(data_wr), LP_I2C_TRANS_WAIT_FOREVER
-      );
+      ret = lp_core_i2c_master_write_to_device(LP_I2C_NUM_0, BH1750_I2C_ADDR, &data_wr, sizeof(data_wr), LP_I2C_TRANS_WAIT_FOREVER);
       if (ret != ESP_OK) {
         continue;
       }
@@ -73,9 +69,7 @@ int main(void) {
 
     if (!res_update_done) {
       data_wr = EXAMPLE_RES_MODE;
-      ret = lp_core_i2c_master_write_to_device(
-        LP_I2C_NUM_0, BH1750_I2C_ADDR, &data_wr, sizeof(data_wr), LP_I2C_TRANS_WAIT_FOREVER
-      );
+      ret = lp_core_i2c_master_write_to_device(LP_I2C_NUM_0, BH1750_I2C_ADDR, &data_wr, sizeof(data_wr), LP_I2C_TRANS_WAIT_FOREVER);
       if (ret != ESP_OK) {
         continue;
       }

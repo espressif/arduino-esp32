@@ -1,3 +1,4 @@
+#include <Arduino.h>
 #include "soc/soc_caps.h"
 
 #if !defined(SOC_LP_CORE_SUPPORTED) || !SOC_LP_CORE_SUPPORTED

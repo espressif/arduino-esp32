@@ -1,9 +1,8 @@
 #include <Arduino.h>
 #include "soc/soc_caps.h"
 
-#if !defined(SOC_LP_CORE_SUPPORTED) || !SOC_LP_CORE_SUPPORTED \
-    || !defined(SOC_TOUCH_SENSOR_SUPPORTED) || !SOC_TOUCH_SENSOR_SUPPORTED \
-    || (SOC_TOUCH_SENSOR_VERSION != 3)
+#if !defined(SOC_LP_CORE_SUPPORTED) || !SOC_LP_CORE_SUPPORTED || !defined(SOC_TOUCH_SENSOR_SUPPORTED) || !SOC_TOUCH_SENSOR_SUPPORTED \
+  || (SOC_TOUCH_SENSOR_VERSION != 3)
 #error "TouchButton requires a target with an LP core and touch sensor version 3 (e.g. ESP32-P4 or ESP32-S31)."
 #endif
 

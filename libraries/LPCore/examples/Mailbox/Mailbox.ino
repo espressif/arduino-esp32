@@ -1,3 +1,4 @@
+#include <Arduino.h>
 #include "soc/soc_caps.h"
 
 #if !SOC_LP_MAILBOX_SUPPORTED

@@ -1,3 +1,4 @@
+#include <Arduino.h>
 #include "soc/soc_caps.h"
 
 #if !SOC_LP_ADC_SUPPORTED
@@ -18,8 +19,7 @@ LP_CORE_IMAGE_DECLARE();
 #define EXAMPLE_ADC_ATTEN     ADC_ATTEN_DB_12
 
 static ulp_lp_core_cfg_t lp_cfg = {
-  .wakeup_source = ULP_LP_CORE_WAKEUP_SOURCE_LP_TIMER,
-  .lp_timer_sleep_duration_us = 1000000, /* 1 s period */
+  .wakeup_source = ULP_LP_CORE_WAKEUP_SOURCE_LP_TIMER, .lp_timer_sleep_duration_us = 1000000, /* 1 s period */
 };
 
 void halt(const char *message) {
@@ -42,7 +42,8 @@ void setup() {
     .atten = EXAMPLE_ADC_ATTEN,
     .bitwidth = ADC_BITWIDTH_DEFAULT,
   };
-  if (lp_core_lp_adc_config_channel(ADC_UNIT_1, EXAMPLE_LP_ADC1_CHAN0, &chan_cfg) != ESP_OK || lp_core_lp_adc_config_channel(ADC_UNIT_1, EXAMPLE_LP_ADC1_CHAN1, &chan_cfg) != ESP_OK) {
+  if (lp_core_lp_adc_config_channel(ADC_UNIT_1, EXAMPLE_LP_ADC1_CHAN0, &chan_cfg) != ESP_OK
+      || lp_core_lp_adc_config_channel(ADC_UNIT_1, EXAMPLE_LP_ADC1_CHAN1, &chan_cfg) != ESP_OK) {
     halt("LP ADC channel config failed; halting.");
   }
 

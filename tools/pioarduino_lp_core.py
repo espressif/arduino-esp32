@@ -22,6 +22,7 @@ import sys
 from os.path import join
 from pathlib import Path
 
+
 def _write_lf(path: Path, text: str) -> None:
     """Write UTF-8 text with LF endings. Path.write_text(newline=) needs Python 3.10."""
     with path.open("w", encoding="utf-8", newline="\n") as handle:
@@ -39,8 +40,7 @@ CFLAGS = [
     "-DIS_ULP_COCPU",
 ]
 SYM_RE = re.compile(
-    r"^.*(?P<address>[a-fA-F0-9]{8})\s+(?P<size>\d+) "
-    r"(OBJECT|NOTYPE)\s+GLOBAL\s+DEFAULT\s+\S+ (?P<name>\S+)\s*$"
+    r"^.*(?P<address>[a-fA-F0-9]{8})\s+(?P<size>\d+) " r"(OBJECT|NOTYPE)\s+GLOBAL\s+DEFAULT\s+\S+ (?P<name>\S+)\s*$"
 )
 _IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
@@ -386,9 +386,7 @@ def _build_lp_image(env, platform, libs_dir: Path, chip: str, memory_type: str, 
     objcopy = _find_riscv_tool(env, platform, "riscv32-esp-elf-objcopy")
     readelf = _find_riscv_tool(env, platform, "riscv32-esp-elf-readelf")
     if not gcc or not objcopy or not readelf:
-        raise RuntimeError(
-            "toolchain-riscv32-esp (riscv32-esp-elf-gcc/objcopy/readelf) was not found"
-        )
+        raise RuntimeError("toolchain-riscv32-esp (riscv32-esp-elf-gcc/objcopy/readelf) was not found")
 
     sdk_dir = _sdkconfig_dir(libs_dir, chip, memory_type)
     if sdk_dir is None:

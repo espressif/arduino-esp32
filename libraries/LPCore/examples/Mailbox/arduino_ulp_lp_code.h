@@ -40,8 +40,7 @@ int main(void) {
   ulp_lp_core_delay_us(10000);
   lp_core_mailbox_send_async(mailbox, sum);
 
-  while (1) {
-  }
+  while (1) {}
 
   return 0;
 }

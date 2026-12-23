@@ -24,6 +24,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+
 def tool_path() -> Path:
     """Path of this tool. A PyInstaller exe lives in tools/, same as the script."""
     if getattr(sys, "frozen", False):
@@ -45,8 +46,7 @@ CFLAGS = [
     "-DIS_ULP_COCPU",
 ]
 SYM_RE = re.compile(
-    r"^.*(?P<address>[a-fA-F0-9]{8})\s+(?P<size>\d+) "
-    r"(OBJECT|NOTYPE)\s+GLOBAL\s+DEFAULT\s+\S+ (?P<name>\S+)\s*$"
+    r"^.*(?P<address>[a-fA-F0-9]{8})\s+(?P<size>\d+) " r"(OBJECT|NOTYPE)\s+GLOBAL\s+DEFAULT\s+\S+ (?P<name>\S+)\s*$"
 )
 IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
@@ -301,7 +301,17 @@ def compile_one(gcc: Path, source: Path, includes: list[Path], out_dir: Path, de
     return obj
 
 
-def link_image(gcc: Path, chip: str, chip_root: Path, script: Path, sketch_obj: Path, archive: Path, elf: Path, reserve: int, sdk_text: str) -> None:
+def link_image(
+    gcc: Path,
+    chip: str,
+    chip_root: Path,
+    script: Path,
+    sketch_obj: Path,
+    archive: Path,
+    elf: Path,
+    reserve: int,
+    sdk_text: str,
+) -> None:
     mcu = base_chip(chip)
     peripherals = chip_root / "ld" / f"{mcu}.peripherals.ld"
     if not peripherals.is_file():
@@ -570,8 +580,7 @@ def build(gcc: Path, chip: str, chip_root: Path, source: Path, out_dir: Path) ->
     ]
     if config_enabled(sdk_text, "CONFIG_ESP_ROM_HAS_LP_ROM"):
         sdk_files.extend(
-            chip_root / "ld" / f"{base_chip(chip)}lp.rom{suffix}.ld"
-            for suffix in ("", ".newlib", ".version", ".api")
+            chip_root / "ld" / f"{base_chip(chip)}lp.rom{suffix}.ld" for suffix in ("", ".newlib", ".version", ".api")
         )
     depfile = out_dir / "ulp.d"
     dep_headers = depfile_headers(depfile)
@@ -616,7 +625,9 @@ def build(gcc: Path, chip: str, chip_root: Path, source: Path, out_dir: Path) ->
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Build an LP-core image, or a stub header when the sketch has no LP program.")
+    parser = argparse.ArgumentParser(
+        description="Build an LP-core image, or a stub header when the sketch has no LP program."
+    )
     parser.add_argument("--source", type=Path, help="arduino_ulp_lp_code.h")
     parser.add_argument("--out", type=Path, required=True, help="directory for ulp.elf, ulp.bin, and lp_core_image.h")
     parser.add_argument("--chip", default="esp32c6", help="LP-core chip. Default: esp32c6")
