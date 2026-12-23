@@ -445,11 +445,19 @@ static tinyusb_endpoints_usage_t tinyusb_endpoints;
  * TinyUSB Callbacks
  * */
 
+#if TUD_OPT_HIGH_SPEED && ARDUINO_USB_PORT == 0 && CONFIG_TINYUSB_AUDIO_ENABLED
+void arduino_usb_audio_set_descriptor_speed(uint8_t *config, uint16_t length, tusb_speed_t speed) __attribute__((weak));
+#endif
+
 /**
  * @brief Invoked when received GET CONFIGURATION DESCRIPTOR.
  */
 __attribute__((weak)) uint8_t const *tud_descriptor_configuration_cb(uint8_t index) {
-  //log_d("%u", index);
+#if TUD_OPT_HIGH_SPEED && ARDUINO_USB_PORT == 0 && CONFIG_TINYUSB_AUDIO_ENABLED
+  if (tinyusb_config_descriptor && arduino_usb_audio_set_descriptor_speed) {
+    arduino_usb_audio_set_descriptor_speed(tinyusb_config_descriptor, tinyusb_config_descriptor_len, tud_speed_get());
+  }
+#endif
   return tinyusb_config_descriptor;
 }
 
@@ -865,16 +873,7 @@ static bool tinyusb_load_enabled_interfaces() {
   return true;
 }
 
-static inline char nibble_to_hex_char(uint8_t b) {
-  if (b < 0xa) {
-    return '0' + b;
-  } else {
-    return 'a' + b - 0xa;
-  }
-}
-
-static void set_usb_serial_num(void) {
-  /* Get the MAC address */
+void tinyusb_format_mac_serial(char *serial, bool compact) {
 #if CONFIG_IDF_TARGET_ESP32P4
   const uint32_t mac0 = REG_GET_FIELD(EFUSE_RD_MAC_SYS_0_REG, EFUSE_MAC_0);
   const uint32_t mac1 = REG_GET_FIELD(EFUSE_RD_MAC_SYS_1_REG, EFUSE_MAC_1);
@@ -889,17 +888,16 @@ static void set_usb_serial_num(void) {
   memcpy(mac_bytes, &mac0, 4);
   memcpy(mac_bytes + 4, &mac1, 2);
 
-  /* Convert to UTF16 string */
-  uint8_t *srl = (uint8_t *)USB_DEVICE_SERIAL;
+  const char *hex = compact ? "0123456789ABCDEF" : "0123456789abcdef";
   for (int i = 0; i < 6; ++i) {
-    uint8_t b = mac_bytes[5 - i]; /* printing from the MSB */
-    if (i) {
-      *srl++ = ':';
+    const uint8_t b = mac_bytes[5 - i];
+    if (!compact && i != 0) {
+      *serial++ = ':';
     }
-    *srl++ = nibble_to_hex_char(b >> 4);
-    *srl++ = nibble_to_hex_char(b & 0xf);
+    *serial++ = hex[b >> 4];
+    *serial++ = hex[b & 0xf];
   }
-  *srl++ = '\0';
+  *serial = '\0';
 }
 
 static void tinyusb_apply_device_config(tinyusb_device_config_t *config) {
@@ -914,7 +912,7 @@ static void tinyusb_apply_device_config(tinyusb_device_config_t *config) {
   if (config->serial_number && config->serial_number[0]) {
     snprintf(USB_DEVICE_SERIAL, 126, "%s", config->serial_number);
   } else {
-    set_usb_serial_num();
+    tinyusb_format_mac_serial(USB_DEVICE_SERIAL, false);
   }
 
   if (config->webusb_url) {

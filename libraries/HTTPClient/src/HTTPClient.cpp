@@ -1540,37 +1540,27 @@ int HTTPClient::writeToStreamDataBlock(Stream *stream, int size) {
     // read all data from server
     while (connected() && (len > 0 || len == -1)) {
 
-      // get available data size
-      size_t sizeAvailable = buff_size;
-      if (len < 0) {
-        sizeAvailable = _client->available();
-      }
+      int sizeAvailable = _client->available();
 
-      if (sizeAvailable) {
+      if (sizeAvailable > 0) {
 
-        int readBytes = sizeAvailable;
+        int readSize = sizeAvailable;
 
         // read only the asked bytes
-        if (len > 0 && readBytes > len) {
-          readBytes = len;
+        if (len > 0 && readSize > len) {
+          readSize = len;
         }
 
         // not read more the buffer can handle
-        if (readBytes > buff_size) {
-          readBytes = buff_size;
+        if (readSize > buff_size) {
+          readSize = buff_size;
         }
 
-        // stop if no more reading
-        if (readBytes == 0) {
-          break;
-        }
+        // Forward partial data immediately instead of waiting for readBytes()
+        // to fill the buffer.
+        int bytesRead = _client->read(buff, readSize);
 
-        // read data
-        int bytesRead = _client->readBytes(buff, readBytes);
-
-        // readBytes() returns nothing once the stream timeout passes without
-        // data, or at once over TLS when nothing has arrived yet
-        if (bytesRead == 0) {
+        if (bytesRead <= 0) {
           if ((millis() - lastDataTime) >= _tcpTimeout) {
             log_w("read timeout after %d bytes", bytesWritten);
             free(buff);

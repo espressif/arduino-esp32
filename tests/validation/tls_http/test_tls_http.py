@@ -5,6 +5,7 @@ import ssl
 import socket
 import subprocess
 import tempfile
+
 import pytest
 
 
@@ -121,5 +122,10 @@ def test_tls_http(dut, wifi_ssid, wifi_pass):
     dut.write("CERT_END\n")
 
     dut.expect(r"GOT_CERT len=\d+", timeout=10)
+    tls13 = dut.expect(r"TLS13_ENABLED=([01])", timeout=10).group(1) == b"1"
+    ticket_io = dut.expect(r"TLS13_TICKET_IO=([01])", timeout=10).group(1) == b"1"
+    if os.environ.get("ARDUINO_REQUIRE_TLS13") == "1":
+        assert tls13, "TLS 1.3 validation requires a TLS 1.3-enabled SDK"
+        assert ticket_io, "TLS 1.3 validation requires the ticket I/O test wrappers"
     LOGGER.info("Running TLS/HTTP Unity tests")
     dut.expect_unity_test_output(timeout=180)
