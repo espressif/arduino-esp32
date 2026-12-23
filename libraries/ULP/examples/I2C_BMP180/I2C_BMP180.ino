@@ -94,7 +94,12 @@ static void bmp180_read_cal_data()
 static int32_t compute_b5(int32_t ut)
 {
   const int32_t x1 = (ut - (int32_t)bmp180_cal_data.ac6) * ((int32_t)bmp180_cal_data.ac5) >> 15;
-  const int32_t x2 = ((int32_t)bmp180_cal_data.mc << 11) / (x1 + (int32_t)bmp180_cal_data.md);
+  const int32_t divisor = x1 + (int32_t)bmp180_cal_data.md;
+  if (divisor == 0) {
+    /* Zeroed calibration data (e.g. sensor disconnected) would divide by zero. */
+    return x1;
+  }
+  const int32_t x2 = ((int32_t)bmp180_cal_data.mc << 11) / divisor;
   return x1 + x2;
 }
 
