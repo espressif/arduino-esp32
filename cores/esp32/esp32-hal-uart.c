@@ -1371,7 +1371,15 @@ bool uartSetPins(uint8_t uart_num, int8_t rxPin, int8_t txPin, int8_t ctsPin, in
     }
     if (!alreadyTracked) {
       uart_t *prevUart = &_uart_bus_array[prevU];
-      if (prevUart->_rxPin < 0 && prevUart->_txPin < 0) {
+      portENTER_CRITICAL(&_uart_remap_mux);
+      bool queuePrev = !prevUart->_remapping && prevUart->_rxPin < 0 && prevUart->_txPin < 0 && !_uart_terminate_claimed[prevU];
+      if (queuePrev) {
+        _uart_terminate_claimed[prevU] = true;
+      } else if (prevUart->_remapping && prevUart->_rxPin < 0 && prevUart->_txPin < 0) {
+        _uart_remap_deferred_end[prevU] = true;
+      }
+      portEXIT_CRITICAL(&_uart_remap_mux);
+      if (queuePrev) {
         log_d("UART%d marked for termination (lost both RX and TX pins)", prevU);
         uartsToTerminate[terminateCount++] = prevU;
       }
