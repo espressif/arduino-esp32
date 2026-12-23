@@ -495,15 +495,11 @@ def configure_lp_core(env, chip_variant: str, framework_libs_dir: str | None) ->
 
     lp_source = _find_lp_source(env)
     if lp_source is None:
-        def _stub_action(target, source, env):
-            _write_stub(Path(str(target[0])))
-            return 0
-
-        env.Command(
-            lp_header,
-            [env.Value("no-lp-source")],
-            env.Action(_stub_action, "Generating LP-core stub $TARGET"),
-        )
+        # Nothing depends on a SCons Command for the stub, so SCons would never
+        # run it and a stale image from a previous build would survive. The stub
+        # is a tiny file write, so do it directly at configure time: this also
+        # removes stale ulp.elf/ulp.bin/ulp.d left by an earlier LP source.
+        _write_stub(lp_out_dir / "lp_core_image.h")
         return
 
     if not framework_libs_dir:
@@ -554,3 +550,8 @@ def configure_lp_core(env, chip_variant: str, framework_libs_dir: str | None) ->
         env.Action(_build_action, "Building LP-core image $TARGET"),
     )
     env.Depends(join("$BUILD_DIR", "$PROGNAME$PROGSUFFIX"), lp_cmd)
+    # Sketches include lp_core_image.h directly, so sketch compilation must wait
+    # for the header too, not just the final link. Depending the src directory
+    # orders every object built under it after lp_cmd (SCons builds parent Dir
+    # nodes before the files inside them).
+    env.Depends(join("$BUILD_DIR", "src"), lp_cmd)
