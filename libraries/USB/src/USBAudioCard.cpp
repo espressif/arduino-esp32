@@ -103,17 +103,10 @@ extern "C" void tud_event_hook_cb(uint8_t, uint32_t event_id, bool) {
     case DCD_EVENT_BUS_RESET_START:
 #endif
     case DCD_EVENT_BUS_RESET:
-    case DCD_EVENT_UNPLUGGED:
-      _sync_mic_queue.reset();
-      break;
-    case DCD_EVENT_SUSPEND:
-      _sync_mic_queue.setSuspended(true);
-      break;
-    case DCD_EVENT_RESUME:
-      _sync_mic_queue.setSuspended(false);
-      break;
-    default:
-      break;
+    case DCD_EVENT_UNPLUGGED: _sync_mic_queue.reset(); break;
+    case DCD_EVENT_SUSPEND:   _sync_mic_queue.setSuspended(true); break;
+    case DCD_EVENT_RESUME:    _sync_mic_queue.setSuspended(false); break;
+    default:                  break;
   }
 }
 

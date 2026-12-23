@@ -19,8 +19,7 @@ extern "C" void arduino_usb_audio_set_descriptor_speed(uint8_t *config, uint16_t
 #endif
 
 struct USBAudioCardSyncMicQueueTestAccess {
-  template<typename Transition>
-  static void check_interrupted_write(USBAudioCardSyncMicQueue &queue, const void *data, uint16_t len, Transition transition) {
+  template<typename Transition> static void check_interrupted_write(USBAudioCardSyncMicQueue &queue, const void *data, uint16_t len, Transition transition) {
     const auto pending = queue._copy_for_write(data, len);
     TEST_ASSERT_EQUAL_UINT32(len / sizeof(int16_t), pending.samples);
     transition();
