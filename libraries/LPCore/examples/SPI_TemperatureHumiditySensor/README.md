@@ -19,7 +19,7 @@ On the ESP32-S31 Function-Coreboard-1, `GPIO0` through `GPIO3` are on header J2.
 
 - BME280 in SPI mode
 - Temperature shared as `ulp_temperature`, in hundredths of a degree Celsius
-- Humidity shared as `ulp_humidity`, Q22.10 (`value / 1024` is percent RH)
+- Humidity shared as `ulp_humidity`, Q22.10 (`value / 1024` is relative humidity in `%RH`)
 - Wake only when the temperature is above 30 °C
 
 ## Hardware Requirements
@@ -40,7 +40,7 @@ The main CPU must call `lp_core_lp_spi_bus_initialize()` and `lp_core_lp_spi_bus
 
 ## Sketch and LP core
 
-On a cold boot the sketch initializes LP SPI, loads the image, and starts a 1 s LP timer, then enters deep sleep. After an LP wake it prints `ulp_temperature / 100` as degrees Celsius and `ulp_humidity / 1024` as percent RH.
+On a cold boot the sketch initializes LP SPI, loads the image, and starts a 1 s LP timer, then enters deep sleep. After an LP wake it prints `ulp_temperature / 100` as degrees Celsius and `ulp_humidity / 1024` as relative humidity in `%RH`.
 
 `main()` calls `lp_core_lp_spi_master_transfer()` (`ulp_lp_core_spi.h`) to read the BME280. `ulp_lp_core_delay_us(2000)` waits after the reset command. A temperature above 30 °C calls `ulp_lp_core_wakeup_main_processor()`. A chip id other than `0x60` calls `abort()`, which traps the LP core and does not wake the sketch.
 

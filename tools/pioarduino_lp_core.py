@@ -357,7 +357,11 @@ void lp_core_hold_reserve(void);
 #endif
 
 /* The constructor runs in the sketch. The cached core sees the flag and keeps the LP reserve. */
-#define LP_CORE_IMAGE_DECLARE() static const uint8_t lp_core_image[] __attribute__((used, retain)) = {{ {body} }}; static const size_t lp_core_image_len __attribute__((used, retain)) = sizeof(lp_core_image); static void lp_core_hold_reserve_ctor(void) __attribute__((constructor)); static void lp_core_hold_reserve_ctor(void) {{ lp_core_hold_reserve(); }}
+#define LP_CORE_IMAGE_DECLARE() \\
+  static const uint8_t lp_core_image[] __attribute__((used, retain)) = {{ {body} }}; \\
+  static const size_t lp_core_image_len __attribute__((used, retain)) = sizeof(lp_core_image); \\
+  static void lp_core_hold_reserve_ctor(void) __attribute__((constructor)); \\
+  static void lp_core_hold_reserve_ctor(void) {{ lp_core_hold_reserve(); }}
 """
     _write_lf(header, text)
 
@@ -373,9 +377,11 @@ def _write_stub(header: Path) -> None:
         """#pragma once
 /* This sketch has no arduino_ulp_lp_code.h, so there is no LP-core image. */
 #ifdef __cplusplus
-#define LP_CORE_IMAGE_DECLARE() static_assert(0, "Add arduino_ulp_lp_code.h to the sketch folder before using LP_CORE_IMAGE_DECLARE().")
+#define LP_CORE_IMAGE_DECLARE() \\
+  static_assert(0, "Add arduino_ulp_lp_code.h to the sketch folder before using LP_CORE_IMAGE_DECLARE().")
 #else
-#define LP_CORE_IMAGE_DECLARE() _Static_assert(0, "Add arduino_ulp_lp_code.h to the sketch folder before using LP_CORE_IMAGE_DECLARE().")
+#define LP_CORE_IMAGE_DECLARE() \\
+  _Static_assert(0, "Add arduino_ulp_lp_code.h to the sketch folder before using LP_CORE_IMAGE_DECLARE().")
 #endif
 """,
     )

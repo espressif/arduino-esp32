@@ -503,7 +503,11 @@ void lp_core_hold_reserve(void);
 #endif
 
 /* The constructor runs in the sketch. The cached core sees the flag and keeps the LP reserve. */
-#define LP_CORE_IMAGE_DECLARE() static const uint8_t lp_core_image[] __attribute__((used, retain)) = {{ {body} }}; static const size_t lp_core_image_len __attribute__((used, retain)) = sizeof(lp_core_image); static void lp_core_hold_reserve_ctor(void) __attribute__((constructor)); static void lp_core_hold_reserve_ctor(void) {{ lp_core_hold_reserve(); }}
+#define LP_CORE_IMAGE_DECLARE() \\
+  static const uint8_t lp_core_image[] __attribute__((used, retain)) = {{ {body} }}; \\
+  static const size_t lp_core_image_len __attribute__((used, retain)) = sizeof(lp_core_image); \\
+  static void lp_core_hold_reserve_ctor(void) __attribute__((constructor)); \\
+  static void lp_core_hold_reserve_ctor(void) {{ lp_core_hold_reserve(); }}
 """
     write_lf(header, text)
 
