@@ -104,6 +104,7 @@ struct uart_struct_t {
 
 static portMUX_TYPE _uart_remap_mux = portMUX_INITIALIZER_UNLOCKED;
 static bool _uart_terminate_claimed[SOC_UART_NUM] = {false};
+static bool _uart_remap_deferred_end[SOC_UART_NUM] = {false};
 
 static inline bool _uartIsRemapping(const uart_t *bus) {
   portENTER_CRITICAL(&_uart_remap_mux);
@@ -117,6 +118,7 @@ static inline void _uartSetRemapping(uart_t *bus, bool remapping) {
   bus->_remapping = remapping;
   if (remapping) {
     _uart_terminate_claimed[bus->num] = false;
+    _uart_remap_deferred_end[bus->num] = false;
   }
   portEXIT_CRITICAL(&_uart_remap_mux);
 }
@@ -570,6 +572,8 @@ static bool _uartDetachBus_RX_TX(void *busptr) {
   bool needEnd = !bus->_remapping && bus->_rxPin < 0 && bus->_txPin < 0 && !_uart_terminate_claimed[bus->num];
   if (needEnd) {
     _uart_terminate_claimed[bus->num] = true;
+  } else if (bus->_remapping && bus->_rxPin < 0 && bus->_txPin < 0) {
+    _uart_remap_deferred_end[bus->num] = true;
   }
   portEXIT_CRITICAL(&_uart_remap_mux);
   if (needEnd) {
@@ -630,6 +634,8 @@ static bool _uartDetachBus_RX(void *busptr) {
       bool needEnd = !bus->_remapping && bus->_rxPin < 0 && bus->_txPin < 0 && !_uart_terminate_claimed[bus->num];
       if (needEnd) {
         _uart_terminate_claimed[bus->num] = true;
+      } else if (bus->_remapping && bus->_rxPin < 0 && bus->_txPin < 0) {
+        _uart_remap_deferred_end[bus->num] = true;
       }
       portEXIT_CRITICAL(&_uart_remap_mux);
       if (needEnd) {
@@ -674,6 +680,8 @@ static bool _uartDetachBus_TX(void *busptr) {
       bool needEnd = !bus->_remapping && bus->_rxPin < 0 && bus->_txPin < 0 && !_uart_terminate_claimed[bus->num];
       if (needEnd) {
         _uart_terminate_claimed[bus->num] = true;
+      } else if (bus->_remapping && bus->_rxPin < 0 && bus->_txPin < 0) {
+        _uart_remap_deferred_end[bus->num] = true;
       }
       portEXIT_CRITICAL(&_uart_remap_mux);
       if (needEnd) {
@@ -1380,7 +1388,9 @@ bool uartSetPins(uint8_t uart_num, int8_t rxPin, int8_t txPin, int8_t ctsPin, in
   bool terminateCurrentUart = false;
   portENTER_CRITICAL(&_uart_remap_mux);
   uart->_remapping = false;
-  if ((originalRxPin >= 0 || originalTxPin >= 0 || rxPin >= 0 || txPin >= 0) && uart->_rxPin < 0 && uart->_txPin < 0 && !_uart_terminate_claimed[uart_num]) {
+  bool deferredEnd = _uart_remap_deferred_end[uart_num];
+  _uart_remap_deferred_end[uart_num] = false;
+  if ((originalRxPin >= 0 || originalTxPin >= 0 || rxPin >= 0 || txPin >= 0 || deferredEnd) && uart->_rxPin < 0 && uart->_txPin < 0 && !_uart_terminate_claimed[uart_num]) {
     _uart_terminate_claimed[uart_num] = true;
     terminateCurrentUart = true;
   }
