@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import logging
 import re
 from datetime import datetime, timezone
 from pathlib import Path
@@ -85,7 +86,8 @@ def load_jsonl(paths: list[Path]) -> list[dict]:
                 continue
             try:
                 row = json.loads(line)
-            except json.JSONDecodeError:
+            except json.JSONDecodeError as e:
+                logging.warning("Skipping invalid JSON line in %s: %s", path, e)
                 continue
             if isinstance(row, dict):
                 rows.append(row)
@@ -100,7 +102,8 @@ def aggregate_times(rows: list[dict]) -> dict[str, dict]:
         target = str(row.get("target") or "")
         try:
             wall = float(row.get("wall_s"))
-        except (TypeError, ValueError):
+        except (TypeError, ValueError) as e:
+            logging.warning("Skipping invalid wall_s for sketch %r target %r: %s", sketch, target, e)
             continue
         if not sketch or wall < 0:
             continue

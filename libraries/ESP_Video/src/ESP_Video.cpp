@@ -14,6 +14,7 @@
 #include <fcntl.h>
 #include <sys/ioctl.h>
 #include <sys/mman.h>
+#include <sys/time.h>
 #include <cstring>
 
 #include "esp_video_ioctl.h"
@@ -787,6 +788,32 @@ bool ESPVideoCaptureDevClass::stopCapture() {
     return false;
   }
   capture_started_ = false;
+  return true;
+}
+
+bool ESPVideoCaptureDevClass::setCaptureTimeout(uint32_t timeout_ms) {
+  if (fd < 0) {
+    return false;
+  }
+  struct timeval timeout = {};
+  timeout.tv_sec = timeout_ms / 1000;
+  timeout.tv_usec = (timeout_ms % 1000) * 1000;
+  return ioctl(fd, VIDIOC_S_DQBUF_TIMEOUT, &timeout) == 0;
+}
+
+bool ESPVideoCaptureDevClass::getCaptureTimeout(uint32_t &timeout_ms) {
+  if (fd < 0) {
+    return false;
+  }
+  struct timeval timeout = {};
+  if (ioctl(fd, VIDIOC_G_DQBUF_TIMEOUT, &timeout) != 0) {
+    return false;
+  }
+  uint64_t ms = (uint64_t)timeout.tv_sec * 1000ULL + timeout.tv_usec / 1000;
+  if (ms > UINT32_MAX) {
+    return false;
+  }
+  timeout_ms = (uint32_t)ms;
   return true;
 }
 

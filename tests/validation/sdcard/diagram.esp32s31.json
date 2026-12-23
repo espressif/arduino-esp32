@@ -1,0 +1,25 @@
+{
+  "version": 1,
+  "editor": "wokwi",
+  "parts": [
+    { "type": "board-esp32-s31-function-coreboard-1", "id": "esp32" },
+    { "type": "wokwi-microsd-card", "id": "sd1", "left": 210 },
+    { "type": "wokwi-microsd-card", "id": "sd2", "left": 210, "top": 100 }
+  ],
+  "connections": [
+    ["esp32:TX0", "$serialMonitor:RX", "", []],
+    ["esp32:RX0", "$serialMonitor:TX", "", []],
+    ["esp32:37", "sd1:CS", "#8f4814", []],
+    ["esp32:38", "sd1:DI", "orange", []],
+    ["esp32:39", "sd1:DO", "green", []],
+    ["esp32:40", "sd1:SCK", "blue", []],
+    ["esp32:3V3.1", "sd1:VCC", "red", []],
+    ["esp32:GND.1", "sd1:GND", "black", []],
+    ["esp32:45", "sd2:CS", "#8f4814", []],
+    ["esp32:44", "sd2:DI", "orange", []],
+    ["esp32:43", "sd2:DO", "green", []],
+    ["esp32:42", "sd2:SCK", "blue", []],
+    ["esp32:3V3.1", "sd2:VCC", "red", []],
+    ["esp32:GND.1", "sd2:GND", "black", []]
+  ]
+}

@@ -55,11 +55,11 @@ Validates the OpenThread stack and Arduino `OThread` / `OThreadCLI` APIs on chip
 
 ## Requirements
 
-- **Hardware**: Two ESP32-C6 or ESP32-H2 boards (802.15.4 radio required)
+- **Hardware**: Two boards with native IEEE 802.15.4 and OpenThread enabled (e.g. ESP32-C5, ESP32-C6, ESP32-H2, or ESP32-S31)
 - **Wokwi/QEMU**: Not supported (multi-device test)
 - **CI Runner**: `two_duts`
 - **SoC Config**: `CONFIG_OPENTHREAD_ENABLED=y`, `CONFIG_SOC_IEEE802154_SUPPORTED=y`
-- **FQBN**: `PartitionScheme=huge_app,OThreadMode=ot_rcp` (both devices)
+- **FQBN**: `PartitionScheme=huge_app` (both devices). The target SDK selects native radio mode.
 
 ## Serial Protocol
 

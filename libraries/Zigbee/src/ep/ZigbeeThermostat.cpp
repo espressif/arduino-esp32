@@ -84,6 +84,14 @@ ZigbeeThermostat::ZigbeeThermostat(uint8_t endpoint) : ZigbeeEP(endpoint) {
   }
 }
 
+bool ZigbeeThermostat::setAttributePersistent(ZigbeeThermostatAttribute attribute, bool persistent) {
+  if (attribute != ZIGBEE_THERMOSTAT_SYSTEM_MODE) {
+    log_e("Unknown thermostat attribute");
+    return false;
+  }
+  return ZigbeeEP::setAttributePersistent(EZB_ZCL_CLUSTER_ID_THERMOSTAT, EZB_ZCL_ATTR_THERMOSTAT_SYSTEM_MODE_ID, persistent);
+}
+
 void ZigbeeThermostat::bindCb(const ezb_zdp_bind_req_result_t *result, void *user_ctx) {
   ZigbeeThermostat *instance = static_cast<ZigbeeThermostat *>(user_ctx);
   bool success = result && result->error == EZB_ERR_NONE && result->rsp && result->rsp->status == EZB_ZDP_STATUS_SUCCESS;

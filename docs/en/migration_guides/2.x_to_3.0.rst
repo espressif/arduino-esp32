@@ -60,13 +60,13 @@ I2S
 ***
 
 The I2S driver has been completely redesigned and refactored to use the new ESP-IDF driver.
-For more information about the new API, check :doc:`/api/i2s`.
+For more information about the new API, check :doc:`/libraries/i2s`.
 
 LEDC
 ****
 
 The LEDC API has been changed in order to support the Peripheral Manager and make it easier to use, as LEDC channels are now automatically assigned to pins.
-For more information about the new API, check :doc:`/api/ledc`.
+For more information about the new API, check :doc:`/libraries/ledc`.
 
 Removed APIs
 ^^^^^^^^^^^^
@@ -92,7 +92,7 @@ Changes in APIs
 RMT
 ***
 
-For more information about the new API, check :doc:`/api/rmt`.
+For more information about the new API, check :doc:`/libraries/rmt`.
 
 Removed APIs
 ^^^^^^^^^^^^
@@ -132,7 +132,7 @@ SigmaDelta
 **********
 
 SigmaDelta has been refactored to use the new ESP-IDF driver.
-For more information about the new API, check :doc:`/api/sigmadelta`.
+For more information about the new API, check :doc:`/libraries/sigmadelta`.
 
 Removed APIs
 ^^^^^^^^^^^^
@@ -156,7 +156,7 @@ Changes in APIs
 Timer
 *****
 
-Timer has been refactored to use the new ESP-IDF driver and its API got simplified. For more information about the new API check :doc:`/api/timer`.
+Timer has been refactored to use the new ESP-IDF driver and its API got simplified. For more information about the new API check :doc:`/libraries/timer`.
 
 Removed APIs
 ^^^^^^^^^^^^

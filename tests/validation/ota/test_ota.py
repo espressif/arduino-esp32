@@ -503,8 +503,9 @@ def test_ota(dut, wifi_ssid, wifi_pass, request):
         dut.write(f"{port if host_ipv6 else 0}\n")
 
         LOGGER.info("Running OTA Unity tests (Update/HTTPUpdate/ArduinoOTA)")
-        # Extra ArduinoOTA uploads (IPv4/IPv6 interaction cases) need a longer budget.
-        _expect_unity_with_arduino_ota(dut, firmware, host_ip, host_ipv6, timeout=600)
+        # Extra ArduinoOTA uploads (IPv4/IPv6 interaction cases) and ~20
+        # HTTPUpdate sidecar downloads need a longer budget.
+        _expect_unity_with_arduino_ota(dut, firmware, host_ip, host_ipv6, timeout=900)
     finally:
         if server:
             server.shutdown()

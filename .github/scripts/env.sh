@@ -69,3 +69,20 @@ fi
 
 export REPO_ROOT
 export SDKCONFIG_DIR="$REPO_ROOT/tools/esp32-arduino-libs"
+
+extract_zip() {
+    local archive="$1" dest="${2:-.}"
+    mkdir -p "$dest"
+    if command -v unzip >/dev/null 2>&1; then
+        unzip -q -o "$archive" -d "$dest"
+    elif [ "${OS_IS_WINDOWS:-0}" == "1" ]; then
+        local win_archive win_dest sq="'"
+        win_archive="$(cygpath -wa "$archive")"
+        win_dest="$(cygpath -wa "$dest")"
+        powershell.exe -NoLogo -NoProfile -NonInteractive -Command \
+            "\$ProgressPreference = 'SilentlyContinue'; \$ErrorActionPreference = 'Stop'; try { Expand-Archive -LiteralPath '${win_archive//$sq/$sq$sq}' -DestinationPath '${win_dest//$sq/$sq$sq}' -Force -ErrorAction Stop } catch { Write-Error \$_; exit 1 }"
+    else
+        echo "ERROR: unzip not found" >&2
+        return 1
+    fi
+}

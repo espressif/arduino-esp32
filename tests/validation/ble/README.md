@@ -62,7 +62,8 @@ and L2CAP-dependent phases self-skip on targets/builds without support.
 | 35 | pending_send_edges | CCCD notify-vs-indicate bit routing on one ACL, indication confirmation not stolen by a reserved-but-unsubmitted notification, `removeService` of a service with in-flight indications returns `Busy`, concurrent long-read/service-removal parent retention, late completion isolation after read/confirmed-write/write-command timeouts, notify flood + disconnect terminal-status ordering, BlueDroid terminal-close final-owner release serialized before host deinit (including worker-start failure), and BLEStream client-role final-owner release serialized against concurrent `BLE.end()` |
 | 36 | directed_adv_and_oob | directed high-duty advertising with a non-zero InitA (`setDirectedAddress`) connects within 1.28 s; directed `start()` without a peer is `InvalidParam`; legacy OOB (`BLE_SM_IOACT_OOB`) and OOB-SC pairing are rejected (no encryption, no bond) |
 | 37 | l2cap_full_mtu | one L2CAP CoC channel at MTU 512 with two concurrent writer tasks exchanging patterned full-MTU SDUs while server-channel callbacks are concurrently re-bound (regression for server SDU pool sizing, TX mbuf ownership, and `chan->mtx` callback locking; packaged NimBLE `COC_MAX_NUM=1` cannot open two channels) |
-| 38 | memory_release | heap reclaimed on release; reinit blocked while released |
+| 38 | bonded_cccd_persistence | bonded CCCD persistence and restoration (Core Spec Vol 3, Part G, §3.3.3.3): unbonded CCCDs do not persist across reconnect; pre-bond and post-bond CCCD writes persist, read `0x0000` on unencrypted reconnect, and restore on LTK re-encryption with `onIdentity` → `onAuthenticationComplete` → `onSubscribe` ordering and live notify/indicate delivery without re-subscribing; unsubscribe + Indicate-only updates survive `BLE.end(false)`/`BLE.begin()` from NVS and back-to-back bonded reconnects without stack restart; `deleteBond()` and `deleteAllBonds()` purge persisted CCCDs, while bond-store query failures and post-`BLE.end(false)` calls preserve them |
+| 39 | memory_release | heap reclaimed on release; reinit blocked while released |
 
 Phase 20 also runs a single-device regression guard for the advertisement-data
 payload limits: a too-long complete name must degrade to a Shortened Local Name
@@ -149,21 +150,20 @@ payload.
 - BLE5 phases (2, 11, 24, 26, 27, 34) and L2CAP (14, 28) self-skip on targets or builds without support, so the suite runs unchanged on non-BLE5 silicon.
 - The conn-param reject phase (29) self-skips on Bluedroid, which negotiates connection-parameter updates inside L2CAP and exposes no application pre-accept hook.
 
-## Benign stack logs (expected `E` lines, not failures)
+## Host stack logging
 
-Phases intentionally trigger negative paths, so NimBLE prints `E` logs while
-the suite still passes — the assertions check `BTStatus`/behavior, not log
-absence. Do not "fix" the tests to avoid these; filter them in the harness:
-
-- Phase 2 `clearWhileLive`: `ble_gap_ext_adv_clear rc=15` (`BLE_HS_EBUSY`,
-  clear-while-enabled per Vol 4 Part E §7.8.60; Arduino returns `Fail`).
-- Phase 5 malformed CCCD: `ble_gatts_clt_cfg_access_locked rc=13`
-  (`ATT_INVALID_ATTR_VALUE_LEN`, 1-byte CCCD per Vol 3 Part G §3.3.3.3).
-- Phase 36 OOB reject: `No record found ... rc=5` (`BLE_HS_ENOENT`, bond
-  cleanup with no bond).
-- Phase 37 full-MTU CoC: `ble_l2cap_coc_send rc=15` (`EBUSY`, credit
-  flow-control slot busy per Vol 3 Part A §4; Arduino parks in
-  `writePendingMbuf` and resumes on `TX_UNSTALLED`, 16/16 echoed).
+Published Arduino SDK builds (`-D default` / `-D none` in
+`esp32-arduino-lib-builder`) disable ESP-IDF's NimBLE and Bluedroid host stack
+logs via Kconfig (`CONFIG_BT_NIMBLE_LOG_LEVEL_NONE=y`,
+`# CONFIG_BT_NIMBLE_PRINT_ERR_NAME is not set`, and `CONFIG_BT_STACK_NO_LOG=y`),
+so normal BLE protocol statuses never print raw stack `E (...)` lines on user
+Serial consoles. Rebuilding the SDK with `-D error`, `-D warning`, `-D info`,
+`-D debug`, or `-D verbose` enables the corresponding NimBLE and Bluedroid
+trace levels in `configs/defconfig.debug_*` without any runtime override in
+`libraries/BLE`. In `test_ble.py`, the post-run log check guards against
+library-triggered stack errors (`ble_l2cap_coc_send rc=15` and
+`BTA_GATTC_DeregisterForNotifications registration not found`) so the suite
+passes against both default and debug SDK builds.
 
 ## Coverage gaps (HITL-pending)
 

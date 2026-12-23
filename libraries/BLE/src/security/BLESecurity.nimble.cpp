@@ -254,7 +254,7 @@ void BLESecurity::setRandomPassKey() {
 // Bounded scan: stops after 100 stored bonds to avoid unbounded store iteration.
 std::vector<BTAddress> BLESecurity::getBondedDevices() const {
   std::vector<BTAddress> result;
-  if (!_impl) {
+  if (!_impl || !BLE.isInitialized()) {
     return result;
   }
 
@@ -273,8 +273,8 @@ std::vector<BTAddress> BLESecurity::getBondedDevices() const {
 }
 
 BTStatus BLESecurity::deleteBond(const BTAddress &address) {
-  if (!_impl) {
-    log_w("Security: deleteBond called with no security impl");
+  if (!_impl || !BLE.isInitialized()) {
+    log_w("Security: deleteBond called while BLE is not initialized");
     return BTStatus::InvalidState;
   }
   ble_addr_t addr;
@@ -289,17 +289,21 @@ BTStatus BLESecurity::deleteBond(const BTAddress &address) {
 }
 
 BTStatus BLESecurity::deleteAllBonds() {
-  if (!_impl) {
-    log_w("Security: deleteAllBonds called with no security impl");
+  if (!_impl || !BLE.isInitialized()) {
+    log_w("Security: deleteAllBonds called while BLE is not initialized");
     return BTStatus::InvalidState;
   }
-  ble_store_clear();
+  int rc = ble_store_clear();
+  if (rc != 0) {
+    log_e("Security: deleteAllBonds failed rc=%d", rc);
+    return BTStatus::Fail;
+  }
   return BTStatus::OK;
 }
 
 BTStatus BLESecurity::startSecurity(uint16_t connHandle) {
-  if (!_impl) {
-    log_w("Security: startSecurity called with no security impl");
+  if (!_impl || !BLE.isInitialized()) {
+    log_w("Security: startSecurity called while BLE is not initialized");
     return BTStatus::InvalidState;
   }
   int rc = ble_gap_security_initiate(connHandle);

@@ -699,7 +699,7 @@ To completely erase and reformat the NVS memory used by Preferences, create and 
 Resources
 ---------
 
-* `Preferences API Reference <../api/preferences.html>`_
+* `Preferences API Reference <../libraries/preferences.html>`_
 * `Non-volatile storage library`_ (espressif-IDF API Reference)
 * `Official ESP-IDF documentation`_ (espressif-IDF Reference)
 

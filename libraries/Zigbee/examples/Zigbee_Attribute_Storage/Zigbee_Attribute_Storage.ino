@@ -62,9 +62,16 @@ void setup() {
   zbAnalog.addAnalogInput();
   zbAnalog.setAnalogInputApplication(EZB_ZCL_AI_COUNT_UNITLESS_OTHER);
 
-  if (!zbAnalog.setAttributePersistent(EZB_ZCL_CLUSTER_ID_ANALOG_INPUT, EZB_ZCL_ATTR_ANALOG_INPUT_PRESENT_VALUE_ID)) {
+  // Mark PresentValue persistent after the cluster exists and before Zigbee.begin().
+  // The named form is the usual one: the endpoint class maps the name to the ZCL ids.
+  if (!zbAnalog.setAttributePersistent(ANALOG_INPUT)) {
     Serial.println("Failed to mark PresentValue persistent");
   }
+  // Same call through ZigbeeEP, for an attribute the class does not name
+  // (for example a manufacturer-specific attribute). Use one form, not both.
+  // if (!zbAnalog.setAttributePersistent(EZB_ZCL_CLUSTER_ID_ANALOG_INPUT, EZB_ZCL_ATTR_ANALOG_INPUT_PRESENT_VALUE_ID)) {
+  //   Serial.println("Failed to mark PresentValue persistent");
+  // }
 
   Zigbee.addEndpoint(&zbAnalog);
 
