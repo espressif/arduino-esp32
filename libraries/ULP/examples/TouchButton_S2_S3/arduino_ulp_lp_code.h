@@ -14,6 +14,7 @@
 #endif
 
 #include <stdint.h>
+#include "soc/rtc_cntl_reg.h"
 #include "ulp_riscv_utils.h"
 #include "ulp_riscv_touch_ulp_core.h"
 
@@ -50,9 +51,12 @@ int main(void) {
       active_count++;
     }
     if (active_count >= TOUCH_DEBOUNCE && latched == 0) {
-      latched = 1;
-      touch_data = 1;
-      ulp_riscv_wakeup_main_processor();
+      /* wake is ignored until the main CPU reports ready; retry next scan instead of latching a lost press. */
+      if ((*(volatile uint32_t *)RTC_CNTL_LOW_POWER_ST_REG & RTC_CNTL_RDY_FOR_WAKEUP) != 0) {
+        latched = 1;
+        touch_data = 1;
+        ulp_riscv_wakeup_main_processor();
+      }
     }
   } else if (active_count > 0) {
     active_count--;
