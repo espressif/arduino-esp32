@@ -492,13 +492,18 @@ def configure_lp_core(env, chip_variant: str, framework_libs_dir: str | None) ->
     lp_out_dir = Path(env.subst("$BUILD_DIR")) / "lp_core"
     lp_header = str(lp_out_dir / "lp_core_image.h")
     env.AppendUnique(CPPPATH=[str(lp_out_dir)])
+    env.Clean(
+        join("$BUILD_DIR", "$PROGNAME$PROGSUFFIX"),
+        [lp_header, str(lp_out_dir / "ulp.elf"), str(lp_out_dir / "ulp.bin"), str(lp_out_dir / "ulp.d")],
+    )
+
+    if env.GetOption("clean"):
+        return
 
     lp_source = _find_lp_source(env)
     if lp_source is None:
-        # Nothing depends on a SCons Command for the stub, so SCons would never
-        # run it and a stale image from a previous build would survive. The stub
-        # is a tiny file write, so do it directly at configure time: this also
-        # removes stale ulp.elf/ulp.bin/ulp.d left by an earlier LP source.
+        # Write the stub directly at configure time (also removes stale
+        # ulp.elf/ulp.bin/ulp.d left by an earlier LP source).
         _write_stub(lp_out_dir / "lp_core_image.h")
         return
 
@@ -514,44 +519,7 @@ def configure_lp_core(env, chip_variant: str, framework_libs_dir: str | None) ->
         if not _config_enabled(sdk_text, "CONFIG_ULP_COPROC_TYPE_LP_CORE"):
             return
 
-    inputs: list = [str(lp_source), str(Path(__file__).resolve()), env.Value(chip_variant)]
-    build_dir = Path(env.subst("$BUILD_DIR"))
-    for path in _local_header_inputs(lp_source.parent, build_dir):
-        if path.resolve() != lp_source:
-            inputs.append(str(path))
-
-    if sdk_dir is not None:
-        inputs.append(str(sdk_dir / "sdkconfig.h"))
-    for extra in (
-        libs_dir / chip_variant / "ld" / "lp_core_riscv.ld",
-        libs_dir / chip_variant / "lib" / "libulp_lp_core.a",
-        libs_dir / chip_variant / "ld" / f"{_base_chip(chip_variant)}.peripherals.ld",
-        libs_dir / chip_variant / "ld" / f"{_base_chip(chip_variant)}lp.rom.ld",
-        libs_dir / chip_variant / "ld" / f"{_base_chip(chip_variant)}lp.rom.newlib.ld",
-        libs_dir / chip_variant / "ld" / f"{_base_chip(chip_variant)}lp.rom.version.ld",
-        libs_dir / chip_variant / "ld" / f"{_base_chip(chip_variant)}lp.rom.api.ld",
-    ):
-        if extra.is_file():
-            inputs.append(str(extra))
-    for header in _depfile_headers(lp_out_dir / "ulp.d"):
-        inputs.append(str(header))
-
-    def _build_action(target, source, env):
-        try:
-            _build_lp_image(env, platform, libs_dir, chip_variant, memory_type, lp_source, lp_out_dir)
-        except RuntimeError as exc:
-            sys.stderr.write(f"Error: {exc}\n")
-            return 1
-        return 0
-
-    lp_cmd = env.Command(
-        [lp_header, str(lp_out_dir / "ulp.elf"), str(lp_out_dir / "ulp.bin")],
-        inputs,
-        env.Action(_build_action, "Building LP-core image $TARGET"),
-    )
-    env.Depends(join("$BUILD_DIR", "$PROGNAME$PROGSUFFIX"), lp_cmd)
-    # Sketches include lp_core_image.h directly, so sketch compilation must wait
-    # for the header too, not just the final link. Depending the src directory
-    # orders every object built under it after lp_cmd (SCons builds parent Dir
-    # nodes before the files inside them).
-    env.Depends(join("$BUILD_DIR", "src"), lp_cmd)
+    # Build lp_core_image.h eagerly at configure time (matching Arduino's prebuild
+    # hook) so parallel SCons compilation (-jN) of src/*.o and lib/*.o never races
+    # ahead of header generation.
+    _build_lp_image(env, platform, libs_dir, chip_variant, memory_type, lp_source, lp_out_dir)
