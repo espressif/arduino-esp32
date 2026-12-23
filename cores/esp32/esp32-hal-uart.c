@@ -562,10 +562,17 @@ static bool _uartDetachBus_RX_TX(void *busptr) {
   esp_rom_gpio_connect_out_signal(pin, SIG_GPIO_OUT_IDX, false, false);
   bus->_rxPin = -1;
   bus->_txPin = -1;
-  if (!_uartIsRemapping(bus)) {
-    // While uartSetPins() holds this UART's (non-recursive) mutex, deferred termination
-    // after it unlocks handles the end; calling hardware_serial_end() here would deadlock
-    // on the mutex or tear the driver down mid-remap.
+  // While uartSetPins() holds this UART's (non-recursive) mutex, deferred termination
+  // after it unlocks handles the end; calling hardware_serial_end() here would deadlock
+  // on the mutex or tear the driver down mid-remap. Check remap state, pin state, and
+  // termination claim atomically under _uart_remap_mux so only one path ends it.
+  portENTER_CRITICAL(&_uart_remap_mux);
+  bool needEnd = !bus->_remapping && bus->_rxPin < 0 && bus->_txPin < 0 && !_uart_terminate_claimed[bus->num];
+  if (needEnd) {
+    _uart_terminate_claimed[bus->num] = true;
+  }
+  portEXIT_CRITICAL(&_uart_remap_mux);
+  if (needEnd) {
     hardware_serial_end(bus->num);
   }
   return retCode;
