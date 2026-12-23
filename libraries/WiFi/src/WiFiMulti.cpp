@@ -310,8 +310,8 @@ uint8_t WiFiMulti::run(uint32_t connectTimeout, bool scanHidden) {
         }
       }
       log_v("foundCount = %d, failCount = %d", foundCount, failCount);
-      // if all the APs in the list have failed, reset the failure flags
-      if (foundCount == failCount) {
+      // if there is no AP left to try, reset the failure flags
+      if (bestIndex < 0) {
         resetFails();  // keeps trying the APs in the list
       }
     }
