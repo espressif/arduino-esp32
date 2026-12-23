@@ -116,6 +116,36 @@ def find_gcc(explicit: Path | None = None) -> Path:
     die("riscv32-esp-elf-gcc was not found. Set RISCV_GCC or install the core toolchain.")
 
 
+def find_preprocessor(gcc: Path | None, chip: str) -> Path:
+    """C preprocessor used only with -E for ulp_fsm_main.h and the FSM linker script.
+
+    Any C compiler works for preprocessing, so an FSM-only build without a
+    RISC-V compiler can fall back to the chip Xtensa compiler or a host gcc/cc
+    instead of running str(None) when --gcc is omitted.
+    """
+    if gcc is not None:
+        return gcc
+    env = os.environ.get("RISCV_GCC")
+    if env:
+        found = compiler_file(Path(env))
+        if found is not None:
+            return found
+    bundled = ROOT / "tools" / "riscv32-esp-elf" / "bin" / "riscv32-esp-elf-gcc.exe"
+    bundled_posix = ROOT / "tools" / "riscv32-esp-elf" / "bin" / "riscv32-esp-elf-gcc"
+    if bundled.is_file():
+        return bundled
+    if bundled_posix.is_file():
+        return bundled_posix
+    for name in ("riscv32-esp-elf-gcc", f"xtensa-{base_chip(chip)}-elf-gcc", "gcc", "cc"):
+        found = shutil.which(name)
+        if found:
+            return Path(found)
+    die(
+        "a C preprocessor was not found to preprocess ulp_fsm_main.h. "
+        "Pass --gcc, set RISCV_GCC, or install riscv32-esp-elf-gcc or a host gcc/cc."
+    )
+
+
 def base_chip(chip: str) -> str:
     return chip.split("_", 1)[0]
 
@@ -759,6 +789,7 @@ def build_fsm(gcc: Path | None, chip: str, chip_root: Path, source: Path, out_di
     linker = find_ulp_tool(gcc, "esp32ulp-elf-ld", fsm_bin)
     objcopy = find_ulp_tool(gcc, "esp32ulp-elf-objcopy", fsm_bin)
     readelf = find_ulp_tool(gcc, "esp32ulp-elf-readelf", fsm_bin)
+    cpp = find_preprocessor(gcc, chip)
     elf = out_dir / "ulp_fsm.elf"
     binary = out_dir / "ulp_fsm.bin"
     header = out_dir / "ulp_fsm_image.h"
@@ -790,7 +821,7 @@ def build_fsm(gcc: Path | None, chip: str, chip_root: Path, source: Path, out_di
     preprocessed = out_dir / "ulp_fsm_main.ulp.S"
     includes = include_dirs(chip_root, sdk_dir, source.parent)
     cmd = [
-        str(gcc),
+        str(cpp),
         "-D__ASSEMBLER__",
         "-E",
         "-P",
@@ -816,7 +847,7 @@ def build_fsm(gcc: Path | None, chip: str, chip_root: Path, source: Path, out_di
     write_lf(script_in, FSM_LD)
     run(
         [
-            str(gcc),
+            str(cpp),
             "-E",
             "-P",
             "-xc",
