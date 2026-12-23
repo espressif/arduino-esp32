@@ -1221,7 +1221,7 @@ void USBAudioCard::onData(arduino_usb_audio_card_data_handler_t callback) {
 }
 
 uint16_t USBAudioCard::write(const void *data, uint16_t len) {
-  if (_uac != NULL) {
+  if (_uac == this) {
 #if defined(UAC_USE_SYNCHRONOUS_MIC)
     if (_mic_is_synchronous()) {
       return tud_mounted() ? _sync_mic_queue.write(data, len) : 0;
