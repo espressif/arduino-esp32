@@ -162,7 +162,7 @@ channel numbers alone do not guarantee independent frequencies.
 
 .. code-block:: arduino
 
-    bool ledcAttachChannel(uint8_t pin, uint32_t freq, uint8_t resolution, int8_t channel);
+    bool ledcAttachChannel(uint8_t pin, uint32_t freq, uint8_t resolution, uint8_t channel);
 
 * ``pin`` select LEDC pin.
 * ``freq`` select frequency of pwm.

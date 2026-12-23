@@ -1713,6 +1713,7 @@ void setup() {
         }
         clientAuthCompleteFired = false;
         clientLastAuthSuccess = true;
+        clientLastDisconnectEncrypted.store(false, std::memory_order_release);
         struct AuthWaitJob {
           std::atomic<bool> started{false};
           std::atomic<bool> done{false};
@@ -1743,7 +1744,6 @@ void setup() {
         }
         delay(5);
         BTStatus jwStart = jwConn ? secNoMitm.startSecurity(client.getConnInfo()) : BTStatus::NotConnected;
-        bool encBeforeDrop = jwConn && client.getConnInfo().isEncrypted();
         if (jwConn) {
           client.disconnect();
         }
@@ -1753,8 +1753,9 @@ void setup() {
         }
         delay(100);
         Serial.printf(
-          "[CLIENT] Phase10 jwDrop start=%d encBeforeDrop=%d authFired=%d authSuccess=%d waitOk=%d bonds=%u\n", (int)(bool)jwStart, (int)encBeforeDrop,
-          (int)clientAuthCompleteFired, (int)clientLastAuthSuccess, (int)jwWaitJob.ok, (unsigned)secNoMitm.getBondedDevices().size()
+          "[CLIENT] Phase10 jwDrop start=%d encAtDrop=%d authFired=%d authSuccess=%d waitOk=%d bonds=%u\n", (int)(bool)jwStart,
+          (int)clientLastDisconnectEncrypted.load(std::memory_order_acquire), (int)clientAuthCompleteFired, (int)clientLastAuthSuccess, (int)jwWaitJob.ok,
+          (unsigned)secNoMitm.getBondedDevices().size()
         );
       }
 

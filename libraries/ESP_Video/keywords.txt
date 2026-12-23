@@ -32,6 +32,7 @@ data	KEYWORD2
 end	KEYWORD2
 formatName	KEYWORD2
 formatType	KEYWORD2
+getCaptureTimeout	KEYWORD2
 getCsiInitConfig	KEYWORD2
 getDontInitLdo	KEYWORD2
 getDvpInitConfig	KEYWORD2
@@ -52,6 +53,7 @@ isDVPInitialized	KEYWORD2
 isOpened	KEYWORD2
 releasePins	KEYWORD2
 requestBuffer	KEYWORD2
+setCaptureTimeout	KEYWORD2
 setFormat	KEYWORD2
 setSensorAETargetLevel	KEYWORD2
 setSensorExposure	KEYWORD2

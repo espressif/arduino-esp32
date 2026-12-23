@@ -487,7 +487,7 @@ def _phase_security(server, client):
     server.expect_exact("[SERVER] Phase10 jwDropReady", timeout=15)
     client.write("PHASE10_JW_DROP_CLIENT_GO\n")
     m_jwc = client.expect(
-        r"\[CLIENT\] Phase10 jwDrop start=([01]) encBeforeDrop=([01]) authFired=([01]) "
+        r"\[CLIENT\] Phase10 jwDrop start=([01]) encAtDrop=([01]) authFired=([01]) "
         r"authSuccess=([01]) waitOk=([01]) bonds=(\d+)",
         timeout=20,
     )
