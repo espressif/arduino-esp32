@@ -84,20 +84,12 @@ void test_one_increment_per_wake(void) {
 void test_shared_typed_variables(void) {
   start_ulp();
   TEST_ASSERT_TRUE(wait_for_count(1, 200));
-  /* Snapshot in one wake epoch: retry until the count is stable across the reads. */
-  uint32_t count = 0;
-  uint32_t doubled = 0;
-  bool consistent = false;
-  for (int attempt = 0; attempt < 100 && !consistent; attempt++) {
-    const uint32_t before = read_validation_count();
-    doubled = read_validation_double();
-    count = read_validation_count();
-    consistent = (before == count);
-    if (!consistent) {
-      delay(1);
-    }
-  }
-  TEST_ASSERT_TRUE(consistent);
+  /* Stop the timer and let any in-flight FSM wake finish before reading both globals. */
+  ulp_timer_stop();
+  delay(5);
+  const uint32_t count = read_validation_count();
+  const uint32_t doubled = read_validation_double();
+  TEST_ASSERT_GREATER_OR_EQUAL(1, count);
   TEST_ASSERT_EQUAL(count * 2, doubled);
 }
 
