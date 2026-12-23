@@ -52,12 +52,30 @@ void test_shared_counter(void) {
 
 void test_stop(void) {
   start_lp_core();
-  delay(20);
-  ulp_lp_core_stop();
-  delay(5);
+
+  // Verify the counter is actually incrementing before stopping (bounded polling).
+  uint32_t first = ulp_validation_count;
+  for (int waited_ms = 0; waited_ms < 200 && ulp_validation_count == first; waited_ms += 5) {
+    delay(5);
+  }
+  TEST_ASSERT_GREATER_THAN(first, ulp_validation_count);
+
+  TEST_ASSERT_EQUAL(ESP_OK, ulp_lp_core_stop());
+
+  // Counter must stay frozen after stop (bounded polling).
   uint32_t frozen = ulp_validation_count;
-  delay(30);
-  TEST_ASSERT_EQUAL(frozen, ulp_validation_count);
+  for (int waited_ms = 0; waited_ms < 50; waited_ms += 5) {
+    delay(5);
+    TEST_ASSERT_EQUAL(frozen, ulp_validation_count);
+  }
+
+  // Restart after stop must resume incrementing.
+  TEST_ASSERT_EQUAL(ESP_OK, ulp_lp_core_run(&lp_cfg));
+  uint32_t restarted = ulp_validation_count;
+  for (int waited_ms = 0; waited_ms < 200 && ulp_validation_count == restarted; waited_ms += 5) {
+    delay(5);
+  }
+  TEST_ASSERT_GREATER_THAN(restarted, ulp_validation_count);
 }
 
 void setup() {
