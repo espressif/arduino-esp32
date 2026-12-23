@@ -25,8 +25,7 @@ void halt(const char *message) {
   }
 }
 
-static void load_ulp_program()
-{
+static void load_ulp_program() {
   const ulp_adc_cfg_t cfg = {
     .adc_n = EXAMPLE_ADC_UNIT,
     .channel = EXAMPLE_ADC_CHANNEL,
@@ -48,8 +47,7 @@ static void load_ulp_program()
   }
 }
 
-void setup()
-{
+void setup() {
   const uint32_t wakeup_causes = esp_sleep_get_wakeup_causes();
   const bool ulp_wakeup = (wakeup_causes & BIT(ESP_SLEEP_WAKEUP_ULP)) != 0;
 

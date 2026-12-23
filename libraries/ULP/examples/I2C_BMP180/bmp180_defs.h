@@ -35,33 +35,33 @@
 #define BMP180_SENSOR_REG_ADDR_SENSOR_DATA_LSB  0xF7
 #define BMP180_SENSOR_REG_ADDR_SENSOR_DATA_XLSB 0xF8
 
-#define BMP180_SENSOR_CMD_READ_TEMPERATURE      0x2E
-#define BMP180_SENSOR_CMD_READ_PRESSURE_OSS_0   0x34
-#define BMP180_SENSOR_CMD_READ_PRESSURE_OSS_1   0x74
-#define BMP180_SENSOR_CMD_READ_PRESSURE_OSS_2   0xB4
-#define BMP180_SENSOR_CMD_READ_PRESSURE_OSS_3   0xF4
-#define BMP180_SENSOR_CMD_SOFT_RESET            0xB6
-#define BMP180_SENSOR_CHIP_ID                   0x55
+#define BMP180_SENSOR_CMD_READ_TEMPERATURE    0x2E
+#define BMP180_SENSOR_CMD_READ_PRESSURE_OSS_0 0x34
+#define BMP180_SENSOR_CMD_READ_PRESSURE_OSS_1 0x74
+#define BMP180_SENSOR_CMD_READ_PRESSURE_OSS_2 0xB4
+#define BMP180_SENSOR_CMD_READ_PRESSURE_OSS_3 0xF4
+#define BMP180_SENSOR_CMD_SOFT_RESET          0xB6
+#define BMP180_SENSOR_CHIP_ID                 0x55
 
 typedef struct {
-    int16_t ac1;
-    int16_t ac2;
-    int16_t ac3;
-    uint16_t ac4;
-    uint16_t ac5;
-    uint16_t ac6;
-    int16_t b1;
-    int16_t b2;
-    int16_t mb;
-    int16_t mc;
-    int16_t md;
+  int16_t ac1;
+  int16_t ac2;
+  int16_t ac3;
+  uint16_t ac4;
+  uint16_t ac5;
+  uint16_t ac6;
+  int16_t b1;
+  int16_t b2;
+  int16_t mb;
+  int16_t mc;
+  int16_t md;
 } bmp180_cal_data_t;
 
 typedef enum {
-    OSS_0 = 0,
-    OSS_1 = 1,
-    OSS_2 = 2,
-    OSS_3 = 3
+  OSS_0 = 0,
+  OSS_1 = 1,
+  OSS_2 = 2,
+  OSS_3 = 3
 } oss_mode_t;
 
 /* Ultra-low-power pressure measurement. Uncompensated wake limits, for the demo. */

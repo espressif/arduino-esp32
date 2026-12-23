@@ -27,22 +27,19 @@ void halt(const char *message) {
   }
 }
 
-static void i2c_read(uint8_t *data, size_t size)
-{
+static void i2c_read(uint8_t *data, size_t size) {
   if (ulp_riscv_i2c_master_read_from_device(data, size) != ESP_OK) {
     halt("BMP180 read failed; halting.");
   }
 }
 
-static void i2c_write(const uint8_t *data, size_t size)
-{
+static void i2c_write(const uint8_t *data, size_t size) {
   if (ulp_riscv_i2c_master_write_to_device(data, size) != ESP_OK) {
     halt("BMP180 write failed; halting.");
   }
 }
 
-static void bmp180_read16(uint16_t *data_out, uint8_t reg_msb, uint8_t reg_lsb)
-{
+static void bmp180_read16(uint16_t *data_out, uint8_t reg_msb, uint8_t reg_lsb) {
   uint8_t data_rd = 0;
   *data_out = 0;
   ulp_riscv_i2c_master_set_slave_reg_addr(reg_msb);
@@ -54,8 +51,7 @@ static void bmp180_read16(uint16_t *data_out, uint8_t reg_msb, uint8_t reg_lsb)
   *data_out |= data_rd;
 }
 
-static void print_cal_word(const char *name, int32_t value, bool hex_is_unsigned)
-{
+static void print_cal_word(const char *name, int32_t value, bool hex_is_unsigned) {
   if (hex_is_unsigned) {
     Serial.printf("%s = %u\n", name, (unsigned)value);
   } else {
@@ -63,8 +59,7 @@ static void print_cal_word(const char *name, int32_t value, bool hex_is_unsigned
   }
 }
 
-static void bmp180_read_cal_data()
-{
+static void bmp180_read_cal_data() {
   Serial.println("Reading calibration data from BMP180 ...");
   bmp180_read16((uint16_t *)&bmp180_cal_data.ac1, BMP180_SENSOR_REG_ADDR_AC1_MSB, BMP180_SENSOR_REG_ADDR_AC1_LSB);
   print_cal_word("ac1", bmp180_cal_data.ac1, false);
@@ -91,8 +86,7 @@ static void bmp180_read_cal_data()
   Serial.println();
 }
 
-static int32_t compute_b5(int32_t ut)
-{
+static int32_t compute_b5(int32_t ut) {
   const int32_t x1 = (ut - (int32_t)bmp180_cal_data.ac6) * ((int32_t)bmp180_cal_data.ac5) >> 15;
   const int32_t divisor = x1 + (int32_t)bmp180_cal_data.md;
   if (divisor == 0) {
@@ -103,13 +97,11 @@ static int32_t compute_b5(int32_t ut)
   return x1 + x2;
 }
 
-static int32_t bmp180_calculate_real_temp(int32_t ut)
-{
+static int32_t bmp180_calculate_real_temp(int32_t ut) {
   return (compute_b5(ut) + 8) >> 4;
 }
 
-static void bmp180_read_ut_data(int32_t *reading)
-{
+static void bmp180_read_ut_data(int32_t *reading) {
   ulp_riscv_i2c_master_set_slave_reg_addr(BMP180_SENSOR_REG_ADDR_CTRL_REG);
   const uint8_t cmd = BMP180_SENSOR_CMD_READ_TEMPERATURE;
   i2c_write(&cmd, 1);
@@ -119,26 +111,24 @@ static void bmp180_read_ut_data(int32_t *reading)
   *reading = (int32_t)raw;
 }
 
-static void bmp180_read_up_data(int32_t *reading)
-{
+static void bmp180_read_up_data(int32_t *reading) {
   uint8_t cmd = BMP180_SENSOR_CMD_READ_PRESSURE_OSS_0;
   uint32_t wait_ms = 5;
   switch (EXAMPLE_OSS_MODE) {
-  case OSS_1:
-    cmd = BMP180_SENSOR_CMD_READ_PRESSURE_OSS_1;
-    wait_ms = 8;
-    break;
-  case OSS_2:
-    cmd = BMP180_SENSOR_CMD_READ_PRESSURE_OSS_2;
-    wait_ms = 14;
-    break;
-  case OSS_3:
-    cmd = BMP180_SENSOR_CMD_READ_PRESSURE_OSS_3;
-    wait_ms = 26;
-    break;
-  case OSS_0:
-  default:
-    break;
+    case OSS_1:
+      cmd = BMP180_SENSOR_CMD_READ_PRESSURE_OSS_1;
+      wait_ms = 8;
+      break;
+    case OSS_2:
+      cmd = BMP180_SENSOR_CMD_READ_PRESSURE_OSS_2;
+      wait_ms = 14;
+      break;
+    case OSS_3:
+      cmd = BMP180_SENSOR_CMD_READ_PRESSURE_OSS_3;
+      wait_ms = 26;
+      break;
+    case OSS_0:
+    default:    break;
   }
 
   ulp_riscv_i2c_master_set_slave_reg_addr(BMP180_SENSOR_REG_ADDR_CTRL_REG);
@@ -153,8 +143,7 @@ static void bmp180_read_up_data(int32_t *reading)
   *reading = (int32_t)((((uint32_t)press_high << 8) + (uint32_t)press_low) >> (8 - EXAMPLE_OSS_MODE));
 }
 
-static int32_t bmp180_calculate_real_pressure(int32_t up, int32_t ut)
-{
+static int32_t bmp180_calculate_real_pressure(int32_t up, int32_t ut) {
   const int32_t b5 = compute_b5(ut);
   const int32_t b6 = b5 - 4000;
   const int32_t x1 = (bmp180_cal_data.b2 * ((b6 * b6) >> 12)) >> 11;
@@ -179,8 +168,7 @@ static int32_t bmp180_calculate_real_pressure(int32_t up, int32_t ut)
   return pressure + ((q1 + q2 + 3791) >> 4);
 }
 
-static void print_fixed(const char *label, int32_t value, int32_t scale, int frac_digits, const char *unit)
-{
+static void print_fixed(const char *label, int32_t value, int32_t scale, int frac_digits, const char *unit) {
   const char *sign = "";
   int32_t magnitude = value;
   if (magnitude < 0) {
@@ -194,16 +182,14 @@ static void print_fixed(const char *label, int32_t value, int32_t scale, int fra
   }
 }
 
-static void print_real_values(int32_t ut, int32_t up, bool wake)
-{
+static void print_real_values(int32_t ut, int32_t up, bool wake) {
   const int32_t temperature = bmp180_calculate_real_temp(ut);
   const int32_t pressure = bmp180_calculate_real_pressure(up, ut);
   print_fixed(wake ? "New Real Temperature" : "Real Temperature", temperature, 10, 1, "deg C");
   print_fixed(wake ? "New Real Pressure" : "Real Pressure", pressure, 100, 2, "hPa");
 }
 
-static void init_i2c()
-{
+static void init_i2c() {
   Serial.println("Initializing RTC I2C ...");
   const ulp_riscv_i2c_cfg_t cfg = ULP_RISCV_I2C_DEFAULT_CONFIG();
   if (ulp_riscv_i2c_master_init(&cfg) != ESP_OK) {
@@ -225,8 +211,7 @@ static void init_i2c()
   }
 }
 
-static void load_ulp_program()
-{
+static void load_ulp_program() {
   if (ulp_riscv_load_binary(ulp_riscv_image, ulp_riscv_image_len) != ESP_OK) {
     halt("ULP-RISC-V load failed; halting.");
   }
@@ -238,8 +223,7 @@ static void load_ulp_program()
   }
 }
 
-void setup()
-{
+void setup() {
   const uint32_t wakeup_causes = esp_sleep_get_wakeup_causes();
   const bool ulp_wakeup = (wakeup_causes & BIT(ESP_SLEEP_WAKEUP_ULP)) != 0;
 

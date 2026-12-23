@@ -1,9 +1,7 @@
 #include <Arduino.h>
 #include "soc/soc_caps.h"
 
-#if !defined(CONFIG_IDF_TARGET_ESP32) \
-    || !defined(SOC_TOUCH_SENSOR_SUPPORTED) || !SOC_TOUCH_SENSOR_SUPPORTED \
-    || (SOC_TOUCH_SENSOR_VERSION != 1)
+#if !defined(CONFIG_IDF_TARGET_ESP32) || !defined(SOC_TOUCH_SENSOR_SUPPORTED) || !SOC_TOUCH_SENSOR_SUPPORTED || (SOC_TOUCH_SENSOR_VERSION != 1)
 #error "TouchButton_ESP32 requires the original ESP32: FSM ULP and touch version 1."
 #else
 

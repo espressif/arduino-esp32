@@ -15,11 +15,10 @@
 /* The sketch reads this as ulp_wake_count. The period is set in the sketch, not here. */
 volatile uint32_t wake_count = 0;
 
-int main(void)
-{
-    wake_count++;
-    ulp_riscv_wakeup_main_processor();
+int main(void) {
+  wake_count++;
+  ulp_riscv_wakeup_main_processor();
 
-    /* ulp_riscv_halt() is called automatically when main exits. */
-    return 0;
+  /* ulp_riscv_halt() is called automatically when main exits. */
+  return 0;
 }

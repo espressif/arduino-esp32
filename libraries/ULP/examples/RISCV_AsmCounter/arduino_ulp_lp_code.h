@@ -15,25 +15,22 @@
 /* The sketch reads this as ulp_wake_count. The period is set in the sketch, not here. */
 volatile uint32_t wake_count = 0;
 
-int main(void)
-{
-    /*
+int main(void) {
+  /*
      * wake_count++;
      * t0 holds the address. t1 holds the value. The C comments sit outside the
      * instruction strings, so the assembler sees only the RISC-V lines.
      */
-    __asm__ volatile (
-        "la   t0, wake_count\n"  /* uint32_t *p = &wake_count; */
-        "lw   t1, 0(t0)\n"       /* uint32_t value = *p; */
-        "addi t1, t1, 1\n"       /* value = value + 1; */
-        "sw   t1, 0(t0)\n"       /* *p = value; */
-        :
-        :
-        : "t0", "t1", "memory"
-    );
+  __asm__ volatile("la   t0, wake_count\n" /* uint32_t *p = &wake_count; */
+                   "lw   t1, 0(t0)\n"      /* uint32_t value = *p; */
+                   "addi t1, t1, 1\n"      /* value = value + 1; */
+                   "sw   t1, 0(t0)\n"      /* *p = value; */
+                   :
+                   :
+                   : "t0", "t1", "memory");
 
-    ulp_riscv_wakeup_main_processor();
+  ulp_riscv_wakeup_main_processor();
 
-    /* return calls ulp_riscv_halt(). The timer starts main() again. */
-    return 0;
+  /* return calls ulp_riscv_halt(). The timer starts main() again. */
+  return 0;
 }

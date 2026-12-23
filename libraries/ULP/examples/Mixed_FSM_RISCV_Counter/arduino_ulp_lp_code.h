@@ -15,14 +15,13 @@
 /* The sketch reads this as ulp_riscv_counter. The FSM result is copied in after the load. */
 volatile uint32_t riscv_counter = 0;
 
-int main(void)
-{
-    if (riscv_counter >= 500) {
-        ulp_riscv_wakeup_main_processor();
-        ulp_riscv_halt();
-        return 0;
-    }
-
-    riscv_counter++;
+int main(void) {
+  if (riscv_counter >= 500) {
+    ulp_riscv_wakeup_main_processor();
+    ulp_riscv_halt();
     return 0;
+  }
+
+  riscv_counter++;
+  return 0;
 }

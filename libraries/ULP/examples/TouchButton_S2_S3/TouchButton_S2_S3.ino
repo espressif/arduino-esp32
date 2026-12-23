@@ -1,9 +1,8 @@
 #include <Arduino.h>
 #include "soc/soc_caps.h"
 
-#if !defined(SOC_RISCV_COPROC_SUPPORTED) || !SOC_RISCV_COPROC_SUPPORTED \
-    || !defined(SOC_TOUCH_SENSOR_SUPPORTED) || !SOC_TOUCH_SENSOR_SUPPORTED \
-    || (SOC_TOUCH_SENSOR_VERSION != 2)
+#if !defined(SOC_RISCV_COPROC_SUPPORTED) || !SOC_RISCV_COPROC_SUPPORTED || !defined(SOC_TOUCH_SENSOR_SUPPORTED) || !SOC_TOUCH_SENSOR_SUPPORTED \
+  || (SOC_TOUCH_SENSOR_VERSION != 2)
 #error "TouchButton_S2_S3 requires the ESP32-S2 or ESP32-S3."
 #else
 

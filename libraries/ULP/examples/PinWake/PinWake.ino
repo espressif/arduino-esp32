@@ -22,8 +22,7 @@ void halt(const char *message) {
   }
 }
 
-static void wakeup_gpio_init()
-{
+static void wakeup_gpio_init() {
   gpio_config_t config = {
     .pin_bit_mask = 1ULL << WAKEUP_PIN,
     .mode = GPIO_MODE_INPUT,
@@ -42,8 +41,7 @@ static void wakeup_gpio_init()
   }
 }
 
-static void load_ulp_program()
-{
+static void load_ulp_program() {
   if (ulp_riscv_load_binary(ulp_riscv_image, ulp_riscv_image_len) != ESP_OK) {
     halt("ULP-RISC-V load failed; halting.");
   }
@@ -56,8 +54,7 @@ static void load_ulp_program()
   }
 }
 
-void setup()
-{
+void setup() {
   const uint32_t wakeup_causes = esp_sleep_get_wakeup_causes();
   const bool ulp_wakeup = (wakeup_causes & BIT(ESP_SLEEP_WAKEUP_ULP)) != 0;
 

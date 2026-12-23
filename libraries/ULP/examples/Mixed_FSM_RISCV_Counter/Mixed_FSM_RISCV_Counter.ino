@@ -26,15 +26,13 @@ void halt(const char *message) {
   }
 }
 
-static void sleep_until_ulp()
-{
+static void sleep_until_ulp() {
   esp_light_sleep_start();
   const uint32_t wakeup_causes = esp_sleep_get_wakeup_causes();
   Serial.println((wakeup_causes & (1U << ESP_SLEEP_WAKEUP_ULP)) ? "HP core woken up by: ULP" : "HP core woken up by: other");
 }
 
-void setup()
-{
+void setup() {
   Serial.begin(115200);
   Serial.println("Mixed FSM and RISC-V counter");
 

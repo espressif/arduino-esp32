@@ -6,5 +6,5 @@
 #pragma once
 
 /* DQ on GPIO4. 32.5 C is 520 counts at 1/16 degree. */
-#define EXAMPLE_1WIRE_GPIO       4
-#define EXAMPLE_TEMP_LIMIT_X16   520
+#define EXAMPLE_1WIRE_GPIO     4
+#define EXAMPLE_TEMP_LIMIT_X16 520

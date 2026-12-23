@@ -29,6 +29,7 @@ import subprocess
 import sys
 from pathlib import Path
 
+
 def tool_path() -> Path:
     """Path of this tool. A PyInstaller exe lives in tools/, same as the script."""
     if getattr(sys, "frozen", False):
@@ -343,7 +344,9 @@ def compile_one(gcc: Path, source: Path, includes: list[Path], out_dir: Path, de
     return obj
 
 
-def link_image(gcc: Path, chip: str, chip_root: Path, script: Path, sketch_obj: Path, archive: Path, elf: Path, reserve: int) -> None:
+def link_image(
+    gcc: Path, chip: str, chip_root: Path, script: Path, sketch_obj: Path, archive: Path, elf: Path, reserve: int
+) -> None:
     mcu = base_chip(chip)
     peripherals = chip_root / "ld" / f"ulp_{mcu}.peripherals.ld"
     if not peripherals.is_file():
@@ -576,8 +579,7 @@ def build(gcc: Path, chip: str, chip_root: Path, source: Path, out_dir: Path) ->
     expected = source_stamp(source, headers, sdk_files, dep_files)
     header_text = header.read_text(encoding="utf-8", errors="replace") if header.is_file() else ""
     header_ready = (
-        "static const uint8_t ulp_riscv_image[]" in header_text
-        and f"/* Chip variant: {chip} */" in header_text
+        "static const uint8_t ulp_riscv_image[]" in header_text and f"/* Chip variant: {chip} */" in header_text
     )
     stamp_ready = stamp.is_file() and stamp.read_text(encoding="utf-8") == expected
     if (
@@ -782,7 +784,9 @@ def clean_fsm_artifacts(out_dir: Path) -> None:
     write_fsm_stub(out_dir)
 
 
-def build_fsm(gcc: Path | None, chip: str, chip_root: Path, source: Path, out_dir: Path, reserve: int, fsm_bin: Path | None = None) -> None:
+def build_fsm(
+    gcc: Path | None, chip: str, chip_root: Path, source: Path, out_dir: Path, reserve: int, fsm_bin: Path | None = None
+) -> None:
     mcu = base_chip(chip)
     sdk_dir = sdkconfig_dir(chip_root)
     assembler = find_ulp_tool(gcc, "esp32ulp-elf-as", fsm_bin)
@@ -886,7 +890,9 @@ def build_fsm(gcc: Path | None, chip: str, chip_root: Path, source: Path, out_di
     if loaded > reserve:
         die(f"FSM image uses {loaded} bytes of RTC memory, larger than the {reserve} byte reserve")
     if size > reserve:
-        die(f"FSM image is {size} bytes (including 12-byte header), larger than the {reserve} byte reserve accepted by ulp_load_binary()")
+        die(
+            f"FSM image is {size} bytes (including 12-byte header), larger than the {reserve} byte reserve accepted by ulp_load_binary()"
+        )
     write_fsm_header(readelf, elf, binary, header, chip, mcu)
     write_lf(stamp, source_stamp(source, headers, sdk_files, depfile_inputs(depfile)))
 
@@ -894,7 +900,12 @@ def build_fsm(gcc: Path | None, chip: str, chip_root: Path, source: Path, out_di
 def main() -> None:
     parser = argparse.ArgumentParser(description="Build a ULP RISC-V image, or a stub header when the sketch has none.")
     parser.add_argument("--source", type=Path, help="arduino_ulp_lp_code.h")
-    parser.add_argument("--out", type=Path, required=True, help="directory for ulp_riscv.elf, ulp_riscv.bin, ulp_fsm.elf, ulp_fsm.bin, and the generated image headers")
+    parser.add_argument(
+        "--out",
+        type=Path,
+        required=True,
+        help="directory for ulp_riscv.elf, ulp_riscv.bin, ulp_fsm.elf, ulp_fsm.bin, and the generated image headers",
+    )
     parser.add_argument("--chip", required=True, help="chip variant, for example esp32s3")
     parser.add_argument("--gcc", type=Path, help="riscv32-esp-elf-gcc. Do not pass the Xtensa sketch compiler.")
     parser.add_argument("--sdk", type=Path, help="chip library directory (compiler.sdk.path)")
@@ -933,4 +944,3 @@ def main() -> None:
 
 if __name__ == "__main__":
     main()
-

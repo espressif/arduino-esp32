@@ -18,15 +18,14 @@
 volatile uint32_t adc_threshold = EXAMPLE_ADC_THRESHOLD;
 volatile int32_t wakeup_result = 0;
 
-int main(void)
-{
-    const int32_t last_result = ulp_riscv_adc_read_channel(EXAMPLE_ADC_UNIT, EXAMPLE_ADC_CHANNEL);
+int main(void) {
+  const int32_t last_result = ulp_riscv_adc_read_channel(EXAMPLE_ADC_UNIT, EXAMPLE_ADC_CHANNEL);
 
-    if (last_result > (int32_t)adc_threshold) {
-        wakeup_result = last_result;
-        ulp_riscv_wakeup_main_processor();
-    }
+  if (last_result > (int32_t)adc_threshold) {
+    wakeup_result = last_result;
+    ulp_riscv_wakeup_main_processor();
+  }
 
-    /* ulp_riscv_halt() is called automatically when main exits. */
-    return 0;
+  /* ulp_riscv_halt() is called automatically when main exits. */
+  return 0;
 }

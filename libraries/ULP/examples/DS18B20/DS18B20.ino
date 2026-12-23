@@ -24,8 +24,7 @@ void halt(const char *message) {
   }
 }
 
-static void print_temperature(int32_t raw)
-{
+static void print_temperature(int32_t raw) {
   const char *sign = "";
   int32_t magnitude = raw;
   if (magnitude < 0) {
@@ -35,8 +34,7 @@ static void print_temperature(int32_t raw)
   Serial.printf("ULP-RISC-V read temperature is %s%ld.%04ld\n", sign, (long)(magnitude / 16), (long)((magnitude % 16) * 625));
 }
 
-static void load_ulp_program()
-{
+static void load_ulp_program() {
   if (ulp_riscv_load_binary(ulp_riscv_image, ulp_riscv_image_len) != ESP_OK) {
     halt("ULP-RISC-V load failed; halting.");
   }
@@ -48,8 +46,7 @@ static void load_ulp_program()
   }
 }
 
-void setup()
-{
+void setup() {
   const uint32_t wakeup_causes = esp_sleep_get_wakeup_causes();
   const bool ulp_wakeup = (wakeup_causes & BIT(ESP_SLEEP_WAKEUP_ULP)) != 0;
 

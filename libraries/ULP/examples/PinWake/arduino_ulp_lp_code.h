@@ -11,17 +11,16 @@
 #include "ulp_riscv.h"
 #include "ulp_riscv_utils.h"
 
-int main(void)
-{
-    ulp_riscv_wakeup_main_processor();
+int main(void) {
+  ulp_riscv_wakeup_main_processor();
 
-    /*
+  /*
      * GPIO wakeup is level-triggered. Wait so the user can release the
      * button before the same press wakes the main CPU again.
      */
-    ulp_riscv_delay_us(500000);
-    ulp_riscv_gpio_wakeup_clear();
+  ulp_riscv_delay_us(500000);
+  ulp_riscv_gpio_wakeup_clear();
 
-    /* ulp_riscv_halt() is called automatically when main exits. */
-    return 0;
+  /* ulp_riscv_halt() is called automatically when main exits. */
+  return 0;
 }

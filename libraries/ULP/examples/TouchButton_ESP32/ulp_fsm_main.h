@@ -14,7 +14,7 @@
 #include "soc/sens_reg.h"
 #include "soc/soc_ulp.h"
 
-	.bss
+.bss
 	/* The sketch stores an idle reading minus 1000. A finger lowers the raw count. */
 	.global threshold
 threshold:
