@@ -44,6 +44,7 @@ SYM_RE = re.compile(
     r"^.*(?P<address>[a-fA-F0-9]{8})\s+(?P<size>\d+) "
     r"(OBJECT|NOTYPE)\s+GLOBAL\s+DEFAULT\s+\S+ (?P<name>\S+)\s*$"
 )
+_IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
 def _base_chip(chip: str) -> str:
@@ -335,7 +336,7 @@ def _write_header(readelf: Path, elf: Path, binary: Path, header: Path, chip: st
     macros = []
     for line in sym.stdout.splitlines():
         match = SYM_RE.match(line)
-        if not match or int(match.group("size")) <= 0:
+        if not match or int(match.group("size")) <= 0 or not _IDENT_RE.match(match.group("name")):
             continue
         addr = _hp_address(int(match.group("address"), 16), chip)
         kind, ctype = types.get(match.group("name"), ("bytes", None))

@@ -50,6 +50,7 @@ SYM_RE = re.compile(
     r"^.*(?P<address>[a-fA-F0-9]{8})\s+(?P<size>\d+) "
     r"(OBJECT|NOTYPE)\s+GLOBAL\s+DEFAULT\s+\S+ (?P<name>\S+)\s*$"
 )
+IDENT_RE = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
 
 
 def die(message: str) -> None:
@@ -471,7 +472,7 @@ def write_header(readelf: Path, elf: Path, binary: Path, header: Path, chip: str
     macros = []
     for line in sym.stdout.splitlines():
         match = SYM_RE.match(line)
-        if not match or int(match.group("size")) <= 0:
+        if not match or int(match.group("size")) <= 0 or not IDENT_RE.match(match.group("name")):
             continue
         addr = hp_address(int(match.group("address"), 16), chip)
         kind, ctype = types.get(match.group("name"), ("bytes", None))
