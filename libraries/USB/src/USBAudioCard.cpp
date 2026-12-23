@@ -66,7 +66,7 @@ static uint8_t _mic_sync_type() {
 
 #if defined(UAC_USE_SYNCHRONOUS_MIC)
 void arduino_usb_audio_umount_cb(void) {
-  _sync_mic_queue.setStreaming(false);
+  _sync_mic_queue.reset();
 }
 
 #if TUD_OPT_HIGH_SPEED && ARDUINO_USB_PORT == 0
@@ -97,13 +97,20 @@ extern "C" void arduino_usb_audio_set_descriptor_speed(uint8_t *config, uint16_t
 #endif
 
 extern "C" void tud_event_hook_cb(uint8_t, uint32_t event_id, bool) {
-  // TinyUSB resets its audio interfaces without calling tud_umount_cb on bus reset.
+  // Suspend preserves the alternate setting; reset and unplug close it.
   switch (event_id) {
 #if defined(DCD_EVENT_BUS_RESET)
     case DCD_EVENT_BUS_RESET_START:
 #endif
     case DCD_EVENT_BUS_RESET:
-      _sync_mic_queue.setStreaming(false);
+    case DCD_EVENT_UNPLUGGED:
+      _sync_mic_queue.reset();
+      break;
+    case DCD_EVENT_SUSPEND:
+      _sync_mic_queue.setSuspended(true);
+      break;
+    case DCD_EVENT_RESUME:
+      _sync_mic_queue.setSuspended(false);
       break;
     default:
       break;
@@ -954,7 +961,7 @@ USBAudioCard::~USBAudioCard() {
 #if defined(UAC_USE_SYNCHRONOUS_MIC)
   if (!tud_inited()) {
     _sync_mic_samples_per_frame = 0;
-    _sync_mic_queue.setStreaming(false);
+    _sync_mic_queue.reset();
   }
 #endif
   _uac = NULL;

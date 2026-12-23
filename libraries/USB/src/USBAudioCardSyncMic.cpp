@@ -14,13 +14,33 @@ portMUX_TYPE USBAudioCardSyncMicQueue::_lock = portMUX_INITIALIZER_UNLOCKED;
 
 void USBAudioCardSyncMicQueue::setStreaming(bool streaming) {
   portENTER_CRITICAL_SAFE(&_lock);
+  _reset_session(streaming);
+  portEXIT_CRITICAL_SAFE(&_lock);
+}
+
+void USBAudioCardSyncMicQueue::setSuspended(bool suspended) {
+  portENTER_CRITICAL_SAFE(&_lock);
+  if (_suspended != suspended) {
+    _suspended = suspended;
+    _reset_session(_session & 1);
+  }
+  portEXIT_CRITICAL_SAFE(&_lock);
+}
+
+void USBAudioCardSyncMicQueue::reset() {
+  portENTER_CRITICAL_SAFE(&_lock);
+  _suspended = false;
+  _reset_session(false);
+  portEXIT_CRITICAL_SAFE(&_lock);
+}
+
+void USBAudioCardSyncMicQueue::_reset_session(bool streaming) {
   _read_pos = _write_pos;
   _playing = false;
   _priming_intervals = 0;
   _correction_cooldown = 0;
-  // Bit 0 is the streaming flag. Increment the generation even on reopen.
+  // Bit 0 records the open alternate setting, independently of suspend.
   _session = ((_session + 2) & ~uint32_t(1)) | streaming;
-  portEXIT_CRITICAL_SAFE(&_lock);
 }
 
 uint16_t USBAudioCardSyncMicQueue::write(const void *data, uint16_t len) {
@@ -33,13 +53,14 @@ USBAudioCardSyncMicQueue::PendingWrite USBAudioCardSyncMicQueue::_copy_for_write
   }
 
   portENTER_CRITICAL(&_lock);
+  if (_suspended || !(_session & 1)) {
+    portEXIT_CRITICAL(&_lock);
+    return {};
+  }
   const uint32_t session = _session;
   const uint32_t write_pos = _write_pos;
   const uint32_t read_pos = _read_pos;
   portEXIT_CRITICAL(&_lock);
-  if (!(session & 1)) {
-    return {};
-  }
 
   const uint32_t used = write_pos - read_pos;
   const uint32_t samples = std::min<uint32_t>(len / sizeof(int16_t), _queue_size - used);
@@ -72,7 +93,7 @@ void USBAudioCardSyncMicQueue::readPacket(int16_t *packet, uint16_t samples, uin
   if (_correction_cooldown != 0) {
     --_correction_cooldown;
   }
-  if (!(_session & 1) || available == 0) {
+  if (_suspended || !(_session & 1) || available == 0) {
     _playing = false;
     _priming_intervals = 0;
   } else if (_playing || available >= _start_water || ++_priming_intervals >= _priming_timeout_ms * intervals_per_ms) {

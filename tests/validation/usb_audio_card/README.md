@@ -11,10 +11,11 @@ negotiated speeds and that changing speed leaves async descriptors alone.
 The queue tests check startup silence, invalid writes, ring wrap, and whether a
 reopened stream rejects an old write and accepts the first new burst even if
 the old queue was full. A short 24 kHz burst must drain at startup and after an
-underrun, including its final partial packet. The tests also check that a
-stopped 8 kHz stream drains to silence and that drift corrections stay bounded
-in both directions at full and high speed. The 24 kHz drift test feeds 10 ms
-bursts at ±1,000 ppm.
+underrun, including its final partial packet. A suspended mic must reject writes,
+discard queued PCM, and re-prime on resume without reopening its interface.
+The tests also check that a stopped 8 kHz stream drains to silence and that
+drift corrections stay bounded in both directions at full and high speed.
+The 24 kHz drift test feeds 10 ms bursts at ±1,000 ppm.
 
 The API tests check that the card rejects unsupported sync configurations and
 writes before USB configuration, and rejects a replacement mic after USB starts

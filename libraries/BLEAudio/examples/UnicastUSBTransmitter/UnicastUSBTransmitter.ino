@@ -16,6 +16,7 @@
 #include <Arduino.h>
 #include <BLE.h>
 #include <BLEAudio.h>
+#include <optional>
 #include "USB.h"
 #include "USBAudioCard.h"
 #include "tusb.h"
@@ -31,6 +32,7 @@ static const char *TARGET_NAME = "LE Audio USB Rx";
 static constexpr uint32_t kUsbRateHz = 24000;
 // The recorder can process three pending ticks plus one catch-up frame at once.
 static constexpr size_t kUsbPrefillFrames = 4;
+static constexpr uint32_t kUsbPrefillTimeoutMs = 40;
 static constexpr size_t kUsbLowWaterFrames = 2;
 static constexpr size_t kUsbHighWaterFrames = 5;
 
@@ -48,6 +50,7 @@ static volatile bool pendingStart = false;
 static volatile bool pendingStop = false;
 // The PCM callback owns this while the recorder task is running.
 static bool usbPcmPrimed = false;
+static std::optional<uint32_t> usbPcmPrimingSince;
 
 void halt(const char *what, BTStatus st) {
   Serial.printf("%s failed: %s\n", what, st.toString());
@@ -61,8 +64,22 @@ void halt(const char *what, BTStatus st) {
 size_t onUsbPcmSource(int16_t *pcm, size_t maxSamples) {
   const size_t bytes = maxSamples * sizeof(*pcm);
   const size_t available = tud_audio_available();
-  if (!usbPcmPrimed && available < kUsbPrefillFrames * bytes) {
-    return 0;
+  if (!usbPcmPrimed) {
+    if (available == 0) {
+      usbPcmPrimingSince.reset();
+      return 0;
+    }
+    if (available < kUsbPrefillFrames * bytes) {
+      // Use elapsed time so back-to-back capture calls cannot bypass prefill.
+      const uint32_t now = millis();
+      if (!usbPcmPrimingSince) {
+        usbPcmPrimingSince = now;
+      }
+      if (now - *usbPcmPrimingSince < kUsbPrefillTimeoutMs) {
+        return 0;
+      }
+    }
+    usbPcmPrimingSince.reset();
   }
 
   // USB and BLE run on separate clocks. Adjust by one sample outside the
@@ -272,6 +289,7 @@ void loop() {
     if (st) {
       if (!recorder.isRunning()) {
         usbPcmPrimed = false;
+        usbPcmPrimingSince.reset();
       }
       // startCapture() spawns the LC3 encode task. Sending follows the stream's start/stop.
       st = recorder.startCapture();

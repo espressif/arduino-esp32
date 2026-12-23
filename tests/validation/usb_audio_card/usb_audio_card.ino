@@ -19,11 +19,11 @@ extern "C" void arduino_usb_audio_set_descriptor_speed(uint8_t *config, uint16_t
 #endif
 
 struct USBAudioCardSyncMicQueueTestAccess {
-  static void check_interrupted_write(USBAudioCardSyncMicQueue &queue, const void *data, uint16_t len) {
+  template<typename Transition>
+  static void check_interrupted_write(USBAudioCardSyncMicQueue &queue, const void *data, uint16_t len, Transition transition) {
     const auto pending = queue._copy_for_write(data, len);
     TEST_ASSERT_EQUAL_UINT32(len / sizeof(int16_t), pending.samples);
-    queue.setStreaming(false);
-    queue.setStreaming(true);
+    transition();
     int16_t packet[3]{};
     queue.readPacket(packet, 3, 8);
     TEST_ASSERT_EQUAL_UINT16(0, queue._publish_write(pending));
@@ -36,7 +36,7 @@ static int16_t pcm[1024];
 static constexpr int16_t sample_value = 1234;
 
 static void reset_queue() {
-  queue.setStreaming(false);
+  queue.reset();
   int16_t packet = 0;
   queue.readPacket(&packet, 1, 1);
 }
@@ -326,7 +326,10 @@ static void test_reopen_discards_in_flight_write() {
   constexpr uint16_t samples = 600;
   constexpr uint16_t bytes = samples * sizeof(int16_t);
   std::fill_n(pcm, samples, -sample_value);
-  USBAudioCardSyncMicQueueTestAccess::check_interrupted_write(queue, pcm, bytes);
+  USBAudioCardSyncMicQueueTestAccess::check_interrupted_write(queue, pcm, bytes, [] {
+    queue.setStreaming(false);
+    queue.setStreaming(true);
+  });
   int16_t packet[3]{};
   queue.readPacket(packet, 3, 8);
   TEST_ASSERT_EACH_EQUAL_INT16(0, packet, 3);
@@ -334,6 +337,38 @@ static void test_reopen_discards_in_flight_write() {
   TEST_ASSERT_EQUAL_UINT16(bytes, queue.write(pcm, bytes));
   queue.readPacket(packet, 3, 8);
   TEST_ASSERT_EACH_EQUAL_INT16(sample_value, packet, 3);
+}
+
+static void test_suspend_discards_pcm_and_preserves_open_interface() {
+  constexpr uint16_t samples = 600;
+  constexpr uint16_t bytes = samples * sizeof(int16_t);
+  int16_t packet[24]{};
+  queue.setStreaming(true);
+  std::fill_n(pcm, samples, -sample_value);
+  TEST_ASSERT_EQUAL_UINT16(bytes, queue.write(pcm, bytes));
+  queue.readPacket(packet, 24, 1);
+  TEST_ASSERT_EACH_EQUAL_INT16(-sample_value, packet, 24);
+
+  USBAudioCardSyncMicQueueTestAccess::check_interrupted_write(queue, pcm, sizeof(packet), [&] {
+    queue.setSuspended(true);
+    TEST_ASSERT_EQUAL_UINT16(0, queue.write(pcm, bytes));
+    queue.setSuspended(false);
+  });
+  std::fill_n(pcm, samples, sample_value);
+  TEST_ASSERT_EQUAL_UINT16(sizeof(packet), queue.write(pcm, sizeof(packet)));
+  std::fill_n(packet, 24, 0);
+  queue.readPacket(packet, 24, 1);
+  TEST_ASSERT_EACH_EQUAL_INT16(0, packet, 24);  // Re-prime even though the interface stayed open.
+  TEST_ASSERT_EQUAL_UINT16(bytes, queue.write(pcm, bytes));
+  queue.readPacket(packet, 24, 1);
+  TEST_ASSERT_EACH_EQUAL_INT16(sample_value, packet, 24);
+
+  queue.setSuspended(true);
+  queue.reset();
+  queue.setSuspended(false);
+  TEST_ASSERT_EQUAL_UINT16(0, queue.write(pcm, bytes));  // Resume must not reopen a reset interface.
+  queue.setStreaming(true);
+  TEST_ASSERT_EQUAL_UINT16(bytes, queue.write(pcm, bytes));
 }
 
 static void test_nominal_pcm_order_through_ring_wrap() {
@@ -487,6 +522,7 @@ void setup() {
   RUN_TEST(test_short_burst_drains_after_bounded_priming);
   RUN_TEST(test_reopen_keeps_first_new_pcm);
   RUN_TEST(test_reopen_discards_in_flight_write);
+  RUN_TEST(test_suspend_discards_pcm_and_preserves_open_interface);
   RUN_TEST(test_nominal_pcm_order_through_ring_wrap);
   RUN_TEST(test_8khz_high_speed_drains_to_silence);
   RUN_TEST(test_drift_correction_spacing);

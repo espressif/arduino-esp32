@@ -9,6 +9,8 @@
 class USBAudioCardSyncMicQueue {
 public:
   void setStreaming(bool streaming);
+  void setSuspended(bool suspended);
+  void reset();
   uint16_t write(const void *data, uint16_t len);
 
   // Only the USB consumer calls this. The caller supplies a zeroed packet.
@@ -26,6 +28,7 @@ private:
 
   PendingWrite _copy_for_write(const void *data, uint16_t len);
   uint16_t _publish_write(const PendingWrite &pending);
+  void _reset_session(bool streaming);
   int16_t _sample_at(uint32_t pos) const;
   uint32_t _copy_packet(int16_t *packet, uint16_t samples, uint32_t read_pos, int8_t correction) const;
 
@@ -45,4 +48,5 @@ private:
   uint16_t _priming_intervals = 0;
   uint16_t _correction_cooldown = 0;
   bool _playing = false;
+  bool _suspended = false;
 };
