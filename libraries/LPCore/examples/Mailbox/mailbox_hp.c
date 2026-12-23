@@ -20,7 +20,9 @@ static volatile int s_idx;
 
 static void rcv_callback(lp_message_t msg) {
   BaseType_t task_awoken = pdFALSE;
-  s_values[s_idx++] = msg;
+  if (s_idx < VALUES_COUNT) {
+    s_values[s_idx++] = msg;
+  }
   if (s_idx == VALUES_COUNT) {
     xSemaphoreGiveFromISR(s_ready, &task_awoken);
     if (task_awoken != pdFALSE) {
