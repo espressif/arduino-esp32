@@ -1,3 +1,9 @@
+#include "soc/soc_caps.h"
+
+#if !defined(SOC_LP_CORE_SUPPORTED) || !SOC_LP_CORE_SUPPORTED
+#error "LPPrint requires a target with an LP core (SOC_LP_CORE_SUPPORTED, e.g. ESP32-P4, ESP32-C5, ESP32-C6, or ESP32-S31)."
+#endif
+
 #include "lp_core_image.h"
 #include "esp_sleep.h"
 #include "ulp_lp_core.h"
