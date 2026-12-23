@@ -98,8 +98,9 @@ Restricting the TLS Ciphersuites
 
 Some servers expect a specific, narrower set of ciphersuites than mbedTLS offers by default, for example
 to match what a given user agent would send. `setCiphers()` lets you restrict the list of ciphersuites
-offered during the handshake to a 0-terminated array of mbedTLS `MBEDTLS_TLS_*` ciphersuite IDs. The
-array is not copied, so it must stay valid for as long as the client may (re)connect, the same
+offered during the handshake to a 0-terminated array of mbedTLS ciphersuite IDs. Use `MBEDTLS_TLS_*`
+for TLS 1.2 and `MBEDTLS_TLS1_3_*` for TLS 1.3. The array is not copied, so it must stay valid
+for as long as the client may (re)connect, the same
 requirement as `setAlpnProtocols()`:
 
 ```
@@ -108,11 +109,17 @@ static const int cipher_list[] = {MBEDTLS_TLS_ECDHE_RSA_WITH_AES_128_GCM_SHA256,
 wiFiClient.setCiphers(cipher_list);
 ```
 
-Call `setCiphers(nullptr)` to restore mbedTLS's default ciphersuite list.
+TLS 1.3 is available when it is enabled in the underlying mbedTLS build. If the build supports
+both versions and the list contains only usable TLS 1.2 or only usable TLS 1.3 ciphersuites, the
+client negotiates only that version. Call `setCiphers(nullptr)` to restore mbedTLS defaults.
 
 Note that ciphersuite IDs not enabled in the mbedTLS build are silently dropped and will only surface later as a handshake failure,
 and that a restrictive list combined with `setPreSharedKey()` can filter out every PSK-capable
 ciphersuite.
+
+After connecting, `getProtocolVersion()` and `getCipherSuite()` report the negotiated version and
+ciphersuite. They return `nullptr` before the TLS handshake, while using plaintext before STARTTLS,
+and after `stop()`.
 
 Examples
 --------
@@ -124,7 +131,7 @@ This is useful with MQTT servers instead of using a self-signed cert, tested wit
 Running on TLS 1.2 using mbedTLS
 #### NetworkClientSecure
 Wi-Fi secure connection example for ESP32
-Running on TLS 1.2 using mbedTLS
+Negotiates TLS 1.2 or TLS 1.3, depending on the mbedTLS build and the server.
 #### WiFiClientSecureBuiltinCACertBundle
 Same as NetworkClientSecure, but trusts the builtin Mozilla CA bundle (`useBuiltinCACertBundle()`, ~70 KB of flash)
 #### NetworkClientSecureEnterprise

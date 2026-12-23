@@ -283,6 +283,7 @@ set(ARDUINO_LIBRARY_Update_SRCS
 
 set(ARDUINO_LIBRARY_USB_SRCS
   libraries/USB/src/USBAudioCard.cpp
+  libraries/USB/src/USBAudioCardSyncMic.cpp
   libraries/USB/src/USBHID.cpp
   libraries/USB/src/USBHIDReportMapParse.c
   libraries/USB/src/USBMIDI.cpp

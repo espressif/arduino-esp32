@@ -109,9 +109,9 @@ typedef void (*arduino_usb_audio_card_data_handler_t)(void *data, uint16_t len);
 
 /** @brief USB composite audio device (UAC): speaker and/or microphone with volume/mute and events.
  *
- *  Construct with the desired sample rate, bit depth, and channel counts, then call
- *  begin() after USB is running. Use onData() to receive decoded playback data, write()
- *  to send microphone data, and onEvent() for host control changes.
+ *  Construct with the desired sample rate, bit depth, and channel counts before starting
+ *  USB, then call begin(). Use onData() to receive decoded playback data, write() to send
+ *  microphone data, and onEvent() for host control changes.
  */
 class USBAudioCard {
 public:
@@ -156,8 +156,29 @@ public:
 #endif  // defined(UAC_USE_MULTIPLE_RATES)
   ~USBAudioCard();
 
+  /** @brief Use the USB frame clock to pace microphone PCM.
+   *
+   * Requires @c UAC_USE_SYNCHRONOUS_MIC in the sketch's build_opt.h. Call before
+   * USB starts, on a mic-only card with mono 16-bit PCM and one sample rate
+   * from 8 to 48 kHz. The rate must give an integer number of samples per
+   * USB service interval: divisible by 1000 Hz for full-speed ports and by
+   * 8000 Hz for high-speed ports.
+   * Call write() from a single producer task. The queue compensates for small
+   * differences between the USB and source clocks and sends silence until PCM
+   * is ready. This mode reserves TinyUSB's audio IN completion and device event callbacks.
+   *
+   * @return @c true if supported and enabled, @c false otherwise.
+   */
+  bool enableSynchronousMic();
+
+  /** @brief Sets the speaker receive task's stack size in bytes (default: 8192).
+   *  Call before @ref begin or after @ref end. The setter ignores zero and
+   *  leaves the stack size unchanged while the task is running.
+   */
+  void setTaskStackSize(uint32_t size);
+
   /** @brief Allocates buffers and starts the speaker receive task if a speaker path exists.
-   *  @return @c true on success, @c false if allocation or task creation failed.
+   *  @return @c true on success, @c false if the card is unregistered or allocation or task creation failed.
    */
   bool begin();
   /** @brief Stops the receive task and frees speaker buffers. */
@@ -226,6 +247,7 @@ public:
   void onEvent(arduino_usb_audio_card_event_t event, esp_event_handler_t callback);
 
 private:
+  uint32_t _rxTaskStackSize = 8192;
 };
 
 #endif /* CONFIG_TINYUSB_AUDIO_ENABLED */
