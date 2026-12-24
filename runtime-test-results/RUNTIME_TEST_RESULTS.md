@@ -2,24 +2,26 @@
 
 :x: **Runtime tests failed.**
 
-:fast_forward: **69 configuration(s) skipped:** the built configuration does not meet the sketch's `requires`.
+:fast_forward: **78 configuration(s) skipped:** the built configuration does not meet the sketch's `requires`.
 
-Fresh configurations: **491/531**. Each configuration may run multiple test cases.
+Fresh configurations: **479/538**. Each configuration may run multiple test cases.
 
-- Job hw-esp32-validation-psram (110003844, failed) has no artifact
-- Job hw-esp32-validation-eth_ip101 (110003841, failed) has no artifact
-- Hardware job hw-esp32s31-validation-two_duts #110003889: failed
-- Hardware job hw-esp32s31-validation-generic_multi_device #110003888: failed
-- Hardware job hw-esp32s3-validation-generic_multi_device #110003882: failed
-- Hardware job hw-esp32s2-validation-wifi_router #110003878: failed
-- Hardware job hw-esp32s2-performance-generic #110003872: failed
-- Hardware job hw-esp32h2-validation-two_duts #110003867: failed
-- Hardware job hw-esp32c6-validation-wifi_router #110003863: failed
-- Hardware job hw-esp32c6-validation-two_duts #110003862: failed
-- Hardware job hw-esp32c5-validation-two_duts #110003857: failed
-- Hardware job hw-esp32c3-validation-two_duts #110003850: failed
-- Hardware job hw-esp32-validation-psram #110003844: failed
-- Hardware job hw-esp32-validation-eth_ip101 #110003841: failed
+- Job hw-esp32s3-validation-generic (110132010, failed) has no artifact
+- Job hw-esp32-validation-psram (110131973, failed) has no artifact
+- Job hw-esp32-validation-eth_ip101 (110131970, failed) has no artifact
+- Hardware job hw-esp32s31-validation-two_duts #110132018: failed
+- Hardware job hw-esp32s31-validation-generic_multi_device #110132017: failed
+- Hardware job hw-esp32s3-validation-generic_multi_device #110132011: failed
+- Hardware job hw-esp32s3-validation-generic #110132010: failed
+- Hardware job hw-esp32s2-validation-wifi_router #110132007: failed
+- Hardware job hw-esp32s2-performance-generic #110132001: failed
+- Hardware job hw-esp32h2-validation-two_duts #110131996: failed
+- Hardware job hw-esp32c6-validation-wifi_router #110131992: failed
+- Hardware job hw-esp32c6-validation-two_duts #110131991: failed
+- Hardware job hw-esp32c5-validation-two_duts #110131986: failed
+- Hardware job hw-esp32-validation-two_duts #110131974: failed
+- Hardware job hw-esp32-validation-psram #110131973: failed
+- Hardware job hw-esp32-validation-eth_ip101 #110131970: failed
 - Hardware and Wokwi workflow: failure
 
 ### Validation Tests
@@ -28,44 +30,45 @@ Fresh configurations: **491/531**. Each configuration may run multiple test case
 
 Test|ESP32|ESP32-C3|ESP32-C5|ESP32-C6|ESP32-H2|ESP32-P4|ESP32-S2|ESP32-S3|ESP32-S31
 ---|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:|:-:
-adc_pwm|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:
-ble|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|0/1 :x: — A test attempt failed|—|0/0 :fast_forward: — Requirements not met for this configuration|0/1 :fire: — Expected runtime result missing|0/1 :x: — Passed only on retry; first attempt failed
+adc_pwm|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|0/1 :fire: — Expected runtime result missing|1/1 :white_check_mark:
+ble|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|—|0/0 :fast_forward: — Requirements not met for this configuration|0/1 :fire: — Expected runtime result missing|1/1 :white_check_mark:
 ble_audio|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|—|0/0 :fast_forward: — Requirements not met for this configuration|0/1 :fire: — Expected runtime result missing|0/1 :x: — A test attempt failed
-ble_dual_role|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/1 :fire: — Expected runtime result missing|0/1 :x: — A test attempt failed
+ble_dual_role|0/1 :x: — A test attempt failed|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/1 :fire: — Expected runtime result missing|1/1 :white_check_mark:
 bt_classic|1/1 :white_check_mark:|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration
-bt_mem_wrap|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|1/1 :white_check_mark:|1/1 :white_check_mark:
-clock|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:
+bt_mem_wrap|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/1 :fire: — Expected runtime result missing|1/1 :white_check_mark:
+clock|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|0/1 :fire: — Expected runtime result missing|1/1 :white_check_mark:
 dac|1/1 :white_check_mark:|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|1/1 :white_check_mark:|0/0 :fast_forward: — Requirements not met for this configuration|—
-democfg|2/2 :white_check_mark:|—|1/1 :white_check_mark:|1/1 :white_check_mark:|—|—|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:
-eeprom|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:
-esp_now|1/1 :white_check_mark:|0/1 :x: — A test attempt failed|1/1 :white_check_mark:|1/1 :white_check_mark:|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|1/1 :white_check_mark:|0/1 :fire: — Expected runtime result missing|1/1 :white_check_mark:
+democfg|2/2 :white_check_mark:|—|1/1 :white_check_mark:|1/1 :white_check_mark:|—|—|1/1 :white_check_mark:|0/1 :fire: — Expected runtime result missing|1/1 :white_check_mark:
+eeprom|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|0/1 :fire: — Expected runtime result missing|1/1 :white_check_mark:
+esp_now|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|1/1 :white_check_mark:|0/1 :fire: — Expected runtime result missing|1/1 :white_check_mark:
 ethernet|0/1 :fire: — Expected runtime result missing|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|1/1 :white_check_mark:|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|1/1 :white_check_mark:
-fs|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:
-hash|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:
-hello_world|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:
+fs|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|0/1 :fire: — Expected runtime result missing|1/1 :white_check_mark:
+hash|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|0/1 :fire: — Expected runtime result missing|1/1 :white_check_mark:
+hello_world|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|0/1 :fire: — Expected runtime result missing|1/1 :white_check_mark:
 i2s|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|0/1 :x: — A test attempt failed|0/1 :x: — A test attempt failed
-keyboard_layout|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:
-mdns_cleanup|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:
-multitasking|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:
-network_client|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:
+keyboard_layout|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|1/1 :white_check_mark:|1/1 :white_check_mark:|0/1 :fire: — Expected runtime result missing|1/1 :white_check_mark:
+mdns_cleanup|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|0/1 :fire: — Expected runtime result missing|1/1 :white_check_mark:
+multitasking|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|0/1 :fire: — Expected runtime result missing|1/1 :white_check_mark:
+network_client|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|0/1 :fire: — Expected runtime result missing|1/1 :white_check_mark:
 networking|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|0/1 :x: — A test attempt failed|0/0 :fast_forward: — Requirements not met for this configuration|—|0/1 :x: — A test attempt failed|1/1 :white_check_mark:|—
-nvs|2/2 :white_check_mark:|2/2 :white_check_mark:|1/1 :white_check_mark:|4/4 :white_check_mark:|4/4 :white_check_mark:|4/4 :white_check_mark:|2/2 :white_check_mark:|3/3 :white_check_mark:|1/1 :white_check_mark:
-openthread|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|1/1 :white_check_mark:|0/1 :x: — Passed only on retry; first attempt failed|1/1 :white_check_mark:|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|1/1 :white_check_mark:
+nvs|2/2 :white_check_mark:|2/2 :white_check_mark:|1/1 :white_check_mark:|4/4 :white_check_mark:|4/4 :white_check_mark:|4/4 :white_check_mark:|2/2 :white_check_mark:|0/3 :fire: — Expected runtime result missing|1/1 :white_check_mark:
+openthread|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|1/1 :white_check_mark:
 ota|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|0/1 :x: — A test attempt failed|0/0 :fast_forward: — Requirements not met for this configuration|—|0/1 :x: — A test attempt failed|1/1 :white_check_mark:|—
-periman|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:
-power_management|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:
+periman|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|0/1 :fire: — Expected runtime result missing|1/1 :white_check_mark:
+power_management|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|0/1 :fire: — Expected runtime result missing|1/1 :white_check_mark:
 psram|0/1 :fire: — Expected runtime result missing|0/0 :fast_forward: — Requirements not met for this configuration|1/1 :white_check_mark:|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:
 signed_ota|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|0/1 :x: — Passed only on retry; first attempt failed|0/0 :fast_forward: — Requirements not met for this configuration|—|0/1 :x: — Passed only on retry; first attempt failed|1/1 :white_check_mark:|—
-ticker|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:
-timer|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:
+ticker|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|0/1 :fire: — Expected runtime result missing|1/1 :white_check_mark:
+timer|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|0/1 :fire: — Expected runtime result missing|1/1 :white_check_mark:
 tls_http|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|0/0 :fast_forward: — Requirements not met for this configuration|—|1/1 :white_check_mark:|1/1 :white_check_mark:|—
-touch|1/1 :white_check_mark:|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:
-uart|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:
-unity|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:
-update_partition_label|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:
-webserver|1/1 :white_check_mark:|0/1 :fire: — Expected runtime result missing|1/1 :white_check_mark:|0/1 :x: — Passed only on retry; first attempt failed|0/0 :fast_forward: — Requirements not met for this configuration|—|1/1 :white_check_mark:|0/1 :fire: — Expected runtime result missing|0/1 :x: — A test attempt failed
+touch|1/1 :white_check_mark:|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|1/1 :white_check_mark:|1/1 :white_check_mark:|0/1 :fire: — Expected runtime result missing|1/1 :white_check_mark:
+uart|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|0/1 :fire: — Expected runtime result missing|1/1 :white_check_mark:
+unity|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|0/1 :fire: — Expected runtime result missing|1/1 :white_check_mark:
+update_partition_label|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|0/1 :fire: — Expected runtime result missing|1/1 :white_check_mark:
+usb_audio_card|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|1/1 :white_check_mark:|1/1 :white_check_mark:|0/1 :fire: — Expected runtime result missing|1/1 :white_check_mark:
+webserver|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|0/0 :fast_forward: — Requirements not met for this configuration|—|1/1 :white_check_mark:|0/1 :fire: — Expected runtime result missing|0/1 :x: — A test attempt failed
 wifi|2/2 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|0/1 :x: — Passed only on retry; first attempt failed|0/0 :fast_forward: — Requirements not met for this configuration|—|1/2 :x: — Passed only on retry; first attempt failed|3/3 :white_check_mark:|—
-wifi_ap|2/2 :white_check_mark:|0/1 :fire: — Expected runtime result missing|1/1 :white_check_mark:|1/1 :white_check_mark:|0/0 :fast_forward: — Requirements not met for this configuration|—|2/2 :white_check_mark:|0/3 :fire: — Expected runtime result missing|1/1 :white_check_mark:
+wifi_ap|1/2 :x: — Passed only on retry; first attempt failed|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|0/0 :fast_forward: — Requirements not met for this configuration|—|2/2 :white_check_mark:|0/3 :fire: — Expected runtime result missing|1/1 :white_check_mark:
 zigbee|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/1 :x: — A test attempt failed|0/1 :x: — A test attempt failed|0/1 :x: — A test attempt failed|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/1 :x: — A test attempt failed
 
 #### Wokwi
@@ -93,19 +96,20 @@ timer|1/1 :white_check_mark:|1/1 :white_check_mark:|—|1/1 :white_check_mark:|1
 uart|1/1 :white_check_mark:|1/1 :white_check_mark:|—|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:
 unity|1/1 :white_check_mark:|1/1 :white_check_mark:|—|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:
 update_partition_label|1/1 :white_check_mark:|1/1 :white_check_mark:|—|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:|1/1 :white_check_mark:
+usb_audio_card|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|—|0/0 :fast_forward: — Requirements not met for this configuration|0/0 :fast_forward: — Requirements not met for this configuration|0/1 :x: — A test attempt failed|1/1 :white_check_mark:|1/1 :white_check_mark:
 wifi|2/2 :white_check_mark:|1/1 :white_check_mark:|—|1/1 :white_check_mark:|0/0 :fast_forward: — Requirements not met for this configuration|—|2/2 :white_check_mark:|3/3 :white_check_mark:
 
 ### Performance Tests
 
 - **coremark** (ESP32) — 1/1 :white_check_mark:
   - cores=2 — 3 samples
-    - avg_score: 721.6
+    - avg_score: 721.63
 - **coremark** (ESP32-C3) — 1/1 :white_check_mark:
   - cores=1 — 3 samples
     - avg_score: 320.48
 - **coremark** (ESP32-C5) — 1/1 :white_check_mark:
   - cores=1 — 3 samples
-    - avg_score: 589.22
+    - avg_score: 589.24
 - **coremark** (ESP32-C6) — 1/1 :white_check_mark:
   - cores=1 — 3 samples
     - avg_score: 333.62
@@ -114,16 +118,16 @@ wifi|2/2 :white_check_mark:|1/1 :white_check_mark:|—|1/1 :white_check_mark:|0/
     - avg_score: 199.02
 - **coremark** (ESP32-P4) — 1/1 :white_check_mark:
   - cores=2 — 3 samples
-    - avg_score: 1948.28
+    - avg_score: 1948.69
 - **coremark** (ESP32-S2) — 1/1 :white_check_mark:
   - cores=1 — 3 samples
     - avg_score: 373.52
 - **coremark** (ESP32-S3) — 1/1 :white_check_mark:
   - cores=2 — 3 samples
-    - avg_score: 666.74
+    - avg_score: 666.73
 - **coremark** (ESP32-S31) — 1/1 :white_check_mark:
   - cores=2 — 3 samples
-    - avg_score: 1129.5
+    - avg_score: 1129.67
 - **fibonacci** (ESP32) — 1/1 :white_check_mark:
   - fib_n=40 — 3 samples
     - avg_time: 28.02 s
@@ -163,7 +167,7 @@ wifi|2/2 :white_check_mark:|1/1 :white_check_mark:|—|1/1 :white_check_mark:|0/
     - min_score: 0.72 MFLOPS
 - **linpack_double** (ESP32-C5) — 1/1 :white_check_mark:
   - data_type=double — 1000 samples
-    - avg_score: 1.96 MFLOPS
+    - avg_score: 1.95 MFLOPS
     - max_score: 1.97 MFLOPS
     - median_score: 1.96 MFLOPS
     - min_score: 1.49 MFLOPS
@@ -191,16 +195,16 @@ wifi|2/2 :white_check_mark:|1/1 :white_check_mark:|—|1/1 :white_check_mark:|0/
     - avg_score: 1.98 MFLOPS
     - max_score: 2.02 MFLOPS
     - median_score: 1.97 MFLOPS
-    - min_score: 1.17 MFLOPS
+    - min_score: 1.16 MFLOPS
 - **linpack_double** (ESP32-S31) — 1/1 :white_check_mark:
   - data_type=double — 1000 samples
     - avg_score: 2.26 MFLOPS
-    - max_score: 2.3 MFLOPS
-    - median_score: 2.27 MFLOPS
-    - min_score: 1.85 MFLOPS
+    - max_score: 2.29 MFLOPS
+    - median_score: 2.28 MFLOPS
+    - min_score: 1.84 MFLOPS
 - **linpack_float** (ESP32) — 1/1 :white_check_mark:
   - data_type=float — 1000 samples
-    - avg_score: 11.71 MFLOPS
+    - avg_score: 11.76 MFLOPS
     - max_score: 12.04 MFLOPS
     - median_score: 11.73 MFLOPS
     - min_score: 5.52 MFLOPS
@@ -213,169 +217,169 @@ wifi|2/2 :white_check_mark:|1/1 :white_check_mark:|—|1/1 :white_check_mark:|0/
 - **linpack_float** (ESP32-C5) — 1/1 :white_check_mark:
   - data_type=float — 1000 samples
     - avg_score: 2.99 MFLOPS
-    - max_score: 3.05 MFLOPS
+    - max_score: 3.03 MFLOPS
     - median_score: 3.01 MFLOPS
-    - min_score: 2.08 MFLOPS
+    - min_score: 2.09 MFLOPS
 - **linpack_float** (ESP32-C6) — 1/1 :white_check_mark:
   - data_type=float — 1000 samples
     - avg_score: 2.16 MFLOPS
     - max_score: 2.18 MFLOPS
     - median_score: 2.17 MFLOPS
-    - min_score: 1.77 MFLOPS
+    - min_score: 1.76 MFLOPS
 - **linpack_float** (ESP32-H2) — 1/1 :white_check_mark:
   - data_type=float — 1000 samples
     - avg_score: 0.7 MFLOPS
     - max_score: 0.71 MFLOPS
     - median_score: 0.69 MFLOPS
-    - min_score: 0.64 MFLOPS
+    - min_score: 0.65 MFLOPS
 - **linpack_float** (ESP32-P4) — 1/1 :white_check_mark:
   - data_type=float — 1000 samples
-    - avg_score: 32.36 MFLOPS
+    - avg_score: 32.42 MFLOPS
     - max_score: 33.65 MFLOPS
-    - median_score: 33.44 MFLOPS
-    - min_score: 8.69 MFLOPS
+    - median_score: 33.51 MFLOPS
+    - min_score: 8.53 MFLOPS
 - **linpack_float** (ESP32-S2) — 0/1 :x: — A test attempt failed
 - **linpack_float** (ESP32-S3) — 1/1 :white_check_mark:
   - data_type=float — 1000 samples
-    - avg_score: 13.8 MFLOPS
+    - avg_score: 13.76 MFLOPS
     - max_score: 14.24 MFLOPS
-    - median_score: 13.81 MFLOPS
-    - min_score: 2.64 MFLOPS
+    - median_score: 13.8 MFLOPS
+    - min_score: 2.65 MFLOPS
 - **linpack_float** (ESP32-S31) — 1/1 :white_check_mark:
   - data_type=float — 1000 samples
-    - avg_score: 19.29 MFLOPS
+    - avg_score: 19.27 MFLOPS
     - max_score: 20.45 MFLOPS
     - median_score: 19.54 MFLOPS
-    - min_score: 8.09 MFLOPS
+    - min_score: 8.23 MFLOPS
 - **psramspeed** (ESP32) — 1/1 :white_check_mark:
   - copies=400,max_test_size=524288 — 3 samples
-    - memcpy_131072_mock_avg_rate: 9183.0 KiB/s
-    - memcpy_131072_mock_avg_time: 5574932.33 us
+    - memcpy_131072_mock_avg_rate: 9183.67 KiB/s
+    - memcpy_131072_mock_avg_time: 5574906.67 us
     - memcpy_131072_system_avg_rate: 8959.67 KiB/s
-    - memcpy_131072_system_avg_time: 5714268.0 us
+    - memcpy_131072_system_avg_time: 5714270.0 us
     - memcpy_262144_mock_avg_rate: 9186.0 KiB/s
-    - memcpy_262144_mock_avg_time: 11147142.67 us
+    - memcpy_262144_mock_avg_time: 11147159.0 us
     - memcpy_262144_system_avg_rate: 8960.0 KiB/s
-    - memcpy_262144_system_avg_time: 11428535.33 us
+    - memcpy_262144_system_avg_time: 11428540.33 us
     - memcpy_524288_mock_avg_rate: 9187.0 KiB/s
-    - memcpy_524288_mock_avg_time: 22291004.0 us
-    - memcpy_524288_system_avg_rate: 8960.0 KiB/s
-    - memcpy_524288_system_avg_time: 22857129.67 us
+    - memcpy_524288_mock_avg_time: 22291154.67 us
+    - memcpy_524288_system_avg_rate: 8959.33 KiB/s
+    - memcpy_524288_system_avg_time: 22857159.33 us
     - memcpy_65536_mock_avg_rate: 9182.0 KiB/s
-    - memcpy_65536_mock_avg_time: 2787851.0 us
+    - memcpy_65536_mock_avg_time: 2787857.67 us
     - memcpy_65536_system_avg_rate: 8959.0 KiB/s
-    - memcpy_65536_system_avg_time: 2857319.0 us
+    - memcpy_65536_system_avg_time: 2857281.33 us
     - memset_131072_mock_avg_rate: 14051.0 KiB/s
-    - memset_131072_mock_avg_time: 3643801.0 us
-    - memset_131072_system_avg_rate: 14051.0 KiB/s
-    - memset_131072_system_avg_time: 3643625.67 us
+    - memset_131072_mock_avg_time: 3643822.0 us
+    - memset_131072_system_avg_rate: 14051.67 KiB/s
+    - memset_131072_system_avg_time: 3643606.0 us
     - memset_262144_mock_avg_rate: 14053.0 KiB/s
-    - memset_262144_mock_avg_time: 7286540.0 us
+    - memset_262144_mock_avg_time: 7286558.0 us
     - memset_262144_system_avg_rate: 14053.0 KiB/s
-    - memset_262144_system_avg_time: 7286348.0 us
+    - memset_262144_system_avg_time: 7286352.0 us
     - memset_524288_mock_avg_rate: 14054.0 KiB/s
-    - memset_524288_mock_avg_time: 14572116.0 us
+    - memset_524288_mock_avg_time: 14572150.33 us
     - memset_524288_system_avg_rate: 14054.0 KiB/s
-    - memset_524288_system_avg_time: 14571930.0 us
+    - memset_524288_system_avg_time: 14571936.67 us
     - memset_65536_mock_avg_rate: 14047.0 KiB/s
-    - memset_65536_mock_avg_time: 1822428.67 us
+    - memset_65536_mock_avg_time: 1822442.33 us
     - memset_65536_system_avg_rate: 14052.0 KiB/s
-    - memset_65536_system_avg_time: 1821712.0 us
+    - memset_65536_system_avg_time: 1821705.33 us
 - **psramspeed** (ESP32-C3) — 0/0 :fast_forward: — Requirements not met for this configuration
 - **psramspeed** (ESP32-C5) — 1/1 :white_check_mark:
   - copies=400,max_test_size=524288 — 3 samples
-    - memcpy_131072_mock_avg_rate: 8720.33 KiB/s
-    - memcpy_131072_mock_avg_time: 5870886.0 us
+    - memcpy_131072_mock_avg_rate: 8721.0 KiB/s
+    - memcpy_131072_mock_avg_time: 5870869.67 us
     - memcpy_131072_system_avg_rate: 8734.33 KiB/s
-    - memcpy_131072_system_avg_time: 5861598.67 us
+    - memcpy_131072_system_avg_time: 5861594.33 us
     - memcpy_262144_mock_avg_rate: 8722.0 KiB/s
-    - memcpy_262144_mock_avg_time: 11740202.33 us
+    - memcpy_262144_mock_avg_time: 11740204.0 us
     - memcpy_262144_system_avg_rate: 8735.0 KiB/s
-    - memcpy_262144_system_avg_time: 11722507.33 us
+    - memcpy_262144_system_avg_time: 11722400.67 us
     - memcpy_524288_mock_avg_rate: 8722.0 KiB/s
-    - memcpy_524288_mock_avg_time: 23478981.67 us
+    - memcpy_524288_mock_avg_time: 23478982.67 us
     - memcpy_524288_system_avg_rate: 8735.0 KiB/s
-    - memcpy_524288_system_avg_time: 23444794.0 us
+    - memcpy_524288_system_avg_time: 23444730.67 us
     - memcpy_65536_mock_avg_rate: 8718.0 KiB/s
-    - memcpy_65536_mock_avg_time: 2936216.33 us
+    - memcpy_65536_mock_avg_time: 2936220.33 us
     - memcpy_65536_system_avg_rate: 8730.0 KiB/s
-    - memcpy_65536_system_avg_time: 2932172.0 us
+    - memcpy_65536_system_avg_time: 2932169.33 us
     - memset_131072_mock_avg_rate: 13444.0 KiB/s
-    - memset_131072_mock_avg_time: 3808145.0 us
+    - memset_131072_mock_avg_time: 3808144.33 us
     - memset_131072_system_avg_rate: 13469.0 KiB/s
-    - memset_131072_system_avg_time: 3801241.33 us
+    - memset_131072_system_avg_time: 3801242.33 us
     - memset_262144_mock_avg_rate: 13444.0 KiB/s
-    - memset_262144_mock_avg_time: 7616260.33 us
+    - memset_262144_mock_avg_time: 7616267.0 us
     - memset_262144_system_avg_rate: 13469.0 KiB/s
-    - memset_262144_system_avg_time: 7602633.67 us
+    - memset_262144_system_avg_time: 7602630.67 us
     - memset_524288_mock_avg_rate: 13445.0 KiB/s
-    - memset_524288_mock_avg_time: 15232361.33 us
+    - memset_524288_mock_avg_time: 15232360.67 us
     - memset_524288_system_avg_rate: 13468.0 KiB/s
-    - memset_524288_system_avg_time: 15205415.67 us
+    - memset_524288_system_avg_time: 15205418.33 us
     - memset_65536_mock_avg_rate: 13444.0 KiB/s
-    - memset_65536_mock_avg_time: 1904069.0 us
+    - memset_65536_mock_avg_time: 1904067.67 us
     - memset_65536_system_avg_rate: 13466.0 KiB/s
-    - memset_65536_system_avg_time: 1900985.33 us
+    - memset_65536_system_avg_time: 1900975.33 us
 - **psramspeed** (ESP32-C6) — 0/0 :fast_forward: — Requirements not met for this configuration
 - **psramspeed** (ESP32-H2) — 0/0 :fast_forward: — Requirements not met for this configuration
 - **psramspeed** (ESP32-P4) — 1/1 :white_check_mark:
   - copies=400,max_test_size=524288 — 3 samples
-    - memcpy_131072_mock_avg_rate: 60193.33 KiB/s
-    - memcpy_131072_mock_avg_time: 850586.0 us
-    - memcpy_131072_system_avg_rate: 59560.33 KiB/s
-    - memcpy_131072_system_avg_time: 859624.67 us
-    - memcpy_262144_mock_avg_rate: 60194.67 KiB/s
-    - memcpy_262144_mock_avg_time: 1701127.33 us
-    - memcpy_262144_system_avg_rate: 59561.33 KiB/s
-    - memcpy_262144_system_avg_time: 1719227.33 us
-    - memcpy_524288_mock_avg_rate: 60195.67 KiB/s
-    - memcpy_524288_mock_avg_time: 3402190.33 us
-    - memcpy_524288_system_avg_rate: 59564.0 KiB/s
-    - memcpy_524288_system_avg_time: 3438275.67 us
-    - memcpy_65536_mock_avg_rate: 396315.33 KiB/s
-    - memcpy_65536_mock_avg_time: 64595.0 us
-    - memcpy_65536_system_avg_rate: 399332.0 KiB/s
-    - memcpy_65536_system_avg_time: 64140.0 us
-    - memset_131072_mock_avg_rate: 683620.0 KiB/s
-    - memset_131072_mock_avg_time: 74895.33 us
-    - memset_131072_system_avg_rate: 723316.67 KiB/s
-    - memset_131072_system_avg_time: 70785.0 us
-    - memset_262144_mock_avg_rate: 89067.0 KiB/s
-    - memset_262144_mock_avg_time: 1149689.0 us
-    - memset_262144_system_avg_rate: 89170.33 KiB/s
-    - memset_262144_system_avg_time: 1148356.33 us
-    - memset_524288_mock_avg_rate: 89053.33 KiB/s
-    - memset_524288_mock_avg_time: 2299733.67 us
-    - memset_524288_system_avg_rate: 89156.33 KiB/s
-    - memset_524288_system_avg_time: 2297077.0 us
-    - memset_65536_mock_avg_rate: 1013566.67 KiB/s
-    - memset_65536_mock_avg_time: 25257.33 us
-    - memset_65536_system_avg_rate: 1013660.0 KiB/s
-    - memset_65536_system_avg_time: 25255.0 us
+    - memcpy_131072_mock_avg_rate: 60417.33 KiB/s
+    - memcpy_131072_mock_avg_time: 847429.33 us
+    - memcpy_131072_system_avg_rate: 59794.33 KiB/s
+    - memcpy_131072_system_avg_time: 856264.0 us
+    - memcpy_262144_mock_avg_rate: 60419.67 KiB/s
+    - memcpy_262144_mock_avg_time: 1694798.33 us
+    - memcpy_262144_system_avg_rate: 59796.67 KiB/s
+    - memcpy_262144_system_avg_time: 1712459.0 us
+    - memcpy_524288_mock_avg_rate: 60422.0 KiB/s
+    - memcpy_524288_mock_avg_time: 3389463.33 us
+    - memcpy_524288_system_avg_rate: 59798.67 KiB/s
+    - memcpy_524288_system_avg_time: 3424788.0 us
+    - memcpy_65536_mock_avg_rate: 396374.33 KiB/s
+    - memcpy_65536_mock_avg_time: 64585.33 us
+    - memcpy_65536_system_avg_rate: 401789.67 KiB/s
+    - memcpy_65536_system_avg_time: 63727.67 us
+    - memset_131072_mock_avg_rate: 683705.67 KiB/s
+    - memset_131072_mock_avg_time: 74886.0 us
+    - memset_131072_system_avg_rate: 723384.67 KiB/s
+    - memset_131072_system_avg_time: 70778.33 us
+    - memset_262144_mock_avg_rate: 89108.33 KiB/s
+    - memset_262144_mock_avg_time: 1149156.0 us
+    - memset_262144_system_avg_rate: 89203.0 KiB/s
+    - memset_262144_system_avg_time: 1147936.33 us
+    - memset_524288_mock_avg_rate: 89094.33 KiB/s
+    - memset_524288_mock_avg_time: 2298672.67 us
+    - memset_524288_system_avg_rate: 89188.33 KiB/s
+    - memset_524288_system_avg_time: 2296257.67 us
+    - memset_65536_mock_avg_rate: 1013686.67 KiB/s
+    - memset_65536_mock_avg_time: 25254.33 us
+    - memset_65536_system_avg_rate: 1013874.33 KiB/s
+    - memset_65536_system_avg_time: 25249.67 us
 - **psramspeed** (ESP32-S2) — 1/1 :white_check_mark:
   - copies=400,max_test_size=524288 — 3 samples
     - memcpy_131072_mock_avg_rate: 9750.0 KiB/s
-    - memcpy_131072_mock_avg_time: 5251157.0 us
+    - memcpy_131072_mock_avg_time: 5251157.33 us
     - memcpy_131072_system_avg_rate: 9749.0 KiB/s
-    - memcpy_131072_system_avg_time: 5251797.67 us
+    - memcpy_131072_system_avg_time: 5251798.0 us
     - memcpy_262144_mock_avg_rate: 9750.0 KiB/s
-    - memcpy_262144_mock_avg_time: 10502441.67 us
+    - memcpy_262144_mock_avg_time: 10502442.67 us
     - memcpy_262144_system_avg_rate: 9748.0 KiB/s
-    - memcpy_262144_system_avg_time: 10503716.67 us
+    - memcpy_262144_system_avg_time: 10503717.67 us
     - memcpy_524288_mock_avg_rate: 9750.0 KiB/s
     - memcpy_524288_mock_avg_time: 21005008.67 us
     - memcpy_524288_system_avg_rate: 9749.0 KiB/s
     - memcpy_524288_system_avg_time: 21005663.33 us
     - memcpy_65536_mock_avg_rate: 9750.0 KiB/s
-    - memcpy_65536_mock_avg_time: 2625520.0 us
+    - memcpy_65536_mock_avg_time: 2625518.67 us
     - memcpy_65536_system_avg_rate: 9747.0 KiB/s
-    - memcpy_65536_system_avg_time: 2626331.0 us
+    - memcpy_65536_system_avg_time: 2626330.33 us
     - memset_131072_mock_avg_rate: 14855.0 KiB/s
     - memset_131072_mock_avg_time: 3446591.67 us
     - memset_131072_system_avg_rate: 14855.0 KiB/s
     - memset_131072_system_avg_time: 3446592.33 us
     - memset_262144_mock_avg_rate: 14854.0 KiB/s
-    - memset_262144_mock_avg_time: 6893435.33 us
+    - memset_262144_mock_avg_time: 6893436.0 us
     - memset_262144_system_avg_rate: 14854.0 KiB/s
     - memset_262144_system_avg_time: 6893437.33 us
     - memset_524288_mock_avg_rate: 14854.0 KiB/s
@@ -383,213 +387,213 @@ wifi|2/2 :white_check_mark:|1/1 :white_check_mark:|—|1/1 :white_check_mark:|0/
     - memset_524288_system_avg_rate: 14854.0 KiB/s
     - memset_524288_system_avg_time: 13787126.0 us
     - memset_65536_mock_avg_rate: 14856.0 KiB/s
-    - memset_65536_mock_avg_time: 1723170.33 us
+    - memset_65536_mock_avg_time: 1723171.0 us
     - memset_65536_system_avg_rate: 14855.0 KiB/s
-    - memset_65536_system_avg_time: 1723297.33 us
+    - memset_65536_system_avg_time: 1723296.67 us
 - **psramspeed** (ESP32-S3) — 1/1 :white_check_mark:
   - copies=400,max_test_size=524288 — 3 samples
     - memcpy_131072_mock_avg_rate: 21845.0 KiB/s
-    - memcpy_131072_mock_avg_time: 2343716.67 us
+    - memcpy_131072_mock_avg_time: 2343716.33 us
     - memcpy_131072_system_avg_rate: 21845.0 KiB/s
     - memcpy_131072_system_avg_time: 2343714.33 us
     - memcpy_262144_mock_avg_rate: 21844.0 KiB/s
     - memcpy_262144_mock_avg_time: 4687636.33 us
     - memcpy_262144_system_avg_rate: 21844.0 KiB/s
-    - memcpy_262144_system_avg_time: 4687638.67 us
+    - memcpy_262144_system_avg_time: 4687638.0 us
     - memcpy_524288_mock_avg_rate: 21844.0 KiB/s
     - memcpy_524288_mock_avg_time: 9375477.0 us
     - memcpy_524288_system_avg_rate: 21844.0 KiB/s
-    - memcpy_524288_system_avg_time: 9375474.67 us
+    - memcpy_524288_system_avg_time: 9375475.0 us
     - memcpy_65536_mock_avg_rate: 21847.0 KiB/s
-    - memcpy_65536_mock_avg_time: 1171758.33 us
+    - memcpy_65536_mock_avg_time: 1171758.67 us
     - memcpy_65536_system_avg_rate: 21842.0 KiB/s
-    - memcpy_65536_system_avg_time: 1172039.67 us
+    - memcpy_65536_system_avg_time: 1172040.0 us
     - memset_131072_mock_avg_rate: 34123.0 KiB/s
-    - memset_131072_mock_avg_time: 1500413.0 us
+    - memset_131072_mock_avg_time: 1500412.67 us
     - memset_131072_system_avg_rate: 34123.0 KiB/s
-    - memset_131072_system_avg_time: 1500419.0 us
+    - memset_131072_system_avg_time: 1500418.67 us
     - memset_262144_mock_avg_rate: 34119.0 KiB/s
-    - memset_262144_mock_avg_time: 3001242.33 us
+    - memset_262144_mock_avg_time: 3001242.0 us
     - memset_262144_system_avg_rate: 34119.0 KiB/s
     - memset_262144_system_avg_time: 3001240.33 us
     - memset_524288_mock_avg_rate: 34116.0 KiB/s
-    - memset_524288_mock_avg_time: 6002888.33 us
+    - memset_524288_mock_avg_time: 6002888.0 us
     - memset_524288_system_avg_rate: 34116.0 KiB/s
-    - memset_524288_system_avg_time: 6002890.0 us
+    - memset_524288_system_avg_time: 6002889.67 us
     - memset_65536_mock_avg_rate: 34133.0 KiB/s
     - memset_65536_mock_avg_time: 750003.67 us
     - memset_65536_system_avg_rate: 34123.0 KiB/s
-    - memset_65536_system_avg_time: 750208.67 us
+    - memset_65536_system_avg_time: 750209.0 us
 - **psramspeed** (ESP32-S31) — 1/1 :white_check_mark:
   - copies=400,max_test_size=524288 — 3 samples
-    - memcpy_131072_mock_avg_rate: 51441.0 KiB/s
-    - memcpy_131072_mock_avg_time: 995306.33 us
-    - memcpy_131072_system_avg_rate: 56855.67 KiB/s
-    - memcpy_131072_system_avg_time: 900520.33 us
-    - memcpy_262144_mock_avg_rate: 51440.0 KiB/s
-    - memcpy_262144_mock_avg_time: 1990667.0 us
-    - memcpy_262144_system_avg_rate: 56856.67 KiB/s
-    - memcpy_262144_system_avg_time: 1801003.67 us
+    - memcpy_131072_mock_avg_rate: 51442.0 KiB/s
+    - memcpy_131072_mock_avg_time: 995286.67 us
+    - memcpy_131072_system_avg_rate: 56855.33 KiB/s
+    - memcpy_131072_system_avg_time: 900520.0 us
+    - memcpy_262144_mock_avg_rate: 51439.33 KiB/s
+    - memcpy_262144_mock_avg_time: 1990687.0 us
+    - memcpy_262144_system_avg_rate: 56856.33 KiB/s
+    - memcpy_262144_system_avg_time: 1801007.33 us
     - memcpy_524288_mock_avg_rate: 51438.0 KiB/s
-    - memcpy_524288_mock_avg_time: 3981430.67 us
-    - memcpy_524288_system_avg_rate: 56857.33 KiB/s
-    - memcpy_524288_system_avg_time: 3601957.67 us
-    - memcpy_65536_mock_avg_rate: 51443.0 KiB/s
-    - memcpy_65536_mock_avg_time: 497632.67 us
-    - memcpy_65536_system_avg_rate: 56850.33 KiB/s
-    - memcpy_65536_system_avg_time: 450299.67 us
-    - memset_131072_mock_avg_rate: 119569.67 KiB/s
-    - memset_131072_mock_avg_time: 428200.33 us
-    - memset_131072_system_avg_rate: 119587.0 KiB/s
-    - memset_131072_system_avg_time: 428137.33 us
-    - memset_262144_mock_avg_rate: 119592.0 KiB/s
-    - memset_262144_mock_avg_time: 856241.0 us
-    - memset_262144_system_avg_rate: 119600.0 KiB/s
-    - memset_262144_system_avg_time: 856181.0 us
-    - memset_524288_mock_avg_rate: 119599.33 KiB/s
-    - memset_524288_mock_avg_time: 1712377.33 us
-    - memset_524288_system_avg_rate: 119601.33 KiB/s
-    - memset_524288_system_avg_time: 1712350.33 us
-    - memset_65536_mock_avg_rate: 353301.33 KiB/s
-    - memset_65536_mock_avg_time: 72459.33 us
-    - memset_65536_system_avg_rate: 353413.33 KiB/s
-    - memset_65536_system_avg_time: 72436.33 us
+    - memcpy_524288_mock_avg_time: 3981435.67 us
+    - memcpy_524288_system_avg_rate: 56857.0 KiB/s
+    - memcpy_524288_system_avg_time: 3601978.33 us
+    - memcpy_65536_mock_avg_rate: 51443.33 KiB/s
+    - memcpy_65536_mock_avg_time: 497630.33 us
+    - memcpy_65536_system_avg_rate: 56850.67 KiB/s
+    - memcpy_65536_system_avg_time: 450297.67 us
+    - memset_131072_mock_avg_rate: 119570.0 KiB/s
+    - memset_131072_mock_avg_time: 428199.0 us
+    - memset_131072_system_avg_rate: 119594.67 KiB/s
+    - memset_131072_system_avg_time: 428111.67 us
+    - memset_262144_mock_avg_rate: 119593.0 KiB/s
+    - memset_262144_mock_avg_time: 856234.0 us
+    - memset_262144_system_avg_rate: 119598.0 KiB/s
+    - memset_262144_system_avg_time: 856198.67 us
+    - memset_524288_mock_avg_rate: 119597.67 KiB/s
+    - memset_524288_mock_avg_time: 1712400.67 us
+    - memset_524288_system_avg_rate: 119604.33 KiB/s
+    - memset_524288_system_avg_time: 1712306.33 us
+    - memset_65536_mock_avg_rate: 353309.33 KiB/s
+    - memset_65536_mock_avg_time: 72457.67 us
+    - memset_65536_system_avg_rate: 353421.67 KiB/s
+    - memset_65536_system_avg_time: 72434.67 us
 - **ramspeed** (ESP32) — 1/1 :white_check_mark:
   - copies=50000,max_test_size=65536 — 3 samples
-    - memcpy_1024_mock_avg_rate: 220362.67 KiB/s
-    - memcpy_1024_mock_avg_time: 226898.33 us
-    - memcpy_1024_system_avg_rate: 181332.67 KiB/s
-    - memcpy_1024_system_avg_time: 275736.0 us
+    - memcpy_1024_mock_avg_rate: 220362.33 KiB/s
+    - memcpy_1024_mock_avg_time: 226898.67 us
+    - memcpy_1024_system_avg_rate: 181332.0 KiB/s
+    - memcpy_1024_system_avg_time: 275736.33 us
     - memcpy_128_mock_avg_rate: 99290.33 KiB/s
     - memcpy_128_mock_avg_time: 62946.33 us
-    - memcpy_128_system_avg_rate: 150821.0 KiB/s
-    - memcpy_128_system_avg_time: 41439.67 us
+    - memcpy_128_system_avg_rate: 150815.0 KiB/s
+    - memcpy_128_system_avg_time: 41441.33 us
     - memcpy_16384_mock_avg_rate: 263375.0 KiB/s
-    - memcpy_16384_mock_avg_time: 3037491.0 us
+    - memcpy_16384_mock_avg_time: 3037488.67 us
     - memcpy_16384_system_avg_rate: 186403.0 KiB/s
-    - memcpy_16384_system_avg_time: 4291770.0 us
-    - memcpy_2048_mock_avg_rate: 241387.0 KiB/s
-    - memcpy_2048_mock_avg_time: 414271.0 us
-    - memcpy_2048_system_avg_rate: 183985.33 KiB/s
-    - memcpy_2048_system_avg_time: 543519.33 us
+    - memcpy_16384_system_avg_time: 4291771.0 us
+    - memcpy_2048_mock_avg_rate: 241389.0 KiB/s
+    - memcpy_2048_mock_avg_time: 414269.0 us
+    - memcpy_2048_system_avg_rate: 183985.67 KiB/s
+    - memcpy_2048_system_avg_time: 543519.0 us
     - memcpy_256_mock_avg_rate: 144730.0 KiB/s
     - memcpy_256_mock_avg_time: 86367.33 us
-    - memcpy_256_system_avg_rate: 166871.0 KiB/s
-    - memcpy_256_system_avg_time: 74908.0 us
+    - memcpy_256_system_avg_rate: 166872.33 KiB/s
+    - memcpy_256_system_avg_time: 74907.33 us
     - memcpy_32768_mock_avg_rate: 265100.0 KiB/s
-    - memcpy_32768_mock_avg_time: 6035442.0 us
+    - memcpy_32768_mock_avg_time: 6035441.33 us
     - memcpy_32768_system_avg_rate: 186581.0 KiB/s
-    - memcpy_32768_system_avg_time: 8575342.67 us
+    - memcpy_32768_system_avg_time: 8575337.0 us
     - memcpy_32_mock_avg_rate: 34418.67 KiB/s
-    - memcpy_32_mock_avg_time: 45381.67 us
-    - memcpy_32_system_avg_rate: 95587.33 KiB/s
-    - memcpy_32_system_avg_time: 16341.0 us
-    - memcpy_4096_mock_avg_rate: 253478.67 KiB/s
-    - memcpy_4096_mock_avg_time: 789019.33 us
-    - memcpy_4096_system_avg_rate: 185333.33 KiB/s
-    - memcpy_4096_system_avg_time: 1079132.67 us
+    - memcpy_32_mock_avg_time: 45381.33 us
+    - memcpy_32_system_avg_rate: 95589.33 KiB/s
+    - memcpy_32_system_avg_time: 16340.67 us
+    - memcpy_4096_mock_avg_rate: 253479.0 KiB/s
+    - memcpy_4096_mock_avg_time: 789018.0 us
+    - memcpy_4096_system_avg_rate: 185333.67 KiB/s
+    - memcpy_4096_system_avg_time: 1079131.33 us
     - memcpy_512_mock_avg_rate: 187672.0 KiB/s
     - memcpy_512_mock_avg_time: 133211.0 us
-    - memcpy_512_system_avg_rate: 176233.0 KiB/s
-    - memcpy_512_system_avg_time: 141857.0 us
-    - memcpy_64_mock_avg_rate: 60991.33 KiB/s
-    - memcpy_64_mock_avg_time: 51236.33 us
-    - memcpy_64_system_avg_rate: 126495.33 KiB/s
-    - memcpy_64_system_avg_time: 24704.33 us
+    - memcpy_512_system_avg_rate: 176233.67 KiB/s
+    - memcpy_512_system_avg_time: 141856.67 us
+    - memcpy_64_mock_avg_rate: 60991.0 KiB/s
+    - memcpy_64_mock_avg_time: 51236.67 us
+    - memcpy_64_system_avg_rate: 126497.0 KiB/s
+    - memcpy_64_system_avg_time: 24704.0 us
     - memcpy_65536_mock_avg_rate: 265971.0 KiB/s
-    - memcpy_65536_mock_avg_time: 12031361.0 us
+    - memcpy_65536_mock_avg_time: 12031365.33 us
     - memcpy_65536_system_avg_rate: 186671.0 KiB/s
-    - memcpy_65536_system_avg_time: 17142443.33 us
+    - memcpy_65536_system_avg_time: 17142445.67 us
     - memcpy_8192_mock_avg_rate: 259991.67 KiB/s
-    - memcpy_8192_mock_avg_time: 1538506.67 us
-    - memcpy_8192_system_avg_rate: 186046.0 KiB/s
-    - memcpy_8192_system_avg_time: 2150000.33 us
+    - memcpy_8192_mock_avg_time: 1538506.33 us
+    - memcpy_8192_system_avg_rate: 186047.0 KiB/s
+    - memcpy_8192_system_avg_time: 2149992.0 us
     - memset_1024_mock_avg_rate: 295521.33 KiB/s
     - memset_1024_mock_avg_time: 169192.0 us
-    - memset_1024_system_avg_rate: 642331.67 KiB/s
-    - memset_1024_system_avg_time: 77841.33 us
-    - memset_128_mock_avg_rate: 120020.0 KiB/s
-    - memset_128_mock_avg_time: 52074.33 us
-    - memset_128_system_avg_rate: 324377.33 KiB/s
-    - memset_128_system_avg_time: 19267.67 us
-    - memset_16384_mock_avg_rate: 367514.33 KiB/s
-    - memset_16384_mock_avg_time: 2176781.33 us
+    - memset_1024_system_avg_rate: 642329.0 KiB/s
+    - memset_1024_system_avg_time: 77841.67 us
+    - memset_128_mock_avg_rate: 120021.67 KiB/s
+    - memset_128_mock_avg_time: 52073.67 us
+    - memset_128_system_avg_rate: 324405.0 KiB/s
+    - memset_128_system_avg_time: 19266.0 us
+    - memset_16384_mock_avg_rate: 367513.67 KiB/s
+    - memset_16384_mock_avg_time: 2176786.33 us
     - memset_16384_system_avg_rate: 739450.0 KiB/s
     - memset_16384_system_avg_time: 1081885.0 us
-    - memset_2048_mock_avg_rate: 329998.33 KiB/s
-    - memset_2048_mock_avg_time: 303031.67 us
-    - memset_2048_system_avg_rate: 690594.67 KiB/s
-    - memset_2048_system_avg_time: 144802.67 us
+    - memset_2048_mock_avg_rate: 329997.0 KiB/s
+    - memset_2048_mock_avg_time: 303032.67 us
+    - memset_2048_system_avg_rate: 690591.33 KiB/s
+    - memset_2048_system_avg_time: 144803.33 us
     - memset_256_mock_avg_rate: 181675.67 KiB/s
     - memset_256_mock_avg_time: 68803.67 us
-    - memset_256_system_avg_rate: 452242.67 KiB/s
-    - memset_256_system_avg_time: 27640.0 us
+    - memset_256_system_avg_rate: 452253.67 KiB/s
+    - memset_256_system_avg_time: 27639.33 us
     - memset_32768_mock_avg_rate: 370526.0 KiB/s
     - memset_32768_mock_avg_time: 4318182.0 us
     - memset_32768_system_avg_rate: 743225.0 KiB/s
-    - memset_32768_system_avg_time: 2152779.33 us
+    - memset_32768_system_avg_time: 2152779.67 us
     - memset_32_mock_avg_rate: 39517.33 KiB/s
     - memset_32_mock_avg_time: 39526.67 us
-    - memset_32_system_avg_rate: 120190.0 KiB/s
-    - memset_32_system_avg_time: 12996.0 us
-    - memset_4096_mock_avg_rate: 350419.33 KiB/s
-    - memset_4096_mock_avg_time: 570743.67 us
-    - memset_4096_system_avg_rate: 717598.67 KiB/s
-    - memset_4096_system_avg_time: 278707.0 us
+    - memset_32_system_avg_rate: 120184.0 KiB/s
+    - memset_32_system_avg_time: 12996.67 us
+    - memset_4096_mock_avg_rate: 350420.0 KiB/s
+    - memset_4096_mock_avg_time: 570742.67 us
+    - memset_4096_system_avg_rate: 717597.33 KiB/s
+    - memset_4096_system_avg_time: 278707.67 us
     - memset_512_mock_avg_rate: 244459.0 KiB/s
     - memset_512_mock_avg_time: 102266.33 us
     - memset_512_system_avg_rate: 563367.0 KiB/s
     - memset_512_system_avg_time: 44376.0 us
-    - memset_64_mock_avg_rate: 71499.0 KiB/s
-    - memset_64_mock_avg_time: 43706.67 us
-    - memset_64_system_avg_rate: 207177.0 KiB/s
-    - memset_64_system_avg_time: 15083.67 us
-    - memset_65536_mock_avg_rate: 372050.0 KiB/s
-    - memset_65536_mock_avg_time: 8600972.0 us
+    - memset_64_mock_avg_rate: 71498.67 KiB/s
+    - memset_64_mock_avg_time: 43707.0 us
+    - memset_64_system_avg_rate: 207181.67 KiB/s
+    - memset_64_system_avg_time: 15083.33 us
+    - memset_65536_mock_avg_rate: 372051.0 KiB/s
+    - memset_65536_mock_avg_time: 8600971.0 us
     - memset_65536_system_avg_rate: 745126.67 KiB/s
-    - memset_65536_system_avg_time: 4294568.67 us
+    - memset_65536_system_avg_time: 4294569.0 us
     - memset_8192_mock_avg_rate: 361631.67 KiB/s
     - memset_8192_mock_avg_time: 1106096.33 us
-    - memset_8192_system_avg_rate: 731999.67 KiB/s
-    - memset_8192_system_avg_time: 546448.0 us
+    - memset_8192_system_avg_rate: 731999.33 KiB/s
+    - memset_8192_system_avg_time: 546448.33 us
 - **ramspeed** (ESP32-C3) — 1/1 :white_check_mark:
   - copies=50000,max_test_size=65536 — 3 samples
     - memcpy_1024_mock_avg_rate: 159633.67 KiB/s
     - memcpy_1024_mock_avg_time: 313216.33 us
     - memcpy_1024_system_avg_rate: 212558.33 KiB/s
     - memcpy_1024_system_avg_time: 235229.0 us
-    - memcpy_128_mock_avg_rate: 93746.0 KiB/s
-    - memcpy_128_mock_avg_time: 66669.0 us
-    - memcpy_128_system_avg_rate: 145065.0 KiB/s
-    - memcpy_128_system_avg_time: 43084.0 us
+    - memcpy_128_mock_avg_rate: 93745.33 KiB/s
+    - memcpy_128_mock_avg_time: 66669.67 us
+    - memcpy_128_system_avg_rate: 145068.0 KiB/s
+    - memcpy_128_system_avg_time: 43083.0 us
     - memcpy_16384_mock_avg_rate: 176220.0 KiB/s
-    - memcpy_16384_mock_avg_time: 4539771.0 us
+    - memcpy_16384_mock_avg_time: 4539770.67 us
     - memcpy_16384_system_avg_rate: 225225.0 KiB/s
     - memcpy_16384_system_avg_time: 3551998.67 us
     - memcpy_2048_mock_avg_rate: 168070.0 KiB/s
-    - memcpy_2048_mock_avg_time: 594987.67 us
+    - memcpy_2048_mock_avg_time: 594987.0 us
     - memcpy_2048_system_avg_rate: 216320.0 KiB/s
-    - memcpy_2048_system_avg_time: 462277.33 us
-    - memcpy_256_mock_avg_rate: 122682.33 KiB/s
-    - memcpy_256_mock_avg_time: 101889.0 us
-    - memcpy_256_system_avg_rate: 192015.0 KiB/s
-    - memcpy_256_system_avg_time: 65099.0 us
+    - memcpy_2048_system_avg_time: 462278.0 us
+    - memcpy_256_mock_avg_rate: 122681.67 KiB/s
+    - memcpy_256_mock_avg_time: 101889.33 us
+    - memcpy_256_system_avg_rate: 192016.0 KiB/s
+    - memcpy_256_system_avg_time: 65098.67 us
     - memcpy_32768_mock_avg_rate: 176832.67 KiB/s
-    - memcpy_32768_mock_avg_time: 9048082.67 us
-    - memcpy_32768_system_avg_rate: 225484.33 KiB/s
+    - memcpy_32768_mock_avg_time: 9048083.0 us
+    - memcpy_32768_system_avg_rate: 225484.0 KiB/s
     - memcpy_32768_system_avg_time: 7095819.33 us
-    - memcpy_32_mock_avg_rate: 38802.67 KiB/s
-    - memcpy_32_mock_avg_time: 40254.33 us
-    - memcpy_32_system_avg_rate: 61314.0 KiB/s
-    - memcpy_32_system_avg_time: 25475.33 us
+    - memcpy_32_mock_avg_rate: 38801.67 KiB/s
+    - memcpy_32_mock_avg_time: 40255.33 us
+    - memcpy_32_system_avg_rate: 61315.33 KiB/s
+    - memcpy_32_system_avg_time: 25474.67 us
     - memcpy_4096_mock_avg_rate: 172632.33 KiB/s
-    - memcpy_4096_mock_avg_time: 1158528.0 us
+    - memcpy_4096_mock_avg_time: 1158527.67 us
     - memcpy_4096_system_avg_rate: 221441.0 KiB/s
-    - memcpy_4096_system_avg_time: 903173.33 us
-    - memcpy_512_mock_avg_rate: 145067.0 KiB/s
-    - memcpy_512_mock_avg_time: 172333.33 us
-    - memcpy_512_system_avg_rate: 204889.0 KiB/s
-    - memcpy_512_system_avg_time: 122017.0 us
+    - memcpy_4096_system_avg_time: 903173.0 us
+    - memcpy_512_mock_avg_rate: 145066.67 KiB/s
+    - memcpy_512_mock_avg_time: 172333.67 us
+    - memcpy_512_system_avg_rate: 204888.33 KiB/s
+    - memcpy_512_system_avg_time: 122017.33 us
     - memcpy_64_mock_avg_rate: 63698.67 KiB/s
     - memcpy_64_mock_avg_time: 49058.67 us
     - memcpy_64_system_avg_rate: 99370.67 KiB/s
@@ -606,252 +610,252 @@ wifi|2/2 :white_check_mark:|1/1 :white_check_mark:|—|1/1 :white_check_mark:|0/
     - memset_1024_mock_avg_time: 171075.33 us
     - memset_1024_system_avg_rate: 278447.0 KiB/s
     - memset_1024_system_avg_time: 179567.0 us
-    - memset_128_mock_avg_rate: 130746.0 KiB/s
-    - memset_128_mock_avg_time: 47802.33 us
+    - memset_128_mock_avg_rate: 130747.0 KiB/s
+    - memset_128_mock_avg_time: 47802.0 us
     - memset_128_system_avg_rate: 161576.0 KiB/s
     - memset_128_system_avg_time: 38681.33 us
     - memset_16384_mock_avg_rate: 350206.33 KiB/s
-    - memset_16384_mock_avg_time: 2284362.33 us
+    - memset_16384_mock_avg_time: 2284362.67 us
     - memset_16384_system_avg_rate: 308315.33 KiB/s
-    - memset_16384_system_avg_time: 2594739.67 us
+    - memset_16384_system_avg_time: 2594740.0 us
     - memset_2048_mock_avg_rate: 320551.0 KiB/s
     - memset_2048_mock_avg_time: 311962.0 us
     - memset_2048_system_avg_rate: 293619.33 KiB/s
-    - memset_2048_system_avg_time: 340576.0 us
+    - memset_2048_system_avg_time: 340576.67 us
     - memset_256_mock_avg_rate: 191091.0 KiB/s
     - memset_256_mock_avg_time: 65413.67 us
-    - memset_256_system_avg_rate: 212560.67 KiB/s
+    - memset_256_system_avg_rate: 212560.33 KiB/s
     - memset_256_system_avg_time: 58806.67 us
     - memset_32768_mock_avg_rate: 352536.67 KiB/s
     - memset_32768_mock_avg_time: 4538530.0 us
     - memset_32768_system_avg_rate: 309422.0 KiB/s
-    - memset_32768_system_avg_time: 5170922.67 us
-    - memset_32_mock_avg_rate: 45153.67 KiB/s
-    - memset_32_mock_avg_time: 34592.67 us
+    - memset_32768_system_avg_time: 5170923.0 us
+    - memset_32_mock_avg_rate: 45153.33 KiB/s
+    - memset_32_mock_avg_time: 34593.0 us
     - memset_32_system_avg_rate: 66221.67 KiB/s
     - memset_32_system_avg_time: 23587.33 us
     - memset_4096_mock_avg_rate: 336850.0 KiB/s
-    - memset_4096_mock_avg_time: 593735.0 us
+    - memset_4096_mock_avg_time: 593735.67 us
     - memset_4096_system_avg_rate: 301841.0 KiB/s
-    - memset_4096_system_avg_time: 662599.67 us
+    - memset_4096_system_avg_time: 662600.0 us
     - memset_512_mock_avg_rate: 248425.33 KiB/s
     - memset_512_mock_avg_time: 100633.67 us
-    - memset_512_system_avg_rate: 252370.0 KiB/s
-    - memset_512_system_avg_time: 99060.67 us
-    - memset_64_mock_avg_rate: 80136.67 KiB/s
-    - memset_64_mock_avg_time: 38995.67 us
+    - memset_512_system_avg_rate: 252371.0 KiB/s
+    - memset_512_system_avg_time: 99060.33 us
+    - memset_64_mock_avg_rate: 80136.0 KiB/s
+    - memset_64_mock_avg_time: 38996.0 us
     - memset_64_system_avg_rate: 109195.33 KiB/s
     - memset_64_system_avg_time: 28618.33 us
-    - memset_65536_mock_avg_rate: 353712.67 KiB/s
-    - memset_65536_mock_avg_time: 9046880.67 us
+    - memset_65536_mock_avg_rate: 353713.0 KiB/s
+    - memset_65536_mock_avg_time: 9046880.0 us
     - memset_65536_system_avg_rate: 309978.0 KiB/s
     - memset_65536_system_avg_time: 10323285.33 us
-    - memset_8192_mock_avg_rate: 345639.0 KiB/s
-    - memset_8192_mock_avg_time: 1157275.67 us
+    - memset_8192_mock_avg_rate: 345638.67 KiB/s
+    - memset_8192_mock_avg_time: 1157276.0 us
     - memset_8192_system_avg_rate: 306126.33 KiB/s
     - memset_8192_system_avg_time: 1306647.33 us
 - **ramspeed** (ESP32-C5) — 1/1 :white_check_mark:
   - copies=50000,max_test_size=65536 — 3 samples
-    - memcpy_1024_mock_avg_rate: 317989.0 KiB/s
-    - memcpy_1024_mock_avg_time: 157238.0 us
-    - memcpy_1024_system_avg_rate: 343758.33 KiB/s
-    - memcpy_1024_system_avg_time: 145451.67 us
-    - memcpy_128_mock_avg_rate: 183212.67 KiB/s
-    - memcpy_128_mock_avg_time: 34113.33 us
-    - memcpy_128_system_avg_rate: 228418.67 KiB/s
-    - memcpy_128_system_avg_time: 27363.33 us
-    - memcpy_16384_mock_avg_rate: 352779.0 KiB/s
-    - memcpy_16384_mock_avg_time: 2267706.0 us
-    - memcpy_16384_system_avg_rate: 367532.67 KiB/s
-    - memcpy_16384_system_avg_time: 2176675.67 us
-    - memcpy_2048_mock_avg_rate: 335637.67 KiB/s
-    - memcpy_2048_mock_avg_time: 297939.67 us
-    - memcpy_2048_system_avg_rate: 353391.67 KiB/s
-    - memcpy_2048_system_avg_time: 282972.0 us
-    - memcpy_256_mock_avg_rate: 242144.33 KiB/s
-    - memcpy_256_mock_avg_time: 51622.0 us
-    - memcpy_256_system_avg_rate: 296784.67 KiB/s
-    - memcpy_256_system_avg_time: 42118.0 us
-    - memcpy_32768_mock_avg_rate: 354070.67 KiB/s
-    - memcpy_32768_mock_avg_time: 4518865.33 us
-    - memcpy_32768_system_avg_rate: 368268.0 KiB/s
-    - memcpy_32768_system_avg_time: 4344657.33 us
-    - memcpy_32_mock_avg_rate: 76099.33 KiB/s
-    - memcpy_32_mock_avg_time: 20525.67 us
-    - memcpy_32_system_avg_rate: 102308.0 KiB/s
-    - memcpy_32_system_avg_time: 15270.33 us
-    - memcpy_4096_mock_avg_rate: 345221.0 KiB/s
-    - memcpy_4096_mock_avg_time: 579338.33 us
-    - memcpy_4096_system_avg_rate: 361077.0 KiB/s
-    - memcpy_4096_system_avg_time: 553897.67 us
-    - memcpy_512_mock_avg_rate: 283612.0 KiB/s
-    - memcpy_512_mock_avg_time: 88148.33 us
-    - memcpy_512_system_avg_rate: 324839.33 KiB/s
-    - memcpy_512_system_avg_time: 76962.67 us
-    - memcpy_64_mock_avg_rate: 124425.33 KiB/s
-    - memcpy_64_mock_avg_time: 25115.33 us
-    - memcpy_64_system_avg_rate: 156395.33 KiB/s
-    - memcpy_64_system_avg_time: 19982.33 us
-    - memcpy_65536_mock_avg_rate: 354717.33 KiB/s
-    - memcpy_65536_mock_avg_time: 9021259.0 us
-    - memcpy_65536_system_avg_rate: 373230.0 KiB/s
-    - memcpy_65536_system_avg_time: 8573789.0 us
-    - memcpy_8192_mock_avg_rate: 350221.67 KiB/s
-    - memcpy_8192_mock_avg_time: 1142132.0 us
-    - memcpy_8192_system_avg_rate: 365607.33 KiB/s
-    - memcpy_8192_system_avg_time: 1094068.67 us
-    - memset_1024_mock_avg_rate: 522549.33 KiB/s
-    - memset_1024_mock_avg_time: 95684.67 us
-    - memset_1024_system_avg_rate: 517973.33 KiB/s
-    - memset_1024_system_avg_time: 96530.0 us
-    - memset_128_mock_avg_rate: 253152.67 KiB/s
+    - memcpy_1024_mock_avg_rate: 317995.0 KiB/s
+    - memcpy_1024_mock_avg_time: 157235.0 us
+    - memcpy_1024_system_avg_rate: 342763.0 KiB/s
+    - memcpy_1024_system_avg_time: 145875.67 us
+    - memcpy_128_mock_avg_rate: 183191.0 KiB/s
+    - memcpy_128_mock_avg_time: 34117.33 us
+    - memcpy_128_system_avg_rate: 228855.33 KiB/s
+    - memcpy_128_system_avg_time: 27310.33 us
+    - memcpy_16384_mock_avg_rate: 352783.33 KiB/s
+    - memcpy_16384_mock_avg_time: 2267678.0 us
+    - memcpy_16384_system_avg_rate: 367448.67 KiB/s
+    - memcpy_16384_system_avg_time: 2177170.33 us
+    - memcpy_2048_mock_avg_rate: 335644.0 KiB/s
+    - memcpy_2048_mock_avg_time: 297934.33 us
+    - memcpy_2048_system_avg_rate: 353724.67 KiB/s
+    - memcpy_2048_system_avg_time: 282706.0 us
+    - memcpy_256_mock_avg_rate: 242110.0 KiB/s
+    - memcpy_256_mock_avg_time: 51629.33 us
+    - memcpy_256_system_avg_rate: 296993.67 KiB/s
+    - memcpy_256_system_avg_time: 42088.33 us
+    - memcpy_32768_mock_avg_rate: 354077.0 KiB/s
+    - memcpy_32768_mock_avg_time: 4518785.33 us
+    - memcpy_32768_system_avg_rate: 368263.33 KiB/s
+    - memcpy_32768_system_avg_time: 4344711.67 us
+    - memcpy_32_mock_avg_rate: 76104.33 KiB/s
+    - memcpy_32_mock_avg_time: 20524.33 us
+    - memcpy_32_system_avg_rate: 100293.67 KiB/s
+    - memcpy_32_system_avg_time: 15579.33 us
+    - memcpy_4096_mock_avg_rate: 345226.0 KiB/s
+    - memcpy_4096_mock_avg_time: 579329.0 us
+    - memcpy_4096_system_avg_rate: 361109.0 KiB/s
+    - memcpy_4096_system_avg_time: 553849.0 us
+    - memcpy_512_mock_avg_rate: 283620.0 KiB/s
+    - memcpy_512_mock_avg_time: 88146.0 us
+    - memcpy_512_system_avg_rate: 324247.0 KiB/s
+    - memcpy_512_system_avg_time: 77101.67 us
+    - memcpy_64_mock_avg_rate: 124396.0 KiB/s
+    - memcpy_64_mock_avg_time: 25121.33 us
+    - memcpy_64_system_avg_rate: 158105.67 KiB/s
+    - memcpy_64_system_avg_time: 19766.67 us
+    - memcpy_65536_mock_avg_rate: 354726.67 KiB/s
+    - memcpy_65536_mock_avg_time: 9021016.0 us
+    - memcpy_65536_system_avg_rate: 373228.33 KiB/s
+    - memcpy_65536_system_avg_time: 8573824.33 us
+    - memcpy_8192_mock_avg_rate: 350226.33 KiB/s
+    - memcpy_8192_mock_avg_time: 1142116.67 us
+    - memcpy_8192_system_avg_rate: 365658.0 KiB/s
+    - memcpy_8192_system_avg_time: 1093917.33 us
+    - memset_1024_mock_avg_rate: 522553.0 KiB/s
+    - memset_1024_mock_avg_time: 95684.0 us
+    - memset_1024_system_avg_rate: 517982.0 KiB/s
+    - memset_1024_system_avg_time: 96528.33 us
+    - memset_128_mock_avg_rate: 253152.0 KiB/s
     - memset_128_mock_avg_time: 24688.67 us
-    - memset_128_system_avg_rate: 262319.33 KiB/s
-    - memset_128_system_avg_time: 23830.67 us
-    - memset_16384_mock_avg_rate: 614585.0 KiB/s
-    - memset_16384_mock_avg_time: 1301690.33 us
-    - memset_16384_system_avg_rate: 614154.67 KiB/s
-    - memset_16384_system_avg_time: 1302602.67 us
-    - memset_2048_mock_avg_rate: 567902.67 KiB/s
-    - memset_2048_mock_avg_time: 176086.33 us
-    - memset_2048_system_avg_rate: 565179.67 KiB/s
-    - memset_2048_system_avg_time: 176934.67 us
-    - memset_256_mock_avg_rate: 361773.33 KiB/s
-    - memset_256_mock_avg_time: 34552.0 us
-    - memset_256_system_avg_rate: 352348.67 KiB/s
-    - memset_256_system_avg_time: 35477.0 us
-    - memset_32768_mock_avg_rate: 618214.33 KiB/s
-    - memset_32768_mock_avg_time: 2588097.67 us
-    - memset_32768_system_avg_rate: 617987.67 KiB/s
-    - memset_32768_system_avg_time: 2589046.33 us
-    - memset_32_mock_avg_rate: 89871.0 KiB/s
-    - memset_32_mock_avg_time: 17380.33 us
-    - memset_32_system_avg_rate: 93055.0 KiB/s
-    - memset_32_system_avg_time: 16788.0 us
-    - memset_4096_mock_avg_rate: 593673.33 KiB/s
-    - memset_4096_mock_avg_time: 336885.33 us
-    - memset_4096_system_avg_rate: 592163.33 KiB/s
+    - memset_128_system_avg_rate: 260737.33 KiB/s
+    - memset_128_system_avg_time: 23971.0 us
+    - memset_16384_mock_avg_rate: 614591.0 KiB/s
+    - memset_16384_mock_avg_time: 1301678.0 us
+    - memset_16384_system_avg_rate: 614158.0 KiB/s
+    - memset_16384_system_avg_time: 1302595.33 us
+    - memset_2048_mock_avg_rate: 567912.33 KiB/s
+    - memset_2048_mock_avg_time: 176083.33 us
+    - memset_2048_system_avg_rate: 565182.0 KiB/s
+    - memset_2048_system_avg_time: 176934.0 us
+    - memset_256_mock_avg_rate: 361787.0 KiB/s
+    - memset_256_mock_avg_time: 34550.67 us
+    - memset_256_system_avg_rate: 350268.0 KiB/s
+    - memset_256_system_avg_time: 35687.0 us
+    - memset_32768_mock_avg_rate: 618219.0 KiB/s
+    - memset_32768_mock_avg_time: 2588077.0 us
+    - memset_32768_system_avg_rate: 617990.33 KiB/s
+    - memset_32768_system_avg_time: 2589034.33 us
+    - memset_32_mock_avg_rate: 89862.33 KiB/s
+    - memset_32_mock_avg_time: 17382.0 us
+    - memset_32_system_avg_rate: 94747.0 KiB/s
+    - memset_32_system_avg_time: 16486.33 us
+    - memset_4096_mock_avg_rate: 593677.0 KiB/s
+    - memset_4096_mock_avg_time: 336883.33 us
+    - memset_4096_system_avg_rate: 592163.67 KiB/s
     - memset_4096_system_avg_time: 337744.33 us
-    - memset_512_mock_avg_rate: 446659.33 KiB/s
-    - memset_512_mock_avg_time: 55971.0 us
-    - memset_512_system_avg_rate: 443844.0 KiB/s
-    - memset_512_system_avg_time: 56326.0 us
-    - memset_64_mock_avg_rate: 157889.0 KiB/s
-    - memset_64_mock_avg_time: 19792.33 us
-    - memset_64_system_avg_rate: 171407.33 KiB/s
-    - memset_64_system_avg_time: 18235.0 us
-    - memset_65536_mock_avg_rate: 620043.0 KiB/s
-    - memset_65536_mock_avg_time: 5160931.33 us
-    - memset_65536_system_avg_rate: 619911.67 KiB/s
-    - memset_65536_system_avg_time: 5162020.0 us
-    - memset_8192_mock_avg_rate: 607454.67 KiB/s
-    - memset_8192_mock_avg_time: 658484.67 us
-    - memset_8192_system_avg_rate: 606643.67 KiB/s
-    - memset_8192_system_avg_time: 659365.0 us
+    - memset_512_mock_avg_rate: 446433.0 KiB/s
+    - memset_512_mock_avg_time: 55999.33 us
+    - memset_512_system_avg_rate: 443836.33 KiB/s
+    - memset_512_system_avg_time: 56327.0 us
+    - memset_64_mock_avg_rate: 158081.0 KiB/s
+    - memset_64_mock_avg_time: 19768.67 us
+    - memset_64_system_avg_rate: 170698.67 KiB/s
+    - memset_64_system_avg_time: 18307.67 us
+    - memset_65536_mock_avg_rate: 620048.0 KiB/s
+    - memset_65536_mock_avg_time: 5160885.33 us
+    - memset_65536_system_avg_rate: 619914.33 KiB/s
+    - memset_65536_system_avg_time: 5161998.33 us
+    - memset_8192_mock_avg_rate: 607461.0 KiB/s
+    - memset_8192_mock_avg_time: 658477.67 us
+    - memset_8192_system_avg_rate: 606646.33 KiB/s
+    - memset_8192_system_avg_time: 659362.0 us
 - **ramspeed** (ESP32-C6) — 1/1 :white_check_mark:
   - copies=50000,max_test_size=65536 — 3 samples
-    - memcpy_1024_mock_avg_rate: 147262.0 KiB/s
-    - memcpy_1024_mock_avg_time: 339529.67 us
-    - memcpy_1024_system_avg_rate: 218735.67 KiB/s
-    - memcpy_1024_system_avg_time: 228586.0 us
-    - memcpy_128_mock_avg_rate: 94403.0 KiB/s
-    - memcpy_128_mock_avg_time: 66205.33 us
-    - memcpy_128_system_avg_rate: 149300.0 KiB/s
-    - memcpy_128_system_avg_time: 41862.0 us
+    - memcpy_1024_mock_avg_rate: 147263.0 KiB/s
+    - memcpy_1024_mock_avg_time: 339527.33 us
+    - memcpy_1024_system_avg_rate: 218766.33 KiB/s
+    - memcpy_1024_system_avg_time: 228554.0 us
+    - memcpy_128_mock_avg_rate: 94411.67 KiB/s
+    - memcpy_128_mock_avg_time: 66199.33 us
+    - memcpy_128_system_avg_rate: 149298.67 KiB/s
+    - memcpy_128_system_avg_time: 41862.33 us
     - memcpy_16384_mock_avg_rate: 159271.0 KiB/s
-    - memcpy_16384_mock_avg_time: 5022874.0 us
+    - memcpy_16384_mock_avg_time: 5022877.0 us
     - memcpy_16384_system_avg_rate: 231916.0 KiB/s
     - memcpy_16384_system_avg_time: 3449515.33 us
     - memcpy_2048_mock_avg_rate: 153390.0 KiB/s
-    - memcpy_2048_mock_avg_time: 651929.67 us
-    - memcpy_2048_system_avg_rate: 223888.33 KiB/s
-    - memcpy_2048_system_avg_time: 446649.67 us
-    - memcpy_256_mock_avg_rate: 118585.33 KiB/s
-    - memcpy_256_mock_avg_time: 105409.0 us
-    - memcpy_256_system_avg_rate: 190933.67 KiB/s
-    - memcpy_256_system_avg_time: 65467.67 us
+    - memcpy_2048_mock_avg_time: 651929.33 us
+    - memcpy_2048_system_avg_rate: 223888.67 KiB/s
+    - memcpy_2048_system_avg_time: 446648.67 us
+    - memcpy_256_mock_avg_rate: 118576.33 KiB/s
+    - memcpy_256_mock_avg_time: 105417.0 us
+    - memcpy_256_system_avg_rate: 190939.33 KiB/s
+    - memcpy_256_system_avg_time: 65465.67 us
     - memcpy_32768_mock_avg_rate: 159704.67 KiB/s
-    - memcpy_32768_mock_avg_time: 10018468.33 us
+    - memcpy_32768_mock_avg_time: 10018467.67 us
     - memcpy_32768_system_avg_rate: 232301.0 KiB/s
     - memcpy_32768_system_avg_time: 6887609.67 us
-    - memcpy_32_mock_avg_rate: 42408.33 KiB/s
-    - memcpy_32_mock_avg_time: 36832.0 us
-    - memcpy_32_system_avg_rate: 71506.67 KiB/s
-    - memcpy_32_system_avg_time: 21844.0 us
-    - memcpy_4096_mock_avg_rate: 156705.67 KiB/s
-    - memcpy_4096_mock_avg_time: 1276276.33 us
+    - memcpy_32_mock_avg_rate: 42408.67 KiB/s
+    - memcpy_32_mock_avg_time: 36831.67 us
+    - memcpy_32_system_avg_rate: 71516.33 KiB/s
+    - memcpy_32_system_avg_time: 21841.0 us
+    - memcpy_4096_mock_avg_rate: 156705.33 KiB/s
+    - memcpy_4096_mock_avg_time: 1276277.33 us
     - memcpy_4096_system_avg_rate: 228412.67 KiB/s
-    - memcpy_4096_system_avg_time: 875605.0 us
-    - memcpy_512_mock_avg_rate: 136200.33 KiB/s
-    - memcpy_512_mock_avg_time: 183552.33 us
-    - memcpy_512_system_avg_rate: 209444.0 KiB/s
-    - memcpy_512_system_avg_time: 119363.33 us
-    - memcpy_64_mock_avg_rate: 66895.67 KiB/s
-    - memcpy_64_mock_avg_time: 46714.33 us
-    - memcpy_64_system_avg_rate: 105629.67 KiB/s
-    - memcpy_64_system_avg_time: 29584.33 us
+    - memcpy_4096_system_avg_time: 875605.67 us
+    - memcpy_512_mock_avg_rate: 136199.67 KiB/s
+    - memcpy_512_mock_avg_time: 183553.0 us
+    - memcpy_512_system_avg_rate: 209452.33 KiB/s
+    - memcpy_512_system_avg_time: 119358.67 us
+    - memcpy_64_mock_avg_rate: 66900.33 KiB/s
+    - memcpy_64_mock_avg_time: 46711.0 us
+    - memcpy_64_system_avg_rate: 105621.33 KiB/s
+    - memcpy_64_system_avg_time: 29586.67 us
     - memcpy_65536_mock_avg_rate: 159924.0 KiB/s
-    - memcpy_65536_mock_avg_time: 20009433.67 us
+    - memcpy_65536_mock_avg_time: 20009431.67 us
     - memcpy_65536_system_avg_rate: 234863.0 KiB/s
-    - memcpy_65536_system_avg_time: 13624917.67 us
-    - memcpy_8192_mock_avg_rate: 158399.33 KiB/s
+    - memcpy_65536_system_avg_time: 13624919.67 us
+    - memcpy_8192_mock_avg_rate: 158399.67 KiB/s
     - memcpy_8192_mock_avg_time: 2525254.67 us
     - memcpy_8192_system_avg_rate: 230694.0 KiB/s
     - memcpy_8192_system_avg_time: 1733898.0 us
-    - memset_1024_mock_avg_rate: 279620.0 KiB/s
-    - memset_1024_mock_avg_time: 178813.67 us
-    - memset_1024_system_avg_rate: 354589.33 KiB/s
-    - memset_1024_system_avg_time: 141008.0 us
-    - memset_128_mock_avg_rate: 134655.67 KiB/s
-    - memset_128_mock_avg_time: 46414.67 us
-    - memset_128_system_avg_rate: 177272.33 KiB/s
-    - memset_128_system_avg_time: 35256.33 us
+    - memset_1024_mock_avg_rate: 279615.67 KiB/s
+    - memset_1024_mock_avg_time: 178816.67 us
+    - memset_1024_system_avg_rate: 354587.67 KiB/s
+    - memset_1024_system_avg_time: 141008.67 us
+    - memset_128_mock_avg_rate: 134421.67 KiB/s
+    - memset_128_mock_avg_time: 46495.33 us
+    - memset_128_system_avg_rate: 177292.33 KiB/s
+    - memset_128_system_avg_time: 35252.33 us
     - memset_16384_mock_avg_rate: 327205.33 KiB/s
-    - memset_16384_mock_avg_time: 2444941.0 us
+    - memset_16384_mock_avg_time: 2444940.67 us
     - memset_16384_system_avg_rate: 409433.0 KiB/s
     - memset_16384_system_avg_time: 1953917.67 us
-    - memset_2048_mock_avg_rate: 303158.67 KiB/s
-    - memset_2048_mock_avg_time: 329859.67 us
-    - memset_2048_system_avg_rate: 381865.0 KiB/s
-    - memset_2048_system_avg_time: 261872.33 us
-    - memset_256_mock_avg_rate: 191217.33 KiB/s
-    - memset_256_mock_avg_time: 65370.33 us
-    - memset_256_system_avg_rate: 248204.33 KiB/s
-    - memset_256_system_avg_time: 50361.67 us
+    - memset_2048_mock_avg_rate: 303159.0 KiB/s
+    - memset_2048_mock_avg_time: 329859.33 us
+    - memset_2048_system_avg_rate: 381864.67 KiB/s
+    - memset_2048_system_avg_time: 261872.67 us
+    - memset_256_mock_avg_rate: 191254.67 KiB/s
+    - memset_256_mock_avg_time: 65357.67 us
+    - memset_256_system_avg_rate: 248196.0 KiB/s
+    - memset_256_system_avg_time: 50363.33 us
     - memset_32768_mock_avg_rate: 329071.0 KiB/s
     - memset_32768_mock_avg_time: 4862160.0 us
     - memset_32768_system_avg_rate: 411555.0 KiB/s
-    - memset_32768_system_avg_time: 3887691.0 us
+    - memset_32768_system_avg_time: 3887690.67 us
     - memset_32_mock_avg_rate: 48652.0 KiB/s
     - memset_32_mock_avg_time: 32105.33 us
-    - memset_32_system_avg_rate: 65271.67 KiB/s
-    - memset_32_system_avg_time: 23930.67 us
-    - memset_4096_mock_avg_rate: 316413.33 KiB/s
-    - memset_4096_mock_avg_time: 632083.67 us
-    - memset_4096_system_avg_rate: 397149.0 KiB/s
-    - memset_4096_system_avg_time: 503588.67 us
-    - memset_512_mock_avg_rate: 242746.0 KiB/s
-    - memset_512_mock_avg_time: 102988.0 us
-    - memset_512_system_avg_rate: 310264.33 KiB/s
-    - memset_512_system_avg_time: 80576.33 us
-    - memset_64_mock_avg_rate: 83601.67 KiB/s
-    - memset_64_mock_avg_time: 37379.67 us
-    - memset_64_system_avg_rate: 112384.33 KiB/s
-    - memset_64_system_avg_time: 27807.0 us
+    - memset_32_system_avg_rate: 65260.0 KiB/s
+    - memset_32_system_avg_time: 23935.0 us
+    - memset_4096_mock_avg_rate: 316412.67 KiB/s
+    - memset_4096_mock_avg_time: 632085.0 us
+    - memset_4096_system_avg_rate: 397146.33 KiB/s
+    - memset_4096_system_avg_time: 503592.0 us
+    - memset_512_mock_avg_rate: 242751.67 KiB/s
+    - memset_512_mock_avg_time: 102985.67 us
+    - memset_512_system_avg_rate: 310256.33 KiB/s
+    - memset_512_system_avg_time: 80578.33 us
+    - memset_64_mock_avg_rate: 83660.67 KiB/s
+    - memset_64_mock_avg_time: 37353.0 us
+    - memset_64_system_avg_rate: 112792.33 KiB/s
+    - memset_64_system_avg_time: 27705.67 us
     - memset_65536_mock_avg_rate: 330018.0 KiB/s
-    - memset_65536_mock_avg_time: 9696423.33 us
+    - memset_65536_mock_avg_time: 9696422.67 us
     - memset_65536_system_avg_rate: 412624.0 KiB/s
-    - memset_65536_system_avg_time: 7755235.33 us
-    - memset_8192_mock_avg_rate: 323519.33 KiB/s
-    - memset_8192_mock_avg_time: 1236399.67 us
-    - memset_8192_system_avg_rate: 405254.33 KiB/s
+    - memset_65536_system_avg_time: 7755235.0 us
+    - memset_8192_mock_avg_rate: 323518.67 KiB/s
+    - memset_8192_mock_avg_time: 1236402.67 us
+    - memset_8192_system_avg_rate: 405254.67 KiB/s
     - memset_8192_system_avg_time: 987032.33 us
 - **ramspeed** (ESP32-H2) — 1/1 :white_check_mark:
   - copies=50000,max_test_size=65536 — 3 samples
     - memcpy_1024_mock_avg_rate: 90886.0 KiB/s
-    - memcpy_1024_mock_avg_time: 550137.0 us
-    - memcpy_1024_system_avg_rate: 141839.0 KiB/s
-    - memcpy_1024_system_avg_time: 352511.0 us
+    - memcpy_1024_mock_avg_time: 550137.67 us
+    - memcpy_1024_system_avg_rate: 141841.33 KiB/s
+    - memcpy_1024_system_avg_time: 352505.33 us
     - memcpy_128_mock_avg_rate: 58476.67 KiB/s
     - memcpy_128_mock_avg_time: 106879.33 us
     - memcpy_128_system_avg_rate: 96307.0 KiB/s
@@ -859,265 +863,265 @@ wifi|2/2 :white_check_mark:|1/1 :white_check_mark:|—|1/1 :white_check_mark:|0/
     - memcpy_16384_mock_avg_rate: 98192.0 KiB/s
     - memcpy_16384_mock_avg_time: 8147257.0 us
     - memcpy_16384_system_avg_rate: 150926.0 KiB/s
-    - memcpy_16384_system_avg_time: 5300586.33 us
-    - memcpy_2048_mock_avg_rate: 94615.33 KiB/s
-    - memcpy_2048_mock_avg_time: 1056907.33 us
-    - memcpy_2048_system_avg_rate: 145332.67 KiB/s
-    - memcpy_2048_system_avg_time: 688074.0 us
-    - memcpy_256_mock_avg_rate: 73402.0 KiB/s
-    - memcpy_256_mock_avg_time: 170294.0 us
-    - memcpy_256_system_avg_rate: 124047.33 KiB/s
-    - memcpy_256_system_avg_time: 100767.67 us
+    - memcpy_16384_system_avg_time: 5300591.0 us
+    - memcpy_2048_mock_avg_rate: 94615.67 KiB/s
+    - memcpy_2048_mock_avg_time: 1056904.67 us
+    - memcpy_2048_system_avg_rate: 145331.33 KiB/s
+    - memcpy_2048_system_avg_time: 688079.0 us
+    - memcpy_256_mock_avg_rate: 73397.33 KiB/s
+    - memcpy_256_mock_avg_time: 170305.33 us
+    - memcpy_256_system_avg_rate: 124046.67 KiB/s
+    - memcpy_256_system_avg_time: 100768.33 us
     - memcpy_32768_mock_avg_rate: 98456.0 KiB/s
-    - memcpy_32768_mock_avg_time: 16250784.67 us
+    - memcpy_32768_mock_avg_time: 16250780.33 us
     - memcpy_32768_system_avg_rate: 151164.0 KiB/s
-    - memcpy_32768_system_avg_time: 10584517.67 us
-    - memcpy_32_mock_avg_rate: 26429.33 KiB/s
-    - memcpy_32_mock_avg_time: 59099.67 us
-    - memcpy_32_system_avg_rate: 44014.0 KiB/s
-    - memcpy_32_system_avg_time: 35488.0 us
-    - memcpy_4096_mock_avg_rate: 96618.0 KiB/s
-    - memcpy_4096_mock_avg_time: 2069994.0 us
+    - memcpy_32768_system_avg_time: 10584522.0 us
+    - memcpy_32_mock_avg_rate: 26431.0 KiB/s
+    - memcpy_32_mock_avg_time: 59096.33 us
+    - memcpy_32_system_avg_rate: 44005.67 KiB/s
+    - memcpy_32_system_avg_time: 35495.0 us
+    - memcpy_4096_mock_avg_rate: 96621.33 KiB/s
+    - memcpy_4096_mock_avg_time: 2069924.67 us
     - memcpy_4096_system_avg_rate: 148486.0 KiB/s
     - memcpy_4096_system_avg_time: 1346927.0 us
-    - memcpy_512_mock_avg_rate: 84191.67 KiB/s
-    - memcpy_512_mock_avg_time: 296939.67 us
-    - memcpy_512_system_avg_rate: 135276.33 KiB/s
-    - memcpy_512_system_avg_time: 184806.33 us
-    - memcpy_64_mock_avg_rate: 41496.33 KiB/s
-    - memcpy_64_mock_avg_time: 75307.33 us
-    - memcpy_64_system_avg_rate: 66550.33 KiB/s
-    - memcpy_64_system_avg_time: 46956.67 us
+    - memcpy_512_mock_avg_rate: 84192.67 KiB/s
+    - memcpy_512_mock_avg_time: 296936.0 us
+    - memcpy_512_system_avg_rate: 135277.67 KiB/s
+    - memcpy_512_system_avg_time: 184804.33 us
+    - memcpy_64_mock_avg_rate: 41501.67 KiB/s
+    - memcpy_64_mock_avg_time: 75297.67 us
+    - memcpy_64_system_avg_rate: 66550.0 KiB/s
+    - memcpy_64_system_avg_time: 46957.0 us
     - memcpy_65536_mock_avg_rate: 98590.0 KiB/s
-    - memcpy_65536_mock_avg_time: 32457439.0 us
+    - memcpy_65536_mock_avg_time: 32457439.33 us
     - memcpy_65536_system_avg_rate: 151284.0 KiB/s
-    - memcpy_65536_system_avg_time: 21152154.67 us
+    - memcpy_65536_system_avg_time: 21152150.67 us
     - memcpy_8192_mock_avg_rate: 97674.0 KiB/s
-    - memcpy_8192_mock_avg_time: 4095246.33 us
+    - memcpy_8192_mock_avg_time: 4095243.0 us
     - memcpy_8192_system_avg_rate: 150103.0 KiB/s
     - memcpy_8192_system_avg_time: 2664828.67 us
-    - memset_1024_mock_avg_rate: 152513.67 KiB/s
-    - memset_1024_mock_avg_time: 327839.0 us
-    - memset_1024_system_avg_rate: 231149.33 KiB/s
-    - memset_1024_system_avg_time: 216310.33 us
-    - memset_128_mock_avg_rate: 81671.0 KiB/s
-    - memset_128_mock_avg_time: 76526.0 us
-    - memset_128_system_avg_rate: 160082.33 KiB/s
-    - memset_128_system_avg_time: 39042.33 us
+    - memset_1024_mock_avg_rate: 152516.33 KiB/s
+    - memset_1024_mock_avg_time: 327833.0 us
+    - memset_1024_system_avg_rate: 231149.67 KiB/s
+    - memset_1024_system_avg_time: 216310.0 us
+    - memset_128_mock_avg_rate: 81661.67 KiB/s
+    - memset_128_mock_avg_time: 76534.67 us
+    - memset_128_system_avg_rate: 160084.0 KiB/s
+    - memset_128_system_avg_time: 39042.0 us
     - memset_16384_mock_avg_rate: 172656.0 KiB/s
     - memset_16384_mock_avg_time: 4633471.67 us
     - memset_16384_system_avg_rate: 245763.0 KiB/s
-    - memset_16384_system_avg_time: 3255165.33 us
-    - memset_2048_mock_avg_rate: 162594.0 KiB/s
-    - memset_2048_mock_avg_time: 615027.0 us
-    - memset_2048_system_avg_rate: 238719.33 KiB/s
-    - memset_2048_system_avg_time: 418900.67 us
-    - memset_256_mock_avg_rate: 110921.33 KiB/s
-    - memset_256_mock_avg_time: 112691.67 us
-    - memset_256_system_avg_rate: 194201.0 KiB/s
-    - memset_256_system_avg_time: 64366.0 us
+    - memset_16384_system_avg_time: 3255165.67 us
+    - memset_2048_mock_avg_rate: 162594.33 KiB/s
+    - memset_2048_mock_avg_time: 615026.33 us
+    - memset_2048_system_avg_rate: 238719.0 KiB/s
+    - memset_2048_system_avg_time: 418901.0 us
+    - memset_256_mock_avg_rate: 110929.0 KiB/s
+    - memset_256_mock_avg_time: 112684.0 us
+    - memset_256_system_avg_rate: 194188.0 KiB/s
+    - memset_256_system_avg_time: 64370.33 us
     - memset_32768_mock_avg_rate: 173440.0 KiB/s
-    - memset_32768_mock_avg_time: 9225062.67 us
+    - memset_32768_mock_avg_time: 9225058.33 us
     - memset_32768_system_avg_rate: 246282.0 KiB/s
-    - memset_32768_system_avg_time: 6496601.33 us
-    - memset_32_mock_avg_rate: 31492.33 KiB/s
-    - memset_32_mock_avg_time: 49598.67 us
+    - memset_32768_system_avg_time: 6496605.67 us
+    - memset_32_mock_avg_rate: 31495.0 KiB/s
+    - memset_32_mock_avg_time: 49594.33 us
     - memset_32_system_avg_rate: 77907.67 KiB/s
     - memset_32_system_avg_time: 20049.33 us
-    - memset_4096_mock_avg_rate: 168145.33 KiB/s
-    - memset_4096_mock_avg_time: 1189445.67 us
-    - memset_4096_system_avg_rate: 242693.67 KiB/s
-    - memset_4096_system_avg_time: 824083.33 us
-    - memset_512_mock_avg_rate: 135375.0 KiB/s
-    - memset_512_mock_avg_time: 184671.33 us
-    - memset_512_system_avg_rate: 217364.0 KiB/s
-    - memset_512_system_avg_time: 115014.0 us
-    - memset_64_mock_avg_rate: 53258.33 KiB/s
-    - memset_64_mock_avg_time: 58676.0 us
-    - memset_64_system_avg_rate: 118460.33 KiB/s
-    - memset_64_system_avg_time: 26380.0 us
+    - memset_4096_mock_avg_rate: 168144.33 KiB/s
+    - memset_4096_mock_avg_time: 1189451.67 us
+    - memset_4096_system_avg_rate: 242694.67 KiB/s
+    - memset_4096_system_avg_time: 824079.33 us
+    - memset_512_mock_avg_rate: 135372.33 KiB/s
+    - memset_512_mock_avg_time: 184675.0 us
+    - memset_512_system_avg_rate: 217364.67 KiB/s
+    - memset_512_system_avg_time: 115013.67 us
+    - memset_64_mock_avg_rate: 53202.0 KiB/s
+    - memset_64_mock_avg_time: 58738.0 us
+    - memset_64_system_avg_rate: 118458.67 KiB/s
+    - memset_64_system_avg_time: 26380.33 us
     - memset_65536_mock_avg_rate: 173826.0 KiB/s
     - memset_65536_mock_avg_time: 18409164.0 us
     - memset_65536_system_avg_rate: 246541.33 KiB/s
     - memset_65536_system_avg_time: 12979535.0 us
-    - memset_8192_mock_avg_rate: 171148.0 KiB/s
+    - memset_8192_mock_avg_rate: 171147.67 KiB/s
     - memset_8192_mock_avg_time: 2337154.33 us
-    - memset_8192_system_avg_rate: 244731.33 KiB/s
-    - memset_8192_system_avg_time: 1634441.33 us
+    - memset_8192_system_avg_rate: 244732.0 KiB/s
+    - memset_8192_system_avg_time: 1634437.0 us
 - **ramspeed** (ESP32-P4) — 1/1 :white_check_mark:
   - copies=50000,max_test_size=65536 — 3 samples
-    - memcpy_1024_mock_avg_rate: 531150.0 KiB/s
-    - memcpy_1024_mock_avg_time: 94135.33 us
-    - memcpy_1024_system_avg_rate: 568281.33 KiB/s
-    - memcpy_1024_system_avg_time: 87985.67 us
-    - memcpy_128_mock_avg_rate: 313718.0 KiB/s
-    - memcpy_128_mock_avg_time: 19922.33 us
-    - memcpy_128_system_avg_rate: 388210.0 KiB/s
-    - memcpy_128_system_avg_time: 16103.0 us
-    - memcpy_16384_mock_avg_rate: 587714.67 KiB/s
-    - memcpy_16384_mock_avg_time: 1361203.67 us
-    - memcpy_16384_system_avg_rate: 605581.67 KiB/s
-    - memcpy_16384_system_avg_time: 1321043.33 us
-    - memcpy_2048_mock_avg_rate: 560492.67 KiB/s
-    - memcpy_2048_mock_avg_time: 178414.33 us
-    - memcpy_2048_system_avg_rate: 584707.0 KiB/s
-    - memcpy_2048_system_avg_time: 171026.33 us
-    - memcpy_256_mock_avg_rate: 410643.0 KiB/s
-    - memcpy_256_mock_avg_time: 30440.0 us
-    - memcpy_256_system_avg_rate: 498241.67 KiB/s
-    - memcpy_256_system_avg_time: 25088.67 us
-    - memcpy_32768_mock_avg_rate: 589249.33 KiB/s
-    - memcpy_32768_mock_avg_time: 2715316.67 us
-    - memcpy_32768_system_avg_rate: 606438.0 KiB/s
-    - memcpy_32768_system_avg_time: 2638354.67 us
-    - memcpy_32_mock_avg_rate: 129316.0 KiB/s
-    - memcpy_32_mock_avg_time: 12079.0 us
-    - memcpy_32_system_avg_rate: 174596.0 KiB/s
-    - memcpy_32_system_avg_time: 8954.33 us
-    - memcpy_4096_mock_avg_rate: 576208.0 KiB/s
-    - memcpy_4096_mock_avg_time: 347096.67 us
-    - memcpy_4096_system_avg_rate: 596552.0 KiB/s
-    - memcpy_4096_system_avg_time: 335259.67 us
-    - memcpy_512_mock_avg_rate: 476802.33 KiB/s
-    - memcpy_512_mock_avg_time: 52432.67 us
-    - memcpy_512_system_avg_rate: 535581.0 KiB/s
-    - memcpy_512_system_avg_time: 46679.0 us
-    - memcpy_64_mock_avg_rate: 214143.67 KiB/s
-    - memcpy_64_mock_avg_time: 14593.0 us
-    - memcpy_64_system_avg_rate: 283781.0 KiB/s
-    - memcpy_64_system_avg_time: 11019.0 us
-    - memcpy_65536_mock_avg_rate: 401254.0 KiB/s
-    - memcpy_65536_mock_avg_time: 7974981.33 us
-    - memcpy_65536_system_avg_rate: 413255.67 KiB/s
-    - memcpy_65536_system_avg_time: 7743380.67 us
-    - memcpy_8192_mock_avg_rate: 584203.33 KiB/s
-    - memcpy_8192_mock_avg_time: 684692.67 us
-    - memcpy_8192_system_avg_rate: 603312.0 KiB/s
-    - memcpy_8192_system_avg_time: 663006.33 us
-    - memset_1024_mock_avg_rate: 890117.67 KiB/s
-    - memset_1024_mock_avg_time: 56172.33 us
-    - memset_1024_system_avg_rate: 950539.67 KiB/s
-    - memset_1024_system_avg_time: 52603.67 us
-    - memset_128_mock_avg_rate: 438849.67 KiB/s
-    - memset_128_mock_avg_time: 14242.0 us
-    - memset_128_system_avg_rate: 612256.0 KiB/s
-    - memset_128_system_avg_time: 10210.67 us
-    - memset_16384_mock_avg_rate: 1027763.67 KiB/s
-    - memset_16384_mock_avg_time: 778388.67 us
-    - memset_16384_system_avg_rate: 1032469.33 KiB/s
-    - memset_16384_system_avg_time: 774841.0 us
-    - memset_2048_mock_avg_rate: 958616.0 KiB/s
-    - memset_2048_mock_avg_time: 104317.0 us
-    - memset_2048_system_avg_rate: 992065.33 KiB/s
-    - memset_2048_system_avg_time: 100801.0 us
-    - memset_256_mock_avg_rate: 614595.67 KiB/s
-    - memset_256_mock_avg_time: 20338.67 us
-    - memset_256_system_avg_rate: 731827.67 KiB/s
-    - memset_256_system_avg_time: 17085.67 us
-    - memset_32768_mock_avg_rate: 1033107.67 KiB/s
-    - memset_32768_mock_avg_time: 1548724.67 us
-    - memset_32768_system_avg_rate: 1035536.0 KiB/s
-    - memset_32768_system_avg_time: 1545092.67 us
-    - memset_32_mock_avg_rate: 170629.0 KiB/s
-    - memset_32_mock_avg_time: 9154.33 us
-    - memset_32_system_avg_rate: 299909.0 KiB/s
-    - memset_32_system_avg_time: 5211.0 us
-    - memset_4096_mock_avg_rate: 996965.67 KiB/s
-    - memset_4096_mock_avg_time: 200608.67 us
-    - memset_4096_system_avg_rate: 1014801.67 KiB/s
-    - memset_4096_system_avg_time: 197083.0 us
-    - memset_512_mock_avg_rate: 748862.0 KiB/s
-    - memset_512_mock_avg_time: 33384.0 us
-    - memset_512_system_avg_rate: 872730.0 KiB/s
-    - memset_512_system_avg_time: 28651.67 us
-    - memset_64_mock_avg_rate: 279751.67 KiB/s
-    - memset_64_mock_avg_time: 11170.67 us
-    - memset_64_system_avg_rate: 436972.67 KiB/s
-    - memset_64_system_avg_time: 7164.0 us
-    - memset_65536_mock_avg_rate: 1031735.67 KiB/s
-    - memset_65536_mock_avg_time: 3101567.67 us
-    - memset_65536_system_avg_rate: 1033628.67 KiB/s
-    - memset_65536_system_avg_time: 3095888.0 us
-    - memset_8192_mock_avg_rate: 1017288.33 KiB/s
-    - memset_8192_mock_avg_time: 393202.0 us
-    - memset_8192_system_avg_rate: 1027072.0 KiB/s
-    - memset_8192_system_avg_time: 389456.67 us
+    - memcpy_1024_mock_avg_rate: 531129.0 KiB/s
+    - memcpy_1024_mock_avg_time: 94139.0 us
+    - memcpy_1024_system_avg_rate: 567320.33 KiB/s
+    - memcpy_1024_system_avg_time: 88134.0 us
+    - memcpy_128_mock_avg_rate: 313754.67 KiB/s
+    - memcpy_128_mock_avg_time: 19920.0 us
+    - memcpy_128_system_avg_rate: 388316.33 KiB/s
+    - memcpy_128_system_avg_time: 16097.67 us
+    - memcpy_16384_mock_avg_rate: 587711.67 KiB/s
+    - memcpy_16384_mock_avg_time: 1361210.67 us
+    - memcpy_16384_system_avg_rate: 605592.33 KiB/s
+    - memcpy_16384_system_avg_time: 1321020.0 us
+    - memcpy_2048_mock_avg_rate: 560481.0 KiB/s
+    - memcpy_2048_mock_avg_time: 178418.0 us
+    - memcpy_2048_system_avg_rate: 583606.67 KiB/s
+    - memcpy_2048_system_avg_time: 171349.0 us
+    - memcpy_256_mock_avg_rate: 410634.33 KiB/s
+    - memcpy_256_mock_avg_time: 30440.67 us
+    - memcpy_256_system_avg_rate: 494378.67 KiB/s
+    - memcpy_256_system_avg_time: 25284.67 us
+    - memcpy_32768_mock_avg_rate: 589237.67 KiB/s
+    - memcpy_32768_mock_avg_time: 2715370.33 us
+    - memcpy_32768_system_avg_rate: 606443.67 KiB/s
+    - memcpy_32768_system_avg_time: 2638331.0 us
+    - memcpy_32_mock_avg_rate: 128835.33 KiB/s
+    - memcpy_32_mock_avg_time: 12124.0 us
+    - memcpy_32_system_avg_rate: 178610.67 KiB/s
+    - memcpy_32_system_avg_time: 8746.67 us
+    - memcpy_4096_mock_avg_rate: 576205.0 KiB/s
+    - memcpy_4096_mock_avg_time: 347098.33 us
+    - memcpy_4096_system_avg_rate: 596579.67 KiB/s
+    - memcpy_4096_system_avg_time: 335244.33 us
+    - memcpy_512_mock_avg_rate: 476639.0 KiB/s
+    - memcpy_512_mock_avg_time: 52450.67 us
+    - memcpy_512_system_avg_rate: 535344.67 KiB/s
+    - memcpy_512_system_avg_time: 46699.67 us
+    - memcpy_64_mock_avg_rate: 214339.33 KiB/s
+    - memcpy_64_mock_avg_time: 14579.67 us
+    - memcpy_64_system_avg_rate: 284431.33 KiB/s
+    - memcpy_64_system_avg_time: 10994.67 us
+    - memcpy_65536_mock_avg_rate: 401246.67 KiB/s
+    - memcpy_65536_mock_avg_time: 7975137.33 us
+    - memcpy_65536_system_avg_rate: 413249.0 KiB/s
+    - memcpy_65536_system_avg_time: 7743508.0 us
+    - memcpy_8192_mock_avg_rate: 584210.0 KiB/s
+    - memcpy_8192_mock_avg_time: 684685.0 us
+    - memcpy_8192_system_avg_rate: 603287.67 KiB/s
+    - memcpy_8192_system_avg_time: 663033.0 us
+    - memset_1024_mock_avg_rate: 890096.33 KiB/s
+    - memset_1024_mock_avg_time: 56173.67 us
+    - memset_1024_system_avg_rate: 949590.0 KiB/s
+    - memset_1024_system_avg_time: 52656.67 us
+    - memset_128_mock_avg_rate: 438310.67 KiB/s
+    - memset_128_mock_avg_time: 14259.33 us
+    - memset_128_system_avg_rate: 618955.0 KiB/s
+    - memset_128_system_avg_time: 10097.67 us
+    - memset_16384_mock_avg_rate: 1027745.67 KiB/s
+    - memset_16384_mock_avg_time: 778402.33 us
+    - memset_16384_system_avg_rate: 1032238.33 KiB/s
+    - memset_16384_system_avg_time: 775014.67 us
+    - memset_2048_mock_avg_rate: 958564.0 KiB/s
+    - memset_2048_mock_avg_time: 104322.67 us
+    - memset_2048_system_avg_rate: 989608.67 KiB/s
+    - memset_2048_system_avg_time: 101050.0 us
+    - memset_256_mock_avg_rate: 617314.0 KiB/s
+    - memset_256_mock_avg_time: 20249.0 us
+    - memset_256_system_avg_rate: 731024.67 KiB/s
+    - memset_256_system_avg_time: 17104.33 us
+    - memset_32768_mock_avg_rate: 1033070.67 KiB/s
+    - memset_32768_mock_avg_time: 1548780.33 us
+    - memset_32768_system_avg_rate: 1035405.67 KiB/s
+    - memset_32768_system_avg_time: 1545287.0 us
+    - memset_32_mock_avg_rate: 170610.33 KiB/s
+    - memset_32_mock_avg_time: 9155.33 us
+    - memset_32_system_avg_rate: 303557.33 KiB/s
+    - memset_32_system_avg_time: 5148.67 us
+    - memset_4096_mock_avg_rate: 996914.0 KiB/s
+    - memset_4096_mock_avg_time: 200619.0 us
+    - memset_4096_system_avg_rate: 1014319.33 KiB/s
+    - memset_4096_system_avg_time: 197176.67 us
+    - memset_512_mock_avg_rate: 748938.67 KiB/s
+    - memset_512_mock_avg_time: 33381.0 us
+    - memset_512_system_avg_rate: 878458.0 KiB/s
+    - memset_512_system_avg_time: 28460.33 us
+    - memset_64_mock_avg_rate: 278165.33 KiB/s
+    - memset_64_mock_avg_time: 11234.33 us
+    - memset_64_system_avg_rate: 426625.67 KiB/s
+    - memset_64_system_avg_time: 7362.33 us
+    - memset_65536_mock_avg_rate: 1031807.33 KiB/s
+    - memset_65536_mock_avg_time: 3101353.0 us
+    - memset_65536_system_avg_rate: 1033564.0 KiB/s
+    - memset_65536_system_avg_time: 3096081.33 us
+    - memset_8192_mock_avg_rate: 1017259.0 KiB/s
+    - memset_8192_mock_avg_time: 393213.33 us
+    - memset_8192_system_avg_rate: 1026890.0 KiB/s
+    - memset_8192_system_avg_time: 389525.67 us
 - **ramspeed** (ESP32-S2) — 0/1 :x: — A test attempt failed
 - **ramspeed** (ESP32-S3) — 1/1 :white_check_mark:
   - copies=50000,max_test_size=65536 — 3 samples
-    - memcpy_1024_mock_avg_rate: 240516.67 KiB/s
-    - memcpy_1024_mock_avg_time: 207885.33 us
-    - memcpy_1024_system_avg_rate: 351332.67 KiB/s
-    - memcpy_1024_system_avg_time: 142315.0 us
-    - memcpy_128_mock_avg_rate: 125957.67 KiB/s
-    - memcpy_128_mock_avg_time: 49619.67 us
+    - memcpy_1024_mock_avg_rate: 240517.33 KiB/s
+    - memcpy_1024_mock_avg_time: 207884.67 us
+    - memcpy_1024_system_avg_rate: 351330.33 KiB/s
+    - memcpy_1024_system_avg_time: 142316.0 us
+    - memcpy_128_mock_avg_rate: 125958.67 KiB/s
+    - memcpy_128_mock_avg_time: 49619.33 us
     - memcpy_128_system_avg_rate: 248855.0 KiB/s
     - memcpy_128_system_avg_time: 25115.0 us
     - memcpy_16384_mock_avg_rate: 273887.0 KiB/s
-    - memcpy_16384_mock_avg_time: 2920903.33 us
+    - memcpy_16384_mock_avg_time: 2920903.0 us
     - memcpy_16384_system_avg_rate: 371846.67 KiB/s
-    - memcpy_16384_system_avg_time: 2151423.33 us
+    - memcpy_16384_system_avg_time: 2151422.67 us
     - memcpy_2048_mock_avg_rate: 257229.33 KiB/s
     - memcpy_2048_mock_avg_time: 388757.67 us
-    - memcpy_2048_system_avg_rate: 361995.33 KiB/s
-    - memcpy_2048_system_avg_time: 276246.0 us
+    - memcpy_2048_system_avg_rate: 361996.33 KiB/s
+    - memcpy_2048_system_avg_time: 276245.67 us
     - memcpy_256_mock_avg_rate: 173055.67 KiB/s
     - memcpy_256_mock_avg_time: 72231.0 us
     - memcpy_256_system_avg_rate: 298616.33 KiB/s
     - memcpy_256_system_avg_time: 41859.67 us
     - memcpy_32768_mock_avg_rate: 275159.0 KiB/s
-    - memcpy_32768_mock_avg_time: 5814815.67 us
+    - memcpy_32768_mock_avg_time: 5814815.33 us
     - memcpy_32768_system_avg_rate: 372571.0 KiB/s
-    - memcpy_32768_system_avg_time: 4294477.0 us
-    - memcpy_32_mock_avg_rate: 47817.67 KiB/s
-    - memcpy_32_mock_avg_time: 32665.33 us
-    - memcpy_32_system_avg_rate: 124359.33 KiB/s
-    - memcpy_32_system_avg_time: 12560.33 us
+    - memcpy_32768_system_avg_time: 4294477.33 us
+    - memcpy_32_mock_avg_rate: 47817.0 KiB/s
+    - memcpy_32_mock_avg_time: 32665.67 us
+    - memcpy_32_system_avg_rate: 124356.0 KiB/s
+    - memcpy_32_system_avg_time: 12560.67 us
     - memcpy_4096_mock_avg_rate: 266491.67 KiB/s
-    - memcpy_4096_mock_avg_time: 750491.0 us
+    - memcpy_4096_mock_avg_time: 750490.67 us
     - memcpy_4096_system_avg_rate: 367555.0 KiB/s
     - memcpy_4096_system_avg_time: 544135.67 us
-    - memcpy_512_mock_avg_rate: 212864.33 KiB/s
-    - memcpy_512_mock_avg_time: 117445.33 us
-    - memcpy_512_system_avg_rate: 331811.0 KiB/s
-    - memcpy_512_system_avg_time: 75344.0 us
+    - memcpy_512_mock_avg_rate: 212865.67 KiB/s
+    - memcpy_512_mock_avg_time: 117444.67 us
+    - memcpy_512_system_avg_rate: 331807.67 KiB/s
+    - memcpy_512_system_avg_time: 75344.67 us
     - memcpy_64_mock_avg_rate: 81556.0 KiB/s
     - memcpy_64_mock_avg_time: 38317.0 us
-    - memcpy_64_system_avg_rate: 186611.0 KiB/s
-    - memcpy_64_system_avg_time: 16746.0 us
+    - memcpy_64_system_avg_rate: 186603.67 KiB/s
+    - memcpy_64_system_avg_time: 16746.67 us
     - memcpy_65536_mock_avg_rate: 275796.0 KiB/s
-    - memcpy_65536_mock_avg_time: 11602744.33 us
+    - memcpy_65536_mock_avg_time: 11602744.67 us
     - memcpy_65536_system_avg_rate: 372935.0 KiB/s
     - memcpy_65536_system_avg_time: 8580572.67 us
     - memcpy_8192_mock_avg_rate: 271376.0 KiB/s
-    - memcpy_8192_mock_avg_time: 1473968.0 us
+    - memcpy_8192_mock_avg_time: 1473967.0 us
     - memcpy_8192_system_avg_rate: 370405.33 KiB/s
-    - memcpy_8192_system_avg_time: 1079896.67 us
+    - memcpy_8192_system_avg_time: 1079897.33 us
     - memset_1024_mock_avg_rate: 347595.0 KiB/s
     - memset_1024_mock_avg_time: 143845.33 us
-    - memset_1024_system_avg_rate: 647335.0 KiB/s
-    - memset_1024_system_avg_time: 77239.67 us
+    - memset_1024_system_avg_rate: 647329.33 KiB/s
+    - memset_1024_system_avg_time: 77240.33 us
     - memset_128_mock_avg_rate: 163096.67 KiB/s
     - memset_128_mock_avg_time: 38320.67 us
     - memset_128_system_avg_rate: 335504.0 KiB/s
     - memset_128_system_avg_time: 18628.67 us
     - memset_16384_mock_avg_rate: 409666.0 KiB/s
     - memset_16384_mock_avg_time: 1952808.67 us
-    - memset_16384_system_avg_rate: 739396.67 KiB/s
-    - memset_16384_system_avg_time: 1081962.33 us
-    - memset_2048_mock_avg_rate: 378145.67 KiB/s
-    - memset_2048_mock_avg_time: 264448.0 us
-    - memset_2048_system_avg_rate: 693333.67 KiB/s
-    - memset_2048_system_avg_time: 144230.67 us
+    - memset_16384_system_avg_rate: 739397.0 KiB/s
+    - memset_16384_system_avg_time: 1081962.0 us
+    - memset_2048_mock_avg_rate: 378145.0 KiB/s
+    - memset_2048_mock_avg_time: 264448.67 us
+    - memset_2048_system_avg_rate: 693335.33 KiB/s
+    - memset_2048_system_avg_time: 144230.33 us
     - memset_256_mock_avg_rate: 234113.0 KiB/s
     - memset_256_mock_avg_time: 53393.0 us
-    - memset_256_system_avg_rate: 462980.0 KiB/s
-    - memset_256_system_avg_time: 26999.0 us
+    - memset_256_system_avg_rate: 462974.0 KiB/s
+    - memset_256_system_avg_time: 26999.33 us
     - memset_32768_mock_avg_rate: 412131.0 KiB/s
-    - memset_32768_mock_avg_time: 3882257.0 us
+    - memset_32768_mock_avg_time: 3882256.0 us
     - memset_32768_system_avg_rate: 742956.0 KiB/s
-    - memset_32768_system_avg_time: 2153557.67 us
-    - memset_32_mock_avg_rate: 57821.0 KiB/s
+    - memset_32768_system_avg_time: 2153558.33 us
+    - memset_32_mock_avg_rate: 57820.67 KiB/s
     - memset_32_mock_avg_time: 27014.33 us
     - memset_32_system_avg_rate: 126480.33 KiB/s
     - memset_32_system_avg_time: 12349.67 us
@@ -1125,177 +1129,177 @@ wifi|2/2 :white_check_mark:|1/1 :white_check_mark:|—|1/1 :white_check_mark:|0/
     - memset_4096_mock_avg_time: 505657.67 us
     - memset_4096_system_avg_rate: 718900.0 KiB/s
     - memset_4096_system_avg_time: 278202.67 us
-    - memset_512_mock_avg_rate: 299243.0 KiB/s
-    - memset_512_mock_avg_time: 83544.0 us
-    - memset_512_system_avg_rate: 571415.0 KiB/s
-    - memset_512_system_avg_time: 43751.0 us
-    - memset_64_mock_avg_rate: 101520.0 KiB/s
-    - memset_64_mock_avg_time: 30782.0 us
+    - memset_512_mock_avg_rate: 299244.0 KiB/s
+    - memset_512_mock_avg_time: 83543.67 us
+    - memset_512_system_avg_rate: 571419.33 KiB/s
+    - memset_512_system_avg_time: 43750.67 us
+    - memset_64_mock_avg_rate: 101519.0 KiB/s
+    - memset_64_mock_avg_time: 30782.33 us
     - memset_64_system_avg_rate: 216347.0 KiB/s
     - memset_64_system_avg_time: 14444.33 us
-    - memset_65536_mock_avg_rate: 413374.33 KiB/s
-    - memset_65536_mock_avg_time: 7741157.0 us
+    - memset_65536_mock_avg_rate: 413374.67 KiB/s
+    - memset_65536_mock_avg_time: 7741156.67 us
     - memset_65536_system_avg_rate: 744744.33 KiB/s
-    - memset_65536_system_avg_time: 4296775.0 us
-    - memset_8192_mock_avg_rate: 404829.67 KiB/s
-    - memset_8192_mock_avg_time: 988069.33 us
-    - memset_8192_system_avg_rate: 732399.0 KiB/s
-    - memset_8192_system_avg_time: 546150.0 us
+    - memset_65536_system_avg_time: 4296774.33 us
+    - memset_8192_mock_avg_rate: 404830.0 KiB/s
+    - memset_8192_mock_avg_time: 988069.0 us
+    - memset_8192_system_avg_rate: 732399.33 KiB/s
+    - memset_8192_system_avg_time: 546149.67 us
 - **ramspeed** (ESP32-S31) — 1/1 :white_check_mark:
   - copies=50000,max_test_size=65536 — 3 samples
-    - memcpy_1024_mock_avg_rate: 178596.0 KiB/s
-    - memcpy_1024_mock_avg_time: 279960.67 us
-    - memcpy_1024_system_avg_rate: 185855.67 KiB/s
-    - memcpy_1024_system_avg_time: 269025.67 us
-    - memcpy_128_mock_avg_rate: 135840.67 KiB/s
-    - memcpy_128_mock_avg_time: 46009.67 us
-    - memcpy_128_system_avg_rate: 147822.33 KiB/s
-    - memcpy_128_system_avg_time: 42280.33 us
-    - memcpy_16384_mock_avg_rate: 187158.67 KiB/s
-    - memcpy_16384_mock_avg_time: 4274435.33 us
-    - memcpy_16384_system_avg_rate: 192611.33 KiB/s
-    - memcpy_16384_system_avg_time: 4153431.33 us
-    - memcpy_2048_mock_avg_rate: 183062.67 KiB/s
-    - memcpy_2048_mock_avg_time: 546260.33 us
-    - memcpy_2048_system_avg_rate: 188473.67 KiB/s
-    - memcpy_2048_system_avg_time: 530576.67 us
-    - memcpy_256_mock_avg_rate: 157634.33 KiB/s
-    - memcpy_256_mock_avg_time: 79297.33 us
-    - memcpy_256_system_avg_rate: 172203.0 KiB/s
-    - memcpy_256_system_avg_time: 72589.67 us
-    - memcpy_32768_mock_avg_rate: 187457.67 KiB/s
-    - memcpy_32768_mock_avg_time: 8535239.67 us
-    - memcpy_32768_system_avg_rate: 192786.0 KiB/s
-    - memcpy_32768_system_avg_time: 8299342.33 us
-    - memcpy_32_mock_avg_rate: 72802.0 KiB/s
-    - memcpy_32_mock_avg_time: 21455.33 us
-    - memcpy_32_system_avg_rate: 79929.0 KiB/s
-    - memcpy_32_system_avg_time: 19546.33 us
-    - memcpy_4096_mock_avg_rate: 185380.33 KiB/s
-    - memcpy_4096_mock_avg_time: 1078860.33 us
-    - memcpy_4096_system_avg_rate: 190782.67 KiB/s
-    - memcpy_4096_system_avg_time: 1048309.67 us
-    - memcpy_512_mock_avg_rate: 169737.67 KiB/s
-    - memcpy_512_mock_avg_time: 147285.67 us
-    - memcpy_512_system_avg_rate: 178628.0 KiB/s
-    - memcpy_512_system_avg_time: 139955.33 us
-    - memcpy_64_mock_avg_rate: 106418.67 KiB/s
-    - memcpy_64_mock_avg_time: 29365.0 us
-    - memcpy_64_system_avg_rate: 114152.33 KiB/s
-    - memcpy_64_system_avg_time: 27379.33 us
-    - memcpy_65536_mock_avg_rate: 187607.33 KiB/s
-    - memcpy_65536_mock_avg_time: 17056863.33 us
-    - memcpy_65536_system_avg_rate: 192883.33 KiB/s
-    - memcpy_65536_system_avg_time: 16590293.33 us
-    - memcpy_8192_mock_avg_rate: 186561.67 KiB/s
-    - memcpy_8192_mock_avg_time: 2144058.0 us
-    - memcpy_8192_system_avg_rate: 192006.67 KiB/s
-    - memcpy_8192_system_avg_time: 2083258.33 us
-    - memset_1024_mock_avg_rate: 332036.33 KiB/s
-    - memset_1024_mock_avg_time: 150585.67 us
-    - memset_1024_system_avg_rate: 341542.67 KiB/s
-    - memset_1024_system_avg_time: 146394.33 us
-    - memset_128_mock_avg_rate: 232762.67 KiB/s
-    - memset_128_mock_avg_time: 26851.33 us
-    - memset_128_system_avg_rate: 277965.33 KiB/s
-    - memset_128_system_avg_time: 22487.33 us
-    - memset_16384_mock_avg_rate: 353840.67 KiB/s
-    - memset_16384_mock_avg_time: 2260899.33 us
-    - memset_16384_system_avg_rate: 354435.0 KiB/s
-    - memset_16384_system_avg_time: 2257110.67 us
-    - memset_2048_mock_avg_rate: 343327.67 KiB/s
-    - memset_2048_mock_avg_time: 291266.67 us
-    - memset_2048_system_avg_rate: 348259.67 KiB/s
-    - memset_2048_system_avg_time: 287141.67 us
-    - memset_256_mock_avg_rate: 281284.0 KiB/s
-    - memset_256_mock_avg_time: 44439.0 us
-    - memset_256_system_avg_rate: 301121.0 KiB/s
-    - memset_256_system_avg_time: 41513.0 us
-    - memset_32768_mock_avg_rate: 354615.0 KiB/s
-    - memset_32768_mock_avg_time: 4511927.67 us
-    - memset_32768_system_avg_rate: 354917.33 KiB/s
-    - memset_32768_system_avg_time: 4508082.0 us
-    - memset_32_mock_avg_rate: 113204.33 KiB/s
-    - memset_32_mock_avg_time: 13798.0 us
-    - memset_32_system_avg_rate: 175918.67 KiB/s
-    - memset_32_system_avg_time: 8881.33 us
-    - memset_4096_mock_avg_rate: 349256.33 KiB/s
-    - memset_4096_mock_avg_time: 572645.0 us
-    - memset_4096_system_avg_rate: 351923.67 KiB/s
-    - memset_4096_system_avg_time: 568304.67 us
-    - memset_512_mock_avg_rate: 308177.33 KiB/s
-    - memset_512_mock_avg_time: 81122.0 us
-    - memset_512_system_avg_rate: 328933.67 KiB/s
-    - memset_512_system_avg_time: 76004.33 us
-    - memset_64_mock_avg_rate: 173043.0 KiB/s
-    - memset_64_mock_avg_time: 18059.0 us
-    - memset_64_system_avg_rate: 211681.67 KiB/s
-    - memset_64_system_avg_time: 14766.0 us
-    - memset_65536_mock_avg_rate: 355003.67 KiB/s
-    - memset_65536_mock_avg_time: 9013975.33 us
-    - memset_65536_system_avg_rate: 355160.0 KiB/s
-    - memset_65536_system_avg_time: 9010007.67 us
-    - memset_8192_mock_avg_rate: 352299.33 KiB/s
-    - memset_8192_mock_avg_time: 1135396.33 us
-    - memset_8192_system_avg_rate: 353428.33 KiB/s
-    - memset_8192_system_avg_time: 1131769.33 us
+    - memcpy_1024_mock_avg_rate: 178578.0 KiB/s
+    - memcpy_1024_mock_avg_time: 279988.67 us
+    - memcpy_1024_system_avg_rate: 185886.67 KiB/s
+    - memcpy_1024_system_avg_time: 268980.33 us
+    - memcpy_128_mock_avg_rate: 135833.0 KiB/s
+    - memcpy_128_mock_avg_time: 46012.33 us
+    - memcpy_128_system_avg_rate: 147770.67 KiB/s
+    - memcpy_128_system_avg_time: 42296.0 us
+    - memcpy_16384_mock_avg_rate: 187137.67 KiB/s
+    - memcpy_16384_mock_avg_time: 4274921.67 us
+    - memcpy_16384_system_avg_rate: 192606.0 KiB/s
+    - memcpy_16384_system_avg_time: 4153549.33 us
+    - memcpy_2048_mock_avg_rate: 183044.33 KiB/s
+    - memcpy_2048_mock_avg_time: 546313.67 us
+    - memcpy_2048_system_avg_rate: 188408.0 KiB/s
+    - memcpy_2048_system_avg_time: 530762.33 us
+    - memcpy_256_mock_avg_rate: 157621.67 KiB/s
+    - memcpy_256_mock_avg_time: 79303.67 us
+    - memcpy_256_system_avg_rate: 172435.33 KiB/s
+    - memcpy_256_system_avg_time: 72491.33 us
+    - memcpy_32768_mock_avg_rate: 187436.67 KiB/s
+    - memcpy_32768_mock_avg_time: 8536196.33 us
+    - memcpy_32768_system_avg_rate: 192774.0 KiB/s
+    - memcpy_32768_system_avg_time: 8299845.33 us
+    - memcpy_32_mock_avg_rate: 72773.67 KiB/s
+    - memcpy_32_mock_avg_time: 21463.67 us
+    - memcpy_32_system_avg_rate: 80139.33 KiB/s
+    - memcpy_32_system_avg_time: 19495.67 us
+    - memcpy_4096_mock_avg_rate: 185362.0 KiB/s
+    - memcpy_4096_mock_avg_time: 1078966.33 us
+    - memcpy_4096_system_avg_rate: 190759.67 KiB/s
+    - memcpy_4096_system_avg_time: 1048437.67 us
+    - memcpy_512_mock_avg_rate: 169706.67 KiB/s
+    - memcpy_512_mock_avg_time: 147312.67 us
+    - memcpy_512_system_avg_rate: 178715.67 KiB/s
+    - memcpy_512_system_avg_time: 139886.67 us
+    - memcpy_64_mock_avg_rate: 106417.67 KiB/s
+    - memcpy_64_mock_avg_time: 29365.33 us
+    - memcpy_64_system_avg_rate: 114735.0 KiB/s
+    - memcpy_64_system_avg_time: 27236.67 us
+    - memcpy_65536_mock_avg_rate: 187586.33 KiB/s
+    - memcpy_65536_mock_avg_time: 17058786.0 us
+    - memcpy_65536_system_avg_rate: 192881.33 KiB/s
+    - memcpy_65536_system_avg_time: 16590470.67 us
+    - memcpy_8192_mock_avg_rate: 186541.67 KiB/s
+    - memcpy_8192_mock_avg_time: 2144285.67 us
+    - memcpy_8192_system_avg_rate: 192016.67 KiB/s
+    - memcpy_8192_system_avg_time: 2083148.33 us
+    - memset_1024_mock_avg_rate: 332005.67 KiB/s
+    - memset_1024_mock_avg_time: 150599.67 us
+    - memset_1024_system_avg_rate: 341498.67 KiB/s
+    - memset_1024_system_avg_time: 146413.67 us
+    - memset_128_mock_avg_rate: 232734.0 KiB/s
+    - memset_128_mock_avg_time: 26854.67 us
+    - memset_128_system_avg_rate: 278447.67 KiB/s
+    - memset_128_system_avg_time: 22455.67 us
+    - memset_16384_mock_avg_rate: 353800.33 KiB/s
+    - memset_16384_mock_avg_time: 2261159.0 us
+    - memset_16384_system_avg_rate: 354407.67 KiB/s
+    - memset_16384_system_avg_time: 2257286.0 us
+    - memset_2048_mock_avg_rate: 343287.33 KiB/s
+    - memset_2048_mock_avg_time: 291301.0 us
+    - memset_2048_system_avg_rate: 348190.67 KiB/s
+    - memset_2048_system_avg_time: 287198.67 us
+    - memset_256_mock_avg_rate: 281267.33 KiB/s
+    - memset_256_mock_avg_time: 44441.67 us
+    - memset_256_system_avg_rate: 299482.0 KiB/s
+    - memset_256_system_avg_time: 41740.33 us
+    - memset_32768_mock_avg_rate: 354578.33 KiB/s
+    - memset_32768_mock_avg_time: 4512395.33 us
+    - memset_32768_system_avg_rate: 354894.33 KiB/s
+    - memset_32768_system_avg_time: 4508380.67 us
+    - memset_32_mock_avg_rate: 113048.67 KiB/s
+    - memset_32_mock_avg_time: 13817.0 us
+    - memset_32_system_avg_rate: 166848.33 KiB/s
+    - memset_32_system_avg_time: 9363.0 us
+    - memset_4096_mock_avg_rate: 349214.67 KiB/s
+    - memset_4096_mock_avg_time: 572713.0 us
+    - memset_4096_system_avg_rate: 351694.0 KiB/s
+    - memset_4096_system_avg_time: 568675.33 us
+    - memset_512_mock_avg_rate: 308246.0 KiB/s
+    - memset_512_mock_avg_time: 81104.0 us
+    - memset_512_system_avg_rate: 328388.67 KiB/s
+    - memset_512_system_avg_time: 76129.67 us
+    - memset_64_mock_avg_rate: 173065.67 KiB/s
+    - memset_64_mock_avg_time: 18056.67 us
+    - memset_64_system_avg_rate: 207175.67 KiB/s
+    - memset_64_system_avg_time: 15086.67 us
+    - memset_65536_mock_avg_rate: 354965.67 KiB/s
+    - memset_65536_mock_avg_time: 9014945.67 us
+    - memset_65536_system_avg_rate: 355126.33 KiB/s
+    - memset_65536_system_avg_time: 9010869.67 us
+    - memset_8192_mock_avg_rate: 352259.33 KiB/s
+    - memset_8192_mock_avg_time: 1135525.0 us
+    - memset_8192_system_avg_rate: 353508.33 KiB/s
+    - memset_8192_system_avg_time: 1131513.0 us
 - **stream_string** (ESP32) — 1/1 :white_check_mark:
   - read_size=4096,buffer_size=16384,chunk_size=1024,string_size=4096 — 3 samples
-    - read_bytes_chunked_us: 1165.67 us
-    - read_bytes_one_shot_us: 283.0 us
-    - read_bytes_until_us: 778.33 us
-    - read_per_byte_us: 496656.67 us
+    - read_bytes_chunked_us: 1166.33 us
+    - read_bytes_one_shot_us: 283.67 us
+    - read_bytes_until_us: 780.33 us
+    - read_per_byte_us: 496651.0 us
     - read_string_us: 51.67 us
 - **stream_string** (ESP32-C3) — 1/1 :white_check_mark:
   - read_size=4096,buffer_size=16384,chunk_size=1024,string_size=4096 — 3 samples
-    - read_bytes_chunked_us: 1710.33 us
-    - read_bytes_one_shot_us: 79.0 us
-    - read_bytes_until_us: 1213.33 us
-    - read_per_byte_us: 56295.67 us
+    - read_bytes_chunked_us: 1710.0 us
+    - read_bytes_one_shot_us: 79.67 us
+    - read_bytes_until_us: 1214.0 us
+    - read_per_byte_us: 56296.0 us
     - read_string_us: 50.67 us
 - **stream_string** (ESP32-C5) — 1/1 :white_check_mark:
   - read_size=4096,buffer_size=16384,chunk_size=1024,string_size=4096 — 3 samples
-    - read_bytes_chunked_us: 921.33 us
+    - read_bytes_chunked_us: 921.0 us
     - read_bytes_one_shot_us: 568.33 us
-    - read_bytes_until_us: 1395.0 us
-    - read_per_byte_us: 42406.33 us
+    - read_bytes_until_us: 1397.67 us
+    - read_per_byte_us: 42405.33 us
     - read_string_us: 69.0 us
 - **stream_string** (ESP32-C6) — 1/1 :white_check_mark:
   - read_size=4096,buffer_size=16384,chunk_size=1024,string_size=4096 — 3 samples
-    - read_bytes_chunked_us: 1534.67 us
+    - read_bytes_chunked_us: 1534.33 us
     - read_bytes_one_shot_us: 79.0 us
-    - read_bytes_until_us: 1312.0 us
+    - read_bytes_until_us: 1311.67 us
     - read_per_byte_us: 58190.33 us
     - read_string_us: 52.0 us
 - **stream_string** (ESP32-H2) — 1/1 :white_check_mark:
   - read_size=4096,buffer_size=16384,chunk_size=1024,string_size=4096 — 3 samples
     - read_bytes_chunked_us: 2439.0 us
     - read_bytes_one_shot_us: 121.0 us
-    - read_bytes_until_us: 2189.0 us
+    - read_bytes_until_us: 2189.33 us
     - read_per_byte_us: 86601.33 us
-    - read_string_us: 82.0 us
+    - read_string_us: 81.67 us
 - **stream_string** (ESP32-P4) — 1/1 :white_check_mark:
   - read_size=4096,buffer_size=16384,chunk_size=1024,string_size=4096 — 3 samples
-    - read_bytes_chunked_us: 546.33 us
-    - read_bytes_one_shot_us: 58.33 us
-    - read_bytes_until_us: 235.67 us
+    - read_bytes_chunked_us: 547.33 us
+    - read_bytes_one_shot_us: 58.0 us
+    - read_bytes_until_us: 235.33 us
     - read_per_byte_us: 25373.33 us
     - read_string_us: 21.67 us
 - **stream_string** (ESP32-S2) — 0/1 :x: — A test attempt failed
 - **stream_string** (ESP32-S3) — 1/1 :white_check_mark:
   - read_size=4096,buffer_size=16384,chunk_size=1024,string_size=4096 — 3 samples
-    - read_bytes_chunked_us: 6752.0 us
-    - read_bytes_one_shot_us: 54.0 us
-    - read_bytes_until_us: 531.67 us
-    - read_per_byte_us: 424849.67 us
+    - read_bytes_chunked_us: 6751.67 us
+    - read_bytes_one_shot_us: 53.67 us
+    - read_bytes_until_us: 532.0 us
+    - read_per_byte_us: 424849.0 us
     - read_string_us: 45.33 us
 - **stream_string** (ESP32-S31) — 1/1 :white_check_mark:
   - read_size=4096,buffer_size=16384,chunk_size=1024,string_size=4096 — 3 samples
-    - read_bytes_chunked_us: 1259.33 us
-    - read_bytes_one_shot_us: 108.33 us
-    - read_bytes_until_us: 444.33 us
-    - read_per_byte_us: 87586.67 us
-    - read_string_us: 48.67 us
+    - read_bytes_chunked_us: 1259.0 us
+    - read_bytes_one_shot_us: 108.67 us
+    - read_bytes_until_us: 444.0 us
+    - read_per_byte_us: 87587.33 us
+    - read_string_us: 48.33 us
 - **superpi** (ESP32) — 1/1 :white_check_mark:
   - digits=16384 — 3 samples
     - avg_time: 12.51 s
@@ -1322,10 +1326,10 @@ wifi|2/2 :white_check_mark:|1/1 :white_check_mark:|—|1/1 :white_check_mark:|0/
   - digits=16384 — 3 samples
     - avg_time: 11.58 s
 
-Firmware: [`03097f4d27eda2467e3f6a5b01a8e4c1707b0d6e`](https://github.com/espressif/arduino-esp32/commit/03097f4d27eda2467e3f6a5b01a8e4c1707b0d6e)  
-Harness: [`03097f4d27eda2467e3f6a5b01a8e4c1707b0d6e`](https://github.com/espressif/arduino-esp32/commit/03097f4d27eda2467e3f6a5b01a8e4c1707b0d6e)
-- [Build run](https://github.com/espressif/arduino-esp32/actions/runs/51204834098)
-- [Hardware and Wokwi run](https://github.com/espressif/arduino-esp32/actions/runs/51222123969)
-- [Results run](https://github.com/espressif/arduino-esp32/actions/runs/51232930675)
+Firmware: [`ceefc481fd875500ee9b05f1ab0aeb4618b9ac5d`](https://github.com/espressif/arduino-esp32/commit/ceefc481fd875500ee9b05f1ab0aeb4618b9ac5d)  
+Harness: [`ceefc481fd875500ee9b05f1ab0aeb4618b9ac5d`](https://github.com/espressif/arduino-esp32/commit/ceefc481fd875500ee9b05f1ab0aeb4618b9ac5d)
+- [Build run](https://github.com/espressif/arduino-esp32/actions/runs/51470018172)
+- [Hardware and Wokwi run](https://github.com/espressif/arduino-esp32/actions/runs/51472264815)
+- [Results run](https://github.com/espressif/arduino-esp32/actions/runs/51480197345)
 
-Generated on 2026-12-23T03:36:39+00:00
+Generated on 2026-12-24T01:12:56+00:00
