@@ -184,6 +184,20 @@ static bool connectWiFi() {
 
 // ==================== DNS Resolution ====================
 
+// build_opt.h redirects NetworkManager's calls here. Fail one dispatch from
+// the test task and let ESP-NETIF handle the retry and all other calls.
+#undef esp_netif_tcpip_exec
+extern "C" esp_err_t esp_netif_tcpip_exec(esp_netif_callback_fn fn, void *ctx);
+static TaskHandle_t failDnsDispatchTask = nullptr;
+
+extern "C" esp_err_t networking_test_tcpip_exec(esp_netif_callback_fn fn, void *ctx) {
+  if (xTaskGetCurrentTaskHandle() == failDnsDispatchTask) {
+    failDnsDispatchTask = nullptr;
+    return ESP_ERR_NO_MEM;
+  }
+  return esp_netif_tcpip_exec(fn, ctx);
+}
+
 // Regression for #13055: NetworkManager::hostByName() clears the DNS cache
 // when the interface address state changes. Check the callback context even
 // on builds where lwIP's thread-safety assertions are disabled.
@@ -252,12 +266,18 @@ void test_dns_clear_cache_tcpip_lock(void) {
   invalidHost[sizeof(invalidHost) - 1] = '\0';
 
   IPAddress result;
+  failDnsDispatchTask = xTaskGetCurrentTaskHandle();
+  int failed = Network.hostByName(invalidHost, result);
+  failDnsDispatchTask = nullptr;
+
+  // With the same address state, the next call must retry the clear.
   const bool wasPending = !dnsClearCacheCallbackRan;
   int ret = Network.hostByName(invalidHost, result);
   const bool cleared = wasPending && dnsClearCacheCallbackRan;
 
   TEST_ASSERT_EQUAL(ESP_OK, esp_netif_tcpip_exec(restoreDnsServers, saved));
 
+  TEST_ASSERT_EQUAL_MESSAGE(ERR_IF, failed, "Lookup did not report the failed DNS cache clear");
   TEST_ASSERT_LESS_OR_EQUAL_MESSAGE(0, ret, "invalid hostname unexpectedly resolved");
   TEST_ASSERT_TRUE_MESSAGE(cleared, "DNS cache clear did not invoke the pending callback");
   TEST_ASSERT_TRUE_MESSAGE(dnsClearCacheInContext, "DNS callback ran outside the TCP/IP context");

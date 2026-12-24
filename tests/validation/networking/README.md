@@ -6,7 +6,7 @@ Validates core networking APIs over Wi-Fi: DNS resolution, TCP client (connect, 
 
 | Test Function | Description |
 |---|---|
-| `test_dns_clear_cache_tcpip_lock` | Check that clearing the cache in `hostByName()` runs a pending DNS callback in the TCP/IP context before it allocates a UDP PCB. |
+| `test_dns_clear_cache_tcpip_lock` | Fail the first cache-clear dispatch, then check that the next `hostByName()` retries it and runs the pending DNS callback in the TCP/IP context. |
 | `test_dns_resolve` | Resolve `pool.ntp.org` via `Network.hostByName()` |
 | `test_dns_resolve_invalid` | Verify resolution fails for non-existent domain |
 | `test_tcp_connect` | TCP connect to `httpbin.org:80` |
@@ -44,6 +44,7 @@ Validates core networking APIs over Wi-Fi: DNS resolution, TCP client (connect, 
 - **CI Runner**: `wifi_router` (for hardware)
 - UDP loopback and DNS packet bounds checks are ignored when `CONFIG_LWIP_NETIF_LOOPBACK` is disabled; IPv6 checks are ignored when IPv6 is disabled.
 - Run `test_dns_clear_cache_tcpip_lock` first, before any other hostname lookup. It checks for the core lock when enabled and the TCP/IP thread otherwise, even if thread-safety assertions are off. It temporarily points DNS at TEST-NET-1 (`192.0.2.1`) to keep a lookup pending, then restores the original servers.
+- The sketch's `build_opt.h` redirects `esp_netif_tcpip_exec` so the test can return `ESP_ERR_NO_MEM` once without exhausting device memory. The retry uses the real ESP-NETIF function.
 
 ## Serial Protocol
 

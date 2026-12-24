@@ -37,8 +37,9 @@ bool NetworkManager::begin() {
   return initialized;
 }
 
-static esp_err_t clearDnsCache(void *) {
+static esp_err_t clearDnsCache(void *arg) {
   dns_clear_cache();
+  *static_cast<bool *>(arg) = true;
   return ESP_OK;
 }
 
@@ -52,6 +53,7 @@ static esp_err_t clearDnsCache(void *) {
 int NetworkManager::hostByName(const char *aHostname, IPAddress &aResult) {
   static bool hasGlobalV6 = false;
   static bool hasGlobalV4 = false;
+  static bool retryDnsClear = false;
   err_t err = ERR_OK;
   const char *servname = "0";
   struct addrinfo *res;
@@ -83,12 +85,19 @@ int NetworkManager::hostByName(const char *aHostname, IPAddress &aResult) {
   }
 
   // If the state of IP addresses has changed, clear the DNS cache
-  if (hasGlobalV6 != hasGlobalV6Now || hasGlobalV4 != hasGlobalV4Now) {
+  if (retryDnsClear || hasGlobalV6 != hasGlobalV6Now || hasGlobalV4 != hasGlobalV4Now) {
+    // A pending DNS callback can re-enter hostByName() during the clear.
     hasGlobalV6 = hasGlobalV6Now;
     hasGlobalV4 = hasGlobalV4Now;
-    // Clearing the cache runs pending DNS callbacks. Without core locking
-    // these must run on the TCP/IP thread before we start the next lookup.
-    esp_netif_tcpip_exec(clearDnsCache, nullptr);
+    retryDnsClear = false;
+
+    // ESP-NETIF returns the callback result. Also check that the callback ran.
+    bool cleared = false;
+    if (esp_netif_tcpip_exec(clearDnsCache, &cleared) != ESP_OK || !cleared) {
+      retryDnsClear = true;
+      log_e("Failed to clear DNS cache");
+      return ERR_IF;
+    }
     log_d("Clearing DNS cache");
   }
 
