@@ -49,7 +49,7 @@ Board Selection
      - ESP32-S31
      - 320 MHz
      - 16 MB
-     - Enabled (OPI)
+     - Enabled (32 MB OPI)
 
 The ESP32-C3 and ESP32-C5 module memory capacities are not specified by the
 board support sources. Their 4 MB setting is a software default, not a claim
@@ -57,6 +57,10 @@ about every module fitted to these boards. Check the module marking and
 detected flash size, then choose the matching 2, 4, 8, or 16 MB Flash Size
 option. Each option selects a matching partition table. PSRAM is not enabled
 for these boards.
+
+The 32 MB PSRAM specification applies to current production WT9932S31-TINY
+boards. Earlier units use the same board selection. Call ``ESP.getPsramSize()``
+to check the detected PSRAM capacity in bytes.
 
 WT9932P4-TINY, WT9932P4X-TINY, WT9932P4C61-TINY, and WT9932S31-TINY use the
 existing 16 MB partition table. No separate board-manager package or modified
