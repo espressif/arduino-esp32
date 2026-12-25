@@ -64,7 +64,7 @@ matcher directly without a network connection. They run through the existing
 - **Hardware**: Any ESP32 variant
 - **Wokwi/QEMU**: Supported
 
-String concatenation regressions are defined in `string_tests.h` and run through
+String concatenation, search, and comparison regressions are defined in `string_tests.h` and run through
 the existing `test_unity.py` driver, which is available in the trusted CI
 base-branch checkout. No external components are required. Hardware heap growth
 may extend an allocation in place; the same regressions can be run on a host

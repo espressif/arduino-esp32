@@ -532,7 +532,17 @@ int String::compareTo(const String &s) const {
     }
     return 0;
   }
-  return strcmp(buffer(), s.buffer());
+  // Length is authoritative. strcmp() stops at an embedded NUL, so "a\0b"
+  // and "a\0c" used to compare equal.
+  const unsigned int n = len() < s.len() ? len() : s.len();
+  const int cmp = memcmp(buffer(), s.buffer(), n);
+  if (cmp != 0) {
+    return cmp;
+  }
+  if (len() == s.len()) {
+    return 0;
+  }
+  return len() < s.len() ? -1 : 1;
 }
 
 bool String::equals(const String &s2) const {
@@ -540,13 +550,21 @@ bool String::equals(const String &s2) const {
 }
 
 bool String::equals(const char *cstr) const {
-  if (len() == 0) {
-    return (cstr == NULL || *cstr == 0);
-  }
   if (cstr == NULL) {
-    return buffer()[0] == 0;
+    return len() == 0;
   }
-  return strcmp(buffer(), cstr) == 0;
+  // A NUL-terminated argument cannot represent bytes after its first NUL.
+  // Require the visible length to match before comparing payload bytes.
+  if (strlen(cstr) != len()) {
+    return false;
+  }
+  if (len() == 0) {
+    return true;
+  }
+  if (!buffer()) {
+    return false;
+  }
+  return memcmp(buffer(), cstr, len()) == 0;
 }
 
 bool String::operator<(const String &rhs) const {
@@ -575,10 +593,13 @@ bool String::equalsIgnoreCase(const String &s2) const {
   if (len() == 0) {
     return true;
   }
-  const char *p1 = buffer();
-  const char *p2 = s2.buffer();
-  while (*p1) {
-    if (tolower(*p1++) != tolower(*p2++)) {
+  if (!buffer() || !s2.buffer()) {
+    return false;
+  }
+  const unsigned char *p1 = reinterpret_cast<const unsigned char *>(buffer());
+  const unsigned char *p2 = reinterpret_cast<const unsigned char *>(s2.buffer());
+  for (unsigned int i = 0; i < len(); i++) {
+    if (tolower(p1[i]) != tolower(p2[i])) {
       return false;
     }
   }
@@ -596,44 +617,48 @@ unsigned char String::equalsConstantTime(const String &s2) const {
     return 1;
   }
   //at this point lengths are the same and non-zero
-  const char *p1 = buffer();
-  const char *p2 = s2.buffer();
-  unsigned int equalchars = 0;
-  unsigned int diffchars = 0;
-  while (*p1) {
-    if (*p1 == *p2) {
-      ++equalchars;
-    } else {
-      ++diffchars;
-    }
-    ++p1;
-    ++p2;
+  if (!buffer() || !s2.buffer()) {
+    return 0;
   }
-  //the following should force a constant time eval of the condition without a compiler "logical shortcut"
-  unsigned char equalcond = (equalchars == len());
-  unsigned char diffcond = (diffchars == 0);
-  return (equalcond & diffcond);  //bitwise AND
+  const unsigned char *p1 = reinterpret_cast<const unsigned char *>(buffer());
+  const unsigned char *p2 = reinterpret_cast<const unsigned char *>(s2.buffer());
+  unsigned char diff = 0;
+  for (unsigned int i = 0; i < len(); i++) {
+    diff |= static_cast<unsigned char>(p1[i] ^ p2[i]);
+  }
+  return diff == 0;
 }
 
 bool String::startsWith(const String &s2) const {
-  if (len() < s2.len()) {
-    return false;
-  }
   return startsWith(s2, 0);
 }
 
 bool String::startsWith(const String &s2, unsigned int offset) const {
-  if (offset > (unsigned)(len() - s2.len()) || !buffer() || !s2.buffer()) {
+  // len() - s2.len() underflows when the prefix is longer than the tail.
+  // strncmp() would then stop at an embedded NUL and report a match.
+  if (s2.len() > len() || offset > len() - s2.len()) {
     return false;
   }
-  return strncmp(&buffer()[offset], s2.buffer(), s2.len()) == 0;
+  if (s2.len() == 0) {
+    return true;
+  }
+  if (!buffer() || !s2.buffer()) {
+    return false;
+  }
+  return memcmp(buffer() + offset, s2.buffer(), s2.len()) == 0;
 }
 
 bool String::endsWith(const String &s2) const {
-  if (len() < s2.len() || !buffer() || !s2.buffer()) {
+  if (s2.len() > len()) {
     return false;
   }
-  return strcmp(&buffer()[len() - s2.len()], s2.buffer()) == 0;
+  if (s2.len() == 0) {
+    return true;
+  }
+  if (!buffer() || !s2.buffer()) {
+    return false;
+  }
+  return memcmp(buffer() + (len() - s2.len()), s2.buffer(), s2.len()) == 0;
 }
 
 /*********************************************/
@@ -670,7 +695,7 @@ void String::getBytes(unsigned char *buf, unsigned int bufsize, unsigned int ind
   if (!bufsize || !buf) {
     return;
   }
-  if (index >= len()) {
+  if (index >= len() || !buffer()) {
     buf[0] = 0;
     return;
   }
@@ -678,7 +703,8 @@ void String::getBytes(unsigned char *buf, unsigned int bufsize, unsigned int ind
   if (n > len() - index) {
     n = len() - index;
   }
-  strncpy((char *)buf, buffer() + index, n);
+  // strncpy() stops at an embedded NUL and zero-fills the rest of the request.
+  memcpy(buf, buffer() + index, n);
   buf[n] = 0;
 }
 
@@ -691,14 +717,20 @@ int String::indexOf(char c) const {
 }
 
 int String::indexOf(char ch, unsigned int fromIndex) const {
-  if (fromIndex >= len()) {
+  if (!buffer() || fromIndex >= len()) {
     return -1;
   }
-  const char *temp = strchr(buffer() + fromIndex, ch);
-  if (temp == NULL) {
-    return -1;
+  const char *buf = buffer();
+  const void *found = memchr(buf + fromIndex, static_cast<unsigned char>(ch), len() - fromIndex);
+  if (found != NULL) {
+    return static_cast<const char *>(found) - buf;
   }
-  return temp - buffer();
+  // strchr() reports the terminator. Keep indexOf('\0') == length() when the
+  // payload itself has no NUL, so existing callers do not change.
+  if (ch == '\0') {
+    return static_cast<int>(len());
+  }
+  return -1;
 }
 
 int String::indexOf(const String &s2) const {
@@ -706,14 +738,27 @@ int String::indexOf(const String &s2) const {
 }
 
 int String::indexOf(const String &s2, unsigned int fromIndex) const {
-  if (fromIndex >= len()) {
+  if (fromIndex > len()) {
     return -1;
   }
-  const char *found = strstr(buffer() + fromIndex, s2.buffer());
-  if (found == NULL) {
+  // strstr() treats a needle that starts with NUL as an empty pattern and
+  // matches at fromIndex. An empty needle still matches at fromIndex when
+  // that index is inside the string, matching the previous result.
+  if (s2.len() == 0) {
+    return fromIndex < len() ? static_cast<int>(fromIndex) : -1;
+  }
+  if (!buffer() || !s2.buffer() || fromIndex >= len() || s2.len() > len() - fromIndex) {
     return -1;
   }
-  return found - buffer();
+  const char *hay = buffer() + fromIndex;
+  const unsigned int hayLen = len() - fromIndex;
+  const unsigned int needleLen = s2.len();
+  for (unsigned int i = 0; i <= hayLen - needleLen; i++) {
+    if (memcmp(hay + i, s2.buffer(), needleLen) == 0) {
+      return static_cast<int>(fromIndex + i);
+    }
+  }
+  return -1;
 }
 
 int String::lastIndexOf(char theChar) const {
@@ -721,21 +766,18 @@ int String::lastIndexOf(char theChar) const {
 }
 
 int String::lastIndexOf(char ch, unsigned int fromIndex) const {
-  if (fromIndex >= len()) {
+  if (!buffer() || fromIndex >= len()) {
     return -1;
   }
-  char tempchar = buffer()[fromIndex + 1];
-  wbuffer()[fromIndex + 1] = '\0';
-  char *temp = strrchr(wbuffer(), ch);
-  wbuffer()[fromIndex + 1] = tempchar;
-  if (temp == NULL) {
-    return -1;
+  // Scan the payload only. strrchr() stops at the first NUL and then rejects
+  // the terminator, so an earlier embedded NUL was never reported.
+  const char *buf = buffer();
+  for (int i = static_cast<int>(fromIndex); i >= 0; i--) {
+    if (buf[i] == ch) {
+      return i;
+    }
   }
-  const int rv = temp - buffer();
-  if (rv >= len()) {
-    return -1;
-  }
-  return rv;
+  return -1;
 }
 
 int String::lastIndexOf(const String &s2) const {
@@ -743,23 +785,25 @@ int String::lastIndexOf(const String &s2) const {
 }
 
 int String::lastIndexOf(const String &s2, unsigned int fromIndex) const {
-  if (s2.len() == 0 || len() == 0 || s2.len() > len()) {
+  if (s2.len() == 0 || len() == 0 || s2.len() > len() || !buffer() || !s2.buffer()) {
     return -1;
   }
   if (fromIndex >= len()) {
     fromIndex = len() - 1;
   }
-  int found = -1;
-  for (char *p = wbuffer(); p <= wbuffer() + fromIndex; p++) {
-    p = strstr(p, s2.buffer());
-    if (!p) {
-      break;
-    }
-    if ((unsigned int)(p - wbuffer()) <= fromIndex) {
-      found = p - buffer();
+  unsigned int lastStart = len() - s2.len();
+  if (fromIndex < lastStart) {
+    lastStart = fromIndex;
+  }
+  const char *buf = buffer();
+  const char *needle = s2.buffer();
+  const unsigned int needleLen = s2.len();
+  for (int i = static_cast<int>(lastStart); i >= 0; i--) {
+    if (memcmp(buf + i, needle, needleLen) == 0) {
+      return i;
     }
   }
-  return found;
+  return -1;
 }
 
 String String::substring(unsigned int left, unsigned int right) const {
@@ -787,9 +831,10 @@ void String::replace(char find, char replace) {
   if (!buffer()) {
     return;
   }
-  for (char *p = wbuffer(); *p; p++) {
-    if (*p == find) {
-      *p = replace;
+  char *p = wbuffer();
+  for (unsigned int i = 0; i < len(); i++) {
+    if (p[i] == find) {
+      p[i] = replace;
     }
   }
 }
@@ -919,8 +964,9 @@ void String::toLowerCase(void) {
   if (!buffer()) {
     return;
   }
-  for (char *p = wbuffer(); *p; p++) {
-    *p = tolower(*p);
+  unsigned char *p = reinterpret_cast<unsigned char *>(wbuffer());
+  for (unsigned int i = 0; i < len(); i++) {
+    p[i] = static_cast<unsigned char>(tolower(p[i]));
   }
 }
 
@@ -928,8 +974,9 @@ void String::toUpperCase(void) {
   if (!buffer()) {
     return;
   }
-  for (char *p = wbuffer(); *p; p++) {
-    *p = toupper(*p);
+  unsigned char *p = reinterpret_cast<unsigned char *>(wbuffer());
+  for (unsigned int i = 0; i < len(); i++) {
+    p[i] = static_cast<unsigned char>(toupper(p[i]));
   }
 }
 
@@ -938,19 +985,18 @@ void String::trim(void) {
     return;
   }
   char *begin = wbuffer();
-  while (isspace(*begin)) {
+  char *end = wbuffer() + len();
+  while (begin < end && isspace(static_cast<unsigned char>(*begin))) {
     begin++;
   }
-  char *end = wbuffer() + len() - 1;
-  while (isspace(*end) && end >= begin) {
+  while (end > begin && isspace(static_cast<unsigned char>(*(end - 1)))) {
     end--;
   }
-  unsigned int newlen = end + 1 - begin;
-  if (begin > buffer()) {
+  unsigned int newlen = static_cast<unsigned int>(end - begin);
+  if (begin > wbuffer()) {
     memmove(wbuffer(), begin, newlen);
   }
   setLen(newlen);
-  wbuffer()[newlen] = 0;
 }
 
 /*********************************************/
