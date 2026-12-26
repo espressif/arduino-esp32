@@ -333,6 +333,9 @@ const char *EspClass::getChipModel(void) {
     case CHIP_ESP32C61: return "ESP32-C61";
     case CHIP_ESP32H21: return "ESP32-H21";
 #endif
+#if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(6, 1, 0)
+    case CHIP_ESP32S31: return "ESP32-S31";
+#endif
     default: return "UNKNOWN";
   }
 #endif
