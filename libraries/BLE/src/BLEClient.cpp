@@ -783,6 +783,7 @@ void BLEClient::gattClientEventHandler(esp_gattc_cb_event_t event, esp_gatt_if_t
       esp_ble_gattc_cb_param_t *p_data = (esp_ble_gattc_cb_param_t *)evtParam;
       if (p_data->search_cmpl.status != ESP_GATT_OK) {
         log_e("search service failed, error status = %x", p_data->search_cmpl.status);
+        m_semaphoreSearchCmplEvt.give(1);
         break;
       }
 #ifndef ARDUINO_ARCH_ESP32
@@ -852,14 +853,17 @@ std::map<std::string, BLERemoteService *> *BLEClient::getServices() {
   // TODO implement retrieving services from cache
   clearServices();  // Clear any services that may exist.
 
+  // Take the semaphore before starting the search: ESP_GATTC_SEARCH_CMPL_EVT may arrive before
+  // esp_ble_gattc_search_service() returns, and its give() would be lost, blocking wait() forever.
+  m_semaphoreSearchCmplEvt.take("getServices");
   esp_err_t errRc = esp_ble_gattc_search_service(
     getGattcIf(), getConnId(),
     NULL  // Filter UUID
   );
 
-  m_semaphoreSearchCmplEvt.take("getServices");
   if (errRc != ESP_OK) {
     log_e("esp_ble_gattc_search_service: rc=%d %s", errRc, GeneralUtils::errorToString(errRc));
+    m_semaphoreSearchCmplEvt.give(1);
     return &m_servicesMap;
   }
   // If successful, remember that we now have services.
