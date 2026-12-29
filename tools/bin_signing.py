@@ -199,13 +199,11 @@ def verify_signature(binary_file, pubkey_file, hash_algo="sha256"):
 
     hash_obj = hash_algos[hash_algo]
 
-    # Remove padding from signature
-    signature = signature.rstrip(b"\x00")
-
     # Verify the signature
     try:
         if isinstance(public_key, rsa.RSAPublicKey):
             print(f"Verifying RSA-PSS signature with {hash_algo.upper()}")
+            signature = signature[: (public_key.key_size + 7) // 8]
             public_key.verify(
                 signature,
                 binary_data,
@@ -214,6 +212,20 @@ def verify_signature(binary_file, pubkey_file, hash_algo="sha256"):
             )
         elif isinstance(public_key, ec.EllipticCurvePublicKey):
             print(f"Verifying ECDSA signature with {hash_algo.upper()}")
+            # Read the DER SEQUENCE length so trailing zero bytes in the signature are preserved.
+            if signature[0] != 0x30:
+                raise ValueError("Invalid ECDSA signature header")
+            length = signature[1]
+            header_size = 2
+            if length & 0x80:
+                length_bytes = length & 0x7F
+                if length_bytes not in (1, 2):
+                    raise ValueError("Invalid ECDSA signature length")
+                header_size += length_bytes
+                length = int.from_bytes(signature[2:header_size], "big")
+            if header_size + length > max_sig_size:
+                raise ValueError("Truncated ECDSA signature")
+            signature = signature[: header_size + length]
             public_key.verify(signature, binary_data, ec.ECDSA(hash_obj))
         else:
             print("Error: Unsupported key type")
@@ -227,6 +239,10 @@ def verify_signature(binary_file, pubkey_file, hash_algo="sha256"):
 
 
 def main():
+    # Legacy stdout encodings may not support file paths or verification symbols.
+    if hasattr(sys.stdout, "reconfigure"):  # Python 3.7+
+        sys.stdout.reconfigure(errors="backslashreplace")
+
     parser = argparse.ArgumentParser(
         description="OTA Update Signing Tool for ESP32 Arduino",
         formatter_class=argparse.RawDescriptionHelpFormatter,
@@ -295,7 +311,8 @@ Examples:
         if not args.pubkey:
             print("Error: --pubkey required for verification")
             sys.exit(1)
-        verify_signature(args.verify, args.pubkey, args.hash)
+        if not verify_signature(args.verify, args.pubkey, args.hash):
+            sys.exit(1)
 
     elif args.bin and args.key:
         if not args.out:
