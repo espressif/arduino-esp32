@@ -1,11 +1,13 @@
 /*
- * String concatenation regressions for the existing Unity validation suite.
+ * String concatenation, search, and comparison regressions for the existing
+ * Unity validation suite.
  * This example code is in the Public Domain (or CC0 licensed, at your option).
  */
 
 #pragma once
 
 #include <Arduino.h>
+#include <string.h>
 #include <unity.h>
 
 static void assertString(const char *expected, const String &actual) {
@@ -183,4 +185,112 @@ void test_string_replace_nul_in_find(void) {
   value.replace(String(binFind, sizeof(binFind)), String("zq"));
   TEST_ASSERT_EQUAL_UINT(3, value.length());
   TEST_ASSERT_EQUAL_MEMORY("zqb", value.c_str(), 4);
+}
+
+static String stringBytes(const char *bytes, unsigned int length) {
+  return String(bytes, length);
+}
+
+void test_string_compare_embedded_nul(void) {
+  const char left[] = {'a', '\0', 'b', 'c'};
+  const char right[] = {'a', '\0', 'X', 'c'};
+  String a = stringBytes(left, sizeof(left));
+  String b = stringBytes(right, sizeof(right));
+
+  TEST_ASSERT_FALSE(a.equals(b));
+  TEST_ASSERT_TRUE(a.compareTo(b) != 0);
+  TEST_ASSERT_FALSE(a.equals("a"));
+  TEST_ASSERT_TRUE(a.equals(a));
+  TEST_ASSERT_EQUAL_UINT(1, a.equalsConstantTime(a));
+  TEST_ASSERT_EQUAL_UINT(0, a.equalsConstantTime(b));
+
+  const char folded[] = {'a', '\0', 'B', 'c'};
+  String mixed = stringBytes(folded, sizeof(folded));
+  TEST_ASSERT_TRUE(mixed.equalsIgnoreCase(a));
+  TEST_ASSERT_FALSE(mixed.equalsIgnoreCase(b));
+
+  String text("abc");
+  TEST_ASSERT_TRUE(text.equals("abc"));
+  TEST_ASSERT_FALSE(text.equals("ab"));
+  TEST_ASSERT_TRUE(text.equalsIgnoreCase(String("ABC")));
+  TEST_ASSERT_TRUE(text.compareTo(String("abc")) == 0);
+  TEST_ASSERT_TRUE(text.compareTo(String("abd")) < 0);
+  TEST_ASSERT_TRUE(text.compareTo(String("ab")) > 0);
+  TEST_ASSERT_EQUAL_UINT(1, text.equalsConstantTime(text));
+}
+
+void test_string_search_embedded_nul(void) {
+  const char raw[] = {'a', '\0', 'B', 'c', 'B'};
+  String value = stringBytes(raw, sizeof(raw));
+
+  TEST_ASSERT_EQUAL_INT(2, value.indexOf('B'));
+  TEST_ASSERT_EQUAL_INT(4, value.lastIndexOf('B'));
+  TEST_ASSERT_EQUAL_INT(1, value.indexOf('\0'));
+  TEST_ASSERT_EQUAL_INT(1, value.lastIndexOf('\0'));
+
+  const char needle[] = {'\0', 'B'};
+  TEST_ASSERT_EQUAL_INT(1, value.indexOf(stringBytes(needle, sizeof(needle))));
+  TEST_ASSERT_EQUAL_INT(-1, String("abc").indexOf(stringBytes(needle, sizeof(needle))));
+
+  // A normal C string still reports the terminator through indexOf('\0').
+  String plain("abc");
+  TEST_ASSERT_EQUAL_INT(3, plain.indexOf('\0'));
+  TEST_ASSERT_EQUAL_INT(-1, plain.lastIndexOf('\0'));
+  TEST_ASSERT_EQUAL_INT(0, plain.indexOf(String("")));
+  TEST_ASSERT_EQUAL_INT(2, plain.indexOf(String(""), 2));
+  TEST_ASSERT_EQUAL_INT(-1, plain.indexOf(String(""), 3));
+  TEST_ASSERT_EQUAL_INT(-1, String("").indexOf(String("")));
+  TEST_ASSERT_EQUAL_INT(2, String("hello").indexOf('l'));
+  TEST_ASSERT_EQUAL_INT(3, String("hello").lastIndexOf('l'));
+  TEST_ASSERT_EQUAL_INT(2, String("abab").lastIndexOf(String("ab")));
+  TEST_ASSERT_EQUAL_INT(0, String("abab").lastIndexOf(String("ab"), 1));
+  TEST_ASSERT_EQUAL_INT(-1, String("abaca").lastIndexOf('a', 100));
+
+  const char prefix[] = {'a', '\0', 'B'};
+  TEST_ASSERT_TRUE(value.startsWith(stringBytes(prefix, sizeof(prefix))));
+  TEST_ASSERT_FALSE(String("aXB").startsWith(stringBytes(prefix, sizeof(prefix))));
+  const char longer[] = {'h', 'e', 'l', '\0', 'x'};
+  TEST_ASSERT_FALSE(String("hel").startsWith(stringBytes(longer, sizeof(longer)), 0));
+  TEST_ASSERT_TRUE(String("hello").startsWith(String("ll"), 2));
+  TEST_ASSERT_FALSE(String("hello").startsWith(String("ll"), 3));
+  TEST_ASSERT_TRUE(String("").startsWith(String("")));
+  TEST_ASSERT_TRUE(plain.endsWith(String("bc")));
+  TEST_ASSERT_TRUE(plain.endsWith(String("")));
+  const char suffix[] = {'B', 'c', 'B'};
+  TEST_ASSERT_TRUE(value.endsWith(stringBytes(suffix, sizeof(suffix))));
+  TEST_ASSERT_FALSE(value.endsWith(stringBytes(prefix, sizeof(prefix))));
+}
+
+void test_string_mutate_embedded_nul(void) {
+  const char raw[] = {'a', '\0', 'B', 'c'};
+  String value = stringBytes(raw, sizeof(raw));
+  value.replace('c', 'Z');
+  const char replaced[] = {'a', '\0', 'B', 'Z'};
+  TEST_ASSERT_EQUAL_UINT(sizeof(replaced), value.length());
+  TEST_ASSERT_EQUAL_MEMORY(replaced, value.c_str(), sizeof(replaced));
+
+  value.toLowerCase();
+  const char lowered[] = {'a', '\0', 'b', 'z'};
+  TEST_ASSERT_EQUAL_MEMORY(lowered, value.c_str(), sizeof(lowered));
+
+  value.toUpperCase();
+  const char upper[] = {'A', '\0', 'B', 'Z'};
+  TEST_ASSERT_EQUAL_MEMORY(upper, value.c_str(), sizeof(upper));
+
+  String spaced = stringBytes("  hi  ", 6);
+  spaced.trim();
+  assertString("hi", spaced);
+
+  const char padded[] = {' ', 'a', '\0', 'B', ' '};
+  String binary = stringBytes(padded, sizeof(padded));
+  binary.trim();
+  const char trimmed[] = {'a', '\0', 'B'};
+  TEST_ASSERT_EQUAL_UINT(sizeof(trimmed), binary.length());
+  TEST_ASSERT_EQUAL_MEMORY(trimmed, binary.c_str(), sizeof(trimmed));
+
+  unsigned char copied[8];
+  memset(copied, 0x5a, sizeof(copied));
+  binary.getBytes(copied, sizeof(copied));
+  TEST_ASSERT_EQUAL_MEMORY(trimmed, copied, sizeof(trimmed));
+  TEST_ASSERT_EQUAL_UINT8(0, copied[sizeof(trimmed)]);
 }
