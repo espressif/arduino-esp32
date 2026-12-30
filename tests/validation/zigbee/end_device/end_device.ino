@@ -250,12 +250,12 @@ void setup() {
   RUN_TEST(test_end_device_config);
   RUN_TEST(test_end_device_add_endpoints);
   RUN_TEST(test_end_device_begin);
-  RUN_TEST(test_end_device_stop_start);
   RUN_TEST(test_end_device_role);
   RUN_TEST(test_end_device_join_network);
   RUN_TEST(test_end_device_temp_sensor);
   RUN_TEST(test_end_device_zcl_interop);
   RUN_TEST(test_end_device_light);
+  RUN_TEST(test_end_device_stop_start);
 
   UNITY_END();
 

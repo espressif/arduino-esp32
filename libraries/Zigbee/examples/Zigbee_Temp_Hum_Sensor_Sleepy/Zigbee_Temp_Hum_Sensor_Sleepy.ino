@@ -93,6 +93,7 @@ static void meausureAndSleep(void *arg) {
 
   // Report temperature and humidity values
   zbTempSensor.report();  // reports temperature and humidity values (if humidity sensor is not added, only temperature is reported)
+  zbTempSensor.reportBatteryPercentage();
   Serial.printf("Reported temperature: %.2f°C, Humidity: %.2f%%\r\n", temperature, humidity);
 
   unsigned long startTime = millis();
