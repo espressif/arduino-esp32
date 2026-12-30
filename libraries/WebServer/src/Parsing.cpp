@@ -401,7 +401,8 @@ bool WebServer::_parseRequest(NetworkClient &client) {
         break;
       }
       headerName = req.substring(0, headerDiv);
-      headerValue = req.substring(headerDiv + 2);
+      headerValue = req.substring(headerDiv + 1);
+      headerValue.trim();
       _collectHeader(headerName.c_str(), headerValue.c_str());
 
       if (headerName.equalsIgnoreCase("Host")) {

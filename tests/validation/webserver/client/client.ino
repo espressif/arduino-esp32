@@ -1773,6 +1773,21 @@ void testPostContentLength() {
   report("post_content_length", ok, ok ? nullptr : body.c_str());
 }
 
+// The whitespace after a header's colon is optional and is not part of the value.
+void testHeaderWhitespace() {
+  Serial.println("[CLIENT] Testing header_whitespace");
+
+  String bare = get_body(http_raw("GET /inspect HTTP/1.1\r\nHost:esp.local\r\nX-Trace:abc\r\nConnection: close\r\n\r\n", TEST_TIMEOUT, false));
+  if (inspectField(bare, "HOST") != "esp.local" || inspectField(bare, "XTRACE") != "abc") {
+    report("header_whitespace", false, "value without a space after the colon was altered");
+    return;
+  }
+
+  String padded = get_body(http_raw("GET /inspect HTTP/1.1\r\nHost:  esp.local \r\nX-Trace:\tabc\t\r\nConnection: close\r\n\r\n", TEST_TIMEOUT, false));
+  bool ok = inspectField(padded, "HOST") == "esp.local" && inspectField(padded, "XTRACE") == "abc";
+  report("header_whitespace", ok, ok ? nullptr : "surrounding whitespace left in value");
+}
+
 // A long-but-reasonable query string must be served; an over-long request-target
 // must be refused with 414 rather than a silently dropped connection.
 void testLongUri() {
@@ -2208,6 +2223,7 @@ void runTests() {
   testRawBody();
   testManyArgs();
   testPostContentLength();
+  testHeaderWhitespace();
   testLongUri();
   testLongLine();
   testRegexRoute();
