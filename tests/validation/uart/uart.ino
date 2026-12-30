@@ -34,6 +34,7 @@
 #include "HardwareSerial.h"
 #include "esp_rom_gpio.h"
 #include "esp32-hal-periman.h"
+#include "freertos/semphr.h"
 #include "driver/gpio.h"
 #if ESP_IDF_VERSION >= ESP_IDF_VERSION_VAL(5, 4, 0)
 #include "esp_private/gpio.h"
@@ -785,6 +786,237 @@ void irda_mode_test(void) {
   Serial.println("IRDA mode test successful");
 }
 
+// Pause a UART remap inside the GPIO deinit callback, while another task
+// releases an RX pin belonging to a different UART.
+struct RemapDetachContext {
+  void *gpio_bus;
+  peripheral_bus_deinit_cb_t gpio_deinit;
+  SemaphoreHandle_t done;
+  uint8_t other_rx;
+  bool invoked;
+  bool detached;
+};
+
+static RemapDetachContext *remap_detach_context = nullptr;
+
+static void detach_other_uart_rx(void *arg) {
+  RemapDetachContext *ctx = static_cast<RemapDetachContext *>(arg);
+  ctx->detached = perimanClearPinBus(ctx->other_rx);
+  xSemaphoreGive(ctx->done);
+  vTaskDelete(NULL);
+}
+
+static bool gpio_deinit_during_uart_remap(void *bus) {
+  RemapDetachContext *ctx = remap_detach_context;
+  if (bus != ctx->gpio_bus || ctx->invoked) {
+    return ctx->gpio_deinit(bus);
+  }
+  ctx->invoked = true;
+  if (xTaskCreate(detach_other_uart_rx, "uart_detach", 4096, ctx, 1, NULL) != pdPASS) {
+    return false;
+  }
+  // Do not return or destroy the test context while the worker may still
+  // access it. A timeout indicates an unexpected deadlock.
+  if (xSemaphoreTake(ctx->done, pdMS_TO_TICKS(2000)) != pdTRUE) {
+    log_e("Timed out detaching the other UART during pin remap");
+    abort();
+  }
+  return ctx->gpio_deinit(bus);
+}
+
+void concurrent_uart_pin_detach_test(void) {
+  if (TEST_UART_NUM < 2) {
+    TEST_PASS_MESSAGE("Skipping: test requires 2+ UARTs");
+    return;
+  }
+
+  UARTTestConfig &uart1 = *uart_test_configs[0];
+  UARTTestConfig &uart2 = *uart_test_configs[1];
+  TEST_ASSERT_TRUE(uart1.serial);
+  TEST_ASSERT_TRUE(uart2.serial);
+
+  const int8_t other_rx = uart_get_RxPin(uart2.uart_num);
+  const int8_t other_tx = uart_get_TxPin(uart2.uart_num);
+  TEST_ASSERT_TRUE(other_rx >= 0 && other_tx >= 0 && other_rx != other_tx);
+  TEST_ASSERT_TRUE(NEW_RX1 != other_rx && NEW_RX1 != other_tx);
+  TEST_ASSERT_TRUE(NEW_RX1 != uart_get_RxPin(uart1.uart_num) && NEW_RX1 != uart_get_TxPin(uart1.uart_num));
+
+  // Arrange for the remap to invoke a GPIO deinit callback.
+  pinMode(NEW_RX1, INPUT);
+  RemapDetachContext ctx = {};
+  ctx.gpio_bus = perimanGetPinBus(NEW_RX1, ESP32_BUS_TYPE_GPIO);
+  ctx.gpio_deinit = perimanGetBusDeinit(ESP32_BUS_TYPE_GPIO);
+  TEST_ASSERT_NOT_NULL(ctx.gpio_bus);
+  TEST_ASSERT_TRUE(ctx.gpio_deinit != nullptr);
+  ctx.other_rx = other_rx;
+  ctx.done = xSemaphoreCreateBinary();
+  TEST_ASSERT_NOT_NULL(ctx.done);
+
+  remap_detach_context = &ctx;
+  bool installed = perimanSetBusDeinit(ESP32_BUS_TYPE_GPIO, gpio_deinit_during_uart_remap);
+  bool remapped = installed && uart1.serial.setPins(NEW_RX1, -1);
+
+  // Restore the callback and release test resources before Unity assertions.
+  bool restored = perimanSetBusDeinit(ESP32_BUS_TYPE_GPIO, ctx.gpio_deinit);
+  remap_detach_context = nullptr;
+  vSemaphoreDelete(ctx.done);
+
+  TEST_ASSERT_TRUE(installed && restored);
+  TEST_ASSERT_TRUE(ctx.invoked);
+  TEST_ASSERT_TRUE(remapped);
+  TEST_ASSERT_TRUE(ctx.detached);
+  TEST_ASSERT_EQUAL(ESP32_BUS_TYPE_INIT, perimanGetPinBusType(other_rx));
+  TEST_ASSERT_EQUAL(-1, uart_get_RxPin(uart2.uart_num));
+  TEST_ASSERT_EQUAL(other_tx, uart_get_TxPin(uart2.uart_num));
+  TEST_ASSERT_TRUE(uart2.serial);
+  TEST_ASSERT_TRUE(uart1.serial);
+  TEST_ASSERT_EQUAL(NEW_RX1, uart_get_RxPin(uart1.uart_num));
+  TEST_ASSERT_EQUAL(ESP32_BUS_TYPE_UART_RX, perimanGetPinBusType(NEW_RX1));
+}
+
+// Detach this UART's still-registered TX pin from inside its own RX detach
+// callback, while uartSetPins() holds the UART mutex mid-remap (old RX already
+// detached, TX not yet). Without the _remapping guard, _uartDetachBus_TX sees
+// RX already detached and calls hardware_serial_end(), which deadlocks on the
+// non-recursive UART mutex (same task) instead of letting the remap finish.
+struct MidRemapDetachContext {
+  void *uart_bus;
+  peripheral_bus_deinit_cb_t rx_deinit;
+  int8_t tx_pin;
+  bool invoked;
+  bool detached;
+};
+
+static MidRemapDetachContext *mid_remap_ctx = nullptr;
+
+static bool rx_deinit_during_uart_remap(void *bus) {
+  MidRemapDetachContext *ctx = mid_remap_ctx;
+  if (bus != ctx->uart_bus || ctx->invoked) {
+    return ctx->rx_deinit(bus);
+  }
+  ctx->invoked = true;
+  ctx->detached = perimanClearPinBus(ctx->tx_pin);
+  return ctx->rx_deinit(bus);
+}
+
+void mid_remap_detach_test(void) {
+  UARTTestConfig &config = *uart_test_configs[0];
+  TEST_ASSERT_TRUE(config.serial);
+
+  const int8_t old_rx = uart_get_RxPin(config.uart_num);
+  const int8_t old_tx = uart_get_TxPin(config.uart_num);
+  TEST_ASSERT_TRUE(old_rx >= 0 && old_tx >= 0 && old_rx != old_tx);
+  TEST_ASSERT_TRUE(NEW_RX1 != old_rx && NEW_RX1 != old_tx && NEW_TX1 != old_rx && NEW_TX1 != old_tx && NEW_RX1 != NEW_TX1);
+
+  pinMode(NEW_RX1, INPUT);
+  pinMode(NEW_TX1, INPUT);
+  MidRemapDetachContext ctx = {};
+  ctx.uart_bus = perimanGetPinBus(old_rx, ESP32_BUS_TYPE_UART_RX);
+  ctx.rx_deinit = perimanGetBusDeinit(ESP32_BUS_TYPE_UART_RX);
+  ctx.tx_pin = old_tx;
+  TEST_ASSERT_NOT_NULL(ctx.uart_bus);
+  TEST_ASSERT_TRUE(ctx.rx_deinit != nullptr);
+
+  mid_remap_ctx = &ctx;
+  bool installed = perimanSetBusDeinit(ESP32_BUS_TYPE_UART_RX, rx_deinit_during_uart_remap);
+  bool remapped = installed && config.serial.setPins(NEW_RX1, NEW_TX1);
+
+  // Restore the callback before Unity assertions.
+  bool restored = perimanSetBusDeinit(ESP32_BUS_TYPE_UART_RX, ctx.rx_deinit);
+  mid_remap_ctx = nullptr;
+
+  TEST_ASSERT_TRUE(installed && restored);
+  TEST_ASSERT_TRUE(ctx.invoked);
+  TEST_ASSERT_TRUE(ctx.detached);
+  TEST_ASSERT_TRUE(remapped);
+  // Driver must not have been terminated mid-remap; it now runs on the new pins.
+  TEST_ASSERT_TRUE(config.serial);
+  TEST_ASSERT_EQUAL(NEW_RX1, uart_get_RxPin(config.uart_num));
+  TEST_ASSERT_EQUAL(NEW_TX1, uart_get_TxPin(config.uart_num));
+  TEST_ASSERT_EQUAL(ESP32_BUS_TYPE_INIT, perimanGetPinBusType(old_rx));
+  TEST_ASSERT_EQUAL(ESP32_BUS_TYPE_INIT, perimanGetPinBusType(old_tx));
+}
+
+// Detach the remapping UART's last remaining data pin (old TX) from a separate
+// FreeRTOS task while uartSetPins() holds the UART mutex (old RX already -1,
+// _remapping == true). Without the _remapping guard, the worker task would call
+// hardware_serial_end() -> uartEnd() and block on the mutex held by the remapping
+// task (deadlocking while the hook waits on the worker).
+struct CrossTaskMidRemapContext {
+  void *uart_bus;
+  peripheral_bus_deinit_cb_t rx_deinit;
+  SemaphoreHandle_t done;
+  int8_t tx_pin;
+  bool invoked;
+  bool detached;
+};
+
+static CrossTaskMidRemapContext *cross_task_mid_remap_ctx = nullptr;
+
+static void detach_remapping_uart_tx(void *arg) {
+  CrossTaskMidRemapContext *ctx = static_cast<CrossTaskMidRemapContext *>(arg);
+  ctx->detached = perimanClearPinBus(ctx->tx_pin);
+  xSemaphoreGive(ctx->done);
+  vTaskDelete(NULL);
+}
+
+static bool cross_task_rx_deinit_during_uart_remap(void *bus) {
+  CrossTaskMidRemapContext *ctx = cross_task_mid_remap_ctx;
+  if (bus != ctx->uart_bus || ctx->invoked) {
+    return ctx->rx_deinit(bus);
+  }
+  ctx->invoked = true;
+  if (xTaskCreate(detach_remapping_uart_tx, "uart_mid_det", 4096, ctx, 1, NULL) != pdPASS) {
+    return false;
+  }
+  if (xSemaphoreTake(ctx->done, pdMS_TO_TICKS(2000)) != pdTRUE) {
+    log_e("Timed out detaching remapping UART TX from worker task");
+    abort();
+  }
+  return ctx->rx_deinit(bus);
+}
+
+void cross_task_mid_remap_detach_test(void) {
+  UARTTestConfig &config = *uart_test_configs[0];
+  TEST_ASSERT_TRUE(config.serial);
+
+  const int8_t old_rx = uart_get_RxPin(config.uart_num);
+  const int8_t old_tx = uart_get_TxPin(config.uart_num);
+  TEST_ASSERT_TRUE(old_rx >= 0 && old_tx >= 0 && old_rx != old_tx);
+  TEST_ASSERT_TRUE(NEW_RX1 != old_rx && NEW_RX1 != old_tx);
+
+  pinMode(NEW_RX1, INPUT);
+  CrossTaskMidRemapContext ctx = {};
+  ctx.uart_bus = perimanGetPinBus(old_rx, ESP32_BUS_TYPE_UART_RX);
+  ctx.rx_deinit = perimanGetBusDeinit(ESP32_BUS_TYPE_UART_RX);
+  ctx.tx_pin = old_tx;
+  ctx.done = xSemaphoreCreateBinary();
+  TEST_ASSERT_NOT_NULL(ctx.uart_bus);
+  TEST_ASSERT_TRUE(ctx.rx_deinit != nullptr);
+  TEST_ASSERT_NOT_NULL(ctx.done);
+
+  cross_task_mid_remap_ctx = &ctx;
+  bool installed = perimanSetBusDeinit(ESP32_BUS_TYPE_UART_RX, cross_task_rx_deinit_during_uart_remap);
+  bool remapped = installed && config.serial.setPins(NEW_RX1, -1);
+
+  // Restore callback and release resources before Unity assertions.
+  bool restored = perimanSetBusDeinit(ESP32_BUS_TYPE_UART_RX, ctx.rx_deinit);
+  cross_task_mid_remap_ctx = nullptr;
+  vSemaphoreDelete(ctx.done);
+
+  TEST_ASSERT_TRUE(installed && restored);
+  TEST_ASSERT_TRUE(ctx.invoked);
+  TEST_ASSERT_TRUE(ctx.detached);
+  TEST_ASSERT_TRUE(remapped);
+  // Worker detached old TX while RX was moving to NEW_RX1: driver stays installed on (NEW_RX1, -1).
+  TEST_ASSERT_TRUE(config.serial);
+  TEST_ASSERT_EQUAL(NEW_RX1, uart_get_RxPin(config.uart_num));
+  TEST_ASSERT_EQUAL(-1, uart_get_TxPin(config.uart_num));
+  TEST_ASSERT_EQUAL(ESP32_BUS_TYPE_INIT, perimanGetPinBusType(old_rx));
+  TEST_ASSERT_EQUAL(ESP32_BUS_TYPE_INIT, perimanGetPinBusType(old_tx));
+  TEST_ASSERT_EQUAL(ESP32_BUS_TYPE_UART_RX, perimanGetPinBusType(NEW_RX1));
+}
+
 // This test checks that moving both UART RX and TX pins to another UART terminates the source UART
 void inter_uart_pin_move_test(void) {
   if (TEST_UART_NUM < 2) {
@@ -1267,6 +1499,9 @@ void setup() {
   RUN_TEST(periman_test);
   RUN_TEST(change_pins_test);
   RUN_TEST(irda_mode_test);
+  RUN_TEST(concurrent_uart_pin_detach_test);
+  RUN_TEST(mid_remap_detach_test);
+  RUN_TEST(cross_task_mid_remap_detach_test);
   RUN_TEST(inter_uart_pin_move_test);
   RUN_TEST(same_uart_pin_swap_test);
   RUN_TEST(move_rx_tx_to_cts_rts_test);
