@@ -33,7 +33,7 @@ and L2CAP-dependent phases self-skip on targets/builds without support.
 | 7 | descriptor_read_write | user description + presentation format descriptors + descriptor value supplied per read by `onRead` (short and 512-byte long reads) |
 | 8 | write_no_response | write-without-response path + **queued burst payload integrity** |
 | 9 | server_disconnect | server-initiated disconnect + client reconnect |
-| 10 | security | Numeric Comparison pairing, matching passkey, secure read |
+| 10 | security | Numeric Comparison pairing, matching passkey, secure read, `startSecurity` live/invalid-handle + Just Works (`mitm=false`) non-authenticated key, `onIdentity` dedupe + `CONNECT,MTU,IDENTITY` order, Just Works and peripheral-initiated `SMP Security Request` mid-pairing link drops reporting `onAuthenticationComplete` on both peers matching the link's encryption state at drop, an advertised OOB AuthReq bit not fabricating a failure on a connection that never paired, and `deleteBond()` inside `BLEClient::onConnect` unpairing and disconnecting without deadlocking or fabricating `onAuthenticationComplete` while an unrelated async remove-bond completion does not prematurely wake a subsequent synchronous `deleteBond()` |
 | 11 | ble5_phy_dle | PHY update + data-length extension (BLE5) |
 | 12 | reconnect | repeated connect/disconnect + Bluedroid app-id boundary stress + NimBLE `nimbleRef` keepalive vs `disconnectSync.give()` (Bluedroid reports `supported=0`) |
 | 13 | blestream | NUS ownership rejection, failed-client-begin paired connect/disconnect callbacks, writeTo/onData/peers, ping/pong, peek, bulk, full `end()` cleanup + re-begin, disconnect-race terminal handling, callback-context `end()` vs in-flight `writeChunks` handle reset, callback-context `end()` deferral/restart, final-public-owner destruction from a stack callback, deterministic worker/teardown failure recovery with admission held closed, and partial-start cleanup ownership/recovery |
@@ -63,7 +63,8 @@ and L2CAP-dependent phases self-skip on targets/builds without support.
 | 36 | directed_adv_and_oob | directed high-duty advertising with a non-zero InitA (`setDirectedAddress`) connects within 1.28 s; directed `start()` without a peer is `InvalidParam`; legacy OOB (`BLE_SM_IOACT_OOB`) and OOB-SC pairing are rejected (no encryption, no bond) |
 | 37 | l2cap_full_mtu | one L2CAP CoC channel at MTU 512 with two concurrent writer tasks exchanging patterned full-MTU SDUs while server-channel callbacks are concurrently re-bound (regression for server SDU pool sizing, TX mbuf ownership, and `chan->mtx` callback locking; packaged NimBLE `COC_MAX_NUM=1` cannot open two channels) |
 | 38 | bonded_cccd_persistence | bonded CCCD persistence and restoration (Core Spec Vol 3, Part G, §3.3.3.3): unbonded CCCDs do not persist across reconnect; pre-bond and post-bond CCCD writes persist, read `0x0000` on unencrypted reconnect, and restore on LTK re-encryption with `onIdentity` → `onAuthenticationComplete` → `onSubscribe` ordering and live notify/indicate delivery without re-subscribing; unsubscribe + Indicate-only updates survive `BLE.end(false)`/`BLE.begin()` from NVS and back-to-back bonded reconnects without stack restart; `deleteBond()` and `deleteAllBonds()` purge persisted CCCDs, while bond-store query failures and post-`BLE.end(false)` calls preserve them |
-| 39 | memory_release | heap reclaimed on release; reinit blocked while released |
+| 39 | multi_service | independent GATT services in one table (Environmental Sensing + Device Information + custom control): client discovers all three, duplicate DIS UUID instances via `instId`, service-scoped lookup of a shared characteristic UUID, write isolation across services, notify on one service while reading/writing another, `getValue`/`setValue` by service+characteristic UUID, and advertising of every primary UUID |
+| 40 | memory_release | heap reclaimed on release; reinit blocked while released |
 
 Phase 20 also runs a single-device regression guard for the advertisement-data
 payload limits: a too-long complete name must degrade to a Shortened Local Name
@@ -147,8 +148,9 @@ payload.
 - NVS is erased at startup to ensure fresh pairing on every run.
 - Authentication is triggered on-demand (when reading the secure characteristic) rather than on connect, ensuring consistent ordering across Bluedroid and NimBLE.
 - The test verifies PIN match between server and client via assertion.
-- BLE5 phases (2, 11, 24, 26, 27, 34) and L2CAP (14, 28) self-skip on targets or builds without support, so the suite runs unchanged on non-BLE5 silicon.
+- BLE5 phases (2, 11, 24, 26, 27, 34) and L2CAP (14, 28, 37) self-skip on targets or builds without support, so the suite runs unchanged on non-BLE5 silicon. If only one DUT has L2CAP CoC (mixed NimBLE/Bluedroid), pytest aborts the capable peer with `PHASE{n}_SKIP` so it does not wait out the CoC disconnect budget.
 - The conn-param reject phase (29) self-skips on Bluedroid, which negotiates connection-parameter updates inside L2CAP and exposes no application pre-accept hook.
+- Mixed NimBLE/Bluedroid pairs (either DUT as server) must pass the shared GATT/GAP/SMP phases. Phase 35's public `stop()` leaves GAP idle on both backends (`advertiseOnDisconnect` restart is canceled). The sketch then calls `start()` itself so the Bluedroid-client `terminalShutdown` reconnect can find the server; that restart is sketch procedure, not a NimBLE/Bluedroid advertising divergence.
 
 ## Host stack logging
 

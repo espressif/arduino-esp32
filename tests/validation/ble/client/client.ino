@@ -44,6 +44,16 @@ static const BLEUUID writableDescUUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a45");
 static const BLEUUID bondCccdSvcUUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a50");
 static const BLEUUID bondCccdNotifyUUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a51");
 static const BLEUUID bondCccdBothUUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a52");
+// Phase 39: independent multi-service GATT (ESS + DIS + custom control).
+static const BLEUUID msEnvSvcUUID((uint16_t)0x181A);
+static const BLEUUID msTempChrUUID((uint16_t)0x2A6E);
+static const BLEUUID msHumChrUUID((uint16_t)0x2A6F);
+static const BLEUUID msDisSvcUUID((uint16_t)0x180A);
+static const BLEUUID msFwChrUUID((uint16_t)0x2A26);
+static const BLEUUID msMfrChrUUID((uint16_t)0x2A29);
+static const BLEUUID msCtrlSvcUUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a60");
+static const BLEUUID msCtrlRwUUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a61");
+static const BLEUUID msLabelChrUUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a62");
 // Defined before any function so the Arduino preprocessor's injected prototypes
 // can name this type (it inserts them above the first function).
 struct LongReadJob {
@@ -174,8 +184,18 @@ volatile bool clientConnParamsReqFired = false;
 volatile bool clientRejectPairing = false;
 volatile bool clientAuthCompleteFired = false;
 volatile bool clientLastAuthSuccess = false;
+std::atomic<uint32_t> clientAuthCompleteCount{0};
+std::atomic<bool> clientLastDisconnectEncrypted{false};
+std::atomic<bool> phase10DeleteBondOnConnectArmed{false};
+std::atomic<bool> phase10DeleteBondOnConnectFired{false};
+std::atomic<bool> phase10DeleteBondOnConnectOk{false};
 volatile bool phase23ReAdvGo = false;
 volatile bool phase10MitmClientGo = false;
+volatile bool phase10JwDropClientGo = false;
+volatile bool phase10SecReqDropClientGo = false;
+volatile bool phase10DeleteBondConnectClientGo = false;
+volatile bool phase10DeleteBondConnectReconnectGo = false;
+volatile bool phase10OobNoPairingClientGo = false;
 volatile bool phase23ReAdvDisc = false;
 volatile bool phase20OszStart = false;
 volatile bool phase36ConnectGo = false;
@@ -200,8 +220,12 @@ volatile bool phase28StallGo = false;
 volatile bool phase28CleanupGo = false;
 volatile bool phase28StldGo = false;
 volatile bool phase28EndGo = false;
+volatile bool phase28Skip = false;
+volatile bool phase37Skip = false;
 volatile bool phase35DisconnectGo = false;
 volatile bool phase35ReadRemoveGo = false;
+volatile bool phase35TerminalGo = false;
+volatile bool phase35StreamClientGo = false;
 volatile bool phase35StreamReleaseGo = false;
 static void recordClientEvent(const char *tag) {
   int n = clientOrderN;
@@ -246,10 +270,18 @@ void checkSerial() {
         phase28StldGo = true;
       } else if (buf == "PHASE28_END_GO") {
         phase28EndGo = true;
+      } else if (buf == "PHASE28_SKIP") {
+        phase28Skip = true;
+      } else if (buf == "PHASE37_SKIP") {
+        phase37Skip = true;
       } else if (buf == "PHASE35_DISCONNECT_GO") {
         phase35DisconnectGo = true;
       } else if (buf == "PHASE35_READ_REMOVE_GO") {
         phase35ReadRemoveGo = true;
+      } else if (buf == "PHASE35_TERMINAL_GO") {
+        phase35TerminalGo = true;
+      } else if (buf == "PHASE35_STREAM_CLIENT_GO") {
+        phase35StreamClientGo = true;
       } else if (buf == "PHASE35_STREAM_RELEASE_GO") {
         phase35StreamReleaseGo = true;
       } else if (buf == "PHASE23_READV_GO") {
@@ -258,6 +290,16 @@ void checkSerial() {
         phase23ReAdvDisc = true;
       } else if (buf == "PHASE10_MITM_CLIENT_GO") {
         phase10MitmClientGo = true;
+      } else if (buf == "PHASE10_JW_DROP_CLIENT_GO") {
+        phase10JwDropClientGo = true;
+      } else if (buf == "PHASE10_SEC_REQ_DROP_CLIENT_GO") {
+        phase10SecReqDropClientGo = true;
+      } else if (buf == "PHASE10_DELETE_BOND_CONNECT_CLIENT_GO") {
+        phase10DeleteBondConnectClientGo = true;
+      } else if (buf == "PHASE10_DELETE_BOND_CONNECT_RECONNECT_GO") {
+        phase10DeleteBondConnectReconnectGo = true;
+      } else if (buf == "PHASE10_OOB_NO_PAIRING_CLIENT_GO") {
+        phase10OobNoPairingClientGo = true;
       } else if (buf == "PHASE20_OSZ_START") {
         phase20OszStart = true;
       } else if (buf == "PHASE36_CONNECT_GO") {
@@ -737,7 +779,7 @@ bool phase_ble5_scan() {
 
 // ======================== Phase 3+ — GATT Client =============================
 
-bool scanForServer() {
+bool scanForServer(volatile bool *skipFlag) {
   bool found = false;
   BLEScan scan = BLE.getScan();
   scan.onResult([&](BLEAdvertisedDevice dev) {
@@ -762,14 +804,26 @@ bool scanForServer() {
   });
 
   for (int attempt = 1; attempt <= 5 && !found; attempt++) {
+    checkSerial();
+    if (skipFlag && *skipFlag) {
+      break;
+    }
     Serial.printf("[CLIENT] Scanning (attempt %d)...\n", attempt);
     (void)scan.startBlocking(5000);
+    checkSerial();
+    if (skipFlag && *skipFlag) {
+      break;
+    }
     if (!found) {
       delay(200);
     }
   }
   scan.resetCallbacks();
   return found;
+}
+
+bool scanForServer() {
+  return scanForServer(nullptr);
 }
 
 static void waitForHostGo(volatile bool &flag, uint32_t timeoutMs) {
@@ -779,6 +833,30 @@ static void waitForHostGo(volatile bool &flag, uint32_t timeoutMs) {
     delay(10);
   }
 }
+
+#if BLE_L2CAP_SUPPORTED
+// Mixed NimBLE/Bluedroid: pytest sends PHASE{n}_SKIP when the peer has no CoC.
+static bool sleepOrSkip(uint32_t timeoutMs, volatile bool &skip) {
+  uint32_t start = millis();
+  while (!skip && (millis() - start) < timeoutMs) {
+    checkSerial();
+    delay(10);
+  }
+  return skip;
+}
+
+static bool waitFlagOrSkip(volatile bool &flag, volatile bool &skip, uint32_t timeoutMs) {
+  uint32_t start = millis();
+  while (!flag && !skip) {
+    checkSerial();
+    if (timeoutMs != 0 && (millis() - start) >= timeoutMs) {
+      break;
+    }
+    delay(10);
+  }
+  return skip;
+}
+#endif
 
 void setup() {
   Serial.begin(115200);
@@ -840,19 +918,25 @@ void setup() {
     Serial.printf("[CLIENT] PassKeyRequest -> %06lu\n", (unsigned long)PASSKEY_ENTRY_STATIC);
     return PASSKEY_ENTRY_STATIC;
   });
-  sec.onAuthenticationComplete([](const BLEConnInfo &conn, bool success) {
+  sec.onAuthenticationComplete([](const BLEConnInfo &, bool success) {
     Serial.printf("[CLIENT] Authentication complete success=%d\n", (int)success);
     clientAuthCompleteFired = true;
     clientLastAuthSuccess = success;
+    clientAuthCompleteCount.fetch_add(1, std::memory_order_relaxed);
   });
 
   // Callback helpers installed on every BLEClient we create so phase 16
   // can assert MTU + conn-params events fired on the client side too.
   auto installClientCallbacks = [](BLEClient c) {
-    c.onConnect([](BLEClient, const BLEConnInfo &) {
+    c.onConnect([](BLEClient, const BLEConnInfo &conn) {
       syncPhaseFromHost();
       clientConnectFired = true;
       recordClientEvent("CONNECT");
+      if (phase10DeleteBondOnConnectArmed.exchange(false, std::memory_order_acq_rel)) {
+        BTStatus ds = BLE.getSecurity().deleteBond(conn.getAddress());
+        phase10DeleteBondOnConnectOk.store(static_cast<bool>(ds), std::memory_order_release);
+        phase10DeleteBondOnConnectFired.store(true, std::memory_order_release);
+      }
     });
     c.onMtuChanged([](BLEClient, const BLEConnInfo &, uint16_t mtu) {
       syncPhaseFromHost();
@@ -877,11 +961,12 @@ void setup() {
       clientIdentityCount = clientIdentityCount + 1;
       recordClientEvent("IDENTITY");
     });
-    c.onDisconnect([](BLEClient &cl, const BLEConnInfo &, uint8_t) {
+    c.onDisconnect([](BLEClient &cl, const BLEConnInfo &conn, uint8_t) {
       syncPhaseFromHost();
       // DESIGN ordering: connection state and the discovered tree are
       // torn down before onDisconnect is delivered.
       clientDisconnectTornDown = !cl.isConnected() && cl.getServices().empty();
+      clientLastDisconnectEncrypted.store(conn.isEncrypted(), std::memory_order_release);
     });
   };
 
@@ -1117,8 +1202,10 @@ void setup() {
   // keep logs both truthful and deterministically ordered (and identical
   // across NimBLE and Bluedroid), the callback only captures the payload and
   // signals; all logging is driven from this task in the intended sequence.
-  volatile bool notifReceived = false;
-  volatile bool indicReceived = false;
+  // The flag is the publication point for the payload String: release on store,
+  // acquire on read, so the reader never touches a half-written String.
+  std::atomic<bool> notifReceived{false};
+  std::atomic<bool> indicReceived{false};
   String notifPayload;
   String indicPayload;
   // The first indication is followed by a burst of 4 the server sends back to back.
@@ -1131,7 +1218,8 @@ void setup() {
     [&notifReceived, &notifPayload](BLERemoteCharacteristic chr, const uint8_t *data, size_t length, BLESubscription) {
       syncPhaseFromHost();
       notifPayload = String((const char *)data, length);
-      notifReceived = true;
+      // Release publishes the payload written above to the reader task.
+      notifReceived.store(true, std::memory_order_release);
     }
   );
   if (subStatus) {
@@ -1142,11 +1230,11 @@ void setup() {
 
   {
     unsigned long start = millis();
-    while (!notifReceived && (millis() - start < 30000)) {
+    while (!notifReceived.load(std::memory_order_acquire) && (millis() - start < 30000)) {
       delay(100);
     }
   }
-  if (notifReceived) {
+  if (notifReceived.load(std::memory_order_acquire)) {
     Serial.printf("[CLIENT] Notification received: %s\n", notifPayload.c_str());
   }
   BLERemoteDescriptor notifyCccd = notifyChr.getDescriptor(BLEUUID((uint16_t)0x2902));
@@ -1164,14 +1252,15 @@ void setup() {
     BLESubscription::Indicate,
     [&indicReceived, &indicPayload, &indicLog, &indicCount](BLERemoteCharacteristic chr, const uint8_t *data, size_t length, BLESubscription) {
       syncPhaseFromHost();
-      int n = indicCount;
+      int n = indicCount.load(std::memory_order_acquire);
       if (n == 0) {
         indicPayload = String((const char *)data, length);
-        indicReceived = true;
+        // Release publishes indicPayload to the reader task.
+        indicReceived.store(true, std::memory_order_release);
       }
       if (n < kIndicMax) {
         indicLog[n] = String((const char *)data, length);
-        indicCount = n + 1;
+        indicCount.store(n + 1, std::memory_order_release);
       }
     }
   );
@@ -1183,16 +1272,16 @@ void setup() {
 
   {
     unsigned long start = millis();
-    while (!indicReceived && (millis() - start < 30000)) {
+    while (!indicReceived.load(std::memory_order_acquire) && (millis() - start < 30000)) {
       delay(100);
     }
   }
-  if (indicReceived) {
+  if (indicReceived.load(std::memory_order_acquire)) {
     Serial.printf("[CLIENT] Indication received: %s\n", indicPayload.c_str());
   }
   {
     unsigned long start = millis();
-    while (indicCount < kIndicMax && (millis() - start < 10000)) {
+    while (indicCount.load(std::memory_order_acquire) < kIndicMax && (millis() - start < 10000)) {
       delay(50);
     }
     String burst;
@@ -1615,6 +1704,202 @@ void setup() {
       mitmStrict = strcmp(BLE.getStackName(), "Bluedroid") != 0;
 #endif
       Serial.printf("[CLIENT] Phase10 noMitm enc=%d auth=%d strict=%d\n", (int)noMitmEnc, (int)noMitmAuth, (int)mitmStrict);
+
+      // Leg 3 (Just Works mid-pairing ACL drop): neither peer fires PASSKEY_ACTION
+      // in Just Works. Dropping the link mid-pairing must still report
+      // onAuthenticationComplete(false) on both peers and wake waitForAuthenticationComplete.
+      waitForHostGo(phase10JwDropClientGo, 25000);
+      {
+        client.disconnect();
+        delay(250);
+        (void)secNoMitm.deleteAllBonds();
+        secNoMitm.setAuthenticationMode(true, false, true);
+        client = BLE.createClient();
+        installClientCallbacks(client);
+        BTStatus jwConn = BTStatus::Fail;
+        for (int attempt = 0; attempt < 6 && !jwConn; attempt++) {
+          jwConn = client.connect(targetAddr);
+          if (!jwConn) {
+            delay(300);
+          }
+        }
+        clientAuthCompleteFired = false;
+        clientLastAuthSuccess = true;
+        clientLastDisconnectEncrypted.store(false, std::memory_order_release);
+        struct AuthWaitJob {
+          std::atomic<bool> started{false};
+          std::atomic<bool> done{false};
+          bool ok{true};
+          uint32_t elapsedMs{3000};
+        };
+        static AuthWaitJob jwWaitJob;
+        jwWaitJob.started.store(false, std::memory_order_relaxed);
+        jwWaitJob.done.store(false, std::memory_order_relaxed);
+        jwWaitJob.ok = true;
+        jwWaitJob.elapsedMs = 3000;
+        bool waiterCreated = jwConn
+                             && xTaskCreate(
+                                  [](void *arg) {
+                                    auto *job = static_cast<AuthWaitJob *>(arg);
+                                    unsigned long t0 = millis();
+                                    job->started.store(true, std::memory_order_release);
+                                    job->ok = BLE.getSecurity().waitForAuthenticationComplete(3000);
+                                    job->elapsedMs = millis() - t0;
+                                    job->done.store(true, std::memory_order_release);
+                                    vTaskDelete(nullptr);
+                                  },
+                                  "jw-auth-wait", 4096, &jwWaitJob, 1, nullptr
+                                ) == pdPASS;
+        unsigned long waitStart = millis() + 500;
+        while (waiterCreated && !jwWaitJob.started.load(std::memory_order_acquire) && millis() < waitStart) {
+          delay(1);
+        }
+        delay(5);
+        BTStatus jwStart = jwConn ? secNoMitm.startSecurity(client.getConnInfo()) : BTStatus::NotConnected;
+        if (jwConn) {
+          client.disconnect();
+        }
+        unsigned long jobDeadline = millis() + 4000;
+        while (waiterCreated && !jwWaitJob.done.load(std::memory_order_acquire) && millis() < jobDeadline) {
+          delay(10);
+        }
+        delay(100);
+        Serial.printf(
+          "[CLIENT] Phase10 jwDrop start=%d encAtDrop=%d authFired=%d authSuccess=%d waitCreated=%d waitDone=%d waitOk=%d waitMs=%lu bonds=%u\n",
+          (int)(bool)jwStart, (int)clientLastDisconnectEncrypted.load(std::memory_order_acquire), (int)clientAuthCompleteFired, (int)clientLastAuthSuccess,
+          (int)waiterCreated, (int)jwWaitJob.done.load(std::memory_order_acquire), (int)jwWaitJob.ok, (unsigned long)jwWaitJob.elapsedMs,
+          (unsigned)secNoMitm.getBondedDevices().size()
+        );
+      }
+
+      // Leg 4 (unbonded Peripheral SMP Security Request aborted by immediate
+      // disconnect): when an unbonded peripheral sends Security Request and the
+      // ACL drops mid-pairing, both peers deliver onAuthenticationComplete.
+      waitForHostGo(phase10SecReqDropClientGo, 25000);
+      {
+        (void)secNoMitm.deleteAllBonds();
+        secNoMitm.setAuthenticationMode(true, false, true);
+        clientAuthCompleteFired = false;
+        clientLastAuthSuccess = true;
+        clientLastDisconnectEncrypted.store(false, std::memory_order_release);
+        client = BLE.createClient();
+        installClientCallbacks(client);
+        BTStatus sdConn = BTStatus::Fail;
+        for (int attempt = 0; attempt < 6 && !sdConn; attempt++) {
+          sdConn = client.connect(targetAddr);
+          if (!sdConn) {
+            delay(300);
+          }
+        }
+        bool sdTriggered = false;
+        if (sdConn) {
+          BLERemoteService svc = client.getService(serviceUUID);
+          if (svc) {
+            BLERemoteCharacteristic dc = svc.getCharacteristic(dynamicReadCharUUID);
+            if (dc) {
+              String val = dc.readValue();
+              sdTriggered = (val.length() > 0);
+            }
+          }
+          client.disconnect();
+          unsigned long sdSettle = millis() + 2000;
+          while (!clientAuthCompleteFired && millis() < sdSettle) {
+            delay(5);
+          }
+        }
+        Serial.printf(
+          "[CLIENT] Phase10 secReqDrop connected=%d triggered=%d encAtDrop=%d authFired=%d authSuccess=%d bonds=%u\n", (int)(bool)sdConn, (int)sdTriggered,
+          (int)clientLastDisconnectEncrypted.load(std::memory_order_acquire), (int)clientAuthCompleteFired, (int)clientLastAuthSuccess,
+          (unsigned)secNoMitm.getBondedDevices().size()
+        );
+      }
+
+      // Leg 5 (OOB advertised, no pairing): a connection that never starts pairing
+      // must not report an authentication failure when it disconnects.
+      waitForHostGo(phase10OobNoPairingClientGo, 25000);
+      {
+        (void)secNoMitm.deleteAllBonds();
+        secNoMitm.setAuthenticationMode(true, true, true);
+        clientAuthCompleteFired = false;
+        clientLastAuthSuccess = true;
+        client = BLE.createClient();
+        installClientCallbacks(client);
+        BTStatus npConn = BTStatus::Fail;
+        for (int attempt = 0; attempt < 6 && !npConn; attempt++) {
+          npConn = client.connect(targetAddr);
+          if (!npConn) {
+            delay(300);
+          }
+        }
+        delay(150);
+        client.disconnect();
+        delay(400);
+        Serial.printf("[CLIENT] Phase10 oobNoPairing connected=%d authFired=%d\n", (int)(bool)npConn, (int)clientAuthCompleteFired);
+      }
+
+      // Leg 6 (deleteBond() called from BLEClient::onConnect on a live bonded
+      // link): unpairing tears down the ACL without deadlocking or fabricating
+      // onAuthenticationComplete on DISCONNECT.
+      waitForHostGo(phase10DeleteBondConnectClientGo, 25000);
+      {
+        (void)secNoMitm.deleteAllBonds();
+        secNoMitm.setAuthenticationMode(true, false, true);
+        clientAuthCompleteFired = false;
+        clientLastAuthSuccess = false;
+        client = BLE.createClient();
+        installClientCallbacks(client);
+        BTStatus dbFirstConn = BTStatus::Fail;
+        for (int attempt = 0; attempt < 6 && !dbFirstConn; attempt++) {
+          dbFirstConn = client.connect(targetAddr);
+          if (!dbFirstConn) {
+            delay(300);
+          }
+        }
+        bool dbBonded = false;
+        if (dbFirstConn) {
+          (void)secNoMitm.startSecurity(client.getConnInfo());
+          unsigned long dbBondWait = millis() + 15000;
+          while ((!clientAuthCompleteFired || !client.getConnInfo().isEncrypted()) && millis() < dbBondWait) {
+            checkSerial();
+            delay(20);
+          }
+          dbBonded = clientAuthCompleteFired && clientLastAuthSuccess && client.getConnInfo().isEncrypted() && !secNoMitm.getBondedDevices().empty();
+          client.disconnect();
+          delay(300);
+        }
+
+        waitForHostGo(phase10DeleteBondConnectReconnectGo, 20000);
+        clientAuthCompleteFired = false;
+        clientLastAuthSuccess = true;
+        phase10DeleteBondOnConnectFired.store(false, std::memory_order_release);
+        phase10DeleteBondOnConnectOk.store(false, std::memory_order_release);
+        client = BLE.createClient();
+        installClientCallbacks(client);
+        if (dbBonded) {
+          phase10DeleteBondOnConnectArmed.store(true, std::memory_order_release);
+          for (int attempt = 0; attempt < 6 && !phase10DeleteBondOnConnectFired.load(std::memory_order_acquire); attempt++) {
+            BTStatus dbReconn = client.connect(targetAddr);
+            if (!dbReconn && !phase10DeleteBondOnConnectFired.load(std::memory_order_acquire)) {
+              delay(300);
+            }
+          }
+          phase10DeleteBondOnConnectArmed.store(false, std::memory_order_release);
+          unsigned long dbDiscWait = millis() + 10000;
+          while (client.isConnected() && millis() < dbDiscWait) {
+            delay(10);
+          }
+          delay(500);
+        }
+        bool dbDisconnected = !client.isConnected();
+        unsigned dbBondsAfter = static_cast<unsigned>(secNoMitm.getBondedDevices().size());
+        (void)secNoMitm.deleteAllBonds();
+        Serial.printf(
+          "[CLIENT] Phase10 deleteBondConnect bonded=%d cbFired=%d deleteOk=%d disconnected=%d bondsAfter=%u authFired=%d\n", (int)dbBonded,
+          (int)phase10DeleteBondOnConnectFired.load(std::memory_order_acquire), (int)phase10DeleteBondOnConnectOk.load(std::memory_order_acquire),
+          (int)dbDisconnected, dbBondsAfter, (int)clientAuthCompleteFired
+        );
+      }
+
       // Restore the authenticated default and a live link for phase 11.
       secNoMitm.setAuthenticationMode(true, true, true);
       (void)secNoMitm.deleteAllBonds();
@@ -2290,7 +2575,16 @@ void setup() {
     BLEClient pc = BLE.createClient();
     installClientCallbacks(pc);
     pc.setMTU(247);  // non-default to force MTU exchange on connect
-    BTStatus s = pc.connect(targetAddr);
+    // Retry like every other phase in this suite: the peer may still be
+    // restarting advertising when the host releases this phase, and a single
+    // attempt turns that transient gap into a phase failure.
+    BTStatus s = BTStatus::Fail;
+    for (int attempt = 0; attempt < 6 && !s; attempt++) {
+      s = pc.connect(targetAddr);
+      if (!s) {
+        delay(300);
+      }
+    }
     if (!s) {
       Serial.printf("[CLIENT] Phase16 connect FAILED: %s\n", s.toString());
     } else {
@@ -3617,296 +3911,297 @@ void setup() {
     bool l2cap_supported = false;
 #if BLE_L2CAP_SUPPORTED
     l2cap_supported = true;
-    // Server re-init in phase 28 may have rotated its address; rescan by name.
-    delay(1500);
-    bool found = scanForServer();
-    Serial.printf("[CLIENT] Phase28 rescan found=%d\n", (int)found);
-    if (found) {
-      BLEClient bc = BLE.createClient();
-      installClientCallbacks(bc);
-      BTStatus cs = BTStatus::Fail;
-      for (int attempt = 0; attempt < 6; attempt++) {
-        cs = bc.connect(targetAddr);
-        if (cs) {
-          break;
-        }
-        delay(500);
+    do {
+      // Server re-init in phase 28 may have rotated its address; rescan by name.
+      if (sleepOrSkip(1500, phase28Skip)) {
+        break;
       }
-      if (!cs) {
-        Serial.printf("[CLIENT] Phase28 connect FAILED: %s\n", cs.toString());
-      } else {
-        BLERemoteService stallSvc = bc.getService(serviceUUID);
-        BLERemoteCharacteristic stallChr = stallSvc ? stallSvc.getCharacteristic(rwCharUUID) : BLERemoteCharacteristic();
-        static const uint8_t stallCommand[] = "STALL_L2CAP";
-        BTStatus stallWrite = stallChr ? stallChr.writeValue(stallCommand, sizeof(stallCommand) - 1, false) : BTStatus::NotFound;
-        Serial.printf("[CLIENT] Phase28 stall armed write=%d\n", (int)(bool)stallWrite);
-        while (!phase28StallGo) {
-          checkSerial();
-          delay(10);
-        }
-        unsigned long timeoutStart = millis();
-        BLEL2CAPChannel abandoned = BLE.connectL2CAP(bc.getHandle(), 0x0080, 256);
-        unsigned long timeoutElapsed = millis() - timeoutStart;
-        if (abandoned) {
-          abandoned.disconnect();
-        }
-        Serial.printf("[CLIENT] Phase28 timeout returned empty=%d elapsed=%lu\n", (int)!abandoned, timeoutElapsed);
-        while (!phase28CleanupGo) {
-          checkSerial();
-          delay(10);
-        }
-        bool abandonedClean = stallWrite && !abandoned && timeoutElapsed >= 4500 && timeoutElapsed <= 6500 && heap_caps_check_integrity_all(true);
-        Serial.printf("[CLIENT] Phase28 abandoned clean=%d elapsed=%lu write=%d\n", (int)abandonedClean, timeoutElapsed, (int)(bool)stallWrite);
-
-        BLEL2CAPChannel channel;
-        for (int attempt = 0; attempt < 4 && !channel; attempt++) {
-          channel = BLE.connectL2CAP(bc.getHandle(), 0x0080, 256);
-          if (!channel) {
-            delay(250);
+      bool found = scanForServer(&phase28Skip);
+      Serial.printf("[CLIENT] Phase28 rescan found=%d\n", (int)found);
+      if (phase28Skip) {
+        break;
+      }
+      if (found) {
+        BLEClient bc = BLE.createClient();
+        installClientCallbacks(bc);
+        BTStatus cs = BTStatus::Fail;
+        for (int attempt = 0; attempt < 6; attempt++) {
+          cs = bc.connect(targetAddr);
+          if (cs) {
+            break;
           }
+          delay(500);
         }
-        if (!channel || !channel.isConnected()) {
-          Serial.println("[CLIENT] Phase28 L2CAP open FAILED");
+        if (!cs) {
+          Serial.printf("[CLIENT] Phase28 connect FAILED: %s\n", cs.toString());
         } else {
-          volatile bool got = false;
-          String rx;
-          channel.onData([&](BLEL2CAPChannel ch, const uint8_t *data, size_t len) {
-            syncPhaseFromHost();
-            rx = String((const char *)data, len);
-            got = true;
-          });
-          Serial.println("[CLIENT] Phase28 L2CAP channel connected");
-          // Bulk payload exceeds the peer CoC MTU (256); write() segments it
-          // and waits for COC_TX_UNSTALLED between chunks.
-          static uint8_t bulk[2000];
-          for (size_t i = 0; i < sizeof(bulk); i++) {
-            bulk[i] = (uint8_t)('A' + (i % 26));
+          BLERemoteService stallSvc = bc.getService(serviceUUID);
+          BLERemoteCharacteristic stallChr = stallSvc ? stallSvc.getCharacteristic(rwCharUUID) : BLERemoteCharacteristic();
+          static const uint8_t stallCommand[] = "STALL_L2CAP";
+          BTStatus stallWrite = stallChr ? stallChr.writeValue(stallCommand, sizeof(stallCommand) - 1, false) : BTStatus::NotFound;
+          Serial.printf("[CLIENT] Phase28 stall armed write=%d\n", (int)(bool)stallWrite);
+          if (waitFlagOrSkip(phase28StallGo, phase28Skip, 0)) {
+            break;
           }
-          BTStatus ws = channel.write(bulk, sizeof(bulk));
-          Serial.printf("[CLIENT] Phase28 bulk sent ok=%d bytes=%u\n", (int)(bool)ws, (unsigned)sizeof(bulk));
-          unsigned long rstart = millis();
-          while (!got && (millis() - rstart < 15000)) {
-            delay(20);
+          unsigned long timeoutStart = millis();
+          BLEL2CAPChannel abandoned = BLE.connectL2CAP(bc.getHandle(), 0x0080, 256);
+          unsigned long timeoutElapsed = millis() - timeoutStart;
+          if (abandoned) {
+            abandoned.disconnect();
           }
-          unsigned long ackTotal = 0;
-          bool bulkAck = false;
-          if (got) {
-            rx.trim();
-            if (rx.startsWith("P28BULK:")) {
-              ackTotal = (unsigned long)rx.substring(8).toInt();
-              bulkAck = (ackTotal == sizeof(bulk));
+          Serial.printf("[CLIENT] Phase28 timeout returned empty=%d elapsed=%lu\n", (int)!abandoned, timeoutElapsed);
+          if (waitFlagOrSkip(phase28CleanupGo, phase28Skip, 0)) {
+            break;
+          }
+          bool abandonedClean = stallWrite && !abandoned && timeoutElapsed >= 4500 && timeoutElapsed <= 6500 && heap_caps_check_integrity_all(true);
+          Serial.printf("[CLIENT] Phase28 abandoned clean=%d elapsed=%lu write=%d\n", (int)abandonedClean, timeoutElapsed, (int)(bool)stallWrite);
+
+          BLEL2CAPChannel channel;
+          for (int attempt = 0; attempt < 4 && !channel; attempt++) {
+            channel = BLE.connectL2CAP(bc.getHandle(), 0x0080, 256);
+            if (!channel) {
+              delay(250);
             }
           }
-          Serial.printf("[CLIENT] Phase28 bulkAck ok=%d total=%lu\n", (int)bulkAck, ackTotal);
-
-          // Reconnect: drop this channel and first verify single-SDU credit
-          // stall behavior (BLE_HS_ESTALLED on an already-accepted SDU must
-          // return OK instead of timing out and duplicating on retry, while
-          // txStalled keeps the next write off the single TX slot).
-          channel.disconnect();
-          {
-            BLEL2CAPChannel chStall = BLE.connectL2CAP(bc.getHandle(), 0x0080, 256);
-            volatile bool stldGot = false;
-            String stldRx;
-            if (chStall && chStall.isConnected()) {
-              chStall.onData([&](BLEL2CAPChannel, const uint8_t *data, size_t len) {
-                syncPhaseFromHost();
-                String msg((const char *)data, len);
-                if (msg.startsWith("P28STLD:")) {
-                  stldRx = msg;
-                  stldGot = true;
-                }
-              });
-              (void)chStall.write((const uint8_t *)"STLDHOLD", 8);
-              unsigned long stldWait = millis();
-              while (!phase28StldGo && millis() - stldWait < 15000) {
-                checkSerial();
-                delay(5);
-              }
-              static uint8_t seq1[256];
-              static uint8_t seq2[256];
-              static uint8_t seq3[256];
-              memset(seq1, '1', sizeof(seq1));
-              memset(seq2, '2', sizeof(seq2));
-              memset(seq3, '3', sizeof(seq3));
-              memcpy(seq1, "STLDSEQ1", 8);
-              memcpy(seq2, "STLDSEQ2", 8);
-              memcpy(seq3, "STLDSEQ3", 8);
-
-              BLEHooks.l2cap.writeTimeoutMs.store(200, std::memory_order_release);
-              BTStatus st1 = chStall.write(seq1, sizeof(seq1));
-              BTStatus st2First = chStall.write(seq2, sizeof(seq2));
-              uint16_t stalledMtu = chStall.getMTU();
-              BTStatus st3First = chStall.write(seq3, sizeof(seq3));
-              BLEHooks.l2cap.writeTimeoutMs.store(0, std::memory_order_release);
-
-              if (st2First == BTStatus::Timeout) {
-                (void)chStall.write(seq2, sizeof(seq2));
-              }
-              BTStatus st3Retry = (st3First == BTStatus::Timeout) ? chStall.write(seq3, sizeof(seq3)) : st3First;
-
-              unsigned long ackWait = millis();
-              while (!stldGot && millis() - ackWait < 10000) {
-                delay(10);
-              }
-              unsigned long rxCount = 0;
-              unsigned long seenMask = 0;
-              unsigned long dupMask = 99;
-              if (stldGot) {
-                stldRx.trim();
-                sscanf(stldRx.c_str(), "P28STLD:%lu:%lu:%lu", &rxCount, &seenMask, &dupMask);
-              }
-              Serial.printf(
-                "[CLIENT] Phase28 stalledWrite st1=%d st2Ok=%d mtu=%u st3Timeout=%d st3RetryOk=%d rxCount=%lu seenMask=%lu dupMask=%lu\n",
-                (int)(st1 == BTStatus::OK), (int)(st2First == BTStatus::OK), (unsigned)stalledMtu, (int)(st3First == BTStatus::Timeout),
-                (int)(st3Retry == BTStatus::OK), rxCount, seenMask, dupMask
-              );
-              chStall.disconnect();
-            } else {
-              Serial.println("[CLIENT] Phase28 stalledWrite st1=0 st2Ok=0 mtu=0 st3Timeout=0 st3RetryOk=0 rxCount=0 seenMask=0 dupMask=99");
-            }
-          }
-          got = false;
-          rx = "";
-          bool reconnectOk = false;
-          bool raceClean = false;
-          bool lifecycleClean = false;
-          BLEL2CAPChannel ch2 = BLE.connectL2CAP(bc.getHandle(), 0x0080, 256);
-          if (ch2 && ch2.isConnected()) {
-            ch2.onData([&](BLEL2CAPChannel ch, const uint8_t *data, size_t len) {
+          if (!channel || !channel.isConnected()) {
+            Serial.println("[CLIENT] Phase28 L2CAP open FAILED");
+          } else {
+            volatile bool got = false;
+            String rx;
+            channel.onData([&](BLEL2CAPChannel ch, const uint8_t *data, size_t len) {
               syncPhaseFromHost();
               rx = String((const char *)data, len);
               got = true;
             });
-            ch2.write((const uint8_t *)"PING", 4);
-            unsigned long p = millis();
-            while (!got && (millis() - p < 10000)) {
+            Serial.println("[CLIENT] Phase28 L2CAP channel connected");
+            // Bulk payload exceeds the peer CoC MTU (256); write() segments it
+            // and waits for COC_TX_UNSTALLED between chunks.
+            static uint8_t bulk[2000];
+            for (size_t i = 0; i < sizeof(bulk); i++) {
+              bulk[i] = (uint8_t)('A' + (i % 26));
+            }
+            BTStatus ws = channel.write(bulk, sizeof(bulk));
+            Serial.printf("[CLIENT] Phase28 bulk sent ok=%d bytes=%u\n", (int)(bool)ws, (unsigned)sizeof(bulk));
+            unsigned long rstart = millis();
+            while (!got && (millis() - rstart < 15000)) {
               delay(20);
             }
-            rx.trim();
-            reconnectOk = got && (rx == "P28PONG");
+            unsigned long ackTotal = 0;
+            bool bulkAck = false;
+            if (got) {
+              rx.trim();
+              if (rx.startsWith("P28BULK:")) {
+                ackTotal = (unsigned long)rx.substring(8).toInt();
+                bulkAck = (ackTotal == sizeof(bulk));
+              }
+            }
+            Serial.printf("[CLIENT] Phase28 bulkAck ok=%d total=%lu\n", (int)bulkAck, ackTotal);
 
-            memcpy(phase28RacePayload, "RACE", 4);
-            for (size_t i = 4; i < sizeof(phase28RacePayload); i++) {
-              phase28RacePayload[i] = (uint8_t)('a' + (i % 26));
-            }
-            static L2CAPRaceJob writeJob;
-            static L2CAPRaceJob mtuJob;
-            static L2CAPRaceJob disconnectJob;
-            writeJob.channel = ch2;
-            writeJob.data = phase28RacePayload;
-            writeJob.len = sizeof(phase28RacePayload);
-            mtuJob.channel = ch2;
-            disconnectJob.channel = ch2;
-            writeJob.status = BTStatus::Fail;
-            mtuJob.mtu = 0;
-            disconnectJob.status = BTStatus::Fail;
-            writeJob.started = false;
-            writeJob.done = false;
-            mtuJob.started = false;
-            mtuJob.done = false;
-            disconnectJob.started = false;
-            disconnectJob.done = false;
+            // Reconnect: drop this channel and first verify single-SDU credit
+            // stall behavior (BLE_HS_ESTALLED on an already-accepted SDU must
+            // return OK instead of timing out and duplicating on retry, while
+            // txStalled keeps the next write off the single TX slot).
+            channel.disconnect();
+            {
+              BLEL2CAPChannel chStall = BLE.connectL2CAP(bc.getHandle(), 0x0080, 256);
+              volatile bool stldGot = false;
+              String stldRx;
+              if (chStall && chStall.isConnected()) {
+                chStall.onData([&](BLEL2CAPChannel, const uint8_t *data, size_t len) {
+                  syncPhaseFromHost();
+                  String msg((const char *)data, len);
+                  if (msg.startsWith("P28STLD:")) {
+                    stldRx = msg;
+                    stldGot = true;
+                  }
+                });
+                (void)chStall.write((const uint8_t *)"STLDHOLD", 8);
+                if (waitFlagOrSkip(phase28StldGo, phase28Skip, 15000)) {
+                  break;
+                }
+                static uint8_t seq1[256];
+                static uint8_t seq2[256];
+                static uint8_t seq3[256];
+                memset(seq1, '1', sizeof(seq1));
+                memset(seq2, '2', sizeof(seq2));
+                memset(seq3, '3', sizeof(seq3));
+                memcpy(seq1, "STLDSEQ1", 8);
+                memcpy(seq2, "STLDSEQ2", 8);
+                memcpy(seq3, "STLDSEQ3", 8);
 
-            bool writeCreated = xTaskCreate(l2capRaceWriteTask, "l2cap-write", 6144, &writeJob, 1, nullptr) == pdPASS;
-            unsigned long startedAt = millis();
-            while (writeCreated && !writeJob.started && millis() - startedAt < 1000) {
-              delay(1);
-            }
-            bool mtuCreated = xTaskCreate(l2capRaceMtuTask, "l2cap-mtu", 4096, &mtuJob, 1, nullptr) == pdPASS;
-            bool disconnectCreated = xTaskCreate(l2capRaceDisconnectTask, "l2cap-disc", 4096, &disconnectJob, 1, nullptr) == pdPASS;
-            bool tasksCreated = writeCreated && mtuCreated && disconnectCreated;
-            unsigned long raceAt = millis();
-            while (((writeCreated && !writeJob.done) || (mtuCreated && !mtuJob.done) || (disconnectCreated && !disconnectJob.done)) && millis() - raceAt < 15000
-            ) {
-              delay(10);
-            }
-            raceClean = tasksCreated && writeJob.done && mtuJob.done && disconnectJob.done && l2capRaceStatusClean(writeJob.status)
-                        && (mtuJob.mtu == 0 || mtuJob.mtu == 256) && l2capRaceStatusClean(disconnectJob.status) && heap_caps_check_integrity_all(true);
-            Serial.printf(
-              "[CLIENT] Phase28 race clean=%d write=%d mtu=%u disconnect=%d\n", (int)raceClean, (int)writeJob.status, (unsigned)mtuJob.mtu,
-              (int)disconnectJob.status
-            );
+                BLEHooks.l2cap.writeTimeoutMs.store(200, std::memory_order_release);
+                BTStatus st1 = chStall.write(seq1, sizeof(seq1));
+                BTStatus st2First = chStall.write(seq2, sizeof(seq2));
+                uint16_t stalledMtu = chStall.getMTU();
+                BTStatus st3First = chStall.write(seq3, sizeof(seq3));
+                BLEHooks.l2cap.writeTimeoutMs.store(0, std::memory_order_release);
 
-            // ESP-IDF's host event pool has only 19 host-side entries before
-            // controller additions. Retain 64 sequentially used channel shells
-            // so a leaked per-shell event deterministically exhausts the pool.
-            static std::vector<BLEL2CAPChannel> churnShells;
-            churnShells.clear();
-            churnShells.reserve(64);
-            bool churnClean = true;
-            for (int i = 0; i < 64; i++) {
-              BLEL2CAPChannel churn = BLE.connectL2CAP(bc.getHandle(), 0x0080, 256);
-              uint16_t churnMtu = churn ? churn.getMTU() : 0;
-              BTStatus churnDisconnect = churn ? churn.disconnect() : BTStatus::InvalidState;
-              churnClean = churnClean && churn && churnMtu == 256 && churnDisconnect == BTStatus::OK;
-              churnShells.push_back(churn);
-            }
-            churnClean = churnClean && heap_caps_check_integrity_all(true);
-            Serial.printf("[CLIENT] Phase28 event churn clean=%d count=%u\n", (int)churnClean, (unsigned)churnShells.size());
+                if (st2First == BTStatus::Timeout) {
+                  (void)chStall.write(seq2, sizeof(seq2));
+                }
+                BTStatus st3Retry = (st3First == BTStatus::Timeout) ? chStall.write(seq3, sizeof(seq3)) : st3First;
 
-            BLEL2CAPChannel shutdownChannel = BLE.connectL2CAP(bc.getHandle(), 0x0080, 256);
-            memcpy(phase28ShutdownPayload, "ENDR", 4);
-            for (size_t i = 4; i < sizeof(phase28ShutdownPayload); i++) {
-              phase28ShutdownPayload[i] = (uint8_t)('A' + (i % 26));
+                unsigned long ackWait = millis();
+                while (!stldGot && millis() - ackWait < 10000) {
+                  delay(10);
+                }
+                unsigned long rxCount = 0;
+                unsigned long seenMask = 0;
+                unsigned long dupMask = 99;
+                if (stldGot) {
+                  stldRx.trim();
+                  sscanf(stldRx.c_str(), "P28STLD:%lu:%lu:%lu", &rxCount, &seenMask, &dupMask);
+                }
+                Serial.printf(
+                  "[CLIENT] Phase28 stalledWrite st1=%d st2Ok=%d mtu=%u st3Timeout=%d st3RetryOk=%d rxCount=%lu seenMask=%lu dupMask=%lu\n",
+                  (int)(st1 == BTStatus::OK), (int)(st2First == BTStatus::OK), (unsigned)stalledMtu, (int)(st3First == BTStatus::Timeout),
+                  (int)(st3Retry == BTStatus::OK), rxCount, seenMask, dupMask
+                );
+                chStall.disconnect();
+              } else {
+                Serial.println("[CLIENT] Phase28 stalledWrite st1=0 st2Ok=0 mtu=0 st3Timeout=0 st3RetryOk=0 rxCount=0 seenMask=0 dupMask=99");
+              }
             }
-            static L2CAPRaceJob shutdownJob;
-            shutdownJob.channel = shutdownChannel;
-            shutdownJob.data = phase28ShutdownPayload;
-            shutdownJob.len = sizeof(phase28ShutdownPayload);
-            shutdownJob.status = BTStatus::Fail;
-            shutdownJob.started = false;
-            shutdownJob.done = false;
-            bool shutdownCreated = shutdownChannel && xTaskCreate(l2capRaceWriteTask, "l2cap-end", 6144, &shutdownJob, 1, nullptr) == pdPASS;
-            unsigned long shutdownStart = millis();
-            while (shutdownCreated && !shutdownJob.started && millis() - shutdownStart < 1000) {
-              delay(1);
-            }
-            unsigned long endGoWait = millis();
-            while (!phase28EndGo && millis() - endGoWait < 15000) {
-              checkSerial();
-              delay(10);
-            }
-            bool stalledAtEnd = shutdownCreated && phase28EndGo && shutdownJob.started && !shutdownJob.done;
-            BLEL2CAPChannel retained = shutdownChannel;
-            BLE.end(false);
-            unsigned long waiterWait = millis();
-            while (shutdownCreated && !shutdownJob.done && millis() - waiterWait < 5000) {
-              delay(10);
-            }
-            bool waiterReleased = stalledAtEnd && shutdownJob.done && shutdownJob.status == BTStatus::NotConnected;
-            BTStatus endedWrite = retained.write((const uint8_t *)"x", 1);
-            uint16_t endedMtu = retained.getMTU();
-            BTStatus endedDisconnect = retained.disconnect();
-            bool endedClean = waiterReleased && endedWrite == BTStatus::NotConnected && endedMtu == 0 && endedDisconnect == BTStatus::NotConnected
-                              && heap_caps_check_integrity_all(true);
-            Serial.printf("[CLIENT] Phase28 end in-flight=%d released=%d status=%d\n", (int)stalledAtEnd, (int)waiterReleased, (int)shutdownJob.status);
+            got = false;
+            rx = "";
+            bool reconnectOk = false;
+            bool raceClean = false;
+            bool lifecycleClean = false;
+            BLEL2CAPChannel ch2 = BLE.connectL2CAP(bc.getHandle(), 0x0080, 256);
+            if (ch2 && ch2.isConnected()) {
+              ch2.onData([&](BLEL2CAPChannel ch, const uint8_t *data, size_t len) {
+                syncPhaseFromHost();
+                rx = String((const char *)data, len);
+                got = true;
+              });
+              ch2.write((const uint8_t *)"PING", 4);
+              unsigned long p = millis();
+              while (!got && (millis() - p < 10000)) {
+                delay(20);
+              }
+              rx.trim();
+              reconnectOk = got && (rx == "P28PONG");
 
-            BTStatus rebegin = BLE.begin(targetName + "_client_phase28");
-            BTStatus reboundWrite = retained.write((const uint8_t *)"x", 1);
-            uint16_t reboundMtu = retained.getMTU();
-            BTStatus reboundDisconnect = retained.disconnect();
-            bool finalDropClean = true;
-            for (auto &shell : churnShells) {
-              finalDropClean = finalDropClean && shell && shell.getMTU() == 0;
-              shell = BLEL2CAPChannel();
+              memcpy(phase28RacePayload, "RACE", 4);
+              for (size_t i = 4; i < sizeof(phase28RacePayload); i++) {
+                phase28RacePayload[i] = (uint8_t)('a' + (i % 26));
+              }
+              static L2CAPRaceJob writeJob;
+              static L2CAPRaceJob mtuJob;
+              static L2CAPRaceJob disconnectJob;
+              writeJob.channel = ch2;
+              writeJob.data = phase28RacePayload;
+              writeJob.len = sizeof(phase28RacePayload);
+              mtuJob.channel = ch2;
+              disconnectJob.channel = ch2;
+              writeJob.status = BTStatus::Fail;
+              mtuJob.mtu = 0;
+              disconnectJob.status = BTStatus::Fail;
+              writeJob.started = false;
+              writeJob.done = false;
+              mtuJob.started = false;
+              mtuJob.done = false;
+              disconnectJob.started = false;
+              disconnectJob.done = false;
+
+              bool writeCreated = xTaskCreate(l2capRaceWriteTask, "l2cap-write", 6144, &writeJob, 1, nullptr) == pdPASS;
+              unsigned long startedAt = millis();
+              while (writeCreated && !writeJob.started && millis() - startedAt < 1000) {
+                delay(1);
+              }
+              bool mtuCreated = xTaskCreate(l2capRaceMtuTask, "l2cap-mtu", 4096, &mtuJob, 1, nullptr) == pdPASS;
+              bool disconnectCreated = xTaskCreate(l2capRaceDisconnectTask, "l2cap-disc", 4096, &disconnectJob, 1, nullptr) == pdPASS;
+              bool tasksCreated = writeCreated && mtuCreated && disconnectCreated;
+              unsigned long raceAt = millis();
+              while (((writeCreated && !writeJob.done) || (mtuCreated && !mtuJob.done) || (disconnectCreated && !disconnectJob.done))
+                     && millis() - raceAt < 15000) {
+                delay(10);
+              }
+              raceClean = tasksCreated && writeJob.done && mtuJob.done && disconnectJob.done && l2capRaceStatusClean(writeJob.status)
+                          && (mtuJob.mtu == 0 || mtuJob.mtu == 256) && l2capRaceStatusClean(disconnectJob.status) && heap_caps_check_integrity_all(true);
+              Serial.printf(
+                "[CLIENT] Phase28 race clean=%d write=%d mtu=%u disconnect=%d\n", (int)raceClean, (int)writeJob.status, (unsigned)mtuJob.mtu,
+                (int)disconnectJob.status
+              );
+
+              // ESP-IDF's host event pool has only 19 host-side entries before
+              // controller additions. Retain 64 sequentially used channel shells
+              // so a leaked per-shell event deterministically exhausts the pool.
+              static std::vector<BLEL2CAPChannel> churnShells;
+              churnShells.clear();
+              churnShells.reserve(64);
+              bool churnClean = true;
+              for (int i = 0; i < 64; i++) {
+                BLEL2CAPChannel churn = BLE.connectL2CAP(bc.getHandle(), 0x0080, 256);
+                uint16_t churnMtu = churn ? churn.getMTU() : 0;
+                BTStatus churnDisconnect = churn ? churn.disconnect() : BTStatus::InvalidState;
+                churnClean = churnClean && churn && churnMtu == 256 && churnDisconnect == BTStatus::OK;
+                churnShells.push_back(churn);
+              }
+              churnClean = churnClean && heap_caps_check_integrity_all(true);
+              Serial.printf("[CLIENT] Phase28 event churn clean=%d count=%u\n", (int)churnClean, (unsigned)churnShells.size());
+
+              BLEL2CAPChannel shutdownChannel = BLE.connectL2CAP(bc.getHandle(), 0x0080, 256);
+              memcpy(phase28ShutdownPayload, "ENDR", 4);
+              for (size_t i = 4; i < sizeof(phase28ShutdownPayload); i++) {
+                phase28ShutdownPayload[i] = (uint8_t)('A' + (i % 26));
+              }
+              static L2CAPRaceJob shutdownJob;
+              shutdownJob.channel = shutdownChannel;
+              shutdownJob.data = phase28ShutdownPayload;
+              shutdownJob.len = sizeof(phase28ShutdownPayload);
+              shutdownJob.status = BTStatus::Fail;
+              shutdownJob.started = false;
+              shutdownJob.done = false;
+              bool shutdownCreated = shutdownChannel && xTaskCreate(l2capRaceWriteTask, "l2cap-end", 6144, &shutdownJob, 1, nullptr) == pdPASS;
+              unsigned long shutdownStart = millis();
+              while (shutdownCreated && !shutdownJob.started && millis() - shutdownStart < 1000) {
+                delay(1);
+              }
+              if (waitFlagOrSkip(phase28EndGo, phase28Skip, 15000)) {
+                break;
+              }
+              bool stalledAtEnd = shutdownCreated && phase28EndGo && shutdownJob.started && !shutdownJob.done;
+              BLEL2CAPChannel retained = shutdownChannel;
+              BLE.end(false);
+              unsigned long waiterWait = millis();
+              while (shutdownCreated && !shutdownJob.done && millis() - waiterWait < 5000) {
+                delay(10);
+              }
+              bool waiterReleased = stalledAtEnd && shutdownJob.done && shutdownJob.status == BTStatus::NotConnected;
+              BTStatus endedWrite = retained.write((const uint8_t *)"x", 1);
+              uint16_t endedMtu = retained.getMTU();
+              BTStatus endedDisconnect = retained.disconnect();
+              bool endedClean = waiterReleased && endedWrite == BTStatus::NotConnected && endedMtu == 0 && endedDisconnect == BTStatus::NotConnected
+                                && heap_caps_check_integrity_all(true);
+              Serial.printf("[CLIENT] Phase28 end in-flight=%d released=%d status=%d\n", (int)stalledAtEnd, (int)waiterReleased, (int)shutdownJob.status);
+
+              BTStatus rebegin = BLE.begin(targetName + "_client_phase28");
+              BTStatus reboundWrite = retained.write((const uint8_t *)"x", 1);
+              uint16_t reboundMtu = retained.getMTU();
+              BTStatus reboundDisconnect = retained.disconnect();
+              bool finalDropClean = true;
+              for (auto &shell : churnShells) {
+                finalDropClean = finalDropClean && shell && shell.getMTU() == 0;
+                shell = BLEL2CAPChannel();
+              }
+              churnShells.clear();
+              delay(50);
+              finalDropClean = finalDropClean && heap_caps_check_integrity_all(true);
+              Serial.printf("[CLIENT] Phase28 final handle drop clean=%d\n", (int)finalDropClean);
+              lifecycleClean = churnClean && rebegin && reboundWrite == BTStatus::NotConnected && reboundMtu == 0 && reboundDisconnect == BTStatus::NotConnected
+                               && finalDropClean && heap_caps_check_integrity_all(true);
+              Serial.printf(
+                "[CLIENT] Phase28 retained clean=%d end=%d/%u/%d rebegin=%d after=%d/%u/%d\n", (int)(endedClean && lifecycleClean), (int)endedWrite,
+                (unsigned)endedMtu, (int)endedDisconnect, (int)(bool)rebegin, (int)reboundWrite, (unsigned)reboundMtu, (int)reboundDisconnect
+              );
             }
-            churnShells.clear();
-            delay(50);
-            finalDropClean = finalDropClean && heap_caps_check_integrity_all(true);
-            Serial.printf("[CLIENT] Phase28 final handle drop clean=%d\n", (int)finalDropClean);
-            lifecycleClean = churnClean && rebegin && reboundWrite == BTStatus::NotConnected && reboundMtu == 0 && reboundDisconnect == BTStatus::NotConnected
-                             && finalDropClean && heap_caps_check_integrity_all(true);
-            Serial.printf(
-              "[CLIENT] Phase28 retained clean=%d end=%d/%u/%d rebegin=%d after=%d/%u/%d\n", (int)(endedClean && lifecycleClean), (int)endedWrite,
-              (unsigned)endedMtu, (int)endedDisconnect, (int)(bool)rebegin, (int)reboundWrite, (unsigned)reboundMtu, (int)reboundDisconnect
-            );
+            Serial.printf("[CLIENT] Phase28 reconnect ok=%d\n", (int)reconnectOk);
+            Serial.printf("[CLIENT] Phase28 operation race ok=%d lifecycle=%d\n", (int)raceClean, (int)lifecycleClean);
           }
-          Serial.printf("[CLIENT] Phase28 reconnect ok=%d\n", (int)reconnectOk);
-          Serial.printf("[CLIENT] Phase28 operation race ok=%d lifecycle=%d\n", (int)raceClean, (int)lifecycleClean);
         }
       }
-    }
+    } while (false);
 #endif
     if (!l2cap_supported) {
       Serial.println("[CLIENT] Phase28 L2CAP not supported, skipping");
@@ -4164,6 +4459,7 @@ void setup() {
     clientRejectPairing = true;
     clientAuthCompleteFired = false;
     clientLastAuthSuccess = false;
+    clientAuthCompleteCount.store(0, std::memory_order_relaxed);
     clientIdentityCount = 0;
     BLESecurity sec = BLE.getSecurity();
     (void)sec.deleteAllBonds();
@@ -4199,8 +4495,9 @@ void setup() {
         BLEConnInfo ci = rc.getConnInfo();
         auto bonds = sec.getBondedDevices();
         Serial.printf(
-          "[CLIENT] Phase31 ncReject readOk=%d enc=%d bond=%d bonds=%u authFired=%d authSuccess=%d identityCount=%d\n", (int)readOk, (int)ci.isEncrypted(),
-          (int)ci.isBonded(), (unsigned)bonds.size(), (int)clientAuthCompleteFired, (int)clientLastAuthSuccess, (int)clientIdentityCount
+          "[CLIENT] Phase31 ncReject readOk=%d enc=%d bond=%d bonds=%u authFired=%d authSuccess=%d identityCount=%d authCount=%lu\n", (int)readOk,
+          (int)ci.isEncrypted(), (int)ci.isBonded(), (unsigned)bonds.size(), (int)clientAuthCompleteFired, (int)clientLastAuthSuccess, (int)clientIdentityCount,
+          (unsigned long)clientAuthCompleteCount.load(std::memory_order_relaxed)
         );
         rc.disconnect();
         delay(500);
@@ -4763,6 +5060,7 @@ void setup() {
       (int)disconnected
     );
 
+    waitForHostGo(phase35TerminalGo, 20000);
     bool terminalShutdownSupported = strcmp(BLE.getStackName(), "Bluedroid") == 0;
     bool terminalShutdownClean = !terminalShutdownSupported;
     if (terminalShutdownSupported) {
@@ -4837,6 +5135,7 @@ void setup() {
     }
     Serial.printf("[CLIENT] Phase35 terminalShutdown supported=%d clean=%d\n", (int)terminalShutdownSupported, (int)terminalShutdownClean);
 
+    waitForHostGo(phase35StreamClientGo, 25000);
     BLEStream shutdownClient;
     BTStatus shutdownConnect = BTStatus::Fail;
     for (int shutdownAttempt = 0; shutdownAttempt < 10 && !shutdownConnect; shutdownAttempt++) {
@@ -4973,80 +5272,88 @@ void setup() {
     bool l2cap_supported = false;
 #if BLE_L2CAP_SUPPORTED
     l2cap_supported = true;
-    delay(1500);
-    bool found = scanForServer();
-    Serial.printf("[CLIENT] Phase37 rescan found=%d\n", (int)found);
-    if (found) {
-      BLEClient fc = BLE.createClient();
-      installClientCallbacks(fc);
-      BTStatus cs = BTStatus::Fail;
-      for (int attempt = 0; attempt < 6; attempt++) {
-        cs = fc.connect(targetAddr);
-        if (cs) {
-          break;
-        }
-        delay(500);
+    do {
+      if (sleepOrSkip(1500, phase37Skip)) {
+        break;
       }
-      if (!cs) {
-        Serial.printf("[CLIENT] Phase37 connect FAILED: %s\n", cs.toString());
-      } else {
-        BLEL2CAPChannel ch;
-        volatile uint32_t echoOk[2] = {0, 0};
-        for (int attempt = 0; attempt < 4 && !ch; attempt++) {
-          ch = BLE.connectL2CAP(fc.getHandle(), L2CAP_FULL_PSM, L2CAP_FULL_MTU);
-          if (!ch) {
-            delay(250);
+      bool found = scanForServer(&phase37Skip);
+      Serial.printf("[CLIENT] Phase37 rescan found=%d\n", (int)found);
+      if (phase37Skip) {
+        break;
+      }
+      if (found) {
+        BLEClient fc = BLE.createClient();
+        installClientCallbacks(fc);
+        BTStatus cs = BTStatus::Fail;
+        for (int attempt = 0; attempt < 6; attempt++) {
+          cs = fc.connect(targetAddr);
+          if (cs) {
+            break;
           }
+          delay(500);
         }
-        if (!ch || !ch.isConnected()) {
-          Serial.println("[CLIENT] Phase37 L2CAP open FAILED");
+        if (!cs) {
+          Serial.printf("[CLIENT] Phase37 connect FAILED: %s\n", cs.toString());
         } else {
-          Serial.println("[CLIENT] Phase37 L2CAP channel connected");
-          ch.onData([&echoOk](BLEL2CAPChannel, const uint8_t *data, size_t len) {
-            syncPhaseFromHost();
-            if (len != L2CAP_FULL_MTU || data[0] > 1) {
-              return;
+          BLEL2CAPChannel ch;
+          volatile uint32_t echoOk[2] = {0, 0};
+          for (int attempt = 0; attempt < 4 && !ch; attempt++) {
+            ch = BLE.connectL2CAP(fc.getHandle(), L2CAP_FULL_PSM, L2CAP_FULL_MTU);
+            if (!ch) {
+              delay(250);
             }
-            uint8_t index = data[0];
-            uint8_t seq = data[1];
-            for (size_t n = 2; n < len; n++) {
-              if (data[n] != (uint8_t)(index * 31u + seq + n)) {
+          }
+          if (!ch || !ch.isConnected()) {
+            Serial.println("[CLIENT] Phase37 L2CAP open FAILED");
+          } else {
+            Serial.println("[CLIENT] Phase37 L2CAP channel connected");
+            ch.onData([&echoOk](BLEL2CAPChannel, const uint8_t *data, size_t len) {
+              syncPhaseFromHost();
+              if (len != L2CAP_FULL_MTU || data[0] > 1) {
                 return;
               }
+              uint8_t index = data[0];
+              uint8_t seq = data[1];
+              for (size_t n = 2; n < len; n++) {
+                if (data[n] != (uint8_t)(index * 31u + seq + n)) {
+                  return;
+                }
+              }
+              echoOk[index] = echoOk[index] + 1;
+            });
+            // Packaged NimBLE builds set CONFIG_BT_NIMBLE_L2CAP_COC_MAX_NUM=1, so
+            // concurrent CoC channels are impossible. Two writer tasks on the
+            // one channel still stress full-MTU SDU pool sizing and serialized
+            // TX mbuf ownership.
+            static L2CAPFullMtuJob jobs[2];
+            for (int i = 0; i < 2; i++) {
+              jobs[i] = L2CAPFullMtuJob{};
+              jobs[i].channel = ch;
+              jobs[i].index = (uint8_t)i;
+              xTaskCreate(l2capFullMtuWriteTask, "l2fmtu", 4096, &jobs[i], 5, nullptr);
             }
-            echoOk[index] = echoOk[index] + 1;
-          });
-          // Packaged NimBLE builds set CONFIG_BT_NIMBLE_L2CAP_COC_MAX_NUM=1, so
-          // concurrent CoC channels are impossible. Two writer tasks on the
-          // one channel still stress full-MTU SDU pool sizing and serialized
-          // TX mbuf ownership.
-          static L2CAPFullMtuJob jobs[2];
-          for (int i = 0; i < 2; i++) {
-            jobs[i] = L2CAPFullMtuJob{};
-            jobs[i].channel = ch;
-            jobs[i].index = (uint8_t)i;
-            xTaskCreate(l2capFullMtuWriteTask, "l2fmtu", 4096, &jobs[i], 5, nullptr);
-          }
-          unsigned long deadline = millis() + 20000;
-          while (millis() < deadline) {
-            if (jobs[0].done && jobs[1].done && echoOk[0] >= (uint32_t)L2CAP_FULL_SDUS && echoOk[1] >= (uint32_t)L2CAP_FULL_SDUS) {
-              break;
+            unsigned long deadline = millis() + 20000;
+            while (millis() < deadline && !phase37Skip) {
+              checkSerial();
+              if (jobs[0].done && jobs[1].done && echoOk[0] >= (uint32_t)L2CAP_FULL_SDUS && echoOk[1] >= (uint32_t)L2CAP_FULL_SDUS) {
+                break;
+              }
+              delay(20);
             }
-            delay(20);
+            uint32_t sent = jobs[0].sent + jobs[1].sent;
+            uint32_t writeOk = jobs[0].writeOk + jobs[1].writeOk;
+            uint32_t echoes = echoOk[0] + echoOk[1];
+            Serial.printf(
+              "[CLIENT] Phase37 result ch=1 sent=%lu writeOk=%lu echoOk=%lu heap=%d\n", (unsigned long)sent, (unsigned long)writeOk, (unsigned long)echoes,
+              (int)heap_caps_check_integrity_all(true)
+            );
+            ch.disconnect();
           }
-          uint32_t sent = jobs[0].sent + jobs[1].sent;
-          uint32_t writeOk = jobs[0].writeOk + jobs[1].writeOk;
-          uint32_t echoes = echoOk[0] + echoOk[1];
-          Serial.printf(
-            "[CLIENT] Phase37 result ch=1 sent=%lu writeOk=%lu echoOk=%lu heap=%d\n", (unsigned long)sent, (unsigned long)writeOk, (unsigned long)echoes,
-            (int)heap_caps_check_integrity_all(true)
-          );
-          ch.disconnect();
+          fc.disconnect();
+          delay(300);
         }
-        fc.disconnect();
-        delay(300);
       }
-    }
+    } while (false);
 #endif
     if (!l2cap_supported) {
       Serial.println("[CLIENT] Phase37 L2CAP not supported, skipping");
@@ -5500,8 +5807,151 @@ void setup() {
     Serial.println("[CLIENT] Phase38 done");
   }
 
-  // ===== Phase 39: Memory release + reinit guard =====
+  // ===== Phase 39: independent multi-service GATT =====
   waitForPhase(39);
+  {
+    BLESecurity sec = BLE.getSecurity();
+    sec.resetCallbacks();
+    sec.setIOCapability(BLEIOCapability::NoInputNoOutput);
+    sec.setAuthenticationMode(false, false, false);
+
+    BLEScan scn = BLE.getScan();
+    scn.resetCallbacks();
+    scn.clearResults();
+    scn.setActiveScan(true);
+    scn.setFilterDuplicates(false);
+    bool found = false;
+    bool advEnv = false;
+    bool advDis = false;
+    bool advCtrl = false;
+    BTAddress msAddr;
+    unsigned long deadline = millis() + 15000;
+    while (!found && millis() < deadline) {
+      BLEScan::Results res = scn.startBlocking(3000);
+      for (const auto &dev : res) {
+        BLEAdvertisedDevice d = dev;
+        if (d.getName() == targetName) {
+          msAddr = d.getAddress();
+          advEnv = d.isAdvertisingService(msEnvSvcUUID);
+          advDis = d.isAdvertisingService(msDisSvcUUID);
+          advCtrl = d.isAdvertisingService(msCtrlSvcUUID);
+          found = true;
+          break;
+        }
+      }
+      scn.clearResults();
+    }
+    Serial.printf("[CLIENT] Phase39 advEnv=%d advDis=%d advCtrl=%d\n", (int)advEnv, (int)advDis, (int)advCtrl);
+
+    if (!found) {
+      Serial.println("[CLIENT] Phase39 server not found");
+    } else {
+      Serial.println("[CLIENT] Phase39 found");
+      BLEClient mc = BLE.createClient();
+      installClientCallbacks(mc);
+      BTStatus cs = BTStatus::Fail;
+      for (int attempt = 0; attempt < 6; attempt++) {
+        cs = mc.connect(msAddr);
+        if (cs) {
+          break;
+        }
+        delay(250);
+      }
+      if (!cs) {
+        Serial.printf("[CLIENT] Phase39 connect FAILED: %s\n", cs.toString());
+      } else {
+        auto svcs = mc.getServices();
+        bool haveEnv = false;
+        bool haveDis = false;
+        bool haveCtrl = false;
+        int disInst = 0;
+        bool haveFwPrimary = false;
+        bool haveFwDup = false;
+        for (auto &rs : svcs) {
+          BLEUUID u = rs.getUUID();
+          if (u == msEnvSvcUUID) {
+            haveEnv = true;
+          }
+          if (u == msCtrlSvcUUID) {
+            haveCtrl = true;
+          }
+          if (u == msDisSvcUUID) {
+            haveDis = true;
+            disInst++;
+            String fw = rs.getValue(msFwChrUUID);
+            if (fw == "1.0.0") {
+              haveFwPrimary = true;
+            }
+            if (fw == "dup-fw") {
+              haveFwDup = true;
+            }
+          }
+        }
+        Serial.printf(
+          "[CLIENT] Phase39 services=%u haveEnv=%d haveDis=%d haveCtrl=%d disInst=%d\n", (unsigned)svcs.size(), (int)haveEnv, (int)haveDis, (int)haveCtrl,
+          disInst
+        );
+
+        BLERemoteService env = mc.getService(msEnvSvcUUID);
+        BLERemoteService dis = mc.getService(msDisSvcUUID);
+        BLERemoteService ctrl = mc.getService(msCtrlSvcUUID);
+        auto orDash = [](const String &s) {
+          return s.length() ? s.c_str() : "-";
+        };
+        String temp = env ? env.getValue(msTempChrUUID) : "";
+        String hum = env ? env.getValue(msHumChrUUID) : "";
+        String fw0 = dis ? dis.getValue(msFwChrUUID) : "";
+        String labelEnv = env ? env.getValue(msLabelChrUUID) : "";
+        String labelCtrl = ctrl ? ctrl.getValue(msLabelChrUUID) : "";
+        Serial.printf(
+          "[CLIENT] Phase39 temp=%s hum=%s fw0=%s fwPrimary=%d fwDup=%d\n", orDash(temp), orDash(hum), orDash(fw0), (int)haveFwPrimary, (int)haveFwDup
+        );
+        Serial.printf("[CLIENT] Phase39 labelEnv=%s labelCtrl=%s\n", orDash(labelEnv), orDash(labelCtrl));
+
+        BTStatus mfrWrite = dis ? dis.setValue(msMfrChrUUID, "Renamed") : BTStatus::NotFound;
+        String tempAfter = env ? env.getValue(msTempChrUUID) : "";
+        String humAfter = env ? env.getValue(msHumChrUUID) : "";
+        String mfr = dis ? dis.getValue(msMfrChrUUID) : "";
+        bool isoOk = (bool)mfrWrite && tempAfter == "21.50" && humAfter == "55" && labelEnv == "env-label";
+        Serial.printf("[CLIENT] Phase39 isoOk=%d mfr=%s\n", (int)isoOk, orDash(mfr));
+
+        String convGet = mc.getValue(msEnvSvcUUID, msTempChrUUID);
+        BTStatus convSet = mc.setValue(msCtrlSvcUUID, msCtrlRwUUID, "ctrl-w");
+        String convRead = mc.getValue(msCtrlSvcUUID, msCtrlRwUUID);
+        Serial.printf("[CLIENT] Phase39 convGet=%s convSet=%d convRead=%s\n", orDash(convGet), (int)(bool)convSet, orDash(convRead));
+
+        std::atomic<bool> notifReceived{false};
+        String notifPayload;
+        BLERemoteCharacteristic tempChr = env ? env.getCharacteristic(msTempChrUUID) : BLERemoteCharacteristic();
+        BTStatus sub = tempChr ? tempChr.subscribe(
+                                   BLESubscription::Notify,
+                                   [&notifReceived, &notifPayload](BLERemoteCharacteristic, const uint8_t *data, size_t length, BLESubscription) {
+                                     syncPhaseFromHost();
+                                     notifPayload = String((const char *)data, length);
+                                     // Release publishes the payload to the reader task.
+                                     notifReceived.store(true, std::memory_order_release);
+                                   }
+                                 )
+                               : BTStatus::NotFound;
+        unsigned long nstart = millis();
+        while (sub && !notifReceived.load(std::memory_order_acquire) && (millis() - nstart < 10000)) {
+          delay(20);
+        }
+        // Only read the payload once the acquiring load observed publication.
+        bool notifSeen = notifReceived.load(std::memory_order_acquire);
+        Serial.printf("[CLIENT] Phase39 notify=%s sub=%d\n", notifSeen ? notifPayload.c_str() : "-", (int)(bool)sub);
+        if (tempChr) {
+          (void)tempChr.unsubscribe();
+        }
+        mc.disconnect();
+        delay(300);
+      }
+    }
+    Serial.println("[CLIENT] Phase39 done");
+  }
+
+  // ===== Phase 40: Memory release + reinit guard =====
+  waitForPhase(40);
 
   size_t heapBeforeRelease = heap_caps_get_free_size(MALLOC_CAP_8BIT);
   Serial.printf("[CLIENT] Heap before release: %u\n", (unsigned)heapBeforeRelease);
@@ -5510,12 +5960,12 @@ void setup() {
   // BLE.end(false) waiter is queued: abortEnd() must preserve endReleaseMemory
   // for the continuing teardown episode, and the waiter must retry and release.
   {
-    struct Phase39EndJob {
+    struct Phase40EndJob {
       bool releaseMemory = false;
       std::atomic<bool> done{false};
     };
-    static Phase39EndJob abortRunner;
-    static Phase39EndJob releaseWaiter;
+    static Phase40EndJob abortRunner;
+    static Phase40EndJob releaseWaiter;
     abortRunner.releaseMemory = true;
     abortRunner.done.store(false, std::memory_order_relaxed);
     releaseWaiter.releaseMemory = false;
@@ -5528,7 +5978,7 @@ void setup() {
     BLEHooks.lifecycle.preEndAbortFailures.store(1, std::memory_order_release);
 
     auto runEnd = [](void *arg) {
-      auto *job = static_cast<Phase39EndJob *>(arg);
+      auto *job = static_cast<Phase40EndJob *>(arg);
       BLE.end(job->releaseMemory);
       job->done.store(true, std::memory_order_release);
       vTaskDelete(nullptr);

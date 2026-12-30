@@ -860,6 +860,10 @@ static void completeClientDisconnect(BLEClient::Impl *client, uint16_t evtConnId
     // Capture conn info before connId is reset so the callback still sees the
     // connection that just ended.
     conn = BLEConnInfoImpl::make(client->connId, client->peerAddress, client->mtu, client->central.load());
+    BLEConnInfoImpl::updateSecurityFlags(conn, client->secEncrypted, client->secAuthenticated, client->secBonded);
+#if BLE5_SUPPORTED
+    BLEConnInfoImpl::setPhy(conn, client->cachedTxPhy, client->cachedRxPhy);
+#endif
     client->connected = false;
     client->connId = 0xFFFF;
     client->aclHandle = 0xFFFF;
