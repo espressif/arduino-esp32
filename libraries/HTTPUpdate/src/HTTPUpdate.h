@@ -86,6 +86,16 @@ public:
     _ledOn = ledOn;
   }
 
+  /**
+   * Set the label of the partition to write to in file system updates; ignored for sketch updates.
+   * The label is kept for later updates. An empty label (default) selects the first matching partition.
+   * If no matching partition has this label, the update fails with `HTTP_UE_NO_PARTITION`.
+   * @param label
+   */
+  void setPartitionLabel(const String &label) {
+    _partitionLabel = label;
+  }
+
   void setMD5sum(const String &md5Sum) {
     _md5Sum = md5Sum;
   }
@@ -199,6 +209,7 @@ private:
   String _user;
   String _password;
   String _auth;
+  String _partitionLabel;
   String _md5Sum;
   String _sha256Sum;
   String _sha512Sum;

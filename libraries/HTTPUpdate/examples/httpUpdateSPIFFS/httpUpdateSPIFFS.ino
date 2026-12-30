@@ -50,6 +50,10 @@ void loop() {
     // value is used to put the LED on. If the LED is on with HIGH, that value should be passed
     // httpUpdate.setLedPin(LED_BUILTIN, LOW);
 
+    // The line below is optional. It selects the SPIFFS partition to update by its label
+    // By default, the first SPIFFS partition is updated
+    // httpUpdate.setPartitionLabel("spiffs");
+
     t_httpUpdate_return ret = httpUpdate.updateSpiffs(client, "http://server/spiffs.bin");
     if (ret == HTTP_UPDATE_OK) {
       Serial.println("Update sketch...");

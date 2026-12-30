@@ -338,19 +338,20 @@ HTTPUpdateResult HTTPUpdate::handleUpdate(HTTPClient &http, const String &curren
         bool startUpdate = true;
         if (type != U_FLASH) {
           const esp_partition_t *_partition = NULL;
+          const char *partitionLabel = _partitionLabel.length() ? _partitionLabel.c_str() : NULL;
           if (type == U_SPIFFS) {
-            _partition = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_SPIFFS, NULL);
+            _partition = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_SPIFFS, partitionLabel);
           } else if (type == U_FATFS) {
-            _partition = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_FAT, NULL);
+            _partition = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_FAT, partitionLabel);
           } else if (type == U_LITTLEFS) {
-            _partition = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_LITTLEFS, NULL);
+            _partition = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_LITTLEFS, partitionLabel);
           } else if (type == U_FLASHFS) {
-            _partition = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_SPIFFS, NULL);
+            _partition = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_SPIFFS, partitionLabel);
             if (!_partition) {
-              _partition = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_FAT, NULL);
+              _partition = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_FAT, partitionLabel);
             }
             if (!_partition) {
-              _partition = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_LITTLEFS, NULL);
+              _partition = esp_partition_find_first(ESP_PARTITION_TYPE_DATA, ESP_PARTITION_SUBTYPE_DATA_LITTLEFS, partitionLabel);
             }
           }
 
@@ -500,7 +501,8 @@ bool HTTPUpdate::runUpdate(Stream &in, uint32_t size, String md5, int command, S
     _updater->onProgress(_cbProgress);
   }
 
-  if (!_updater->begin(size, command, _ledPin, _ledOn)) {
+  const char *partitionLabel = _partitionLabel.length() ? _partitionLabel.c_str() : NULL;
+  if (!_updater->begin(size, command, _ledPin, _ledOn, partitionLabel)) {
     _lastError = _updater->getError();
     _updater->printError(error);
     error.trim();  // remove line ending
