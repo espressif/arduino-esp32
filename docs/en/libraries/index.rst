@@ -53,6 +53,8 @@ Here is a matrix of the library support status for the main features and periphe
 +----------------------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+
 | LEDC                 | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| | |yes| |
 +----------------------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+
+| LP Core [10]_        | |n/a| | |n/a| | |n/a| | |yes| | |yes| | |n/a| | |n/a| | |yes| | |n/a| | |n/a| | |yes| |
++----------------------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+
 | Matter (Thread) [6]_ | |n/a| | |n/a| | |n/a| | |yes| | |yes| | |n/a| | |yes| | |n/a| | |n/a| | |n/a| | |yes| |
 +----------------------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+-------+
 | Matter (Wi-Fi) [7]_  | |yes| | |no|  | |yes| | |yes| | |yes| | |no|  | |n/a| | |n/a| | |yes| | |yes| | |yes| |
@@ -127,6 +129,8 @@ Here is a matrix of the library support status for the main features and periphe
 .. [9] ESP32-S31 has Bluetooth Classic hardware. The prebuild enables NimBLE only, so ``BluetoothSerial`` requires using Arduino as an ESP-IDF component or rebuilding the static libraries.
    For more information, see the :doc:`Arduino as an ESP-IDF component documentation </esp-idf_component>` or the
    :doc:`Lib Builder documentation </lib_builder>`, respectively.
+
+.. [10] The LP core program is ``arduino_ulp_lp_code.h`` in the sketch folder. The LP program uses all of LP RAM except about 7 KB, which stays available for the deep-sleep wake stub and ``RTC_DATA_ATTR``. See :doc:`/libraries/lp_core`.
 
 .. [11] The FSM program is ``ulp_fsm_main.h`` in the sketch folder. The original ESP32 reserve is 512 bytes. The ESP32-S2 and ESP32-S3 share a 4096-byte RTC slow-memory reserve with the RISC-V ULP, and the two coprocessors run one at a time. See :doc:`/libraries/ulp_riscv`.
 
