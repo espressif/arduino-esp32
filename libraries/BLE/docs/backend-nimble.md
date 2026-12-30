@@ -76,6 +76,7 @@ always cast-free `impl.member`.
 - **CCCD discovery** on `subscribe()`/`unsubscribe()` resolves `0x2902` via `getDescriptor(0x2902)` within the characteristic's bounded handle range rather than assuming `valHandle + 1`.
 - **Service Changed invalidation** caches and delivers the peer's real four-byte 0x2A05 range, but conservatively detaches the full discovered remote tree before the callback because remote handles do not retain enough range metadata for partial invalidation. The sketch must rediscover before reusing remote handles.
 - **Service removal while connected.** `ble_gatts_reset()` returns `BLE_HS_EBUSY` while GAP is active or a peer is connected; `bleServerRemoveService` falls back to `ble_gatts_svc_set_visibility(startHandle, 0)` + `ble_svc_gatt_changed(startHandle, endHandle)` so runtime removal and Service Changed (`0x2A05`) match Bluedroid.
+- **Duplicate-UUID service handles.** `ble_gatts_find_svc` returns the first service with a given UUID, so two instances (`instId`) would share one start handle and `removeService` would hide the wrong range. `ble_hs_cfg.gatts_register_cb` records each `BLE_GATT_REGISTER_OP_SVC` handle from the matching `ble_gatt_svc_def` during `ble_gatts_start()`. `find_svc` is only a fallback when that handle is still zero. Visibility hide also refuses to guess a missing handle.
 - **Audio-owned GATT table.** Between `BLE.begin()` and `audio.begin()`, the
   classic server records its latest service tree through `BLEGattDatabase`.
   The coordinator publishes that tree once immediately before the audio
@@ -114,8 +115,14 @@ always cast-free `impl.member`.
   Directed `start()` passes `setDirectedAddress` as `ble_gap_adv_start` `direct_addr` / ext `params.peer`.
   BLE5 directed `start()` removes the reserved instance first so leftover AD/SCAN_RSP cannot make
   high-duty `Set_Ext_Adv_Params` return HCI Invalid Parameters (0x12).
-- **SMP OOB.** Production never sets `ble_hs_cfg.sm_oob_data_flag`. Legacy OOB is rejected with
-  `BLE_SM_ERR_OOB` (no zero TK inject); OOB-SC injects null `oob_sc_data` pointers.
+- **SMP OOB & mid-pairing link loss.** Production never sets `ble_hs_cfg.sm_oob_data_flag`. Legacy
+  OOB returns `BLE_HS_SM_US_ERR(BLE_SM_ERR_OOB)` from `PASSKEY_ACTION` (no zero TK inject), and
+  OOB-SC injects null `oob_sc_data` pointers. Packaged Arduino NimBLE enables
+  `CONFIG_BT_NIMBLE_DEFER_CONN_EVENTS_UNTIL_CONNECT` with the NimBLE host patches in
+  `esp32-arduino-lib-builder/patches/nimble/`, so mid-pairing ACL loss after `CONNECT`, rejected
+  `PASSKEY_ACTION` callbacks, and pre-`CONNECT` completions flushed before disconnect all deliver
+  their single authoritative `BLE_GAP_EVENT_ENC_CHANGE` while the connection descriptor is still
+  valid.
   `ble_gap_ext_adv_clear()` returns `BLE_HS_EBUSY` if any instance (or periodic advertising) is
   still active, matching `HCI_LE_Clear_Advertising_Sets` Command Disallowed (Vol 4, Part E,
   §7.8.60). Public `clearExtended()` returns `Fail` and leaves advertising flags unchanged in that
@@ -163,4 +170,4 @@ always cast-free `impl.member`.
 - **Registered L2CAP servers** remain strongly owned by the backend until host shutdown because
   NimBLE retains their callback argument even when the sketch drops its public server handle.
 - **`onIdentity`** fires at most once per connection (`identityDispatched` latch, reset on CONNECT).
-- **`onConnParamsUpdateRequest`** is NimBLE-only (returns accept/reject; no Bluedroid equivalent).
+- **`onConnParamsUpdateRequest`** is NimBLE-only (returns accept/reject for both LLCP `CONN_UPDATE_REQ` and L2CAP `L2CAP_UPDATE_REQ`; no Bluedroid equivalent).

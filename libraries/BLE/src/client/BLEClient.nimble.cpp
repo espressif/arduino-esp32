@@ -877,6 +877,7 @@ int BLEClient::Impl::gapEventHandler(struct ble_gap_event *event, void *arg) {
     }
 
     case BLE_GAP_EVENT_CONN_UPDATE_REQ:
+    case BLE_GAP_EVENT_L2CAP_UPDATE_REQ:
     {
       {
         BLELockGuard lock(impl->mtx);
@@ -893,7 +894,7 @@ int BLEClient::Impl::gapEventHandler(struct ble_gap_event *event, void *arg) {
       params.timeout = peer->supervision_timeout;
 
       if (!dispatchConnParamsRequest(impl, params)) {
-        return BLE_ERR_CONN_PARMS;
+        return (event->type == BLE_GAP_EVENT_L2CAP_UPDATE_REQ) ? BLE_HS_EREJECT : BLE_ERR_CONN_PARMS;
       }
       return 0;
     }
@@ -955,13 +956,6 @@ int BLEClient::Impl::gapEventHandler(struct ble_gap_event *event, void *arg) {
 
 #if BLE_SMP_SUPPORTED
     case BLE_GAP_EVENT_PASSKEY_ACTION:
-    {
-      int rc = nimbleForwardSecurityGapEvent(event);
-      if (rc != 0) {
-        impl->authSync.give(BTStatus::AuthFailed);
-      }
-      return 0;
-    }
     case BLE_GAP_EVENT_PARING_COMPLETE:  // Name is misspelled in NimBLE
     case BLE_GAP_EVENT_REPEAT_PAIRING:  return nimbleForwardSecurityGapEvent(event);
 #endif /* BLE_SMP_SUPPORTED */

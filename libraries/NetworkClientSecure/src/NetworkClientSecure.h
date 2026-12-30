@@ -83,14 +83,15 @@ public:
   /**
    * Restrict the TLS ciphersuites offered during the handshake.
    *
-   * @param ciphersuites A 0-terminated array of mbedTLS `MBEDTLS_TLS_*` ciphersuite IDs, or `nullptr`
+   * @param ciphersuites A 0-terminated array of mbedTLS ciphersuite IDs (`MBEDTLS_TLS_*` for TLS 1.2,
+   *                      `MBEDTLS_TLS1_3_*` for TLS 1.3), or `nullptr`
    *                      to restore mbedTLS's default list. The array is not copied: it must remain
    *                      valid for as long as this client may (re)connect, e.g. a `static` or global
    *                      array, the same requirement as `setAlpnProtocols()` and `setCACert()`.
    *
-   * Note: ciphersuite IDs that are not enabled in the mbedTLS build are silently ignored and will
-   * only surface later as a handshake failure. A restrictive list combined with `setPreSharedKey()`
-   * can also filter out every PSK-capable ciphersuite.
+   * When both versions are enabled in mbedTLS, a list with usable suites for only one version
+   * restricts negotiation to that version. Unsupported IDs are ignored; a list with no usable
+   * suites fails the handshake. A restrictive list can also exclude suites needed for PSK.
    */
   void setCiphers(const int *ciphersuites);
 
@@ -109,6 +110,11 @@ public:
     return _stillinPlainStart;
   };
   int startTLS();
+
+  /** Return the negotiated TLS version (e.g. "TLSv1.3"), or nullptr without an established TLS session. */
+  const char *getProtocolVersion() const;
+  /** Return the negotiated ciphersuite name, or nullptr without an established TLS session. */
+  const char *getCipherSuite() const;
 
   const mbedtls_x509_crt *getPeerCertificate() {
     return mbedtls_ssl_get_peer_cert(&sslclient->ssl_ctx);

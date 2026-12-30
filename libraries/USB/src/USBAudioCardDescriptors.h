@@ -302,6 +302,10 @@
     + TUD_AUDIO20_DESC_CS_AS_ISO_EP_LEN)
 
 #define TUD_AUDIO20_MICROPHONE_DESCRIPTOR(_itfnum, _stridx, _epin, _epint, _nMaxSampleRate, _nChannels_MIC, _nBytesPerSample, _nBitsUsedPerSample) \
+    TUD_AUDIO20_MICROPHONE_DESCRIPTOR_WITH_SYNC(_itfnum, _stridx, _epin, _epint, TUSB_ISO_EP_ATT_ASYNCHRONOUS, 3, 7, \
+        TUD_AUDIO_EP_SIZE(TUD_OPT_HIGH_SPEED, _nMaxSampleRate, _nBytesPerSample, _nChannels_MIC), _nChannels_MIC, _nBytesPerSample, _nBitsUsedPerSample)
+
+#define TUD_AUDIO20_MICROPHONE_DESCRIPTOR_WITH_SYNC(_itfnum, _stridx, _epin, _epint, _sync, _clk_attr, _clk_ctrl, _epSize, _nChannels_MIC, _nBytesPerSample, _nBitsUsedPerSample) \
     /* Standard Interface Association Descriptor (IAD) */\
     TUD_AUDIO20_DESC_IAD(/*_firstitf*/ _itfnum, /*_nitfs*/ 0x02, /*_stridx*/ 0x00),\
     /* Standard AC Interface Descriptor(4.7.1) */\
@@ -309,7 +313,7 @@
     /* Class-Specific AC Interface Header Descriptor(4.7.2) */\
     TUD_AUDIO20_DESC_CS_AC(/*_bcdADC*/ 0x0200, /*_category*/ AUDIO20_FUNC_HEADSET, /*_totallen*/ TUD_AUDIO20_DESC_CLK_SRC_LEN+TUD_AUDIO20_DESC_INPUT_TERM_LEN+TUD_AUDIO20_DESC_OUTPUT_TERM_LEN, /*_ctrl*/ AUDIO20_CS_AS_INTERFACE_CTRL_LATENCY_POS),\
     /* Clock Source Descriptor(4.7.2.1) */\
-    TUD_AUDIO20_DESC_CLK_SRC(/*_clkid*/ UAC2_ENTITY_CLOCK, /*_attr*/ 3, /*_ctrl*/ 7, /*_assocTerm*/ 0x00,  /*_stridx*/ 0x00),    \
+    TUD_AUDIO20_DESC_CLK_SRC(/*_clkid*/ UAC2_ENTITY_CLOCK, /*_attr*/ _clk_attr, /*_ctrl*/ _clk_ctrl, /*_assocTerm*/ 0x00, /*_stridx*/ 0x00),\
     /* Input Terminal Descriptor(4.7.2.4) */\
     TUD_AUDIO20_DESC_INPUT_TERM(/*_termid*/ UAC2_ENTITY_MIC_INPUT_TERMINAL, /*_termtype*/ AUDIO_TERM_TYPE_IN_GENERIC_MIC, /*_assocTerm*/ 0x00, /*_clkid*/ UAC2_ENTITY_CLOCK, /*_nchannelslogical*/ _nChannels_MIC, /*_channelcfg*/ AUDIO20_CHANNEL_CONFIG_NON_PREDEFINED, /*_idxchannelnames*/ 0x00, /*_ctrl*/ 0 * (AUDIO20_CTRL_R << AUDIO20_IN_TERM_CTRL_CONNECTOR_POS), /*_stridx*/ 0x00),\
     /* Output Terminal Descriptor(4.7.2.5) */\
@@ -327,7 +331,7 @@
     /* Type I Format Type Descriptor(2.3.1.6 - Audio Formats) */\
     TUD_AUDIO20_DESC_TYPE_I_FORMAT(_nBytesPerSample, _nBitsUsedPerSample),\
     /* Standard AS Isochronous Audio Data Endpoint Descriptor(4.10.1.1) */\
-    TUD_AUDIO20_DESC_STD_AS_ISO_EP(/*_ep*/ _epin, /*_attr*/ (uint8_t) ((uint8_t)TUSB_XFER_ISOCHRONOUS | (uint8_t)TUSB_ISO_EP_ATT_ASYNCHRONOUS | (uint8_t)TUSB_ISO_EP_ATT_DATA), /*_maxEPsize*/ TUD_AUDIO_EP_SIZE(TUD_OPT_HIGH_SPEED, _nMaxSampleRate, _nBytesPerSample, _nChannels_MIC), /*_interval*/ 0x01),\
+    TUD_AUDIO20_DESC_STD_AS_ISO_EP(/*_ep*/ _epin, /*_attr*/ (uint8_t) ((uint8_t)TUSB_XFER_ISOCHRONOUS | (uint8_t)(_sync) | (uint8_t)TUSB_ISO_EP_ATT_DATA), /*_maxEPsize*/ _epSize, /*_interval*/ 0x01),\
     /* Class-Specific AS Isochronous Audio Data Endpoint Descriptor(4.10.1.2) */\
     TUD_AUDIO20_DESC_CS_AS_ISO_EP(/*_attr*/ AUDIO20_CS_AS_ISO_DATA_EP_ATT_NON_MAX_PACKETS_OK, /*_ctrl*/ AUDIO20_CTRL_NONE, /*_lockdelayunit*/ AUDIO20_CS_AS_ISO_DATA_EP_LOCK_DELAY_UNIT_UNDEFINED, /*_lockdelay*/ 0x0000)
 
@@ -588,6 +592,9 @@
     + TUD_AUDIO10_DESC_CS_AS_ISO_EP_LEN)
 
 #define TUD_AUDIO10_MICROPHONE_DESCRIPTOR(_itfnum, _stridx, _epin, _nMaxSampleRate, _nChannels_MIC, _nBytesPerSample, _nBitsUsedPerSample, ...) \
+    TUD_AUDIO10_MICROPHONE_DESCRIPTOR_WITH_SYNC(_itfnum, _stridx, _epin, TUSB_ISO_EP_ATT_ASYNCHRONOUS, _nMaxSampleRate, _nChannels_MIC, _nBytesPerSample, _nBitsUsedPerSample, __VA_ARGS__)
+
+#define TUD_AUDIO10_MICROPHONE_DESCRIPTOR_WITH_SYNC(_itfnum, _stridx, _epin, _sync, _nMaxSampleRate, _nChannels_MIC, _nBytesPerSample, _nBitsUsedPerSample, ...) \
     /* Standard AC Interface Descriptor(4.3.1) */\
     TUD_AUDIO10_DESC_IAD(/*_firstitf*/ _itfnum, /*_nitfs*/ 2, /*_stridx*/ _stridx),\
     TUD_AUDIO10_DESC_STD_AC(/*_itfnum*/ _itfnum, /*_nEPs*/ 0x00, /*_stridx*/ _stridx),\
@@ -606,7 +613,7 @@
     /* Type I Format Type Descriptor(2.2.5) */\
     TUD_AUDIO10_DESC_TYPE_I_FORMAT(/*_nrchannels*/ _nChannels_MIC, /*_subframesize*/ _nBytesPerSample, /*_bitresolution*/ _nBitsUsedPerSample, /*_freqs*/ __VA_ARGS__),\
     /* Standard AS Isochronous Audio Data Endpoint Descriptor(4.6.1.1) */\
-    TUD_AUDIO10_DESC_STD_AS_ISO_EP(/*_ep*/ _epin, /*_attr*/ (uint8_t) ((uint8_t)TUSB_XFER_ISOCHRONOUS | (uint8_t)TUSB_ISO_EP_ATT_ASYNCHRONOUS), /*_maxEPsize*/ TUD_AUDIO_EP_SIZE(false, _nMaxSampleRate, _nBytesPerSample, _nChannels_MIC), /*_interval*/ 0x01, /*_syncep*/ 0x00),\
+    TUD_AUDIO10_DESC_STD_AS_ISO_EP(/*_ep*/ _epin, /*_attr*/ (uint8_t) ((uint8_t)TUSB_XFER_ISOCHRONOUS | (uint8_t)(_sync)), /*_maxEPsize*/ TUD_AUDIO_EP_SIZE(false, _nMaxSampleRate, _nBytesPerSample, _nChannels_MIC), /*_interval*/ 0x01, /*_syncep*/ 0x00),\
     /* Class-Specific AS Isochronous Audio Data Endpoint Descriptor(4.6.1.2) */\
     TUD_AUDIO10_DESC_CS_AS_ISO_EP(/*_attr*/ AUDIO10_CS_AS_ISO_DATA_EP_ATT_SAMPLING_FRQ, /*_lockdelayunits*/ AUDIO10_CS_AS_ISO_DATA_EP_LOCK_DELAY_UNIT_MILLISEC, /*_lockdelay*/ 0x0001)
 

@@ -35,10 +35,22 @@ def test_bt_mem_wrap(dut):
     # a real ESP-IDF call; all subsequent wrap calls must be no-ops.
     run_phase(6, "btMarkMemReleased sentinel")
 
-    # Phase 7: btStartMode(BLE) must fail after btMemRelease(BLE) — the freed
-    # BLE memory cannot be reclaimed.  (btStart() may still succeed on BTDM
-    # chips by downgrading to Classic-only; see phase 9.)
-    run_phase(7, "btStartMode(BLE) fails after btMemRelease(BLE)")
+    # Phase 7: btStartMode(BLE) and direct esp_bt_controller_init(BLE) must fail
+    # after btMemRelease(BLE) — freed BLE memory cannot be reclaimed, and the
+    # --wrap=esp_bt_controller_init guard must emit an actionable log_n() naming
+    # esp32-hal-alloc-ble-mem.h even at default Core Debug Level (None).
+    LOGGER.info("Phase 7: btStartMode(BLE) and esp_bt_controller_init(BLE) fail after btMemRelease(BLE)")
+    dut.expect_exact("[BT_MEM_WRAP] Ready", timeout=30)
+    dut.expect_exact("[BT_MEM_WRAP] Send phase:")
+    dut.write("PHASE 7\n")
+    dut.expect_exact("esp32-hal-alloc-ble-mem.h", timeout=30)
+    dut.expect_exact("[BT_MEM_WRAP] PASS: btStartMode(BLE) returns false after btMemRelease(BLE)", timeout=30)
+    dut.expect_exact("esp32-hal-alloc-ble-mem.h", timeout=30)
+    dut.expect_exact(
+        "[BT_MEM_WRAP] PASS: esp_bt_controller_init(BLE) returns ESP_ERR_INVALID_STATE after release", timeout=30
+    )
+    dut.expect_exact("[BT_MEM_WRAP] Phase 7: PASSED", timeout=30)
+    LOGGER.info("Phase 7 passed")
 
     # Phase 8: full lifecycle — btStart() succeeds, btMemRelease() while running
     # is rejected without corrupting tracking state, btStop() cleans up, then

@@ -238,6 +238,10 @@ public:
   bool requestBuffer(size_t buf_count);
   bool startCapture();
   bool stopCapture();
+  // Configure the frame dequeue timeout in milliseconds on an open device.
+  bool setCaptureTimeout(uint32_t timeout_ms);
+  // Read the current frame dequeue timeout in milliseconds.
+  bool getCaptureTimeout(uint32_t &timeout_ms);
   ESPVideoBufferClass captureBuffer();
 
   bool isOpened() const;

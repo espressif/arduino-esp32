@@ -137,6 +137,11 @@ public:
     std::atomic<bool> injectRpaKeyBeforeDisconnect{false};
     std::atomic<bool> injectUnmatchedAuthCmplOnDisconnect{false};
     std::atomic<bool> injectUnmatchedKeyOnDisconnect{false};
+    // Dispatches an ESP_GAP_BLE_REMOVE_BOND_DEV_COMPLETE_EVT for an unrelated
+    // address while a synchronous Bluedroid deleteBond() wait is armed, proving a
+    // stale completion from an async BTC_TASK deleteBond() or overflow eviction
+    // cannot wake another peer's removal wait prematurely.
+    std::atomic<bool> injectStaleRemoveBondComplete{false};
   } security;
 
   struct Remote {

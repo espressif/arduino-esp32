@@ -53,7 +53,8 @@ PHASE_LABELS = {
     36: "directed_adv_and_oob",
     37: "l2cap_full_mtu",
     38: "bonded_cccd_persistence",
-    39: "memory_release",
+    39: "multi_service",
+    40: "memory_release",
 }
 
 
@@ -73,6 +74,16 @@ def _start_phase(server, client, phase_num):
     # once loop() runs again.
     server.expect_exact(f"[SERVER] Phase {phase_num} started", timeout=25)
     client.expect_exact(f"[CLIENT] Phase {phase_num} started", timeout=25)
+
+
+def _abort_l2cap_phase(dut, tag, phase, timeout=15):
+    """Release a DUT that still has L2CAP CoC after its peer skipped the phase.
+
+    Mixed NimBLE/Bluedroid pairs cannot run CoC. The capable side otherwise
+    waits for accepts/disconnects that never arrive (phase 28 up to 120 s).
+    """
+    dut.write(f"PHASE{phase}_SKIP\n")
+    dut.expect_exact(f"[{tag}] Phase{phase} done", timeout=timeout)
 
 
 def _phase_basic(server, client):
@@ -469,6 +480,99 @@ def _phase_security(server, client):
         assert int(m_mitm.group(2)) == 0, "no-MITM link is MITM-authenticated: startSecurity forced MITM"
     else:
         LOGGER.warning("SKIP no-MITM MITM-absence check on S31 Bluedroid (stack ignores runtime authreq updates)")
+
+    # Leg 3: Just Works mid-pairing ACL drop must deliver onAuthenticationComplete
+    # matching the link's encryption state at drop on both peers.
+    server.write("PHASE10_JW_DROP_GO\n")
+    server.expect_exact("[SERVER] Phase10 jwDropReady", timeout=15)
+    client.write("PHASE10_JW_DROP_CLIENT_GO\n")
+    m_jwc = client.expect(
+        r"\[CLIENT\] Phase10 jwDrop start=([01]) encAtDrop=([01]) authFired=([01]) "
+        r"authSuccess=([01]) waitCreated=([01]) waitDone=([01]) waitOk=([01]) waitMs=(\d+) bonds=(\d+)",
+        timeout=20,
+    )
+    m_jws = server.expect(
+        r"\[SERVER\] Phase10 jwDrop sawPeer=([01]) encAtDrop=([01]) authFired=([01]) authSuccess=([01])",
+        timeout=20,
+    )
+    assert int(m_jwc.group(1)) == 1, "Just Works drop link did not connect"
+    assert int(m_jwc.group(3)) == 1, "Just Works link drop must always report an authentication result"
+    assert int(m_jwc.group(5)) == 1 and int(m_jwc.group(6)) == 1, "Just Works auth waiter task did not finish"
+    assert int(m_jwc.group(7)) == int(m_jwc.group(4)), "waitForAuthenticationComplete() disagreed with authSuccess"
+    assert int(m_jwc.group(8)) < 2000, f"auth waiter timed out instead of waking on drop ({m_jwc.group(8)} ms)"
+    if int(m_jwc.group(2)) == 0:
+        assert int(m_jwc.group(4)) == 0, "Just Works drop before encryption reported authentication success"
+        assert int(m_jwc.group(9)) == 0, "Just Works drop before encryption left a bond behind"
+    else:
+        assert int(m_jwc.group(4)) == 1, "completed Just Works pairing was reported as an authentication failure"
+    assert (
+        int(m_jws.group(1)) == 1 and int(m_jws.group(3)) == 1
+    ), "Just Works link drop must also report an authentication result on the server"
+    assert int(m_jws.group(4)) == int(m_jws.group(2)), "server auth result disagrees with the link's state at the drop"
+
+    # Leg 4: Unbonded Peripheral startSecurity() (SMP Security Request) aborted
+    # by immediate disconnect must report onAuthenticationComplete on both ends.
+    server.write("PHASE10_SEC_REQ_DROP_GO\n")
+    server.expect_exact("[SERVER] Phase10 secReqDropReady", timeout=15)
+    client.write("PHASE10_SEC_REQ_DROP_CLIENT_GO\n")
+    m_sdc = client.expect(
+        r"\[CLIENT\] Phase10 secReqDrop connected=([01]) triggered=([01]) encAtDrop=([01]) "
+        r"authFired=([01]) authSuccess=([01]) bonds=(\d+)",
+        timeout=25,
+    )
+    m_sds = server.expect(
+        r"\[SERVER\] Phase10 secReqDrop start=([01]) encAtDrop=([01]) authFired=([01]) authSuccess=([01]) bonds=(\d+)",
+        timeout=25,
+    )
+    assert int(m_sds.group(1)) == 1 and int(m_sds.group(3)) == 1, "secReqDrop server failed to report auth result"
+    assert int(m_sds.group(4)) == int(m_sds.group(2)), "secReqDrop server auth result disagrees with link state"
+    assert int(m_sdc.group(1)) == 1 and int(m_sdc.group(2)) == 1, "secReqDrop client did not trigger peripheral SEC_REQ"
+    assert int(m_sdc.group(4)) == 1, "unbonded SEC_REQ link drop failed to report authentication result on Central"
+    assert int(m_sdc.group(5)) == int(m_sdc.group(3)), "secReqDrop client auth result disagrees with link state at drop"
+    if int(m_sdc.group(3)) == 0:
+        assert int(m_sdc.group(6)) == 0, "secReqDrop before encryption left a bond behind"
+
+    # Leg 5: A connection that never starts pairing must not report an auth
+    # failure on disconnect, even when the OOB AuthReq bit is advertised.
+    server.write("PHASE10_OOB_NO_PAIRING_GO\n")
+    server.expect_exact("[SERVER] Phase10 oobNoPairingReady", timeout=15)
+    client.write("PHASE10_OOB_NO_PAIRING_CLIENT_GO\n")
+    m_np = client.expect(r"\[CLIENT\] Phase10 oobNoPairing connected=([01]) authFired=([01])", timeout=25)
+    m_nps = server.expect(r"\[SERVER\] Phase10 oobNoPairing sawPeer=([01]) authCount=(\d+)", timeout=20)
+    assert int(m_np.group(1)) == 1, "oobNoPairing link did not connect"
+    assert int(m_np.group(2)) == 0, "advertised OOB flag fabricated a client auth failure without pairing"
+    assert (
+        int(m_nps.group(1)) == 1 and int(m_nps.group(2)) == 0
+    ), "advertised OOB flag fabricated a server auth failure without pairing"
+
+    # Leg 6: deleteBond() invoked inside BLEClient::onConnect on a live bonded
+    # link must delete the bond without deadlocking or fabricating an auth
+    # callback, and a stale remove-bond completion must not wake a subsequent
+    # synchronous deleteBond() prematurely.
+    server.write("PHASE10_DELETE_BOND_CONNECT_GO\n")
+    server.expect_exact("[SERVER] Phase10 deleteBondConnectReady", timeout=15)
+    client.write("PHASE10_DELETE_BOND_CONNECT_CLIENT_GO\n")
+    server.expect_exact("[SERVER] Phase10 deleteBondConnectReconnectReady", timeout=25)
+    client.write("PHASE10_DELETE_BOND_CONNECT_RECONNECT_GO\n")
+    m_dbc = client.expect(
+        r"\[CLIENT\] Phase10 deleteBondConnect bonded=([01]) cbFired=([01]) deleteOk=([01]) "
+        r"disconnected=([01]) bondsAfter=(\d+) authFired=([01])",
+        timeout=25,
+    )
+    m_dbs = server.expect(
+        r"\[SERVER\] Phase10 deleteBondConnectServerDone hadBond=([01]) delOk=([01]) bondsAfter=(\d+)",
+        timeout=20,
+    )
+    assert int(m_dbc.group(1)) == 1, "deleteBondConnect initial bonding failed"
+    assert int(m_dbc.group(2)) == 1 and int(m_dbc.group(3)) == 1, "deleteBond() inside BLEClient::onConnect failed"
+    assert (
+        int(m_dbc.group(4)) == 1 and int(m_dbc.group(5)) == 0
+    ), "deleteBond() inside onConnect did not unpair and disconnect"
+    assert int(m_dbc.group(6)) == 0, "deleteBond() inside onConnect fabricated onAuthenticationComplete on DISCONNECT"
+    assert int(m_dbs.group(1)) == 1, "server did not hold bond before deleteBond()"
+    assert (
+        int(m_dbs.group(2)) == 1 and int(m_dbs.group(3)) == 0
+    ), "stale remove-bond completion prematurely woke synchronous deleteBond() or left bond behind"
 
 
 def _phase_ble5_phy_dle(client):
@@ -1463,7 +1567,7 @@ def _phase_l2cap_bulk(server, client):
     )
     if b"not supported" in m_s.group(0):
         server.expect_exact("[SERVER] Phase28 done", timeout=15)
-        client.expect_exact("[CLIENT] Phase28 done", timeout=40)
+        _abort_l2cap_phase(client, "CLIENT", 28)
         return False
     server.expect_exact("[SERVER] Phase28 oversized MTU rejected=1 heap=1", timeout=15)
     server.expect_exact("[SERVER] Phase28 duplicate PSM rejected=1 heap=1", timeout=15)
@@ -1474,7 +1578,7 @@ def _phase_l2cap_bulk(server, client):
     )
     if b"not supported" in m_c.group(0):
         client.expect_exact("[CLIENT] Phase28 done", timeout=15)
-        server.expect_exact("[SERVER] Phase28 done", timeout=40)
+        _abort_l2cap_phase(server, "SERVER", 28)
         return False
 
     server.expect_exact("[SERVER] Phase28 dropped server handle", timeout=15)
@@ -1683,7 +1787,7 @@ def _phase_nc_reject(server, client):
     """
     m_c = client.expect(
         r"\[CLIENT\] Phase31 ncReject readOk=([01]) enc=([01]) bond=([01]) bonds=(\d+) "
-        r"authFired=([01]) authSuccess=([01]) identityCount=(\d+)",
+        r"authFired=([01]) authSuccess=([01]) identityCount=(\d+) authCount=(\d+)",
         timeout=60,
     )
     assert int(m_c.group(1)) == 0, "secure read succeeded despite the numeric-comparison reject"
@@ -1693,6 +1797,12 @@ def _phase_nc_reject(server, client):
     assert int(m_c.group(5)) == 1, "auth-complete did not fire on the rejecting central"
     assert int(m_c.group(6)) == 0, "auth-complete reported success despite the reject"
     assert int(m_c.group(7)) == 0, f"client onIdentity fired {int(m_c.group(7))} times despite failed pairing"
+    # Exactly-once reporting: a rejected pairing must produce exactly one
+    # onAuthenticationComplete. A second report means per-connection pairing state
+    # was cleared and rebuilt for the same link (e.g. by the deferred CONNECT).
+    assert (
+        int(m_c.group(8)) == 1
+    ), f"onAuthenticationComplete fired {int(m_c.group(8))} times for one rejected pairing, expected exactly 1"
 
     m_s = server.expect(r"\[SERVER\] Phase31 ncReject sawPeer=([01]) bonds=(\d+) identityCount=(\d+)\r?\n", timeout=60)
     assert int(m_s.group(2)) == 0, "server retained a bond despite the numeric-comparison reject"
@@ -1851,7 +1961,10 @@ def _phase_pending_send_edges(server, client):
     bluedroid_commands = int(m_cmd.group(5)) == 1
     assert int(m_cmd.group(4)) + int(m_cmd.group(5)) + int(m_cmd.group(6)) == (10 if bluedroid_commands else 9)
     m_cccd = server.expect(r"\[SERVER\] Phase35 autoCCCD supported=([01]) owner=([01])", timeout=30)
-    assert int(m_cccd.group(1)) == int(bluedroid_commands) and int(m_cccd.group(2)) == 1
+    # autoCCCD is a server-stack property (Bluedroid 1, NimBLE 0). Client Write
+    # Command Busy is a client-stack property. Mixed NimBLE/Bluedroid pairs
+    # disagree; do not require them to match.
+    assert int(m_cccd.group(2)) == 1, "auto-CCCD must still belong to the characteristic"
     m_cmd_rx = server.expect(r"\[SERVER\] Phase35 callback command rx=(\d+)", timeout=30)
     assert int(m_cmd_rx.group(1)) >= 8
     m_c = client.expect(
@@ -1973,13 +2086,14 @@ def _phase_pending_send_edges(server, client):
             success + no_client == accepted
         ), "NimBLE accepted notification did not receive success or link-loss status"
         assert other == attempted - accepted, "NimBLE synchronous rejection did not receive exactly one error status"
-    client.expect_exact(
-        f"[CLIENT] Phase35 terminalShutdown supported={int(bluedroid_commands)} clean=1",
-        timeout=30,
-    )
     server.expect_exact("[SERVER] Phase35 BLEStream final release waiting", timeout=20)
+    client.write("PHASE35_TERMINAL_GO\n")
+    m_ts = client.expect(r"\[CLIENT\] Phase35 terminalShutdown supported=([01]) clean=([01])", timeout=30)
+    assert int(m_ts.group(1)) == int(bluedroid_commands), "terminalShutdown is a Bluedroid-client race"
+    assert int(m_ts.group(2)) == 1, "Bluedroid terminal-close worker did not finish cleanly"
     server.write("PHASE35_STREAM_GO\n")
     server.expect_exact("[SERVER] Phase35 BLEStream final release ready=1", timeout=20)
+    client.write("PHASE35_STREAM_CLIENT_GO\n")
     client.expect_exact("[CLIENT] Phase35 BLEStream final release connected=1", timeout=60)
     server.write("PHASE35_STREAM_CONNECTED\n")
     server.expect_exact("[SERVER] Phase35 BLEStream final release connected=1", timeout=10)
@@ -2065,7 +2179,7 @@ def _phase_l2cap_full_mtu(server, client):
     )
     if b"not supported" in m_s.group(0):
         server.expect_exact("[SERVER] Phase37 done", timeout=15)
-        client.expect_exact("[CLIENT] Phase37 done", timeout=40)
+        _abort_l2cap_phase(client, "CLIENT", 37)
         return False
     server.expect_exact("[SERVER] Phase37 ready", timeout=15)
 
@@ -2075,7 +2189,7 @@ def _phase_l2cap_full_mtu(server, client):
     )
     if b"not supported" in m_c.group(0):
         client.expect_exact("[CLIENT] Phase37 done", timeout=15)
-        server.expect_exact("[SERVER] Phase37 done", timeout=40)
+        _abort_l2cap_phase(server, "SERVER", 37)
         return False
     assert int(m_c.group(1)) == 1, "client did not rediscover the full-MTU L2CAP server"
 
@@ -2391,6 +2505,81 @@ def _phase_bonded_cccd_persistence(server, client):
     assert not prune_failures, "; ".join(prune_failures)
 
 
+def _phase_multi_service(server, client):
+    """Phase 39 — independent multi-service GATT.
+
+    The server exposes Environmental Sensing (0x181A), two Device Information
+    (0x180A) instances distinguished by instId, and a custom control service.
+    The client must discover all of them, see both DIS instances, keep
+    characteristic lookup scoped to the parent service, isolate writes, and
+    receive a notification on ESS while reading/writing the other services.
+    """
+    m_srv = server.expect(
+        r"\[SERVER\] Phase39 envIdempotent=([01]) services=(\d+) disInst=(\d+) "
+        r"firstDisIsInst0=([01]) dis0=(\d+) dis1=(\d+)",
+        timeout=30,
+    )
+    assert int(m_srv.group(1)) == 1, "createService(uuid) must return the existing handle for the same instId"
+    assert int(m_srv.group(2)) >= 4, "server must expose ESS, DIS inst 0, DIS inst 1, and the control service"
+    assert int(m_srv.group(3)) == 2, "two Device Information instances (instId 0 and 1) must be registered"
+    assert int(m_srv.group(4)) == 1, "getService(DIS) must return instId 0 (first match)"
+
+    m_start = server.expect(r"\[SERVER\] Phase39 startedOk=([01]) advOk=([01])", timeout=10)
+    assert int(m_start.group(1)) == 1, "multi-service GATT server failed to start"
+    assert int(m_start.group(2)) == 1, "multi-service advertising failed to start"
+
+    m_adv = client.expect(r"\[CLIENT\] Phase39 advEnv=([01]) advDis=([01]) advCtrl=([01])", timeout=30)
+    assert int(m_adv.group(1)) == 1, "advertisement must include Environmental Sensing (0x181A)"
+    assert int(m_adv.group(2)) == 1, "advertisement must include Device Information (0x180A)"
+    assert int(m_adv.group(3)) == 1, "advertisement must include the custom control service UUID"
+
+    client.expect_exact("[CLIENT] Phase39 found", timeout=10)
+
+    m_svcs = client.expect(
+        r"\[CLIENT\] Phase39 services=(\d+) haveEnv=([01]) haveDis=([01]) haveCtrl=([01]) disInst=(\d+)",
+        timeout=20,
+    )
+    assert int(m_svcs.group(2)) == 1, "Environmental Sensing (0x181A) must be discoverable"
+    assert int(m_svcs.group(3)) == 1, "Device Information (0x180A) must be discoverable"
+    assert int(m_svcs.group(4)) == 1, "custom control service must be discoverable"
+    assert int(m_svcs.group(5)) == 2, "client must discover both DIS instances"
+
+    m_vals = client.expect(
+        r"\[CLIENT\] Phase39 temp=(\S+) hum=(\S+) fw0=(\S+) fwPrimary=([01]) fwDup=([01])",
+        timeout=10,
+    )
+    assert m_vals.group(1).decode() == "21.50", "ESS temperature read mismatch"
+    assert m_vals.group(2).decode() == "55", "ESS humidity read mismatch"
+    assert m_vals.group(3).decode() == "1.0.0", "getService(DIS) must resolve instId 0 firmware"
+    assert int(m_vals.group(4)) == 1, "DIS instId 0 firmware 1.0.0 missing"
+    assert int(m_vals.group(5)) == 1, "DIS instId 1 firmware dup-fw missing"
+
+    m_label = client.expect(r"\[CLIENT\] Phase39 labelEnv=(\S+) labelCtrl=(\S+)", timeout=10)
+    assert m_label.group(1).decode() == "env-label", "shared characteristic UUID must resolve inside ESS"
+    assert (
+        m_label.group(2).decode() == "ctrl-label"
+    ), "shared characteristic UUID must resolve inside the control service"
+
+    m_iso = client.expect(r"\[CLIENT\] Phase39 isoOk=([01]) mfr=(\S+)", timeout=10)
+    assert int(m_iso.group(1)) == 1, "write to DIS must not change ESS values"
+    assert m_iso.group(2).decode() == "Renamed", "DIS manufacturer write/read-back failed"
+
+    m_conv = client.expect(r"\[CLIENT\] Phase39 convGet=(\S+) convSet=([01]) convRead=(\S+)", timeout=10)
+    assert m_conv.group(1).decode() == "21.50", "BLEClient::getValue(service, char) must read ESS temperature"
+    assert int(m_conv.group(2)) == 1, "BLEClient::setValue(service, char) failed on the control service"
+    assert m_conv.group(3).decode() == "ctrl-w", "BLEClient::getValue after setValue must read back the control payload"
+
+    m_ntf = client.expect(r"\[CLIENT\] Phase39 notify=(\S+) sub=([01])", timeout=15)
+    assert int(m_ntf.group(2)) == 1, "ESS temperature subscribe failed"
+    assert m_ntf.group(1).decode() == "ms_n", "notification from ESS must arrive while other services are in use"
+
+    m_notify_sent = server.expect(r"\[SERVER\] Phase39 notifySent=([01])", timeout=15)
+    assert int(m_notify_sent.group(1)) == 1, "server did not notify the ESS temperature characteristic"
+
+    client.expect_exact("[CLIENT] Phase39 done", timeout=15)
+    server.expect_exact("[SERVER] Phase39 done", timeout=15)
+
+
 def _phase_memory_release(server, client):
     MIN_FREED = 10240
 
@@ -2466,7 +2655,8 @@ def test_ble(dut, ci_job_id, record_property):
         36: (_phase_directed_adv_and_oob, server, client),
         37: (_phase_l2cap_full_mtu, server, client),  # skip if falsy
         38: (_phase_bonded_cccd_persistence, server, client),
-        39: (_phase_memory_release, server, client),
+        39: (_phase_multi_service, server, client),
+        40: (_phase_memory_release, server, client),
     }
 
     SKIP_REASONS = {

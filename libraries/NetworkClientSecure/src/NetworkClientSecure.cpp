@@ -224,9 +224,9 @@ size_t NetworkClientSecure::write(uint8_t data) {
 }
 
 int NetworkClientSecure::read() {
-  uint8_t data = -1;
+  uint8_t data;
   int res = read(&data, 1);
-  return res < 0 ? res : data;
+  return res <= 0 ? -1 : data;
 }
 
 size_t NetworkClientSecure::write(const uint8_t *buf, size_t size) {
@@ -275,14 +275,18 @@ int NetworkClientSecure::read(uint8_t *buf, size_t size) {
     }
   }
 
-  int peeked = 0, res = -1;
-  int avail = available();
-  if ((!buf && size) || avail <= 0) {
+  if (!buf && size) {
     return -1;
   }
-  if (!size) {
-    return 0;
+
+  int avail = available();
+  if (!size || avail <= 0) {
+    // A live TLS connection can have no application bytes ready (e.g. after
+    // processing tickets). readBytes() retries on zero, but stops on errors.
+    return _connected ? 0 : -1;
   }
+
+  int peeked = 0;
   if (sslclient->peek_buf >= 0) {
     buf[0] = sslclient->peek_buf;
     sslclient->peek_buf = -1;
@@ -294,10 +298,15 @@ int NetworkClientSecure::read(uint8_t *buf, size_t size) {
     buf++;
     peeked = 1;
   }
-  res = get_ssl_receive(sslclient.get(), buf, size);
+  int res = get_ssl_receive(sslclient.get(), buf, size);
 
+  if (ssl_io_should_retry(res)) {
+    return peeked;
+  }
   if (res < 0) {
-    log_e("Closing connection on failed read");
+    if (res != MBEDTLS_ERR_SSL_CONN_EOF && res != MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY) {
+      log_e("Closing connection on failed read");
+    }
     stop();
     return peeked ? peeked : res;
   }
@@ -309,20 +318,22 @@ int NetworkClientSecure::available() {
     return peek_net_receive(sslclient.get(), 0);
   }
 
-  int peeked = (sslclient->peek_buf >= 0), res = -1;
+  const int peeked = sslclient->peek_buf;
+  const int peeked_count = peeked >= 0 ? 1 : 0;
   if (!_connected) {
-    return peeked;
+    return peeked_count;
   }
-  res = data_to_read(sslclient.get());
+  int res = data_to_read(sslclient.get());
 
-  if (res < 0 && !_stillinPlainStart) {
-    if (res != MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY) {
+  if (res < 0) {
+    if (res != MBEDTLS_ERR_SSL_CONN_EOF && res != MBEDTLS_ERR_SSL_PEER_CLOSE_NOTIFY) {
       log_e("Closing connection on failed available check");
     }
     stop();
-    return peeked;
+    sslclient->peek_buf = peeked;  // A byte cached earlier is still readable after EOF.
+    return peeked_count;
   }
-  return res + peeked;
+  return res + peeked_count;
 }
 
 uint8_t NetworkClientSecure::connected() {
@@ -330,7 +341,22 @@ uint8_t NetworkClientSecure::connected() {
     uint8_t dummy = 0;
     read(&dummy, 0);
   }
-  return _connected;
+  // Like NetworkClient, report connected until buffered input is drained.
+  return _connected || sslclient->peek_buf >= 0;
+}
+
+const char *NetworkClientSecure::getProtocolVersion() const {
+  if (!_connected || _stillinPlainStart || !sslclient || !mbedtls_ssl_is_handshake_over(&sslclient->ssl_ctx)) {
+    return nullptr;
+  }
+  return mbedtls_ssl_get_version(&sslclient->ssl_ctx);
+}
+
+const char *NetworkClientSecure::getCipherSuite() const {
+  if (!_connected || _stillinPlainStart || !sslclient || !mbedtls_ssl_is_handshake_over(&sslclient->ssl_ctx)) {
+    return nullptr;
+  }
+  return mbedtls_ssl_get_ciphersuite(&sslclient->ssl_ctx);
 }
 
 void NetworkClientSecure::setInsecure() {

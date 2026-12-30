@@ -4,6 +4,7 @@ on:
   pull_request:
     paths:
       - ".github/workflows/build_py_tools.yml"
+      - "tools/build_ulp_image.py"
       - "tools/get.py"
       - "tools/espota.py"
       - "tools/flasher.py"
@@ -11,6 +12,7 @@ on:
       - "tools/gen_insights_package.py"
       - "tools/bin_signing.py"
       - "tools/zb_ota_image.py"
+      - "tools/build_lp_image.py"
 
 permissions:
   contents: write
@@ -44,6 +46,7 @@ jobs:
           fetch_depth: "2"
           since_last_remote_commit: "true"
           files: |
+            tools/build_ulp_image.py
             tools/get.py
             tools/espota.py
             tools/flasher.py
@@ -51,6 +54,7 @@ jobs:
             tools/gen_insights_package.py
             tools/bin_signing.py
             tools/zb_ota_image.py
+            tools/build_lp_image.py
 
       - name: List all changed files
         shell: bash

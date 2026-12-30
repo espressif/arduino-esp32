@@ -113,7 +113,47 @@ bool rpaMatchesIrk(const esp_bd_addr_t rpa, const esp_bt_octet16_t irk) {
   return memcmp(enc.paramBuf, localHash, sizeof(localHash)) == 0;
 }
 
+bool isBluedroidCallbackTask() {
+  const char *taskName = pcTaskGetName(nullptr);
+  return taskName && strcmp(taskName, "BTC_TASK") == 0;
+}
+
 }  // namespace
+
+void BLESecurity::Impl::armBondWait(const esp_bd_addr_t bda, const esp_bd_addr_t canonicalBda) {
+  BLELockGuard lock(mtx);
+  memcpy(bondWaitBda, bda, sizeof(esp_bd_addr_t));
+  memcpy(bondWaitCanonicalBda, canonicalBda, sizeof(esp_bd_addr_t));
+  bondWaitArmed = true;
+  bondSync.take();
+}
+
+void BLESecurity::Impl::disarmBondWait() {
+  BLELockGuard lock(mtx);
+  bondWaitArmed = false;
+  memset(bondWaitBda, 0, sizeof(esp_bd_addr_t));
+  memset(bondWaitCanonicalBda, 0, sizeof(esp_bd_addr_t));
+}
+
+bool BLESecurity::Impl::giveBondWaitIfMatching(const esp_bd_addr_t completedBda, BTStatus status) {
+  BLELockGuard lock(mtx);
+  if (!bondWaitArmed
+      || (memcmp(bondWaitBda, completedBda, sizeof(esp_bd_addr_t)) != 0 && memcmp(bondWaitCanonicalBda, completedBda, sizeof(esp_bd_addr_t)) != 0)) {
+    return false;
+  }
+  bondWaitArmed = false;
+  memset(bondWaitBda, 0, sizeof(esp_bd_addr_t));
+  memset(bondWaitCanonicalBda, 0, sizeof(esp_bd_addr_t));
+  bondSync.give(status);
+  return true;
+}
+
+void BLESecurity::Impl::resetSessionState() {
+  BLELockGuard lock(mtx);
+  bondWaitArmed = false;
+  memset(bondWaitBda, 0, sizeof(esp_bd_addr_t));
+  memset(bondWaitCanonicalBda, 0, sizeof(esp_bd_addr_t));
+}
 
 bool BLESecurityInternal::resolveBondedPeer(const esp_bd_addr_t bda, esp_bd_addr_t outCanonicalIdentity) {
   memcpy(outCanonicalIdentity, bda, sizeof(esp_bd_addr_t));
@@ -413,9 +453,10 @@ void BLESecurity::Impl::handleGAP(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_p
 
     case ESP_GAP_BLE_REMOVE_BOND_DEV_COMPLETE_EVT:
     {
-      // Completes the blocking deleteBond / deleteAllBonds wait. The store
-      // update is finished by the time this event fires, so getBondedDevices()
-      // reflects the post-delete state after wait() returns.
+      // Completes a matching blocking deleteBond / deleteAllBonds wait. Async
+      // removals initiated from BTC_TASK do not arm bondSync, so matching the
+      // completed peer address prevents an earlier callback removal from waking
+      // a subsequent synchronous wait prematurely.
       BTStatus st = (param->remove_bond_dev_cmpl.status == ESP_BT_STATUS_SUCCESS) ? BTStatus::OK : BTStatus::Fail;
       if (st != BTStatus::OK) {
         log_w(
@@ -423,7 +464,12 @@ void BLESecurity::Impl::handleGAP(esp_gap_ble_cb_event_t event, esp_ble_gap_cb_p
           ESP_BD_ADDR_HEX(param->remove_bond_dev_cmpl.bd_addr)
         );
       }
-      sec->bondSync.give(st);
+      const bool matchedWaiter = sec->giveBondWaitIfMatching(param->remove_bond_dev_cmpl.bd_addr, st);
+#if BLE_GATT_SERVER_SUPPORTED
+      if (!matchedWaiter && st == BTStatus::OK) {
+        BLEServerInternal::pruneOrphanedBondedCccds();
+      }
+#endif
       break;
     }
 
@@ -464,23 +510,47 @@ BTStatus BLESecurity::deleteBond(const BTAddress &address) {
     log_w("Security: deleteBond called while BLE is not initialized");
     return BTStatus::InvalidState;
   }
+  // esp_ble_remove_bond_device posts work to the BTC task and completes via
+  // ESP_GAP_BLE_REMOVE_BOND_DEV_COMPLETE_EVT — wait so the public API is
+  // synchronous (matching NimBLE's ble_gap_unpair), except when invoked on
+  // BTC_TASK itself (e.g. inside onConnect) where waiting would self-deadlock.
+  const bool wait = !isBluedroidCallbackTask();
+  BLELockGuard bondOpLock(wait ? _impl->bondOpMtx.get() : nullptr);
   esp_bd_addr_t bda;
   BLEAddressUtil::toNative(address, bda);
   // Resolve the canonical identity address before Bluedroid deletes the bond
-  // entry so RPA-paired peers still map to their persisted CCCD state.
+  // entry so RPA-paired peers still map to their persisted CCCD state (and so
+  // ACL-teardown completions re-keyed under BLE_PERIPH_PSEUDO_ADDR_BOND match).
   esp_bd_addr_t canonicalBda = {};
-  (void)BLESecurityInternal::resolveBondedPeer(bda, canonicalBda);
-  // esp_ble_remove_bond_device posts work to the BTC task and completes via
-  // ESP_GAP_BLE_REMOVE_BOND_DEV_COMPLETE_EVT — wait so the public API is
-  // synchronous (matching NimBLE's ble_gap_unpair).
-  _impl->bondSync.take();
+  const bool wasBonded = BLESecurityInternal::resolveBondedPeer(bda, canonicalBda);
+  if (!wait && !wasBonded) {
+    return BTStatus::Fail;
+  }
+  if (wait) {
+    _impl->armBondWait(bda, canonicalBda);
+  }
+#if BLE_VALIDATION_HOOKS
+  if (wait && BLEHooks.security.injectStaleRemoveBondComplete.exchange(false, std::memory_order_acq_rel)) {
+    esp_ble_gap_cb_param_t staleParam = {};
+    const uint8_t staleBda[6] = {0x11, 0x22, 0x33, 0x44, 0x55, 0x66};
+    memcpy(staleParam.remove_bond_dev_cmpl.bd_addr, staleBda, sizeof(staleBda));
+    staleParam.remove_bond_dev_cmpl.status = ESP_BT_STATUS_FAIL;
+    BLESecurity::Impl::handleGAP(ESP_GAP_BLE_REMOVE_BOND_DEV_COMPLETE_EVT, &staleParam);
+  }
+#endif
   esp_err_t err = esp_ble_remove_bond_device(bda);
   if (err != ESP_OK) {
     log_e("Security: esp_ble_remove_bond_device for %s: %s", address.toString().c_str(), esp_err_to_name(err));
-    _impl->bondSync.give(BTStatus::Fail);
+    if (wait) {
+      _impl->disarmBondWait();
+    }
     return BTStatus::Fail;
   }
+  if (!wait) {
+    return BTStatus::OK;
+  }
   BTStatus st = _impl->bondSync.wait(5000);
+  _impl->disarmBondWait();
   if (st == BTStatus::Timeout) {
     log_e("Security: deleteBond timed out waiting for remove-complete for %s", address.toString().c_str());
   }
@@ -497,6 +567,12 @@ BTStatus BLESecurity::deleteAllBonds() {
     log_w("Security: deleteAllBonds called while BLE is not initialized");
     return BTStatus::InvalidState;
   }
+
+  // Remove one-by-one and wait for each matching REMOVE_BOND_DEV_COMPLETE_EVT so
+  // the store is empty by the time this returns (NimBLE ble_store_clear is sync),
+  // except on BTC_TASK where waiting would self-deadlock.
+  const bool wait = !isBluedroidCallbackTask();
+  BLELockGuard bondOpLock(wait ? _impl->bondOpMtx.get() : nullptr);
 
   int num = esp_ble_get_bond_device_num();
 #if BLE_VALIDATION_HOOKS
@@ -522,29 +598,38 @@ BTStatus BLESecurity::deleteAllBonds() {
     return BTStatus::Fail;
   }
 
-  // Remove one-by-one and wait for each REMOVE_BOND_DEV_COMPLETE_EVT so the
-  // store is empty by the time this returns (NimBLE ble_store_clear is sync).
   bool allOk = true;
   for (int i = 0; i < num; i++) {
-    _impl->bondSync.take();
+    esp_bd_addr_t canonicalBda = {};
+    (void)BLESecurityInternal::resolveBondedPeer(devList[i].bd_addr, canonicalBda);
+    if (wait) {
+      _impl->armBondWait(devList[i].bd_addr, canonicalBda);
+    }
     esp_err_t remErr = esp_ble_remove_bond_device(devList[i].bd_addr);
     if (remErr != ESP_OK) {
       log_w("Security: failed to remove bond device %d of %d: %s", i + 1, num, esp_err_to_name(remErr));
-      _impl->bondSync.give(BTStatus::Fail);
+      if (wait) {
+        _impl->disarmBondWait();
+      }
       allOk = false;
       continue;
     }
-    BTStatus st = _impl->bondSync.wait(5000);
-    if (st != BTStatus::OK) {
-      log_w("Security: remove bond device %d of %d did not complete: %s", i + 1, num, st.toString());
-      allOk = false;
+    if (wait) {
+      BTStatus st = _impl->bondSync.wait(5000);
+      _impl->disarmBondWait();
+      if (st != BTStatus::OK) {
+        log_w("Security: remove bond device %d of %d did not complete: %s", i + 1, num, st.toString());
+        allOk = false;
+      }
     }
   }
 #if BLE_GATT_SERVER_SUPPORTED
-  if (allOk) {
-    BLEServerInternal::clearAllBondedCccds();
-  } else {
-    BLEServerInternal::pruneOrphanedBondedCccds();
+  if (wait) {
+    if (allOk) {
+      BLEServerInternal::clearAllBondedCccds();
+    } else {
+      BLEServerInternal::pruneOrphanedBondedCccds();
+    }
   }
 #endif
   return allOk ? BTStatus::OK : BTStatus::Fail;

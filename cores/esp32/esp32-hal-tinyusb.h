@@ -131,6 +131,9 @@ uint8_t tinyusb_get_free_duplex_endpoint(void);
 uint8_t tinyusb_get_free_in_endpoint(void);
 uint8_t tinyusb_get_free_out_endpoint(void);
 
+// Compact serials require 13 bytes. Colon-separated serials require 18.
+void tinyusb_format_mac_serial(char *serial, bool compact);
+
 #ifdef __cplusplus
 }
 #endif

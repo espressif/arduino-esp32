@@ -211,7 +211,7 @@ void finishAudioCommit(bool success) {
     BLELockGuard lock(sAudioServer->mtx);
     for (auto &svc : services) {
       svc->started = true;
-      if (ble_gatts_find_svc(&svc->nimbleUUID.u, &svc->handle) != 0) {
+      if (svc->handle == 0 && ble_gatts_find_svc(&svc->nimbleUUID.u, &svc->handle) != 0) {
         svc->handle = 0;
       }
     }
@@ -272,7 +272,7 @@ BTStatus commitServerStandalone(BLEServer::Impl &impl) {
   }
 
   for (auto &svc : services) {
-    if (ble_gatts_find_svc(&svc->nimbleUUID.u, &svc->handle) != 0) {
+    if (svc->handle == 0 && ble_gatts_find_svc(&svc->nimbleUUID.u, &svc->handle) != 0) {
       svc->handle = 0;
     }
   }
