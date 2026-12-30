@@ -12,7 +12,7 @@
 #define MODEM_TX    48  // Sequans modem UART0 TX
 #define MODEM_RX    14  // Sequans modem UART0 RX
 #define MODEM_CTS   47  // Sequans modem UART0 CTS
-#define MODEM_RTS   19  // Sequans modem UART0 RTS
+#define MODEM_RTS   21  // Sequans modem UART0 RTS
 #define MODEM_RESET 45  // Sequans modem reset signal
 #define MODEM_WAKE  46  // Sequans modem wake signal
 
