@@ -411,6 +411,8 @@ python <ARDUINO_ROOT>/tools/bin_signing.py --bin firmware.bin --key private_key.
 python <ARDUINO_ROOT>/tools/bin_signing.py --verify firmware_signed.bin --pubkey public_key.pem
 ```
 
+`--verify` exits with status 0 on success and 1 on verification failure.
+
 See `<ARDUINO_ROOT>/tools/bin_signing.py --help` for more options.
 
 ## Troubleshooting
