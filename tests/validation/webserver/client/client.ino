@@ -7,6 +7,11 @@
   Malicious/malformed requests are crafted as raw bytes over WiFiClient so the
   server's parser and header writer are exercised directly.
 
+  The host selects one case per test through the commands in
+  tests/validation/common/test_selector.h. The SoftAP SSID comes from the
+  NAME command, the password is "PW_" plus that name, and the server IP
+  arrives as SERVER_IP=<ip> after RUN.
+
   Communicates with the Python test runner via serial protocol.
 */
 
@@ -17,6 +22,7 @@
 #include <MD5Builder.h>
 #include <atomic>
 #include <sys/time.h>
+#include "../../common/test_selector.h"
 
 #define SERVER_PORT           80
 #define DERIVED_SERVER_PORT   8081
@@ -34,46 +40,10 @@ static const char *DIGEST_PASS = "SuperSecurePassword";
 static const char test_body[] = "Hello from Stream!";
 static const uint8_t test_data[] = {0xDE, 0xAD, 0xBE, 0xEF};
 
-String ssid = "";
-String password = "";
+// SoftAP credentials. NAME <id> sets the SSID to <id> and the password to "PW_" + <id>.
+String ssid = "WS_DEFAULT";
+String password = "PW_WS_DEFAULT";
 String serverIP = "";
-
-void readWiFiCredentials() {
-  Serial.println("[CLIENT] Send SSID:");
-  while (ssid.length() == 0) {
-    if (Serial.available()) {
-      ssid = Serial.readStringUntil('\n');
-      ssid.trim();
-    }
-    delay(100);
-  }
-
-  Serial.println("[CLIENT] Send Password:");
-  bool password_received = false;
-  while (!password_received) {
-    if (Serial.available()) {
-      password = Serial.readStringUntil('\n');
-      password.trim();
-      password_received = true;
-    }
-    delay(100);
-  }
-
-  Serial.printf("[CLIENT] SSID: %s\n", ssid.c_str());
-  Serial.printf("[CLIENT] Password: %s\n", password.c_str());
-}
-
-void readServerIP() {
-  Serial.println("[CLIENT] Send server IP:");
-  while (serverIP.length() == 0) {
-    if (Serial.available()) {
-      serverIP = Serial.readStringUntil('\n');
-      serverIP.trim();
-    }
-    delay(100);
-  }
-  Serial.printf("[CLIENT] Server IP: %s\n", serverIP.c_str());
-}
 
 // Send an HTTP GET request to the given port and return the raw response
 String http_get(uint16_t port, const char *path) {
@@ -201,7 +171,7 @@ String headerValue(const String &response, const char *name) {
 }
 
 // Length-aware search. String::indexOf uses strstr/strchr and misses a needle
-// that sits after an embedded NUL — the exact bytes a sendHeader bypass emits.
+// that sits after an embedded NUL, the exact bytes a sendHeader bypass emits.
 bool containsRaw(const String &hay, const char *needle) {
   const size_t nlen = strlen(needle);
   const size_t hlen = hay.length();
@@ -329,7 +299,9 @@ bool digestChallenge(String &realm, String &nonce, String &opaque, bool allowSta
   return true;
 }
 
-static bool all_passed = true;
+// Results reported by the current case. Reset before each case runs.
+static int passCount = 0;
+static int failCount = 0;
 
 void report(const char *name, bool ok, const char *detail = nullptr) {
   if (ok) {
@@ -340,8 +312,10 @@ void report(const char *name, bool ok, const char *detail = nullptr) {
     } else {
       Serial.printf("[CLIENT] FAIL %s\n", name);
     }
-    all_passed = false;
+    failCount++;
+    return;
   }
+  passCount++;
 }
 
 // Return the server's current boot id, or "" if it is unreachable. Retries to
@@ -411,8 +385,8 @@ void survivalTest(const char *name, void (*attack)()) {
 
 // ------------------------- stream send() overload tests -------------------------
 
-void runStreamTests() {
-  // Test 1: Stream with text data
+void testStreamText() {
+  // Stream with text data
   {
     Serial.println("[CLIENT] Testing /stream_text");
     String response = http_get("/stream_text");
@@ -429,7 +403,10 @@ void runStreamTests() {
     }
   }
 
-  // Test 2: Stream with binary data
+}
+
+void testStreamBinary() {
+  // Stream with binary data
   {
     Serial.println("[CLIENT] Testing /stream_binary");
     String response = http_get("/stream_binary");
@@ -446,7 +423,10 @@ void runStreamTests() {
     }
   }
 
-  // Test 3: Stream with explicit content length
+}
+
+void testStreamExplicitLen() {
+  // Stream with explicit content length
   {
     Serial.println("[CLIENT] Testing /stream_explicit_len");
     String response = http_get("/stream_explicit_len");
@@ -460,7 +440,10 @@ void runStreamTests() {
     }
   }
 
-  // Test 4: Empty stream should return 204
+}
+
+void testStreamEmpty() {
+  // Empty stream should return 204
   {
     Serial.println("[CLIENT] Testing /stream_empty");
     String response = http_get("/stream_empty");
@@ -477,7 +460,10 @@ void runStreamTests() {
     }
   }
 
-  // Test 5: String send regression
+}
+
+void testStringSend() {
+  // String send regression
   {
     Serial.println("[CLIENT] Testing /string");
     String response = http_get("/string");
@@ -1660,14 +1646,36 @@ void testHttpClientCookieParser() {
   report("httpclient_cookie_parser", true);
 }
 
-void runHttpClientTests() {
-  testHttpClientRedirects();
-  testHttpClientCookieDomain();
-  testHttpClientCookieParser();
-}
-
 // Report 8: a completed field from an aborted, unauthenticated multipart
 // request must not shadow a later request's arguments.
+void testUploadNullDeref() {
+  // upload_null_deref must run before any multipart request on the same boot:
+  // a prior multipart parse can leave _currentUpload allocated and mask the
+  // null dereference. Each case starts on a freshly reset server.
+  Serial.println("[CLIENT] Testing upload_null_deref");
+  survivalTest("upload_null_deref", attackUploadNullDeref);
+}
+
+void testArgFlood() {
+  Serial.println("[CLIENT] Testing arg_flood");
+  survivalTest("arg_flood", attackArgFlood);
+}
+
+void testRegexStack() {
+  Serial.println("[CLIENT] Testing regex_stack");
+  survivalTest("regex_stack", attackRegexStack);
+}
+
+void testRegexBacktrack() {
+  Serial.println("[CLIENT] Testing regex_backtrack");
+  survivalTest("regex_backtrack", attackRegexBacktrack);
+}
+
+void testMultipartEof() {
+  Serial.println("[CLIENT] Testing multipart_eof");
+  survivalTest("multipart_eof", attackMultipartEof);
+}
+
 void testArgPoison() {
   Serial.println("[CLIENT] Testing arg_poison");
 
@@ -2015,12 +2023,27 @@ void runDerivedTest(const char *name, const char *path, const char *expectedBody
   }
 }
 
-void runDerivedTests() {
+void testDerivedPlain() {
   runDerivedTest("derived_plain", "/plain", "PLAIN", true);
+}
+
+void testDerivedSendp() {
   runDerivedTest("derived_sendp", "/sendp", "SENDP", true);
+}
+
+void testDerivedChunked() {
   runDerivedTest("derived_chunked", "/chunked", "6\r\nCHUNK1\r\n6\r\nCHUNK2\r\n0\r\n\r\n", false);
+}
+
+void testDerivedStreamfile() {
   runDerivedTest("derived_streamfile", "/streamfile", test_body, true);
+}
+
+void testDerivedSendstream() {
   runDerivedTest("derived_sendstream", "/sendstream", test_body, true);
+}
+
+void testDerivedSendcontent() {
   runDerivedTest("derived_sendcontent", "/sendcontent", "9\r\nCHUNKBODY\r\n0\r\n\r\n", false);
 }
 
@@ -2114,9 +2137,18 @@ void testSseHold() {
 }
 
 void testSseRecovery() {
+  // Each case boots a fresh server, so open and close /sse here first, the same
+  // way testSseHold() does. Recovery is only meaningful after an SSE client.
+  int status = -1;
+  bool eventStream = false;
+  int events = 0;
+  sse_get(SERVER_PORT, "/sse", 2, 10000, status, eventStream, events, "data:");
+  bool sseOk = status == 200 && eventStream && events >= 2;
   delay(SETTLE_MS);
   String body = get_body(http_get("/string"));
-  report("sse_recovery", body == "OK", body.c_str());
+  char detail[96];
+  snprintf(detail, sizeof(detail), "sse status=%d event_stream=%d events=%d body=%s", status, (int)eventStream, events, body.c_str());
+  report("sse_recovery", sseOk && body == "OK", detail);
 }
 
 void testSseCopyWrite() {
@@ -2182,72 +2214,6 @@ void testSseLegacy() {
   report("sse_legacy", status == 200 && eventStream && events >= 2, detail);
 }
 
-void runSseTests() {
-  testSseHold();
-  testSseRecovery();
-  testSseCopyPush();
-  testSseCopyWrite();
-  testSseLegacy();
-}
-
-void runTests() {
-  runStreamTests();
-  runDerivedTests();
-  runSseTests();
-  runHttpClientTests();
-
-  // Non-destructive robustness checks first (server stays responsive).
-  testAuthBypass();
-  testDigestAuth();
-  testDigestAuthEdges();
-  testPathTraversal();
-  testHeaderInjection();
-
-  // Compatibility checks: request shapes the robustness limits must still accept.
-  testStaticRootMapping();
-  testRawBody();
-  testManyArgs();
-  testPostContentLength();
-  testLongUri();
-  testLongLine();
-  testRegexRoute();
-
-  // Slow-client checks. A vulnerable build stays inside the parser for as long
-  // as the attack runs, but recovers once the connection closes, so these are
-  // safe to run before the destructive cases.
-  testSlowLine();
-  testSlowHeaders();
-
-  // upload_null_deref must run before any multipart request: a prior multipart
-  // parse can leave _currentUpload allocated and mask the null dereference.
-  Serial.println("[CLIENT] Testing upload_null_deref");
-  survivalTest("upload_null_deref", attackUploadNullDeref);
-
-  testArgPoison();
-
-  // Checks that, on a vulnerable build, crash or hang the server task. Each one
-  // re-baselines the server boot id first, so they are independently meaningful
-  // even if a previous attack reset (and auto-recovered) the server.
-  Serial.println("[CLIENT] Testing arg_flood");
-  survivalTest("arg_flood", attackArgFlood);
-  Serial.println("[CLIENT] Testing regex_stack");
-  survivalTest("regex_stack", attackRegexStack);
-  // regex_backtrack before multipart_eof: on a vulnerable build it blocks the
-  // server task for hours, so nothing after it can baseline against /alive.
-  Serial.println("[CLIENT] Testing regex_backtrack");
-  survivalTest("regex_backtrack", attackRegexBacktrack);
-  // multipart_eof last: a vulnerable build hangs the server task permanently,
-  // so no later case can baseline against /alive.
-  Serial.println("[CLIENT] Testing multipart_eof");
-  survivalTest("multipart_eof", attackMultipartEof);
-
-  if (all_passed) {
-    Serial.println("[CLIENT] All tests passed");
-  } else {
-    Serial.println("[CLIENT] Some tests failed");
-  }
-}
-
 static bool connectToTestAP() {
   if (!WiFi.STA.begin()) {
     Serial.println("[CLIENT] WiFi setup failed: could not start STA");
@@ -2301,25 +2267,163 @@ static bool connectToTestAP() {
   return true;
 }
 
+// ---------------------------------------------------------------------------
+// test_selector cases
+// ---------------------------------------------------------------------------
+
+void onName(const char *id) {
+  if (id != nullptr && id[0] != '\0') {
+    ssid = id;
+    password = String("PW_") + id;
+  }
+}
+
+static void disconnectSta() {
+  WiFi.STA.disconnect(true);
+}
+
+TestSelectorStatus onReset() {
+  disconnectSta();
+  passCount = 0;
+  failCount = 0;
+  serverIP = "";
+  return TEST_SELECTOR_PASS;
+}
+
+// Waits for SERVER_IP, joins the SoftAP, runs one case, then waits for CASE_DONE.
+static TestSelectorStatus runClientCase(void (*caseFn)()) {
+  passCount = 0;
+  failCount = 0;
+
+  char ipBuf[32] = {0};
+  IPAddress parsed;
+  if (!testSelectorWaitCmd("SERVER_IP=", ipBuf, sizeof(ipBuf), 30000) || !parsed.fromString(ipBuf)) {
+    Serial.println("[CLIENT] WiFi setup failed: invalid SERVER_IP");
+    testSelectorWaitDone(30000);
+    return TEST_SELECTOR_FAIL;
+  }
+  serverIP = ipBuf;
+
+  if (WiFi.STA.status() == WL_CONNECTED) {
+    WiFi.STA.disconnect();
+  }
+  if (!connectToTestAP()) {
+    // connectToTestAP() already printed the failure reason.
+    testSelectorWaitDone(30000);
+    disconnectSta();
+    return TEST_SELECTOR_FAIL;
+  }
+  configureClientDns();
+  Serial.printf("[CLIENT] Connected IP=%s\n", WiFi.STA.localIP().toString().c_str());
+
+  caseFn();
+  bool ok = passCount > 0 && failCount == 0;
+
+  // Stay connected until the host finishes the case so the server keeps its client.
+  if (!testSelectorWaitDone(30000)) {
+    Serial.println("[CLIENT] Timed out waiting for CASE_DONE");
+    ok = false;
+  }
+  disconnectSta();
+  return ok ? TEST_SELECTOR_PASS : TEST_SELECTOR_FAIL;
+}
+
+#define CLIENT_CASE(wrapper, fn) \
+  static TestSelectorStatus wrapper(const char *args) { \
+    (void)args; \
+    return runClientCase(fn); \
+  }
+
+CLIENT_CASE(caseStreamText, testStreamText)
+CLIENT_CASE(caseStreamBinary, testStreamBinary)
+CLIENT_CASE(caseStreamExplicitLen, testStreamExplicitLen)
+CLIENT_CASE(caseStreamEmpty, testStreamEmpty)
+CLIENT_CASE(caseString, testStringSend)
+CLIENT_CASE(caseDerivedPlain, testDerivedPlain)
+CLIENT_CASE(caseDerivedSendp, testDerivedSendp)
+CLIENT_CASE(caseDerivedChunked, testDerivedChunked)
+CLIENT_CASE(caseDerivedStreamfile, testDerivedStreamfile)
+CLIENT_CASE(caseDerivedSendstream, testDerivedSendstream)
+CLIENT_CASE(caseDerivedSendcontent, testDerivedSendcontent)
+CLIENT_CASE(caseSseHold, testSseHold)
+CLIENT_CASE(caseSseRecovery, testSseRecovery)
+CLIENT_CASE(caseSseCopyPush, testSseCopyPush)
+CLIENT_CASE(caseSseCopyWrite, testSseCopyWrite)
+CLIENT_CASE(caseSseLegacy, testSseLegacy)
+CLIENT_CASE(caseHttpclientRedirects, testHttpClientRedirects)
+CLIENT_CASE(caseHttpclientCookieDomain, testHttpClientCookieDomain)
+CLIENT_CASE(caseHttpclientCookieParser, testHttpClientCookieParser)
+CLIENT_CASE(caseAuthBypass, testAuthBypass)
+CLIENT_CASE(caseDigestAuth, testDigestAuth)
+CLIENT_CASE(caseDigestAuthEdges, testDigestAuthEdges)
+CLIENT_CASE(casePathTraversal, testPathTraversal)
+CLIENT_CASE(caseHeaderInjection, testHeaderInjection)
+CLIENT_CASE(caseStaticRoot, testStaticRootMapping)
+CLIENT_CASE(caseRawBody, testRawBody)
+CLIENT_CASE(caseManyArgs, testManyArgs)
+CLIENT_CASE(casePostContentLength, testPostContentLength)
+CLIENT_CASE(caseLongUri, testLongUri)
+CLIENT_CASE(caseLongLine, testLongLine)
+CLIENT_CASE(caseRegexRoute, testRegexRoute)
+CLIENT_CASE(caseSlowLine, testSlowLine)
+CLIENT_CASE(caseSlowHeaders, testSlowHeaders)
+CLIENT_CASE(caseUploadNullDeref, testUploadNullDeref)
+CLIENT_CASE(caseArgPoison, testArgPoison)
+CLIENT_CASE(caseArgFlood, testArgFlood)
+CLIENT_CASE(caseRegexStack, testRegexStack)
+CLIENT_CASE(caseRegexBacktrack, testRegexBacktrack)
+CLIENT_CASE(caseMultipartEof, testMultipartEof)
+
+static const TestSelectorCase kTestCases[] = {
+  {"stream_text", caseStreamText},
+  {"stream_binary", caseStreamBinary},
+  {"stream_explicit_len", caseStreamExplicitLen},
+  {"stream_empty", caseStreamEmpty},
+  {"string", caseString},
+  {"derived_plain", caseDerivedPlain},
+  {"derived_sendp", caseDerivedSendp},
+  {"derived_chunked", caseDerivedChunked},
+  {"derived_streamfile", caseDerivedStreamfile},
+  {"derived_sendstream", caseDerivedSendstream},
+  {"derived_sendcontent", caseDerivedSendcontent},
+  {"sse_hold", caseSseHold},
+  {"sse_recovery", caseSseRecovery},
+  {"sse_copy_push", caseSseCopyPush},
+  {"sse_copy_write", caseSseCopyWrite},
+  {"sse_legacy", caseSseLegacy},
+  {"httpclient_redirects", caseHttpclientRedirects},
+  {"httpclient_cookie_domain", caseHttpclientCookieDomain},
+  {"httpclient_cookie_parser", caseHttpclientCookieParser},
+  {"auth_bypass", caseAuthBypass},
+  {"digest_auth", caseDigestAuth},
+  {"digest_auth_edges", caseDigestAuthEdges},
+  {"path_traversal", casePathTraversal},
+  {"header_injection", caseHeaderInjection},
+  {"static_root", caseStaticRoot},
+  {"raw_body", caseRawBody},
+  {"many_args", caseManyArgs},
+  {"post_content_length", casePostContentLength},
+  {"long_uri", caseLongUri},
+  {"long_line", caseLongLine},
+  {"regex_route", caseRegexRoute},
+  {"slow_line", caseSlowLine},
+  {"slow_headers", caseSlowHeaders},
+  {"upload_null_deref", caseUploadNullDeref},
+  {"arg_poison", caseArgPoison},
+  {"arg_flood", caseArgFlood},
+  {"regex_stack", caseRegexStack},
+  {"regex_backtrack", caseRegexBacktrack},
+  {"multipart_eof", caseMultipartEof},
+};
+
 void setup() {
   Serial.begin(115200);
   while (!Serial) {
     delay(100);
   }
-
-  Serial.println("[CLIENT] Device ready for WiFi credentials");
-  readWiFiCredentials();
-  readServerIP();
-
-  if (!connectToTestAP()) {
-    return;
-  }
-
-  configureClientDns();
-  Serial.printf("[CLIENT] Connected IP=%s\n", WiFi.STA.localIP().toString().c_str());
-
-  // Run all tests
-  runTests();
+  testSelectorPrintReady("client", CONFIG_IDF_TARGET, "none", "", "");
 }
 
-void loop() {}
+void loop() {
+  testSelectorPoll("CLIENT", kTestCases, sizeof(kTestCases) / sizeof(kTestCases[0]), onName, onReset);
+}

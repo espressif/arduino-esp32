@@ -715,7 +715,7 @@ Tests are organized in the repository under `tests/` directory:
 
 - `tests/validation/` - Basic functionality tests (always run)
 - `tests/performance/` - Performance benchmarks (conditional)
-- `tests/local/` - Bench-only validation suites; build with `tests_build.sh -type local` and follow the suite README.
+- `tests/local/` - Bench-only validation suites; build with `tests_build.sh --type local` and follow the suite README.
 
 Each test directory contains:
 - `{test_name}.ino` - Arduino sketch with test code (or subdirectories for multi-device tests)
@@ -930,6 +930,60 @@ Binaries stay under the existing per-SoC paths — there is no new layout. Build
 ```
 
 Running with `-t esp32s31|esp32c6` picks those artifacts and passes `--target esp32s31|esp32c6` to pytest-embedded. Pipe is only valid for multi-device tests.
+
+#### Shared Test Support for 1-DUT and Multi-DUT Suites in `tests/conftest.py`
+
+`tests/conftest.py` provides two shared mechanisms: automatic flash-once, which applies to every multi-DUT run that uses `dut` and to single-DUT selector tests, and fixtures for the suites that use the selector protocol in `tests/validation/common/test_selector.h`, with one DUT or with two DUTs (`bt_classic`, `ble_audio`, and `ble`).
+
+##### Automatic Flash-Once
+
+When flash-once applies, the DUTs of a suite are flashed for the first test only. Later tests with the same binaries skip flashing and rely on the reset done by the `dut` teardown and setup. Since `tests_run.sh` runs every `test_*.py` file of a suite in one pytest run, a suite split across several files is flashed once for the whole run.
+
+- **When it applies:** the test must request the `dut` fixture and must not be marked `@pytest.mark.always_flash`. With `--count` greater than 1, this covers every multi-DUT test. With `--count 1`, it covers only selector tests, meaning tests that request `selector_dut` or `case`, and tests marked `@pytest.mark.flash_once`.
+- **Single-DUT result:** with `--count 1`, `skip_autoflash` stays a scalar. A later test with a recorded key gets `True`, not a tuple.
+- **Cache key:** the session records each flashed binary under `(suite directory, app_path, build_dir)`. A test whose key is already recorded skips flashing, while a different suite or a different binary is still flashed. A binary is recorded only after `dut` setup finished without error.
+- **Explicit skip:** `--skip-autoflash y` is always honored. Flash-once never overrides it.
+- **Opt out:** `@pytest.mark.always_flash` makes one test flash again.
+- **Unaffected tests:** single-DUT tests that do not use the selector fixtures and are not marked `flash_once`, such as `hello_world`, keep the stock pytest-embedded `skip_autoflash` behavior and are flashed before every test. Host-only tests that do not request `dut` never touch a DUT.
+
+##### Selector Fixtures
+
+Selector suites drive one DUT (`--count 1`) or two DUTs (`--count 2`, as in the `bt_classic`, `ble_audio`, and `ble` suites) that speak the protocol in `tests/validation/common/test_selector.h`. Each DUT prints `BOOT_READY` at boot, then accepts newline terminated commands (`NAME`, `RESET`, `RUN`). A running case ends when the host sends `CASE_DONE`, after which the DUT prints `RESULT <case> PASS|FAIL|SKIP [reason]`.
+
+A test in these suites requests the fixtures it needs as normal arguments:
+
+| Fixture | Description |
+|---|---|
+| `selector_dut` | The single DUT of a 1-DUT selector test, already booted and reset. Only available with `--count 1` |
+| `server` | The server DUT (`dut[0]`) of a 2-DUT selector test, already booted, named, and reset. Only available with `--count 2` |
+| `client` | The client DUT (`dut[1]`) of a 2-DUT selector test, already booted, named, and reset. Only available with `--count 2` |
+| `case` | The `CaseOutcome` of the running case, for 1-DUT and 2-DUT tests. A test that finds a feature unsupported sets `case.skipped = True` or calls `case.skip()` |
+
+All four fixtures are lazy and share the internal `_active_case` fixture, which sets up `dut_pair` and prepares one case for the test. A 1-DUT test can also request the plain `dut` fixture together with `case`, as in `def test_foo(dut, case):`. Requesting `selector_dut` with a `--count` other than 1, or `server` or `client` with a `--count` other than 2, raises `pytest.UsageError`, and so does any `--count` other than 1 or 2 in `dut_pair`.
+
+`NAME <prefix>_<suffix>` is sent to both DUTs of a 2-DUT suite. A 1-DUT suite does not receive `NAME` by default, and can opt in by setting `"send_name": True` in its suite settings in `tests/conftest.py`. The `BOOT_READY` check accepts empty `stack` and `addr` values, so non-BT sketches that pass empty strings to `testSelectorPrintReady()` match as well.
+
+##### Case Lifecycle
+
+The firmware case name is the test name without the `test_` prefix. The `pytest_runtest_call` hook wraps the test body and drives the case:
+
+1. **Setup:** requesting `selector_dut`, `server`, `client`, or `case` runs `dut_pair`, which waits for `BOOT_READY`, sends `NAME` when enabled, sends `RESET`, and creates `_active_case`.
+2. **Start:** the hook sends `RUN <case>` to every DUT and waits for `BEGIN <case>`.
+3. **Body:** pytest runs the test body, which talks to the DUT or DUTs and may mark `case` as skipped.
+4. **Done:** the hook always sends `CASE_DONE` to every DUT, also when the body raised.
+5. **Verify:** when the body passed, the hook reads `RESULT <case>` from every DUT, checks the BLE stack error logs for the `ble` suite, applies the skip policy of the suite, and records `PASS`, `FAIL`, or `SKIP` as a JUnit property.
+
+Because start, done, and verify all run inside the call phase, a firmware `FAIL` or a forbidden skip is reported as a test failure, not as a pytest teardown error.
+
+`@pytest.mark.case(...)` accepts keyword options only:
+
+| Option | Default | Description |
+|---|---|---|
+| `name` | Test name without `test_` | Run a different firmware case |
+| `skip_reason` | `None` | Reason recorded when the test sets `case.skipped` |
+| `result_timeout` | Suite default (30 s for `bt_classic`, 60 s otherwise) | Seconds to wait for each `RESULT` line |
+
+Tests that request none of `selector_dut`, `server`, `client`, and `case` never create `_active_case`, so the hook passes them straight through. Plain single-DUT tests, such as `hello_world`, and other multi-DUT suites, such as `esp_now`, `wifi_ap`, or `ble_dual_role`, are therefore unaffected.
 
 **Test Execution:**
 The test runner (`tests_run.sh`) automatically:

@@ -1,109 +1,133 @@
-// BT Classic validation test — CLIENT (SPP initiator)
-// Phases:
-//   1. basic_lifecycle     — begin / deinit / reinit
-//   2. spp_connect_data    — discover server by name, connect, bidirectional data, disconnect
-//   3. bond_management     — list bonds, delete all, verify empty
-//   4. discovery           — sync discover(), discoverAsync() and discoverStop()
-//   5. ssp_passkey_entry   — KeyboardOnly: receive the passkey from the test
-//                            script and complete Passkey Entry with the server
-//   6. ssp_numeric_compare — DisplayYesNo: confirm the numeric value
-//   7. ssp_passkey_reject  — reject the passkey and verify the pairing fails
-//   8. memory_release      — end(true)
+// BT Classic validation test, CLIENT (SPP initiator).
+//
+// The host selects one case at a time through the serial protocol in
+// tests/validation/common/test_selector.h (NAME, RESET, LIST, RUN <case>).
+// Each case sets up its own Bluetooth state and tears it down before
+// returning, so cases can run alone, in any order, or repeatedly.
+// Cases:
+//   basic_lifecycle             begin / end / reinit
+//   ble_classic_coex_end_release  BLE and Classic sharing the Bluedroid host
+//   memory_release              end(true)
+//   spp_connect_and_data        connect, peer APIs, bidirectional data, disconnect
+//   inquiry_discovery           sync discover(), discoverAsync() and discoverStop()
+//   bond_management             list bonds, delete all, verify empty
+//   ssp_passkey_entry           KeyboardOnly: receive the passkey from the test
+//                                   script and complete Passkey Entry
+//   ssp_numeric_comparison      DisplayYesNo: confirm the numeric value
+//   ssp_passkey_reject          reject the passkey and verify the pairing fails
+
+// ---------------------------------------------------------------------------
+// Includes
+// ---------------------------------------------------------------------------
 
 #include <Arduino.h>
 #include <BLE.h>
+#include "esp_mac.h"
+#include <stdlib.h>
 #pragma GCC diagnostic push
 #pragma GCC diagnostic ignored "-Wdeprecated-declarations"
-#include "BluetoothSerial.h"
+#include <BluetoothSerial.h>
 #pragma GCC diagnostic pop
+#include "../../common/test_selector.h"
+
+// ---------------------------------------------------------------------------
+// Shared state, teardown and helpers
+// ---------------------------------------------------------------------------
 
 BluetoothSerial SerialBT;
 
 String serverName;
 String clientName;
-volatile int currentPhase = 0;
 
-// Server address captured in phase 2 and reused for the discovery callback.
-static BTAddress connectedPeer;
+volatile bool authOk = false;
+volatile bool authFailed = false;
+volatile bool rejectPasskey = false;
+volatile bool confirmAccept = true;
 
-// Security phase state
-static volatile bool authOk = false;
-static volatile bool authFailed = false;
-static volatile bool rejectPasskey = false;
-static volatile bool confirmAccept = true;
+volatile bool asyncFound = false;
+volatile uint32_t asyncCount = 0;
+String asyncServerName;
+BTAddress asyncTargetAddr;
+volatile bool asyncHasTargetAddr = false;
 
-// ---------------------------------------------------------------------------
-// Phase coordination (same pattern as BLE validation tests)
-// ---------------------------------------------------------------------------
-
-void checkSerial() {
-  static String buf;
-  while (Serial.available()) {
-    char c = (char)Serial.read();
-    if (c == '\n') {
-      buf.trim();
-      if (buf.startsWith("START_PHASE_")) {
-        int phase = buf.substring(12).toInt();
-        if (phase > currentPhase) {
-          currentPhase = phase;
-          Serial.printf("[CLIENT] Phase %d started\n", phase);
-        }
-      }
-      buf = "";
-    } else if (c != '\r') {
-      buf += c;
-    }
-  }
-}
-
-void waitForPhase(int n) {
-  while (currentPhase < n) {
-    checkSerial();
-    delay(10);
-  }
-}
-
-static void resetSecurityState() {
+static void resetCaseState() {
   authOk = false;
   authFailed = false;
+  rejectPasskey = false;
+  confirmAccept = true;
+  asyncFound = false;
+  asyncCount = 0;
+  asyncHasTargetAddr = false;
 }
 
 static void waitForDisconnect(uint32_t timeoutMs) {
   uint32_t deadline = millis() + timeoutMs;
   while (SerialBT.connected() && millis() < deadline) {
-    checkSerial();
     delay(20);
   }
+}
+
+// Brings BluetoothSerial and BLE back to the stopped state. An active SPP link
+// is disconnected and given time to close, and a running inquiry is stopped,
+// before end(false). BLE is only ended when it is initialized, so a BLE session
+// released with end(true) is not touched.
+static void stopBluetooth() {
+  if (SerialBT.connected()) {
+    SerialBT.disconnect();
+    waitForDisconnect(3000);
+  }
+  SerialBT.discoverStop();
+  SerialBT.end(false);
+  if (BLE.isInitialized()) {
+    BLE.end(false);
+  }
+  SerialBT.disableSSP();
+}
+
+// Deletes all stored bonds. Bond removal needs a running host, so start
+// BluetoothSerial when it is stopped and stop it again afterwards. begin()
+// returns OK when BluetoothSerial is already running.
+static bool clearBonds() {
+  if (!SerialBT.begin(clientName.length() ? clientName : String("BTC_RESET_C"), true)) {
+    return false;
+  }
+  bool ok = (bool)SerialBT.deleteAllBonds();
+  SerialBT.end(false);
+  if (BLE.isInitialized()) {
+    BLE.end(false);
+  }
+  return ok;
+}
+
+// Reads everything currently available on the SPP link into rx.
+static void drainSpp(String &rx) {
+  while (SerialBT.available()) {
+    rx += (char)SerialBT.read();
+  }
+}
+
+static TestSelectorStatus finishCase(TestSelectorStatus result) {
+  if (!testSelectorWaitDone(15000) && result == TEST_SELECTOR_PASS) {
+    return TEST_SELECTOR_FAIL;
+  }
+  return result;
 }
 
 // Runs on the Bluetooth host task when the server displays a passkey. The
 // test script sends the six digits as "PASSKEY=<value>" once the server has
 // printed them.
-uint32_t passkeyRequestHandler(const BTAddress &peer) {
+static uint32_t passkeyRequestHandler(const BTAddress &peer) {
   Serial.printf("[CLIENT] Passkey requested by %s reject=%d\n", peer.toString().c_str(), (int)rejectPasskey);
   if (rejectPasskey) {
     Serial.println("[CLIENT] Passkey rejected");
     return 0xFFFFFFFFu;  // > 999999: explicit negative reply
   }
 
-  String buf;
-  uint32_t deadline = millis() + 20000;
-  while (millis() < deadline) {
-    while (Serial.available()) {
-      char c = (char)Serial.read();
-      if (c == '\n') {
-        buf.trim();
-        if (buf.startsWith("PASSKEY=")) {
-          uint32_t value = (uint32_t)strtoul(buf.c_str() + 8, nullptr, 10);
-          Serial.printf("[CLIENT] Passkey=%06lu\n", (unsigned long)value);
-          return value;
-        }
-        buf = "";
-      } else if (c != '\r') {
-        buf += c;
-      }
-    }
-    delay(10);
+  char value[16];
+  if (testSelectorWaitCmd("PASSKEY=", value, sizeof(value), 20000)) {
+    uint32_t passkey = (uint32_t)strtoul(value, nullptr, 10);
+    Serial.printf("[CLIENT] Passkey=%06lu\n", (unsigned long)passkey);
+    return passkey;
   }
 
   Serial.println("[CLIENT] Passkey input timeout");
@@ -111,30 +135,23 @@ uint32_t passkeyRequestHandler(const BTAddress &peer) {
 }
 
 // ---------------------------------------------------------------------------
-// Setup: run all phases sequentially
+// Selector hooks
 // ---------------------------------------------------------------------------
 
-void setup() {
-  Serial.begin(115200);
-  while (!Serial) {
-    delay(100);
-  }
-
-  // Receive server name from test script
-  Serial.println("[CLIENT] Send server name:");
-  String input;
-  while (input.length() == 0) {
-    if (Serial.available()) {
-      input = Serial.readStringUntil('\n');
-      input.trim();
-    }
-    delay(50);
-  }
-  serverName = input;
+void onName(const char *name) {
+  serverName = name;
   clientName = serverName + "_C";
   Serial.printf("[CLIENT] Server: %s\n", serverName.c_str());
+}
 
-  // Security callbacks are registered once and persist across end()/begin().
+TestSelectorStatus onReset() {
+  stopBluetooth();
+  resetCaseState();
+  return clearBonds() ? TEST_SELECTOR_PASS : TEST_SELECTOR_FAIL;
+}
+
+// Callbacks are registered once and persist across end()/begin().
+static void registerClientCallbacks() {
   SerialBT.onAuthComplete([](bool success) {
     if (success) {
       authOk = true;
@@ -149,30 +166,35 @@ void setup() {
     Serial.printf("[CLIENT] Confirm=%06lu accept=%d\n", (unsigned long)value, (int)accept);
     return accept;
   });
+}
 
-  // -------------------------------------------------------------------------
-  // Phase 1: basic lifecycle
-  // -------------------------------------------------------------------------
-  waitForPhase(1);
+// Starts the SPP initiator and connects to the server. Defined with the SPP cases.
+static bool startSppAndConnect();
+
+// ---------------------------------------------------------------------------
+// Lifecycle cases
+// ---------------------------------------------------------------------------
+
+static TestSelectorStatus testBasicLifecycle(const char *args) {
+  (void)args;
+  stopBluetooth();
+  TestSelectorStatus result = TEST_SELECTOR_PASS;
 
   // Start BLE before Classic: BLE owns the shared Bluedroid host and
-  // BluetoothSerial adopts it below.
+  // BluetoothSerial adopts it.
   BTStatus bleOwner = BLE.begin(clientName + "_ble");
   if (!bleOwner) {
     Serial.println("[CLIENT] BLE owner init FAILED");
-    while (true) {
-      delay(1000);
-    }
+    result = TEST_SELECTOR_FAIL;
   }
 
   BTStatus status = SerialBT.begin(clientName, true);
   if (!status) {
     Serial.println("[CLIENT] Init FAILED");
-    while (true) {
-      delay(1000);
-    }
+    result = TEST_SELECTOR_FAIL;
+  } else {
+    Serial.printf("[CLIENT] Init OK, addr: %s\n", SerialBT.getAddress().toString().c_str());
   }
-  Serial.printf("[CLIENT] Init OK, addr: %s\n", SerialBT.getAddress().toString().c_str());
 
   SerialBT.end(false);
   Serial.println("[CLIENT] Deinit OK");
@@ -180,85 +202,35 @@ void setup() {
   status = SerialBT.begin(clientName, true);
   if (!status) {
     Serial.println("[CLIENT] Reinit FAILED");
-    while (true) {
-      delay(1000);
-    }
-  }
-  Serial.println("[CLIENT] Reinit OK");
-  // Stay initialized for phase 2.
-
-  // -------------------------------------------------------------------------
-  // Phase 2: SPP connect + bidirectional data exchange
-  // -------------------------------------------------------------------------
-  waitForPhase(2);
-
-  Serial.println("[CLIENT] Connecting...");
-  BTStatus connectStatus = SerialBT.connect(serverName, 30000);
-  if (!connectStatus) {
-    Serial.printf("[CLIENT] Connect FAILED: %s\n", connectStatus.toString());
-    while (true) {
-      delay(1000);
-    }
-  }
-  Serial.println("[CLIENT] Connected");
-  Serial.printf("[CLIENT] peerCount=%u\n", SerialBT.peerCount());
-  {
-    auto peerList = SerialBT.peers();
-    Serial.printf("[CLIENT] peers=%u\n", (unsigned)peerList.size());
-    if (!peerList.empty()) {
-      connectedPeer = peerList[0];
-      Serial.printf("[CLIENT] peerAddr=%s\n", peerList[0].toString().c_str());
-    }
-  }
-
-  // Targeted writeTo round-trip
-  SerialBT.print("SPP_WRITE_TO_PROBE");
-  Serial.println("[CLIENT] Sent: SPP_WRITE_TO_PROBE");
-
-  {
-    String rx;
-    uint32_t deadline = millis() + 15000;
-    while (millis() < deadline) {
-      while (SerialBT.available()) {
-        rx += (char)SerialBT.read();
-      }
-      if (rx.indexOf("SPP_WRITE_TO_ACK") >= 0) {
-        break;
-      }
-      delay(10);
-    }
-    if (rx.indexOf("SPP_WRITE_TO_ACK") >= 0) {
-      Serial.println("[CLIENT] Received: SPP_WRITE_TO_ACK");
-    } else {
-      Serial.println("[CLIENT] writeTo ack timeout");
-    }
-  }
-
-  // Broadcast path
-  SerialBT.print("HELLO_FROM_CLIENT");
-  Serial.println("[CLIENT] Sent: HELLO_FROM_CLIENT");
-
-  // Receive response from server
-  String rx;
-  uint32_t deadline = millis() + 15000;
-  while (millis() < deadline) {
-    while (SerialBT.available()) {
-      rx += (char)SerialBT.read();
-    }
-    if (rx.indexOf("HELLO_FROM_SERVER") >= 0) {
-      break;
-    }
-    delay(10);
-  }
-  if (rx.indexOf("HELLO_FROM_SERVER") >= 0) {
-    Serial.println("[CLIENT] Received: HELLO_FROM_SERVER");
+    result = TEST_SELECTOR_FAIL;
   } else {
-    Serial.println("[CLIENT] Receive timeout");
+    Serial.println("[CLIENT] Reinit OK");
   }
 
-  // BLE alongside the live SPP link (see the server side). BLE started first
-  // (phase 1), so ending it must leave the shared host up for Classic.
-  // Wait for the server's COEX_BLE_SEEN over SPP before tearing BLE down;
+  stopBluetooth();
+  return finishCase(result);
+}
+
+// BLE.end(true) releases BLE until the next SoC reset, so the host must reboot
+// the DUT after this case.
+static TestSelectorStatus testBleClassicCoexEndRelease(const char *args) {
+  (void)args;
+  stopBluetooth();
+
+  // BLE first so it owns the shared Bluedroid host and Classic adopts it.
+  if (!BLE.begin(clientName + "_ble")) {
+    Serial.println("[CLIENT] BLE owner init FAILED");
+    stopBluetooth();
+    return finishCase(TEST_SELECTOR_FAIL);
+  }
+  if (!startSppAndConnect()) {
+    stopBluetooth();
+    return finishCase(TEST_SELECTOR_FAIL);
+  }
+
+  // BLE alongside the live SPP link (see the server side). BLE started first,
+  // so ending it must leave the shared host up for Classic.
+  // Wait for the server's COEX_BLE_SEEN over SPP before tearing BLE down,
   // otherwise a fast teardown can fall between the server's polls and report
   // connected=0. Timeout proceeds anyway (the server latches via callback).
   {
@@ -284,9 +256,7 @@ void setup() {
       String coexAck;
       unsigned long ackDl = millis() + 10000;
       while (millis() < ackDl) {
-        while (SerialBT.available()) {
-          coexAck += (char)SerialBT.read();
-        }
+        drainSpp(coexAck);
         if (coexAck.indexOf("COEX_BLE_SEEN") >= 0) {
           break;
         }
@@ -309,6 +279,123 @@ void setup() {
     bool endTrueKeep = SerialBT.connected();
     BTStatus endTrueAgain = BLE.begin(clientName + "_ble_endtrue2");
     Serial.printf("[CLIENT] Coex endtrue begin=%d keep=%d again=%d\n", (int)(bool)bs, (int)endTrueKeep, (int)(bool)endTrueAgain);
+    if (!bleConn || !endTrueKeep || (bool)endTrueAgain) {
+      // Close the SPP link before stopping Classic, same as the pass path.
+      if (SerialBT.connected()) {
+        SerialBT.disconnect();
+        waitForDisconnect(5000);
+      }
+      SerialBT.end(false);
+      return finishCase(TEST_SELECTOR_FAIL);
+    }
+  }
+
+  // Notify server that client coex checks are complete so server can drop SPP.
+  if (SerialBT.connected()) {
+    SerialBT.print("COEX_DONE");
+    waitForDisconnect(10000);
+  }
+  if (SerialBT.connected()) {
+    SerialBT.disconnect();
+    waitForDisconnect(5000);
+  }
+  SerialBT.end(false);
+  return finishCase(TEST_SELECTOR_PASS);
+}
+
+// end(true) releases Classic memory until the next SoC reset. Serial stays
+// available, so the CASE_DONE wait still works.
+static TestSelectorStatus testMemoryRelease(const char *args) {
+  (void)args;
+  stopBluetooth();
+  if (!SerialBT.begin(clientName, true)) {
+    Serial.println("[CLIENT] Init FAILED");
+    return finishCase(TEST_SELECTOR_FAIL);
+  }
+  SerialBT.end(true);
+  Serial.println("[CLIENT] Memory released");
+  return finishCase(TEST_SELECTOR_PASS);
+}
+
+// ---------------------------------------------------------------------------
+// SPP and discovery cases
+// ---------------------------------------------------------------------------
+
+static bool startSppAndConnect() {
+  resetCaseState();
+  if (!SerialBT.begin(clientName, true)) {
+    Serial.println("[CLIENT] Init FAILED");
+    return false;
+  }
+  Serial.println("[CLIENT] Connecting...");
+  BTStatus connectStatus = SerialBT.connect(serverName, 30000);
+  if (!connectStatus) {
+    Serial.printf("[CLIENT] Connect FAILED: %s\n", connectStatus.toString());
+    return false;
+  }
+  Serial.println("[CLIENT] Connected");
+  return true;
+}
+
+static TestSelectorStatus testSppConnectAndData(const char *args) {
+  (void)args;
+  // Cleared by any timeout or failed step so the case reports FAIL instead of PASS.
+  bool ok = true;
+  stopBluetooth();
+  if (!startSppAndConnect()) {
+    stopBluetooth();
+    return finishCase(TEST_SELECTOR_FAIL);
+  }
+  Serial.printf("[CLIENT] peerCount=%u\n", SerialBT.peerCount());
+  {
+    auto peerList = SerialBT.peers();
+    Serial.printf("[CLIENT] peers=%u\n", (unsigned)peerList.size());
+    if (!peerList.empty()) {
+      Serial.printf("[CLIENT] peerAddr=%s\n", peerList[0].toString().c_str());
+    }
+  }
+
+  // Targeted writeTo round-trip
+  SerialBT.print("SPP_WRITE_TO_PROBE");
+  Serial.println("[CLIENT] Sent: SPP_WRITE_TO_PROBE");
+
+  {
+    String rx;
+    uint32_t deadline = millis() + 15000;
+    while (millis() < deadline) {
+      drainSpp(rx);
+      if (rx.indexOf("SPP_WRITE_TO_ACK") >= 0) {
+        break;
+      }
+      delay(10);
+    }
+    if (rx.indexOf("SPP_WRITE_TO_ACK") >= 0) {
+      Serial.println("[CLIENT] Received: SPP_WRITE_TO_ACK");
+    } else {
+      Serial.println("[CLIENT] writeTo ack timeout");
+      ok = false;
+    }
+  }
+
+  // Broadcast path
+  SerialBT.print("HELLO_FROM_CLIENT");
+  Serial.println("[CLIENT] Sent: HELLO_FROM_CLIENT");
+
+  // Receive response from server
+  String rx;
+  uint32_t deadline = millis() + 15000;
+  while (millis() < deadline) {
+    drainSpp(rx);
+    if (rx.indexOf("HELLO_FROM_SERVER") >= 0) {
+      break;
+    }
+    delay(10);
+  }
+  if (rx.indexOf("HELLO_FROM_SERVER") >= 0) {
+    Serial.println("[CLIENT] Received: HELLO_FROM_SERVER");
+  } else {
+    Serial.println("[CLIENT] Receive timeout");
+    ok = false;
   }
 
   // Ask server to disconnect this peer by address
@@ -322,28 +409,34 @@ void setup() {
   if (!SerialBT.connected()) {
     Serial.println("[CLIENT] Disconnected by server");
   } else {
+    // The server did not disconnect this peer within the timeout.
     SerialBT.disconnect();
     Serial.println("[CLIENT] Disconnected");
+    ok = false;
   }
 
-  // -------------------------------------------------------------------------
-  // Phase 3: bond management
-  // -------------------------------------------------------------------------
-  waitForPhase(3);
+  stopBluetooth();
+  return finishCase(ok ? TEST_SELECTOR_PASS : TEST_SELECTOR_FAIL);
+}
 
-  auto bonds = SerialBT.getBondedDevices();
-  Serial.printf("[CLIENT] Bonds: %d\n", (int)bonds.size());
+// Discovery case. The host relays the server BT MAC as "TARGET_ADDR=AA:BB:...".
+static TestSelectorStatus testInquiryDiscovery(const char *args) {
+  (void)args;
+  stopBluetooth();
 
-  BTStatus deleteStatus = SerialBT.deleteAllBonds();
-  Serial.printf("[CLIENT] DeleteAllBonds: %s\n", deleteStatus ? "OK" : "FAILED");
+  // Wait for the address before starting Bluetooth so a missing relay fails fast.
+  char addrBuf[24] = {0};
+  if (!testSelectorWaitCmd("TARGET_ADDR=", addrBuf, sizeof(addrBuf), 10000) || strlen(addrBuf) != 17) {
+    Serial.printf("[CLIENT] Missing or invalid TARGET_ADDR (%s)\n", addrBuf);
+    return finishCase(TEST_SELECTOR_FAIL);
+  }
+  BTAddress targetAddr(addrBuf);
+  bool hasTargetAddr = (bool)targetAddr;
 
-  bonds = SerialBT.getBondedDevices();
-  Serial.printf("[CLIENT] Bonds after delete: %d\n", (int)bonds.size());
-
-  // -------------------------------------------------------------------------
-  // Phase 4: discovery APIs
-  // -------------------------------------------------------------------------
-  waitForPhase(4);
+  if (!SerialBT.begin(clientName, true)) {
+    Serial.println("[CLIENT] Init FAILED");
+    return finishCase(TEST_SELECTOR_FAIL);
+  }
 
   Serial.println("[CLIENT] Discovering...");
   bool found = false;
@@ -356,7 +449,7 @@ void setup() {
     auto results = SerialBT.discover(8000);
     discoverCount = results.size();
     for (const auto &result : results) {
-      if (result.name == serverName) {
+      if (result.name == serverName || (hasTargetAddr && result.address == targetAddr)) {
         found = true;
         break;
       }
@@ -366,14 +459,15 @@ void setup() {
 
   delay(2000);
 
-  // Match on the address learned in phase 2 as well: an inquiry result may
-  // arrive before its EIR name, and the async path is about the callback, not
-  // name resolution (connect(name) already covers that).
-  static volatile bool asyncFound = false;
-  static volatile uint32_t asyncCount = 0;
+  // Match on the server address as well: an inquiry result may arrive before
+  // its EIR name, and the async path is about the callback, not name
+  // resolution (connect(name) already covers that).
   uint8_t asyncAttempts = 0;
   bool asyncStarted = false;
   BTStatus stopStatus = BTStatus::Fail;
+  asyncServerName = serverName;
+  asyncTargetAddr = targetAddr;
+  asyncHasTargetAddr = hasTargetAddr;
   asyncFound = false;
   asyncCount = 0;
   for (; asyncAttempts < 3 && !asyncFound; asyncAttempts++) {
@@ -384,8 +478,8 @@ void setup() {
     asyncCount = 0;
     BTStatus asyncStatus = SerialBT.discoverAsync(
       [](const BluetoothSerial::DiscoveryResult &result) {
-        asyncCount++;
-        if (result.name == serverName || result.address == connectedPeer) {
+        asyncCount = asyncCount + 1;
+        if (result.name == asyncServerName || (asyncHasTargetAddr && result.address == asyncTargetAddr)) {
           asyncFound = true;
         }
       },
@@ -408,119 +502,170 @@ void setup() {
   );
   Serial.printf("[CLIENT] DiscoverStop=%s\n", stopStatus ? "OK" : "FAILED");
 
-  // -------------------------------------------------------------------------
-  // Phase 5: SSP passkey entry (KeyboardOnly)
-  // -------------------------------------------------------------------------
-  waitForPhase(5);
+  stopBluetooth();
+  return finishCase((found && asyncFound && stopStatus) ? TEST_SELECTOR_PASS : TEST_SELECTOR_FAIL);
+}
 
-  resetSecurityState();
-  rejectPasskey = false;
-  (void)SerialBT.deleteAllBonds();
-  SerialBT.end(false);
-  SerialBT.enableSSP(true, false);  // input only -> KeyboardOnly
-  BTStatus sspStatus = SerialBT.begin(clientName, true);
-  Serial.printf("[CLIENT] Passkey begin=%d\n", (int)(bool)sspStatus);
+// ---------------------------------------------------------------------------
+// Security and bonding cases
+// ---------------------------------------------------------------------------
 
-  Serial.println("[CLIENT] Connecting (passkey)...");
+static TestSelectorStatus testBondManagement(const char *args) {
+  (void)args;
+  stopBluetooth();
+  resetCaseState();
+  if (!SerialBT.begin(clientName, true)) {
+    Serial.println("[CLIENT] Init FAILED");
+    return finishCase(TEST_SELECTOR_FAIL);
+  }
+
+  // Pair over SPP so Bluedroid persists a link key in NVS before listing bonds.
   BTStatus cs = SerialBT.connect(serverName, 30000);
-  Serial.printf("[CLIENT] Passkey connect=%s\n", cs ? "OK" : cs.toString());
-
   if (cs) {
-    SerialBT.print("PASSKEY_PROBE");
+    uint32_t authDeadline = millis() + 5000;
+    while (!authOk && SerialBT.getBondedDevices().empty() && millis() < authDeadline) {
+      delay(20);
+    }
+    SerialBT.disconnect();
+    waitForDisconnect(5000);
+  }
+
+  auto bonds = SerialBT.getBondedDevices();
+  Serial.printf("[CLIENT] Bonds: %d\n", (int)bonds.size());
+
+  BTStatus deleteStatus = SerialBT.deleteAllBonds();
+  Serial.printf("[CLIENT] DeleteAllBonds: %s\n", deleteStatus ? "OK" : "FAILED");
+
+  bonds = SerialBT.getBondedDevices();
+  Serial.printf("[CLIENT] Bonds after delete: %d\n", (int)bonds.size());
+
+  stopBluetooth();
+  return finishCase((cs && deleteStatus) ? TEST_SELECTOR_PASS : TEST_SELECTOR_FAIL);
+}
+
+// Shared SSP client flow: connect, send the probe, wait for the ack, disconnect.
+// Returns true when connect succeeded, the ack arrived and authentication succeeded.
+static bool runSspClientProbe(const char *label, const char *probe, const char *ack) {
+  Serial.printf("[CLIENT] Connecting (%s)...\n", label);
+  BTStatus cs = SerialBT.connect(serverName, 30000);
+  String labelCap = label;
+  labelCap.setCharAt(0, toupper(labelCap[0]));
+  Serial.printf("[CLIENT] %s connect=%s\n", labelCap.c_str(), cs ? "OK" : cs.toString());
+
+  bool ackSeen = false;
+  if (cs) {
+    SerialBT.print(probe);
     String probeRx;
     uint32_t probeDeadline = millis() + 20000;
     while (millis() < probeDeadline) {
-      while (SerialBT.available()) {
-        probeRx += (char)SerialBT.read();
-      }
-      if (probeRx.indexOf("PASSKEY_ACK") >= 0) {
+      drainSpp(probeRx);
+      if (probeRx.indexOf(ack) >= 0) {
         break;
       }
       delay(10);
     }
-    if (probeRx.indexOf("PASSKEY_ACK") >= 0) {
-      Serial.println("[CLIENT] Received: PASSKEY_ACK");
+    ackSeen = probeRx.indexOf(ack) >= 0;
+    if (ackSeen) {
+      Serial.printf("[CLIENT] Received: %s\n", ack);
     } else {
-      Serial.println("[CLIENT] PASSKEY_ACK timeout");
+      Serial.printf("[CLIENT] %s timeout\n", ack);
     }
     SerialBT.disconnect();
     waitForDisconnect(10000);
   }
-  Serial.printf("[CLIENT] Passkey done connected=%d auth=%d\n", (int)SerialBT.connected(), (int)authOk);
+  Serial.printf("[CLIENT] %s done connected=%d auth=%d\n", labelCap.c_str(), (int)SerialBT.connected(), (int)authOk);
+  return (bool)cs && ackSeen && authOk && !authFailed;
+}
 
-  // -------------------------------------------------------------------------
-  // Phase 6: SSP numeric comparison (DisplayYesNo)
-  // -------------------------------------------------------------------------
-  waitForPhase(6);
+// Clears stale bonds and restarts BluetoothSerial with the requested SSP mode.
+static BTStatus startSspClient(bool sspInput, bool sspOutput) {
+  stopBluetooth();
+  resetCaseState();
+  (void)clearBonds();
+  SerialBT.end(false);
+  SerialBT.enableSSP(sspInput, sspOutput);
+  return SerialBT.begin(clientName, true);
+}
 
-  resetSecurityState();
+static TestSelectorStatus testSspPasskeyEntry(const char *args) {
+  (void)args;
+  BTStatus sspStatus = startSspClient(true, false);  // input only -> KeyboardOnly
+  Serial.printf("[CLIENT] Passkey begin=%d\n", (int)(bool)sspStatus);
+  bool probeOk = runSspClientProbe("passkey", "PASSKEY_PROBE", "PASSKEY_ACK");
+  stopBluetooth();
+  // Drop the link key created by pairing so it cannot leak into later cases.
+  bool bondsCleared = clearBonds();
+  stopBluetooth();
+  return finishCase((sspStatus && probeOk && bondsCleared) ? TEST_SELECTOR_PASS : TEST_SELECTOR_FAIL);
+}
+
+static TestSelectorStatus testSspNumericComparison(const char *args) {
+  (void)args;
+  BTStatus sspStatus = startSspClient(true, true);  // input + output -> DisplayYesNo
   confirmAccept = true;
-  (void)SerialBT.deleteAllBonds();
-  SerialBT.end(false);
-  SerialBT.enableSSP(true, true);  // input + output -> DisplayYesNo
-  sspStatus = SerialBT.begin(clientName, true);
   Serial.printf("[CLIENT] Numeric begin=%d\n", (int)(bool)sspStatus);
+  bool probeOk = runSspClientProbe("numeric", "NUMERIC_PROBE", "NUMERIC_ACK");
+  stopBluetooth();
+  // Drop the link key created by pairing so it cannot leak into later cases.
+  bool bondsCleared = clearBonds();
+  stopBluetooth();
+  return finishCase((sspStatus && probeOk && bondsCleared) ? TEST_SELECTOR_PASS : TEST_SELECTOR_FAIL);
+}
 
-  Serial.println("[CLIENT] Connecting (numeric)...");
-  cs = SerialBT.connect(serverName, 30000);
-  Serial.printf("[CLIENT] Numeric connect=%s\n", cs ? "OK" : cs.toString());
-
-  if (cs) {
-    SerialBT.print("NUMERIC_PROBE");
-    String probeRx;
-    uint32_t probeDeadline = millis() + 20000;
-    while (millis() < probeDeadline) {
-      while (SerialBT.available()) {
-        probeRx += (char)SerialBT.read();
-      }
-      if (probeRx.indexOf("NUMERIC_ACK") >= 0) {
-        break;
-      }
-      delay(10);
-    }
-    if (probeRx.indexOf("NUMERIC_ACK") >= 0) {
-      Serial.println("[CLIENT] Received: NUMERIC_ACK");
-    } else {
-      Serial.println("[CLIENT] NUMERIC_ACK timeout");
-    }
-    SerialBT.disconnect();
-    waitForDisconnect(10000);
-  }
-  Serial.printf("[CLIENT] Numeric done connected=%d auth=%d\n", (int)SerialBT.connected(), (int)authOk);
-
-  // -------------------------------------------------------------------------
-  // Phase 7: SSP passkey entry rejected by this side
-  // -------------------------------------------------------------------------
-  waitForPhase(7);
-
-  resetSecurityState();
+static TestSelectorStatus testSspPasskeyReject(const char *args) {
+  (void)args;
+  BTStatus sspStatus = startSspClient(true, false);  // KeyboardOnly
   rejectPasskey = true;
-  (void)SerialBT.deleteAllBonds();
-  SerialBT.end(false);
-  SerialBT.enableSSP(true, false);  // KeyboardOnly
-  sspStatus = SerialBT.begin(clientName, true);
   Serial.printf("[CLIENT] Reject begin=%d\n", (int)(bool)sspStatus);
 
   Serial.println("[CLIENT] Connecting (reject)...");
   uint32_t startMs = millis();
-  cs = SerialBT.connect(serverName, 12000);
+  BTStatus cs = SerialBT.connect(serverName, 12000);
   uint32_t elapsedMs = millis() - startMs;
   Serial.printf("[CLIENT] Reject connect=%s elapsed=%lu\n", cs ? "OK" : cs.toString(), (unsigned long)elapsedMs);
 
-  // -------------------------------------------------------------------------
-  // Phase 8: memory release
-  // -------------------------------------------------------------------------
-  waitForPhase(8);
+  stopBluetooth();
+  // The rejection must make authentication fail and keep the link down.
+  return finishCase((sspStatus && authFailed && !cs) ? TEST_SELECTOR_PASS : TEST_SELECTOR_FAIL);
+}
 
-  SerialBT.end(true);
-  Serial.println("[CLIENT] Memory released");
+// ---------------------------------------------------------------------------
+// Case dispatch table
+// ---------------------------------------------------------------------------
 
-  while (true) {
-    delay(1000);
+static const TestSelectorCase kTestCases[] = {
+  {"basic_lifecycle", testBasicLifecycle},
+  {"ble_classic_coex_end_release", testBleClassicCoexEndRelease},
+  {"memory_release", testMemoryRelease},
+  {"spp_connect_and_data", testSppConnectAndData},
+  {"inquiry_discovery", testInquiryDiscovery},
+  {"bond_management", testBondManagement},
+  {"ssp_passkey_entry", testSspPasskeyEntry},
+  {"ssp_numeric_comparison", testSspNumericComparison},
+  {"ssp_passkey_reject", testSspPasskeyReject},
+};
+
+// ---------------------------------------------------------------------------
+// Arduino entry points
+// ---------------------------------------------------------------------------
+
+void setup() {
+  Serial.begin(115200);
+  while (!Serial) {
+    delay(100);
   }
+
+  registerClientCallbacks();
+
+  // Bonds are kept across boots on purpose and cleared by RESET or per case.
+  uint8_t mac[6] = {0};
+  char addrStr[18];
+  esp_read_mac(mac, ESP_MAC_BT);
+  snprintf(addrStr, sizeof(addrStr), "%02X:%02X:%02X:%02X:%02X:%02X", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+  testSelectorPrintReady("CLIENT", CONFIG_IDF_TARGET, "bluedroid", addrStr, "bt_classic=1");
 }
 
 void loop() {
-  checkSerial();
+  testSelectorPoll("CLIENT", kTestCases, sizeof(kTestCases) / sizeof(kTestCases[0]), onName, onReset);
   delay(10);
 }

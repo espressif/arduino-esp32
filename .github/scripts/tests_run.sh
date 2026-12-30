@@ -24,8 +24,8 @@ USAGE:
     ${0} -s ble -t esp32s31|esp32s31
         Mixed-target multi-DUT: device0 and device1 for the listed SoCs.
         Requires ESPPORT1 and ESPPORT2.
-    ${0} -c -type <test_type> <chunk_run_opts>
-        Example: ${0} -c -type validation -t esp32 -i 0 -m 15
+    ${0} --chunk --type <test_type> <chunk_opts>
+        Example: ${0} --chunk --type validation -t esp32 --chunk-index 0 --chunk-max 15
 
     Options:
         -e                 Erase flash before running
@@ -41,14 +41,30 @@ USAGE:
                            running. Everything after --build is forwarded to
                            tests_build.sh, so build options work directly:
                            --build -d verbose   --build -fa DebugLevel=none
-                           --build must come last.
+                           May be followed by --pytest-args to pass pytest
+                           arguments in the same command.
         --skip-autoflash   Do not flash (binaries already on the DUT)
         --esptool-baud <n> Flash baud rate passed to pytest-embedded (default: its built-in 921600)
         --no-retry         Do not rerun pytest when the first attempt fails
         --skip-rerun       Alias for --no-retry
-        -type <type>       Test type directory under tests/ (e.g. validation)
-        -wifi-ssid <ssid>
-        -wifi-password <password>
+        --chunk            Run all sketches in the test folder (chunk mode)
+        --chunk-index <n>  0-based index of the chunk to run (default: 0)
+        --chunk-max <n>    Number of chunks to split the sketches into (default: 1)
+        --test-file <file[::node]>
+                           Run only this test file or node, repeatable. A value
+                           without / is resolved in the suite directory, and a
+                           path containing / is passed to pytest as is.
+        --pytest-args ...  Forward all remaining arguments to pytest verbatim.
+                           Must come last.
+
+    Pytest selection:
+        A suite runs every top-level test_*.py file in its directory, in
+        sorted order and in one pytest run. --test-file selects specific
+        files or nodes instead, and pytest options such as -k go after
+        --pytest-args.
+        --type <type>      Test type directory under tests/ (e.g. validation)
+        --wifi-ssid <ssid>
+        --wifi-password <password>
         -h                 Show this help
 
     If no -t target is specified, runs for all TEST_TARGETS
@@ -337,8 +353,9 @@ function run_multi_device_test {
 
         # pytest-embedded prioritizes ESPPORT over --port, including for multi-DUT.
         local suite="${test_type}_${platform}_${report_target}_${test_name}${fqbn_idx}"
+        build_pytest_selection "$test_dir" || { error=1; continue; }
         local pytest_cmd=(
-            env -u ESPPORT pytest -s "$test_dir/test_$test_name.py"
+            env -u ESPPORT pytest -s "${pytest_selection[@]}"
             --count "$device_count"
             --build-dir "$build_dirs"
             --port "${ESPPORT1}|${ESPPORT2}"
@@ -364,6 +381,44 @@ function run_multi_device_test {
     return $error
 }
 
+# Fill pytest_selection for one suite directory: the pytest targets, followed
+# by the arguments given after --pytest-args. Shared by the single-device and
+# multi-device paths. Returns 1 when the suite has no test files to run.
+#
+# Targets are the --test-file values, or the top-level test_*.py files of the
+# suite in sorted order when no --test-file is given. A --test-file value
+# without / is resolved against the suite directory.
+function build_pytest_selection {
+    local suite_dir=$1
+    local f
+    local targets=()
+
+    if [ ${#test_file_targets[@]} -gt 0 ]; then
+        for f in "${test_file_targets[@]}"; do
+            case "$f" in
+                */*) targets+=("$f") ;;
+                *)   targets+=("$suite_dir/$f") ;;
+            esac
+        done
+    else
+        while IFS= read -r f; do
+            [ -n "$f" ] && targets+=("$f")
+        done < <(for f in "$suite_dir"/test_*.py; do
+                     [ -f "$f" ] && printf '%s\n' "$f"
+                 done | LC_ALL=C sort)
+        if [ ${#targets[@]} -eq 0 ]; then
+            echo "ERROR: No test_*.py files found in $suite_dir"
+            return 1
+        fi
+    fi
+
+    pytest_selection=("${targets[@]}")
+    if [ ${#pytest_forward_args[@]} -gt 0 ]; then
+        pytest_selection+=("${pytest_forward_args[@]}")
+    fi
+    return 0
+}
+
 function run_pytest_attempts {
     local report=$1 suite=$2 first_rc=0 retry_rc
     shift 2
@@ -375,6 +430,12 @@ function run_pytest_attempts {
     printf '{"first_exit":%d}\n' "$first_rc" > "$summary"
     if [ "$first_rc" -eq 0 ]; then
         return 0
+    fi
+    # pytest exit 5 means no tests were collected, for example a -k expression
+    # that matches nothing. Retrying would collect nothing again.
+    if [ "$first_rc" -eq 5 ]; then
+        echo "Not retrying $suite: pytest collected no tests (exit 5)"
+        return 5
     fi
     if [ "${skip_retry:-0}" -ne 1 ]; then
         if [ "$platform" = "wokwi" ]; then
@@ -604,8 +665,9 @@ function run_test {
 
         # Build pytest command as an array to properly handle arguments
         local suite="${test_type}_${platform}_${target}_${sketchname}${i}"
+        build_pytest_selection "$sketchdir" || { error=1; continue; }
         local pytest_cmd=(
-            pytest -s "$sketchdir/test_$sketchname.py"
+            pytest -s "${pytest_selection[@]}"
             --build-dir "$build_dir"
             "${extra_args[@]}"
         )
@@ -730,7 +792,7 @@ function rebuild_selected_tests {
         build_args+=("-s" "$build_sketches")
     fi
     if [ -n "$test_type" ] && [ "$test_type" != "all" ]; then
-        build_args+=("-type" "$test_type")
+        build_args+=("--type" "$test_type")
     fi
     # -o has the same meaning on both sides: FQBN board options, which select a
     # single configuration and land in build.tmp instead of the ci.yml fqbn list.
@@ -767,6 +829,10 @@ rebuild=0
 build_passthrough=()
 skip_autoflash=0
 skip_retry=0
+# Pytest arguments given after --pytest-args, in order.
+pytest_forward_args=()
+# Test files or nodes selected with --test-file.
+test_file_targets=()
 wifi_ssid=""
 wifi_password=""
 # Flash baud passed to pytest-embedded (default: its built-in 921600, which
@@ -794,8 +860,14 @@ fi
 
 while [ -n "$1" ]; do
     case $1 in
-    -c )
+    --chunk )
         chunk_run=1
+        ;;
+    -c | -i )
+        # Removed chunk flags. Unknown options stop parsing silently, so fail
+        # here instead of running with the wrong selection.
+        echo "ERROR: $1 was removed, use --chunk, --chunk-index <n> and --chunk-max <n>"
+        exit 1
         ;;
     -Q )
         if [ ! -d "$QEMU_PATH" ]; then
@@ -830,13 +902,24 @@ while [ -n "$1" ]; do
         shift
         target=$1
         ;;
-    -i )
+    --chunk-index | --chunk-max )
+        chunk_opt=$1
         shift
-        chunk_index=$1
-        ;;
-    -m )
-        shift
-        chunk_max=$1
+        if [ $# -eq 0 ] || [ -z "$1" ]; then
+            echo "ERROR: $chunk_opt requires a number"
+            exit 1
+        fi
+        case "$1" in
+            *[!0-9]*)
+                echo "ERROR: $chunk_opt requires a number, got '$1'"
+                exit 1
+                ;;
+        esac
+        if [ "$chunk_opt" == "--chunk-index" ]; then
+            chunk_index=$1
+        else
+            chunk_max=$1
+        fi
         ;;
     -e )
         erase=1
@@ -849,14 +932,40 @@ while [ -n "$1" ]; do
         esptool_baud=$1
         ;;
     --build )
-        # Everything after --build is forwarded verbatim to tests_build.sh, so
-        # build-only options (-d, -fa, -i, -m, ...) can be passed without
-        # tests_run.sh needing to know about each one. --build must therefore
-        # come last.
+        # Arguments after --build are forwarded verbatim to tests_build.sh, so
+        # build-only options (-d, -fa, ...) can be passed without
+        # tests_run.sh needing to know about each one. A following
+        # --pytest-args ends the build options and is handled below.
         rebuild=1
         shift
-        build_passthrough=("$@")
+        while [ $# -gt 0 ] && [ "$1" != "--pytest-args" ]; do
+            build_passthrough+=("$1")
+            shift
+        done
+        # Leave --pytest-args in place for the next iteration.
+        continue
+        ;;
+    --test-file )
+        shift
+        if [ $# -eq 0 ] || [ -z "$1" ]; then
+            echo "ERROR: --test-file requires a test file or node"
+            exit 1
+        fi
+        test_file_targets+=("$1")
+        ;;
+    --pytest-args )
+        # Everything after --pytest-args goes to pytest verbatim.
+        shift
+        if [ $# -gt 0 ]; then
+            pytest_forward_args=("$@")
+        fi
         break
+        ;;
+    -k | -m | --pytest-arg | -- )
+        # Removed pytest forwarding flags. Unknown options stop parsing
+        # silently, so fail here instead of running with the wrong selection.
+        echo "ERROR: $1 was removed, use --pytest-args or --test-file"
+        exit 1
         ;;
     --no-retry | --skip-rerun )
         skip_retry=1
@@ -865,17 +974,36 @@ while [ -n "$1" ]; do
         echo "$USAGE"
         exit 0
         ;;
-    -type )
+    --type )
         shift
+        if [ $# -eq 0 ] || [ -z "$1" ]; then
+            echo "ERROR: --type requires a test type (e.g. validation)"
+            exit 1
+        fi
         test_type=$1
         ;;
-    -wifi-ssid )
+    --wifi-ssid )
         shift
+        if [ $# -eq 0 ]; then
+            echo "ERROR: --wifi-ssid requires an SSID"
+            exit 1
+        fi
         wifi_ssid=$1
         ;;
-    -wifi-password )
+    --wifi-password )
+        # An empty password is valid, so only a missing argument is an error.
         shift
+        if [ $# -eq 0 ]; then
+            echo "ERROR: --wifi-password requires a password"
+            exit 1
+        fi
         wifi_password=$1
+        ;;
+    -type | -wifi-ssid | -wifi-password )
+        # Removed single-dash long flags. Unknown options stop parsing silently,
+        # so fail here instead of running with the wrong selection.
+        echo "ERROR: $1 was removed, use -${1}"
+        exit 1
         ;;
     * )
         break

@@ -401,11 +401,11 @@ jobs:
             echo "::error::Downloaded the wrong firmware revision"
             exit 1
           fi
-          args=(-type "$TEST_TYPE" -t "$TEST_CHIP" -W -wifi-ssid Wokwi-GUEST -wifi-password "")
+          args=(--type "$TEST_TYPE" -t "$TEST_CHIP" -W --wifi-ssid Wokwi-GUEST --wifi-password "")
           if [[ -n "$TEST_SKETCHES" ]]; then
             bash .github/scripts/tests_run.sh -s "$TEST_SKETCHES" "${args[@]}"
           else
-            bash .github/scripts/tests_run.sh -c -i 0 -m 1 "${args[@]}"
+            bash .github/scripts/tests_run.sh --chunk --chunk-index 0 --chunk-max 1 "${args[@]}"
           fi
 
       - name: Upload ${{ matrix.chip }} ${{ matrix.type }} Wokwi results

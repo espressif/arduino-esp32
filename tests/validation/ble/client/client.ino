@@ -1,5 +1,5 @@
-// Combined BLE validation test — CLIENT
-// Phases: basic lifecycle, BLE5 ext+periodic scan, GATT client, notifications,
+// Combined BLE validation test: CLIENT
+// Cases: basic lifecycle, BLE5 ext+periodic scan, GATT client, notifications,
 //         large writes, descriptors, write-no-response, server disconnect,
 //         security, PHY/DLE, reconnect
 
@@ -10,6 +10,8 @@
 
 static_assert(BLE_VALIDATION_HOOKS, "validation sketches require -DBLE_VALIDATION_HOOKS");
 #include "esp_heap_caps.h"
+#include "esp_mac.h"
+#include "../../common/test_selector.h"
 #include "esp_timer.h"
 #include "freertos/FreeRTOS.h"
 #include "freertos/task.h"
@@ -23,10 +25,10 @@ static const BLEUUID indicateCharUUID("d5f782b2-a36e-4d68-947c-0e9a5f2c78e1");
 static const BLEUUID secureCharUUID("ff1d2614-e2d6-4c87-9154-6625d39ca7f8");
 static const BLEUUID descCharUUID("a3c87501-8ed3-4bdf-8a39-a01bebede295");
 static const BLEUUID writeNrCharUUID("1c95d5e3-d8f7-413a-bf3d-7a2e5d7be87e");
-// Phase 4 / Phase 7: the server's onRead handlers produce a fresh value per read.
+// Case 4 / Case 7: the server's onRead handlers produce a fresh value per read.
 static const BLEUUID dynamicReadCharUUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a35");
 static const BLEUUID dynamicReadDescUUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a36");
-// Phase 4 / Phase 7: 512-byte values produced per read by the server's onRead.
+// Case 4 / Case 7: 512-byte values produced per read by the server's onRead.
 static const BLEUUID longReadCharUUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a37");
 static const BLEUUID longReadDescUUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a38");
 static const BLEUUID snapshotCharUUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a3a");
@@ -117,33 +119,43 @@ struct L2CAPFullMtuJob {
   volatile bool done = false;
 };
 #endif
-// Phase 4: value the server set through a handle from a const lookup.
+// Case 4: value the server set through a handle from a const lookup.
 static const BLEUUID constLookupCharUUID("7f3a9c2e-5b1d-4e8f-a6c4-2d9b8e1f0a39");
 static const BLEUUID permFailClosedCharUUID("e8b1d3a1-6b3e-4a5d-9f1d-9b7e5c3a2f41");
-// Phase 15: custom-UUID descriptor on DESC_CHAR declared as read-only. The
+// Case 15: custom-UUID descriptor on DESC_CHAR declared as read-only. The
 // client reads it (should succeed) and then writes to it (should be rejected
 // at the ATT layer), exercising runtime enforcement of the descriptor
 // permissions on both NimBLE and Bluedroid.
 static const BLEUUID descReadOnlyUUID("b5f3e2c1-8a9e-4b7c-9f3d-2e8a5b7c3f91");
-// Phase 18 (authorization) + Phase 19 (encrypted).
+// Case 18 (authorization) + Case 19 (encrypted).
 static const BLEUUID authzCharUUID("ca11aaaa-1111-4222-8333-444455556666");
 static const BLEUUID encryptedCharUUID("ca11bbbb-1111-4222-8333-444455556666");
-// Phase 23 (error paths) — these UUIDs are advertised as absent.
+// Case 23 (error paths): these UUIDs are advertised as absent.
 static const BLEUUID unknownSvcUUID("deadbeef-0000-0000-0000-000000000001");
 static const BLEUUID unknownCharUUID("deadbeef-0000-0000-0000-000000000002");
 
 String targetName;
-BTAddress targetAddr;
-volatile int currentPhase = 0;
 
-// Phase 16 — client-side MTU + conn-params callback state. Set from the BLE
-// stack task; logged from the Arduino task after the phase start marker.
+// Shared by the GATT cases (cases 3 to 12). They used to live in setup(),
+// where later cases reused the link and handles created by gatt_setup_connect.
+BTStatus status;
+BLEClient client;
+BLERemoteService svc;
+BLERemoteCharacteristic rwChr;
+String val;
+
+// True once BLE.end(true) ran in memory_release. The stack cannot come back until reboot.
+bool memoryReleased = false;
+BTAddress targetAddr;
+
+// Case 16: client-side MTU + conn-params callback state. Set from the BLE
+// stack task. Logged from the Arduino task after the case start marker.
 volatile bool clientMtuChanged = false;
 volatile uint16_t clientMtuLast = 0;
 volatile bool clientConnParamsUpdated = false;
-// Phase 16 — event-ordering guard: onMtuChanged must fire AFTER onConnect on
+// Case 16: event-ordering guard: onMtuChanged must fire AFTER onConnect on
 // both backends (see DESIGN.md backend contract: Client MTU exchange). clientConnectFired
-// is set in onConnect; clientMtuAfterConnect snapshots it inside onMtuChanged so
+// is set in onConnect. clientMtuAfterConnect snapshots it inside onMtuChanged so
 // the harness can catch a regression where the MTU request precedes onConnect
 // (the historical Bluedroid CONNECT_EVT behavior).
 volatile bool clientConnectFired = false;
@@ -153,56 +165,40 @@ volatile bool clientMtuAfterConnect = false;
 // link state is already torn down (teardown-before-callback).
 volatile bool scanCacheInCallbackOk = false;
 volatile bool clientDisconnectTornDown = false;
-// Phase 10 — onIdentity must fire exactly once per connection on both backends
+// Case 10: onIdentity must fire exactly once per connection on both backends
 // (NimBLE surfaces identity on both IDENTITY_RESOLVED and ENC_CHANGE and is
-// deduped in the library; Bluedroid fires it once from AUTH_CMPL). Reset before
-// the phase-10 pairing connect; asserted == 1 after pairing.
+// deduped in the library. Bluedroid fires it once from AUTH_CMPL). Reset before
+// the case-10 pairing connect. Asserted == 1 after pairing.
 volatile int clientIdentityCount = 0;
 volatile uint16_t clientConnParamsReqInterval = 0;
 volatile uint16_t clientConnParamsReqLatency = 0;
 volatile uint16_t clientConnParamsReqTimeout = 0;
-// Phase 29 — when armed, the onConnParamsUpdateRequest pre-accept hook rejects
+// Case 29: when armed, the onConnParamsUpdateRequest pre-accept hook rejects
 // the peripheral's request (returns false) instead of accepting it. Also latches
-// whether the hook fired at all so the phase can self-skip on Bluedroid, which
+// whether the hook fired at all so the case can self-skip on Bluedroid, which
 // has no pre-accept hook.
 volatile bool clientRejectConnParams = false;
 volatile bool clientConnParamsReqFired = false;
-// Phase 31 (NC reject) / Phase 32 (passkey entry). When clientRejectPairing is
+// Case 31 (NC reject) / Case 32 (passkey entry). When clientRejectPairing is
 // armed the numeric-comparison confirm handler returns false to reject the
 // pairing. clientLastAuthSuccess latches the success flag reported by
-// onAuthenticationComplete so the phases can assert failure/success.
+// onAuthenticationComplete so the cases can assert failure/success.
 volatile bool clientRejectPairing = false;
 volatile bool clientAuthCompleteFired = false;
 volatile bool clientLastAuthSuccess = false;
-volatile bool phase23ReAdvGo = false;
-volatile bool phase10MitmClientGo = false;
-volatile bool phase23ReAdvDisc = false;
-volatile bool phase20OszStart = false;
-volatile bool phase36ConnectGo = false;
-volatile bool phase36OobGo = false;
-volatile bool phase36OobScGo = false;
-std::atomic<int> phase38Step{0};
-// Phase 32 — the central is KeyboardOnly and supplies this fixed passkey (shown
+// Case 32: the central is KeyboardOnly and supplies this fixed passkey (shown
 // by the DisplayOnly peripheral via a matching static passkey) so passkey-entry
 // pairing succeeds deterministically without a human in the loop.
 static const uint32_t PASSKEY_ENTRY_STATIC = 398215;
 
 // Cross-stack event-order parity trace. Each client lifecycle callback appends a
-// short tag to a fixed-size in-RAM sequence; the phase-10 pairing lifecycle emits
+// short tag to a fixed-size in-RAM sequence. The case-10 pairing lifecycle emits
 // it as "ORDER=<tag,tag,...>" so test_ble.py can assert the same golden order on
 // NimBLE (esp32s3) and Bluedroid (esp32). Allocation-free and callback-safe: tags
-// are string literals and appends happen on the single BLE host task; the trace is
-// reset from the Arduino task before the phase-10 connect (no callback in flight).
+// are string literals and appends happen on the single BLE host task. The trace is
+// reset from the Arduino task before the case-10 connect (no callback in flight).
 static const char *clientOrderTags[16];
 volatile int clientOrderN = 0;
-volatile bool phase13MalformedGo = false;
-volatile bool phase28StallGo = false;
-volatile bool phase28CleanupGo = false;
-volatile bool phase28StldGo = false;
-volatile bool phase28EndGo = false;
-volatile bool phase35DisconnectGo = false;
-volatile bool phase35ReadRemoveGo = false;
-volatile bool phase35StreamReleaseGo = false;
 static void recordClientEvent(const char *tag) {
   int n = clientOrderN;
   if (n < (int)(sizeof(clientOrderTags) / sizeof(clientOrderTags[0]))) {
@@ -222,70 +218,71 @@ static void reportClientOrder(const char *label) {
   Serial.printf("[CLIENT] %s ORDER=%s\n", label, seq.c_str());
 }
 
-// ========================= Phase coordination ================================
+// ========================= Host line handling ===============================
 
-void checkSerial() {
-  static String buf;
-  while (Serial.available()) {
-    char c = (char)Serial.read();
-    if (c == '\n') {
-      buf.trim();
-      if (buf.startsWith("START_PHASE_")) {
-        int phase = buf.substring(12).toInt();
-        if (phase > currentPhase) {
-          currentPhase = phase;
-          Serial.printf("[CLIENT] Phase %d started\n", phase);
-        }
-      } else if (buf == "PHASE13_MALFORMED_GO") {
-        phase13MalformedGo = true;
-      } else if (buf == "PHASE28_STALL_GO") {
-        phase28StallGo = true;
-      } else if (buf == "PHASE28_CLEANUP_GO") {
-        phase28CleanupGo = true;
-      } else if (buf == "PHASE28_STLD_GO") {
-        phase28StldGo = true;
-      } else if (buf == "PHASE28_END_GO") {
-        phase28EndGo = true;
-      } else if (buf == "PHASE35_DISCONNECT_GO") {
-        phase35DisconnectGo = true;
-      } else if (buf == "PHASE35_READ_REMOVE_GO") {
-        phase35ReadRemoveGo = true;
-      } else if (buf == "PHASE35_STREAM_RELEASE_GO") {
-        phase35StreamReleaseGo = true;
-      } else if (buf == "PHASE23_READV_GO") {
-        phase23ReAdvGo = true;
-      } else if (buf == "PHASE23_READV_DISC") {
-        phase23ReAdvDisc = true;
-      } else if (buf == "PHASE10_MITM_CLIENT_GO") {
-        phase10MitmClientGo = true;
-      } else if (buf == "PHASE20_OSZ_START") {
-        phase20OszStart = true;
-      } else if (buf == "PHASE36_CONNECT_GO") {
-        phase36ConnectGo = true;
-      } else if (buf == "PHASE36_OOB_GO") {
-        phase36OobGo = true;
-      } else if (buf == "PHASE36_OOB_SC_GO") {
-        phase36OobScGo = true;
-      } else if (buf.startsWith("PHASE38_STEP_")) {
-        phase38Step.store(buf.substring(13).toInt(), std::memory_order_release);
-      }
-      buf = "";
-    } else if (c != '\r') {
-      buf += c;
+// Reads queued host lines. Sets doneSeen when CASE_DONE arrives. When token is
+// not null, sets *tokenSeen when that exact line arrives. Other lines are dropped.
+static void readHostLines(const char *token, bool *tokenSeen, bool &doneSeen) {
+  char line[TEST_SELECTOR_LINE_BUF_SIZE];
+  while (testSelectorReadLine(line, sizeof(line))) {
+    if (strcmp(line, "CASE_DONE") == 0) {
+      doneSeen = true;
+    } else if (token != nullptr && tokenSeen != nullptr && strcmp(line, token) == 0) {
+      *tokenSeen = true;
     }
   }
 }
 
-// Same ordering guarantee as server: apply START_PHASE_* before BLE callback side effects.
-static void syncPhaseFromHost() {
-  checkSerial();
+// Drops host lines left over from the previous case.
+static void dropPendingHostLines() {
+  bool ignored = false;
+  readHostLines(nullptr, nullptr, ignored);
 }
 
-void waitForPhase(int n) {
-  while (currentPhase < n) {
-    checkSerial();
-    delay(10);
+// Waits up to timeoutMs for one exact host token. CASE_DONE ends the wait early
+// and is reported through doneSeen, so finishCase() does not wait for it again.
+static bool waitHostToken(const char *token, uint32_t timeoutMs, bool &doneSeen) {
+  bool seen = false;
+  unsigned long deadline = millis() + timeoutMs;
+  while (!seen && !doneSeen && (int32_t)(deadline - millis()) > 0) {
+    readHostLines(token, &seen, doneSeen);
+    delay(5);
   }
+  return seen;
+}
+
+// Callback helpers installed on every BLEClient we create so conninfo_and_params
+// can assert MTU + conn-params events fired on the client side too.
+static void installClientCallbacks(BLEClient c) {
+  c.onConnect([](BLEClient, const BLEConnInfo &) {
+    clientConnectFired = true;
+    recordClientEvent("CONNECT");
+  });
+  c.onMtuChanged([](BLEClient, const BLEConnInfo &, uint16_t mtu) {
+    // Snapshot connect-fired state to enforce onConnect-before-onMtuChanged.
+    clientMtuAfterConnect = clientConnectFired;
+    clientMtuLast = mtu;
+    clientMtuChanged = true;
+    recordClientEvent("MTU");
+  });
+  c.onConnParamsUpdateRequest([](BLEClient, const BLEConnParams &p) -> bool {
+    clientConnParamsReqInterval = p.maxInterval;
+    clientConnParamsReqLatency = p.latency;
+    clientConnParamsReqTimeout = p.timeout;
+    clientConnParamsUpdated = true;
+    clientConnParamsReqFired = true;
+    // Case 29 arms a rejection. Every other case accepts.
+    return !clientRejectConnParams;
+  });
+  c.onIdentity([](const BLEClient &, const BLEConnInfo &) {
+    clientIdentityCount = clientIdentityCount + 1;
+    recordClientEvent("IDENTITY");
+  });
+  c.onDisconnect([](BLEClient &cl, const BLEConnInfo &, uint8_t) {
+    // DESIGN ordering: connection state and the discovered tree are
+    // torn down before onDisconnect is delivered.
+    clientDisconnectTornDown = !cl.isConnected() && cl.getServices().empty();
+  });
 }
 
 // The server fills each long value with a single letter that advances per
@@ -425,9 +422,9 @@ static void scanHostShutdownTask(void *arg) {
 }
 
 #if BLE_L2CAP_SUPPORTED
-static uint8_t phase28RacePayload[4096];
-static uint8_t phase28ShutdownPayload[8192];
-static uint8_t phase37Payload[2][512];
+static uint8_t case28RacePayload[4096];
+static uint8_t l2capShutdownPayload[8192];
+static uint8_t l2capFullMtuPayload[2][512];
 static const uint16_t L2CAP_FULL_MTU = 512;
 static const uint16_t L2CAP_FULL_PSM = 0x0084;
 static const int L2CAP_FULL_SDUS = 8;
@@ -458,7 +455,7 @@ static void l2capRaceDisconnectTask(void *arg) {
 
 static void l2capFullMtuWriteTask(void *arg) {
   auto *job = static_cast<L2CAPFullMtuJob *>(arg);
-  uint8_t *buf = phase37Payload[job->index];
+  uint8_t *buf = l2capFullMtuPayload[job->index];
   for (int seq = 0; seq < L2CAP_FULL_SDUS; seq++) {
     buf[0] = job->index;
     buf[1] = (uint8_t)seq;
@@ -480,22 +477,9 @@ static bool l2capRaceStatusClean(BTStatus status) {
 }
 #endif
 
-void readName() {
-  Serial.println("[CLIENT] Device ready for name");
-  Serial.println("[CLIENT] Send name:");
-  while (targetName.length() == 0) {
-    if (Serial.available()) {
-      targetName = Serial.readStringUntil('\n');
-      targetName.trim();
-    }
-    delay(100);
-  }
-  Serial.printf("[CLIENT] Target: %s\n", targetName.c_str());
-}
-
 // Scan onComplete runs on BTC / the NimBLE host task. BLE.end() from that
 // callback must reject a same-callback begin() with InvalidState, then recover.
-static bool phase1DeferredEndCycle(const String &rebeginName, bool injectWorkerFail) {
+static bool lifecycleDeferredEndCycle(const String &rebeginName, bool injectWorkerFail) {
   std::atomic<bool> completed{false};
   std::atomic<int> during{static_cast<int>(BTStatus::Fail)};
   BLEScan scan = BLE.getScan();
@@ -529,16 +513,16 @@ static bool phase1DeferredEndCycle(const String &rebeginName, bool injectWorkerF
   return started && completed.load(std::memory_order_acquire) && beginDuring == static_cast<int>(BTStatus::InvalidState) && recovered;
 }
 
-// ========================= Phase 1 — Basic Lifecycle =========================
+// ========================= Case 1: Basic Lifecycle =========================
 
-bool phase_basic() {
+bool runBasicLifecycle() {
   // Stack init has previously overrun a heap block and smashed the tail canary,
   // which only surfaced as a corruption panic much later, in unrelated code.
   // Walk every heap region on both sides of the first begin() to catch it here.
   bool heapCleanBefore = heap_caps_check_integrity_all(true);
   BTStatus status = BLE.begin(targetName + "_client");
   bool heapCleanAfter = heap_caps_check_integrity_all(true);
-  Serial.printf("[CLIENT] Phase1 heapIntegrity before=%d after=%d\n", (int)heapCleanBefore, (int)heapCleanAfter);
+  Serial.printf("[CLIENT] basic_lifecycle heapIntegrity before=%d after=%d\n", (int)heapCleanBefore, (int)heapCleanAfter);
   if (!status) {
     Serial.printf("[CLIENT] Init FAILED: %s\n", status.toString());
     return false;
@@ -559,15 +543,15 @@ bool phase_basic() {
   }
   Serial.println("[CLIENT] Bare lifecycle OK");
 
-  bool deferredDuring = phase1DeferredEndCycle(targetName + "_client_deferred", false);
-  bool deferredFailSpawn = phase1DeferredEndCycle(targetName + "_client_deferred_fail", true);
+  bool deferredDuring = lifecycleDeferredEndCycle(targetName + "_client_deferred", false);
+  bool deferredFailSpawn = lifecycleDeferredEndCycle(targetName + "_client_deferred_fail", true);
   BLE.end(false);
   BLE.end(true);
   BTStatus afterIdleTrue = BLE.begin(targetName + "_client_idle_true");
   BLE.end(false);
   BTStatus afterIdleTrueEnd = BLE.begin(targetName + "_client_idle_true_end");
   Serial.printf(
-    "[CLIENT] Phase1 deferredEnd during=%d failSpawn=%d idleTrue=%d afterIdle=%d heap=%d\n", (int)deferredDuring, (int)deferredFailSpawn,
+    "[CLIENT] basic_lifecycle deferredEnd during=%d failSpawn=%d idleTrue=%d afterIdle=%d heap=%d\n", (int)deferredDuring, (int)deferredFailSpawn,
     (int)(bool)afterIdleTrue, (int)(bool)afterIdleTrueEnd, (int)heap_caps_check_integrity_all(true)
   );
   if (!deferredDuring || !deferredFailSpawn || !afterIdleTrue || !afterIdleTrueEnd) {
@@ -637,8 +621,8 @@ bool phase_basic() {
   }
 
   // NVS outlives reflashing, so bonds from an earlier run would otherwise leak
-  // into the pairing phases and make them depend on whatever state the boards
-  // were left in. Wipe once here, at boot, before any phase pairs.
+  // into the pairing cases and make them depend on whatever state the boards
+  // were left in. Wipe once here, at boot, before any case pairs.
   {
     BLESecurity sec = BLE.getSecurity();
     size_t stale = sec.getBondedDevices().size();
@@ -662,10 +646,10 @@ bool phase_basic() {
   return true;
 }
 
-// ============= Phase 2 — BLE5 Extended Scan + Periodic Sync =================
+// ============= Case 2: BLE5 Extended Scan + Periodic Sync =================
 
 #if BLE5_SUPPORTED
-bool phase_ble5_scan() {
+bool runBle5ExtPeriodicScan() {
   BTStatus status = BLE.begin("BLE_CLT_Ext");
   if (!status) {
     return false;
@@ -678,7 +662,6 @@ bool phase_ble5_scan() {
   BLEScan scan = BLE.getScan();
 
   scan.onResult([&](BLEAdvertisedDevice dev) {
-    syncPhaseFromHost();
     if (!found && dev.getName() == targetName) {
       Serial.println("[CLIENT] Found target via ext scan!");
       targetAddr = dev.getAddress();
@@ -688,13 +671,11 @@ bool phase_ble5_scan() {
   });
 
   scan.onPeriodicSync([&](uint16_t handle, uint8_t sid, const BTAddress &addr, BLEPhy phy, uint16_t interval) {
-    syncPhaseFromHost();
     Serial.println("[CLIENT] Synced to periodic adv!");
     synced = true;
   });
 
   scan.onPeriodicReport([&](uint16_t syncHandle, int8_t rssi, int8_t txPower, const uint8_t *data, size_t len) {
-    syncPhaseFromHost();
     if (!dataReceived) {
       Serial.println("[CLIENT] Periodic data received");
       dataReceived = true;
@@ -706,7 +687,7 @@ bool phase_ble5_scan() {
   Serial.println("[CLIENT] Scanning for periodic adv...");
   scan.startExtended(15000);
 
-  // startExtended() is non-blocking (like start(); only startBlocking() waits),
+  // startExtended() is non-blocking (like start(). Only startBlocking() waits),
   // so spin here while the background ext-scan + periodic-sync/report callbacks
   // fire. Bail out early once periodic data has arrived. Up to ~15 s, which
   // overlaps the server's 20 s BLE5 adv window.
@@ -730,18 +711,17 @@ bool phase_ble5_scan() {
   // "failed to terminate periodic sync ... rc=30" (BLE_HS_EDISABLED) log.
   scan.stop();
   BLE.end(false);
-  Serial.println("[CLIENT] BLE5 scan phase done");
+  Serial.println("[CLIENT] BLE5 scan done");
   return true;
 }
 #endif
 
-// ======================== Phase 3+ — GATT Client =============================
+// ======================== Case 3+: GATT Client =============================
 
 bool scanForServer() {
   bool found = false;
   BLEScan scan = BLE.getScan();
   scan.onResult([&](BLEAdvertisedDevice dev) {
-    syncPhaseFromHost();
     if (!found && dev.haveName() && dev.getName().length() > 0) {
       Serial.printf("[CLIENT] Scan saw name=%s\n", dev.getName().c_str());
     }
@@ -772,49 +752,381 @@ bool scanForServer() {
   return found;
 }
 
-static void waitForHostGo(volatile bool &flag, uint32_t timeoutMs) {
-  uint32_t deadline = millis() + timeoutMs;
-  while (!flag && (int32_t)(deadline - millis()) > 0) {
-    checkSerial();
-    delay(10);
+// ---------------------------------------------------------------------------
+// Selector hooks and per-case prerequisites
+// ---------------------------------------------------------------------------
+
+void onName(const char *name) {
+  targetName = name;
+  Serial.printf("[CLIENT] Target: %s\n", targetName.c_str());
+}
+
+// Registers the security callbacks that gatt_setup_connect used to install once for every
+// later case. Cases that change security settings override what they need.
+static void configureClientSecurity() {
+  BLESecurity sec = BLE.getSecurity();
+  sec.setIOCapability(BLEIOCapability::DisplayYesNo);
+  sec.setAuthenticationMode(true, true, true);
+  sec.onPassKeyDisplay([](const BLEConnInfo &conn, uint32_t passkey) {
+    Serial.printf("[CLIENT] Passkey: %06lu\n", (unsigned long)passkey);
+  });
+  sec.onConfirmPassKey([](const BLEConnInfo &conn, uint32_t passkey) -> bool {
+    Serial.printf("[CLIENT] Passkey: %06lu\n", (unsigned long)passkey);
+    // Case 31 arms a numeric-comparison reject, every other case confirms.
+    return !clientRejectPairing;
+  });
+  // Passkey-entry (passkey_entry): as the KeyboardOnly central, supply the same fixed
+  // passkey the DisplayOnly peripheral shows. Harmless in other cases (only
+  // invoked when the negotiated method is Passkey Entry).
+  sec.onPassKeyRequest([](const BLEConnInfo &conn) -> uint32_t {
+    Serial.printf("[CLIENT] PassKeyRequest -> %06lu\n", (unsigned long)PASSKEY_ENTRY_STATIC);
+    return PASSKEY_ENTRY_STATIC;
+  });
+  sec.onAuthenticationComplete([](const BLEConnInfo &conn, bool success) {
+    Serial.printf("[CLIENT] Authentication complete success=%d\n", (int)success);
+    clientAuthCompleteFired = true;
+    clientLastAuthSuccess = success;
+  });
+}
+
+// Clears every flag and counter shared between cases, so a case that runs after
+// another one in the same boot sees its initial state.
+static void resetCaseState() {
+  clientMtuChanged = false;
+  clientMtuLast = 0;
+  clientConnParamsUpdated = false;
+  clientConnectFired = false;
+  clientMtuAfterConnect = false;
+  scanCacheInCallbackOk = false;
+  clientDisconnectTornDown = false;
+  clientIdentityCount = 0;
+  clientConnParamsReqInterval = 0;
+  clientConnParamsReqLatency = 0;
+  clientConnParamsReqTimeout = 0;
+  clientRejectConnParams = false;
+  clientConnParamsReqFired = false;
+  clientRejectPairing = false;
+  clientAuthCompleteFired = false;
+  clientLastAuthSuccess = false;
+  clientOrderN = 0;
+  client = BLEClient();
+  svc = BLERemoteService();
+  rwChr = BLERemoteCharacteristic();
+  val = String();
+  status = BTStatus::OK;
+  targetAddr = BTAddress();
+}
+
+// Calls BLE.end(false) and waits until the deferred teardown finished, so the
+// following BLE.begin() does not fail with InvalidState.
+// Waits until a BLE.end() that already ran finished its deferred teardown.
+static void waitBleEnded() {
+  unsigned long deadline = millis() + 10000;
+  while ((BLE.isInitialized() || BLE.isEnding()) && millis() < deadline) {
+    delay(20);
   }
 }
 
-void setup() {
-  Serial.begin(115200);
-  while (!Serial) {
-    delay(100);
-  }
-  readName();
+static void endBleAndWait() {
+  BLE.end(false);
+  waitBleEnded();
+}
 
-  // ===== Phase 1: Basic lifecycle =====
-  waitForPhase(1);
-  if (!phase_basic()) {
-    return;
+// Drops bonded peers from the Filter Accept List. The library has no clear call,
+// and bond_and_whitelist removes what it adds unless it fails in between.
+static void clearAcceptList() {
+  for (const auto &bond : BLE.getSecurity().getBondedDevices()) {
+    if (BLE.isOnWhiteList(bond)) {
+      (void)BLE.whiteListRemove(bond);
+    }
+  }
+  BTAddress fake("AA:BB:CC:DD:EE:FF");
+  if (BLE.isOnWhiteList(fake)) {
+    (void)BLE.whiteListRemove(fake);
+  }
+  if (targetAddr && BLE.isOnWhiteList(targetAddr)) {
+    (void)BLE.whiteListRemove(targetAddr);
+  }
+}
+
+// Restores every validation fault-injection hook to its default, so a case that
+// fails midway cannot leave a hold or injected failure armed for the next case.
+static void resetValidationHooks() {
+  BLEHooks.lifecycle.endWorkerStartFailures.store(0, std::memory_order_relaxed);
+  BLEHooks.lifecycle.preEndAbortFailures.store(0, std::memory_order_relaxed);
+  BLEHooks.lifecycle.holdDeferredEndWorker.store(false, std::memory_order_release);
+  BLEHooks.lifecycle.deferredWorkerEntered.store(false, std::memory_order_relaxed);
+  BLEHooks.lifecycle.deferredWorkerExited.store(false, std::memory_order_relaxed);
+  BLEHooks.lifecycle.holdPreEnd.store(false, std::memory_order_release);
+  BLEHooks.lifecycle.preEndEntered.store(false, std::memory_order_relaxed);
+  BLEHooks.lifecycle.holdEndWaiter.store(false, std::memory_order_release);
+  BLEHooks.lifecycle.endWaiterEntered.store(false, std::memory_order_relaxed);
+  BLEHooks.lifecycle.injectNestedEndReleaseMemory.store(false, std::memory_order_relaxed);
+  BLEHooks.stream.workerStartFailures.store(0, std::memory_order_relaxed);
+  BLEHooks.stream.teardownFailures.store(0, std::memory_order_relaxed);
+  BLEHooks.stream.startFailures.store(0, std::memory_order_relaxed);
+  BLEHooks.stream.removeFailures.store(0, std::memory_order_relaxed);
+  BLEHooks.stream.disconnectRaces.store(0, std::memory_order_relaxed);
+  BLEHooks.stream.holdFinalRoleRelease.store(false, std::memory_order_release);
+  BLEHooks.stream.finalRoleReleaseReached.store(false, std::memory_order_relaxed);
+  BLEHooks.stream.hostShutdownEntered.store(false, std::memory_order_relaxed);
+  BLEHooks.stream.holdWriteChunks.store(false, std::memory_order_release);
+  BLEHooks.stream.writeChunksEntered.store(false, std::memory_order_relaxed);
+  BLEHooks.stream.writeSawClearedHandle.store(false, std::memory_order_relaxed);
+  BLEHooks.gatt.holdNotifyCompletions.store(false, std::memory_order_release);
+  BLEHooks.gatt.forceTerminalClose.store(false, std::memory_order_relaxed);
+  BLEHooks.gatt.holdTerminalWorker.store(false, std::memory_order_release);
+  BLEHooks.gatt.terminalWorkerEntered.store(false, std::memory_order_relaxed);
+  BLEHooks.gatt.terminalShutdownEntered.store(false, std::memory_order_relaxed);
+  BLEHooks.gatt.terminalWorkerStartFailures.store(0, std::memory_order_relaxed);
+  BLEHooks.gatt.holdNotifySubmit.store(false, std::memory_order_release);
+  BLEHooks.gatt.notifySubmitEntered.store(false, std::memory_order_relaxed);
+  BLEHooks.gatt.injectRebuildFails.store(0, std::memory_order_relaxed);
+  BLEHooks.scan.forcePreemptedStop.store(false, std::memory_order_relaxed);
+  BLEHooks.scan.bluedroidShutdownEntered.store(false, std::memory_order_relaxed);
+  BLEHooks.scan.holdBluedroidShutdown.store(false, std::memory_order_release);
+  BLEHooks.scan.cancelFailures.store(0, std::memory_order_relaxed);
+  BLEHooks.adv.forcePreemptedComplete.store(false, std::memory_order_relaxed);
+  BLEHooks.adv.nativeStopKeepingFlag.store(false, std::memory_order_relaxed);
+  BLEHooks.adv.holdPreemptResume.store(false, std::memory_order_release);
+  BLEHooks.adv.preemptResumeEntered.store(false, std::memory_order_relaxed);
+  BLEHooks.adv.resumeDurationMs.store(0, std::memory_order_relaxed);
+  BLEHooks.adv.injectStaleExtStopComplete.store(false, std::memory_order_relaxed);
+  BLEHooks.adv.injectStaleLegacyStopComplete.store(false, std::memory_order_relaxed);
+  BLEHooks.adv.injectStalePeriodicStopComplete.store(false, std::memory_order_relaxed);
+  BLEHooks.adv.advertisingAfterStaleStop.store(false, std::memory_order_relaxed);
+  BLEHooks.adv.periodicRunningAfterStaleStop.store(false, std::memory_order_relaxed);
+  BLEHooks.adv.holdReAdvStart.store(false, std::memory_order_release);
+  BLEHooks.adv.reAdvStartEntered.store(false, std::memory_order_relaxed);
+  BLEHooks.adv.holdReAdvBeforeMutex.store(false, std::memory_order_release);
+  BLEHooks.adv.reAdvBeforeMutexEntered.store(false, std::memory_order_relaxed);
+  BLEHooks.adv.injectPreemptedComplete.store(false, std::memory_order_relaxed);
+  BLEHooks.adv.injectNativeStopFail.store(false, std::memory_order_relaxed);
+  BLEHooks.adv.injectExtStopFail.store(false, std::memory_order_relaxed);
+  BLEHooks.client.holdNimbleRefReset.store(false, std::memory_order_release);
+  BLEHooks.client.nimbleRefHoldEntered.store(false, std::memory_order_relaxed);
+  BLEHooks.client.nimbleRefAssigned.store(false, std::memory_order_relaxed);
+  BLEHooks.client.nimbleRefEmptyOnConnect.store(false, std::memory_order_relaxed);
+  BLEHooks.client.resetWhileConnected.store(false, std::memory_order_relaxed);
+  BLEHooks.client.injectPeerMtuBeforeConnect.store(false, std::memory_order_release);
+  BLEHooks.client.injectMtuSendFailure.store(false, std::memory_order_release);
+  BLEHooks.client.disconnectTerminateFailures.store(0, std::memory_order_release);
+  BLEHooks.client.holdDisconnectFailSlotRelease.store(false, std::memory_order_release);
+  BLEHooks.client.disconnectFailHoldEntered.store(false, std::memory_order_relaxed);
+  BLEHooks.security.advertiseOob.store(false, std::memory_order_relaxed);
+  BLEHooks.security.bondNumQueryFailures.store(0, std::memory_order_relaxed);
+  BLEHooks.security.bondListQueryFailures.store(0, std::memory_order_relaxed);
+  BLEHooks.security.injectRpaKeyBeforeDisconnect.store(false, std::memory_order_relaxed);
+  BLEHooks.security.injectUnmatchedAuthCmplOnDisconnect.store(false, std::memory_order_relaxed);
+  BLEHooks.security.injectUnmatchedKeyOnDisconnect.store(false, std::memory_order_relaxed);
+  BLEHooks.remote.writeTimeoutMs.store(0, std::memory_order_relaxed);
+  BLEHooks.remote.holdWriteCommandCompletion.store(false, std::memory_order_relaxed);
+  BLEHooks.remote.releaseWriteCommandCompletion.store(false, std::memory_order_relaxed);
+  BLEHooks.remote.holdWriteResponseRetirement.store(false, std::memory_order_relaxed);
+  BLEHooks.remote.writeCommandSubmitFailures.store(0, std::memory_order_relaxed);
+  BLEHooks.remote.writeCommandCompletionFailures.store(0, std::memory_order_relaxed);
+  BLEHooks.remote.injectCccdWriteFail.store(false, std::memory_order_relaxed);
+  BLEHooks.l2cap.writeTimeoutMs.store(0, std::memory_order_release);
+}
+
+// Tears down any live BLE state and clears bonds without starting BLE.begin(),
+// so basic_lifecycle runs on a cold or freshly torn-down stack.
+TestSelectorStatus onReset() {
+  resetCaseState();
+  // Drop any host line left over from the previous case.
+  dropPendingHostLines();
+  resetCaseState();
+  // BLE.end(true) in memory_release cannot be undone without a reboot.
+  if (memoryReleased) {
+    return TEST_SELECTOR_FAIL;
+  }
+  resetValidationHooks();
+  if (BLE.isInitialized()) {
+    clearAcceptList();
+    (void)BLE.getSecurity().deleteAllBonds();
+  }
+  if (BLE.isInitialized() || BLE.isEnding()) {
+    endBleAndWait();
+  }
+  return TEST_SELECTOR_PASS;
+}
+
+// Brings up the baseline BLE stack for non-lifecycle cases and wipes any NVS
+// bonds restored on a fresh boot.
+static bool ensureBleBaseline() {
+  if (!BLE.begin("BLE_CLT")) {
+    return false;
+  }
+  clearAcceptList();
+  (void)BLE.getSecurity().deleteAllBonds();
+  (void)BLE.setOwnAddressType(BTAddress::Public);
+  BLE.setMTU(512);
+  BLE.getSecurity().resetCallbacks();
+  configureClientSecurity();
+  return true;
+}
+
+template <TestSelectorStatus (*Fn)(const char *)>
+static TestSelectorStatus withBleBaseline(const char *args) {
+  if (!ensureBleBaseline()) {
+    return TEST_SELECTOR_FAIL;
+  }
+  return Fn(args);
+}
+
+// Brings up the client stack the way gatt_setup_connect did, without printing gatt_setup_connect lines.
+static bool ensureClientStack() {
+  if (!BLE.isInitialized()) {
+    if (!BLE.begin("BLE_CLT")) {
+      return false;
+    }
+  }
+  BLE.setMTU(512);
+  configureClientSecurity();
+  return true;
+}
+
+// Case 3 bring-up plus a scan for the server, so targetAddr is known.
+static bool findGattServer() {
+  if (!ensureClientStack()) {
+    return false;
+  }
+  return scanForServer();
+}
+
+// Connects the shared client to the server and discovers the GATT service, the
+// state cases 4 to 9 used to inherit from gatt_setup_connect.
+static bool connectGattClient(bool discoverRw) {
+  if (!findGattServer()) {
+    return false;
+  }
+  client = BLE.createClient();
+  installClientCallbacks(client);
+  status = client.connect(targetAddr);
+  if (!status) {
+    return false;
+  }
+  svc = client.getService(serviceUUID);
+  if (!svc) {
+    return false;
+  }
+  if (discoverRw) {
+    rwChr = svc.getCharacteristic(rwCharUUID);
+    if (!rwChr) {
+      return false;
+    }
+  }
+  return true;
+}
+
+// Pairs and bonds with the server the way security did, by reading the secure
+// characteristic on a fresh link. Cases 22 and 30 used to rely on that bond.
+static bool establishBondClient() {
+  if (!findGattServer()) {
+    return false;
+  }
+  BLESecurity sec = BLE.getSecurity();
+  (void)sec.deleteAllBonds();
+  BLEClient bc = BLE.createClient();
+  installClientCallbacks(bc);
+  if (!bc.connect(targetAddr)) {
+    return false;
+  }
+  BLERemoteService bs = bc.getService(serviceUUID);
+  if (bs) {
+    BLERemoteCharacteristic secureChr = bs.getCharacteristic(secureCharUUID);
+    if (secureChr) {
+      (void)secureChr.readValue();
+    }
+  }
+  unsigned long deadline = millis() + 15000;
+  while (!bc.getConnInfo().isBonded() && millis() < deadline) {
+    delay(50);
+  }
+  bool bonded = bc.getConnInfo().isBonded();
+  (void)bc.disconnect();
+  delay(500);
+  return bonded;
+}
+
+// Every case ends here. It waits for the host CASE_DONE teardown token, which
+// the host sends to both DUTs after the test body, so RESULT is printed only
+// after every expected log line. A missing CASE_DONE turns a PASS into a FAIL.
+// doneSeen is true when the case already consumed CASE_DONE in its own wait.
+static TestSelectorStatus finishCase(TestSelectorStatus result, bool doneSeen = false) {
+  if (!doneSeen && !testSelectorWaitDone(120000) && result == TEST_SELECTOR_PASS) {
+    return TEST_SELECTOR_FAIL;
+  }
+  return result;
+}
+
+static void printBootReady() {
+  uint8_t mac[6] = {0};
+  char addrStr[18];
+  esp_read_mac(mac, ESP_MAC_BT);
+  snprintf(addrStr, sizeof(addrStr), "%02X:%02X:%02X:%02X:%02X:%02X", mac[0], mac[1], mac[2], mac[3], mac[4], mac[5]);
+#if BLE_NIMBLE
+  const char *stack = "nimble";
+#else
+  const char *stack = "bluedroid";
+#endif
+  char caps[64];
+  snprintf(
+    caps, sizeof(caps), "ble5=%d l2cap=%d",
+#if BLE5_SUPPORTED
+    1,
+#else
+    0,
+#endif
+#if BLE_L2CAP_SUPPORTED
+    1
+#else
+    0
+#endif
+  );
+  testSelectorPrintReady("ble_client", CONFIG_IDF_TARGET, stack, addrStr, caps);
+}
+
+static TestSelectorStatus caseBasicLifecycle(const char *args) {
+  (void)args;
+  // Case 1: basic_lifecycle
+  Serial.printf("[CLIENT] basic_lifecycle coldStart=%d\n", (int)!BLE.isInitialized());
+  if (!runBasicLifecycle()) {
+    return finishCase(TEST_SELECTOR_FAIL);
   }
 
-  // ===== Phase 2: BLE5 ext adv + periodic =====
-  waitForPhase(2);
+  // ===== Case 2: BLE5 ext adv + periodic =====
+  return finishCase(TEST_SELECTOR_PASS);
+}
+
+static TestSelectorStatus caseBle5ExtPeriodicAdv(const char *args) {
+  (void)args;
+  // Case 2: ble5_ext_periodic_adv
   {
     bool ble5_ok = false;
 #if BLE5_SUPPORTED
-    ble5_ok = phase_ble5_scan();
+    ble5_ok = runBle5ExtPeriodicScan();
 #endif
     if (!ble5_ok) {
       Serial.println("[CLIENT] BLE5 not supported, skipping");
     }
   }
 
-  // ===== Phase 3: Init for GATT tests =====
-  waitForPhase(3);
+  // ===== Case 3: Init for GATT tests =====
+  return finishCase(TEST_SELECTOR_PASS);
+}
+
+static TestSelectorStatus caseGattSetupConnect(const char *args) {
+  (void)args;
+  // Case 3: gatt_setup_connect
 
   size_t heapBefore = heap_caps_get_free_size(MALLOC_CAP_8BIT);
   Serial.printf("[CLIENT] Heap before init: %u\n", (unsigned)heapBefore);
 
-  BTStatus status = BLE.begin("BLE_CLT");
+  status = BLE.begin("BLE_CLT");
   if (!status) {
     Serial.printf("[CLIENT] GATT init FAILED: %s\n", status.toString());
-    return;
+    return finishCase(TEST_SELECTOR_FAIL);
   }
   Serial.println("[CLIENT] GATT init OK");
   BLE.setMTU(512);
@@ -830,11 +1142,11 @@ void setup() {
   });
   sec.onConfirmPassKey([](const BLEConnInfo &conn, uint32_t passkey) -> bool {
     Serial.printf("[CLIENT] Passkey: %06lu\n", (unsigned long)passkey);
-    // Phase 31 arms a numeric-comparison reject; every other phase confirms.
+    // Case 31 arms a numeric-comparison reject. Every other case confirms.
     return !clientRejectPairing;
   });
-  // Passkey-entry (phase 32): as the KeyboardOnly central, supply the same fixed
-  // passkey the DisplayOnly peripheral shows. Harmless in other phases (only
+  // Passkey-entry (passkey_entry): as the KeyboardOnly central, supply the same fixed
+  // passkey the DisplayOnly peripheral shows. Harmless in other cases (only
   // invoked when the negotiated method is Passkey Entry).
   sec.onPassKeyRequest([](const BLEConnInfo &conn) -> uint32_t {
     Serial.printf("[CLIENT] PassKeyRequest -> %06lu\n", (unsigned long)PASSKEY_ENTRY_STATIC);
@@ -846,58 +1158,20 @@ void setup() {
     clientLastAuthSuccess = success;
   });
 
-  // Callback helpers installed on every BLEClient we create so phase 16
-  // can assert MTU + conn-params events fired on the client side too.
-  auto installClientCallbacks = [](BLEClient c) {
-    c.onConnect([](BLEClient, const BLEConnInfo &) {
-      syncPhaseFromHost();
-      clientConnectFired = true;
-      recordClientEvent("CONNECT");
-    });
-    c.onMtuChanged([](BLEClient, const BLEConnInfo &, uint16_t mtu) {
-      syncPhaseFromHost();
-      // Snapshot connect-fired state to enforce onConnect-before-onMtuChanged.
-      clientMtuAfterConnect = clientConnectFired;
-      clientMtuLast = mtu;
-      clientMtuChanged = true;
-      recordClientEvent("MTU");
-    });
-    c.onConnParamsUpdateRequest([](BLEClient, const BLEConnParams &p) -> bool {
-      syncPhaseFromHost();
-      clientConnParamsReqInterval = p.maxInterval;
-      clientConnParamsReqLatency = p.latency;
-      clientConnParamsReqTimeout = p.timeout;
-      clientConnParamsUpdated = true;
-      clientConnParamsReqFired = true;
-      // Phase 29 arms a rejection; every other phase accepts.
-      return !clientRejectConnParams;
-    });
-    c.onIdentity([](const BLEClient &, const BLEConnInfo &) {
-      syncPhaseFromHost();
-      clientIdentityCount = clientIdentityCount + 1;
-      recordClientEvent("IDENTITY");
-    });
-    c.onDisconnect([](BLEClient &cl, const BLEConnInfo &, uint8_t) {
-      syncPhaseFromHost();
-      // DESIGN ordering: connection state and the discovered tree are
-      // torn down before onDisconnect is delivered.
-      clientDisconnectTornDown = !cl.isConnected() && cl.getServices().empty();
-    });
-  };
 
   if (!scanForServer()) {
     Serial.println("[CLIENT] Server not found");
-    return;
+    return finishCase(TEST_SELECTOR_FAIL);
   }
 
   uint32_t connectStart = millis();
-  BLEClient client = BLE.createClient();
+  client = BLE.createClient();
   installClientCallbacks(client);
   status = client.connect(targetAddr);
   uint32_t connectTime = millis() - connectStart;
   if (!status) {
     Serial.printf("[CLIENT] Connect FAILED: %s\n", status.toString());
-    return;
+    return finishCase(TEST_SELECTOR_FAIL);
   }
   Serial.println("[CLIENT] Connected");
   Serial.printf("[CLIENT] ScanCacheInCallback ok=%d\n", (int)scanCacheInCallbackOk);
@@ -910,25 +1184,34 @@ void setup() {
   size_t heapAfterConnect = heap_caps_get_free_size(MALLOC_CAP_8BIT);
   Serial.printf("[CLIENT] Heap after connect: %u\n", (unsigned)heapAfterConnect);
 
-  BLERemoteService svc = client.getService(serviceUUID);
+  svc = client.getService(serviceUUID);
   if (!svc) {
     Serial.println("[CLIENT] Service not found");
-    return;
+    return finishCase(TEST_SELECTOR_FAIL);
   }
   Serial.println("[CLIENT] Found service");
 
-  // ===== Phase 4: GATT read/write =====
-  waitForPhase(4);
+  // ===== Case 4: GATT read/write =====
+  return finishCase(TEST_SELECTOR_PASS);
+}
 
-  BLERemoteCharacteristic rwChr = svc.getCharacteristic(rwCharUUID);
+static TestSelectorStatus caseGattReadWrite(const char *args) {
+  (void)args;
+  // Case 4: gatt_read_write
+  // Standalone, rebuild the gatt_setup_connect link and service discovery first.
+  if (!connectGattClient(false)) {
+    return finishCase(TEST_SELECTOR_FAIL);
+  }
+
+  rwChr = svc.getCharacteristic(rwCharUUID);
   if (!rwChr) {
     Serial.println("[CLIENT] RW characteristic not found");
-    return;
+    return finishCase(TEST_SELECTOR_FAIL);
   }
   Serial.println("[CLIENT] Found characteristic");
 
   uint64_t readStart = esp_timer_get_time();
-  String val = rwChr.readValue();
+  val = rwChr.readValue();
   uint64_t readEnd = esp_timer_get_time();
   Serial.printf("[CLIENT] Read value: %s\n", val.c_str());
   Serial.printf("[CLIENT] Read latency: %lu us\n", (unsigned long)(readEnd - readStart));
@@ -972,7 +1255,7 @@ void setup() {
       );
     }
 
-    // The server rewrites this value continuously during Phase 4.
+    // The server rewrites this value continuously during Case 4.
     BLERemoteCharacteristic snapshotChr = svc.getCharacteristic(snapshotCharUUID);
     if (!snapshotChr) {
       Serial.println("[CLIENT] Snapshot char not found");
@@ -1064,7 +1347,7 @@ void setup() {
 
     // Two BLEClient instances on this board share one ACL with the peripheral
     // (one local address). Abandon the in-flight long read by dropping that
-    // link, then reconnect so later phases still have a live svc/rwChr.
+    // link, then reconnect so later cases still have a live svc/rwChr.
     static LongReadJob abandon;
     abandon.chr = snapshotChr;
     abandon.count = 1;
@@ -1106,8 +1389,17 @@ void setup() {
     Serial.printf("[CLIENT] Snapshot abandon reconnect uniform=%d\n", (int)recUniform);
   }
 
-  // ===== Phase 5: Notifications + Indications =====
-  waitForPhase(5);
+  // ===== Case 5: Notifications + Indications =====
+  return finishCase(TEST_SELECTOR_PASS);
+}
+
+static TestSelectorStatus caseNotificationsIndications(const char *args) {
+  (void)args;
+  // Case 5: notifications_indications
+  // Standalone, rebuild the gatt_setup_connect link and discover the rw characteristic first.
+  if (!connectGattClient(true)) {
+    return finishCase(TEST_SELECTOR_FAIL);
+  }
 
   BLERemoteCharacteristic notifyChr = svc.getCharacteristic(notifyCharUUID);
   BLERemoteCharacteristic indicateChr = svc.getCharacteristic(indicateCharUUID);
@@ -1116,7 +1408,7 @@ void setup() {
   // task, which can race with the Arduino task that called subscribe(). To
   // keep logs both truthful and deterministically ordered (and identical
   // across NimBLE and Bluedroid), the callback only captures the payload and
-  // signals; all logging is driven from this task in the intended sequence.
+  // signals. All logging is driven from this task in the intended sequence.
   volatile bool notifReceived = false;
   volatile bool indicReceived = false;
   String notifPayload;
@@ -1129,7 +1421,6 @@ void setup() {
   BTStatus subStatus = notifyChr.subscribe(
     BLESubscription::Notify,
     [&notifReceived, &notifPayload](BLERemoteCharacteristic chr, const uint8_t *data, size_t length, BLESubscription) {
-      syncPhaseFromHost();
       notifPayload = String((const char *)data, length);
       notifReceived = true;
     }
@@ -1163,7 +1454,6 @@ void setup() {
   subStatus = indicateChr.subscribe(
     BLESubscription::Indicate,
     [&indicReceived, &indicPayload, &indicLog, &indicCount](BLERemoteCharacteristic chr, const uint8_t *data, size_t length, BLESubscription) {
-      syncPhaseFromHost();
       int n = indicCount;
       if (n == 0) {
         indicPayload = String((const char *)data, length);
@@ -1203,7 +1493,7 @@ void setup() {
     Serial.printf("[CLIENT] Indication burst: %s\n", burst.c_str());
   }
 
-  // Enable notifications and indications together on one characteristic; the
+  // Enable notifications and indications together on one characteristic. The
   // server then interleaves the two kinds.
   BLERemoteCharacteristic dualChr = svc.getCharacteristic(dualCharUUID);
   {
@@ -1215,7 +1505,6 @@ void setup() {
     BTStatus ds = dualChr.subscribe(
       BLESubscription::Notify | BLESubscription::Indicate,
       [&dualInd, &dualNotif, &dualIndCount, &dualNotifCount](BLERemoteCharacteristic chr, const uint8_t *data, size_t length, BLESubscription kind) {
-        syncPhaseFromHost();
         String v((const char *)data, length);
         if (kind == BLESubscription::Notify) {
           int n = dualNotifCount;
@@ -1260,8 +1549,28 @@ void setup() {
   BTStatus unsubInd = indicateChr.unsubscribe();
   Serial.printf("[CLIENT] Unsubscribed ok=%d\n", (int)(unsub1 == BTStatus::OK && unsub2 == BTStatus::OK && unsubInd == BTStatus::OK));
 
-  // ===== Phase 6: Large ATT write (>MTU) =====
-  waitForPhase(6);
+  // ===== Case 6: Large ATT write (>MTU) =====
+  return finishCase(TEST_SELECTOR_PASS);
+}
+
+static TestSelectorStatus caseLargeAttWrite(const char *args) {
+  (void)args;
+  // Case 6: large_att_write
+  // Standalone, rebuild the gatt_setup_connect link and discover the rw characteristic first.
+  if (!connectGattClient(true)) {
+    return finishCase(TEST_SELECTOR_FAIL);
+  }
+  // Case 5 used to subscribe to the notify characteristic and unsubscribe it
+  // (twice) before large_att_write. The server counts those onSubscribe events and only
+  // runs its no-subscriber check once it has seen both, so repeat them here.
+  {
+    BLERemoteCharacteristic notifyChr6 = svc.getCharacteristic(notifyCharUUID);
+    if (notifyChr6) {
+      (void)notifyChr6.subscribe(BLESubscription::Notify, nullptr);
+      (void)notifyChr6.unsubscribe();
+      (void)notifyChr6.unsubscribe();
+    }
+  }
   {
     const size_t bigLen = 512;
     uint8_t bigBuf[bigLen];
@@ -1326,8 +1635,17 @@ void setup() {
     }
   }
 
-  // ===== Phase 7: Descriptor read/write =====
-  waitForPhase(7);
+  // ===== Case 7: Descriptor read/write =====
+  return finishCase(TEST_SELECTOR_PASS);
+}
+
+static TestSelectorStatus caseDescriptorReadWrite(const char *args) {
+  (void)args;
+  // Case 7: descriptor_read_write
+  // Standalone, rebuild the gatt_setup_connect link and discover the rw characteristic first.
+  if (!connectGattClient(true)) {
+    return finishCase(TEST_SELECTOR_FAIL);
+  }
   {
     BLERemoteCharacteristic descChr = svc.getCharacteristic(descCharUUID);
     if (!descChr) {
@@ -1423,8 +1741,17 @@ void setup() {
     }
   }
 
-  // ===== Phase 8: Write without response =====
-  waitForPhase(8);
+  // ===== Case 8: Write without response =====
+  return finishCase(TEST_SELECTOR_PASS);
+}
+
+static TestSelectorStatus caseWriteNoResponse(const char *args) {
+  (void)args;
+  // Case 8: write_no_response
+  // Standalone, rebuild the gatt_setup_connect link and discover the rw characteristic first.
+  if (!connectGattClient(true)) {
+    return finishCase(TEST_SELECTOR_FAIL);
+  }
   {
     BLERemoteCharacteristic writeNrChr = svc.getCharacteristic(writeNrCharUUID);
     if (!writeNrChr) {
@@ -1450,14 +1777,23 @@ void setup() {
       for (const auto &packet : burst) {
         burstSent = burstSent && (bool)writeNrChr.writeValue(packet, sizeof(packet), false);
       }
-      Serial.printf("[CLIENT] Phase8 burst sent=%d\n", (int)burstSent);
+      Serial.printf("[CLIENT] write_no_response burst sent=%d\n", (int)burstSent);
       delay(500);
     }
     Serial.println("[CLIENT] Status: write_no_response done");
   }
 
-  // ===== Phase 9: Server-initiated disconnect =====
-  waitForPhase(9);
+  // ===== Case 9: Server-initiated disconnect =====
+  return finishCase(TEST_SELECTOR_PASS);
+}
+
+static TestSelectorStatus caseServerDisconnect(const char *args) {
+  (void)args;
+  // Case 9: server_disconnect
+  // Standalone, rebuild the gatt_setup_connect link and service discovery first.
+  if (!connectGattClient(false)) {
+    return finishCase(TEST_SELECTOR_FAIL);
+  }
   {
     Serial.println("[CLIENT] Waiting for server disconnect...");
     unsigned long start = millis();
@@ -1479,7 +1815,7 @@ void setup() {
     if (status) {
       Serial.println("[CLIENT] Reconnected after server disconnect");
 
-      // The host waits for rediscovery before advancing to Phase 10, which
+      // The host waits for rediscovery before advancing to Case 10, which
       // deliberately tears down this link to start fresh pairing.
       svc = client.getService(serviceUUID);
       if (svc) {
@@ -1492,12 +1828,22 @@ void setup() {
     }
   }
 
-  // ===== Phase 10: Security — encrypted characteristic =====
-  waitForPhase(10);
+  // ===== Case 10: Security: encrypted characteristic =====
+  return finishCase(TEST_SELECTOR_PASS);
+}
+
+static TestSelectorStatus caseSecurity(const char *args) {
+  (void)args;
+  bool doneSeen = false;
+  // Case 10: security
+  // Standalone, bring up the client stack and learn the server address first.
+  if (!findGattServer()) {
+    return finishCase(TEST_SELECTOR_FAIL, doneSeen);
+  }
   {
-    // Host can deliver START_PHASE_10 to the client before the server has run
-    // loop() to process the same line — give the server time to disconnect +
-    // deleteAllBonds() so we do not reuse a bond from an earlier run/phase.
+    // Host can deliver RUN to the client before the server has run
+    // loop() to process the same line: give the server time to disconnect +
+    // deleteAllBonds() so we do not reuse a bond from an earlier run/case.
     delay(500);
     BLESecurity secWipe = BLE.getSecurity();
     if (secWipe) {
@@ -1511,7 +1857,7 @@ void setup() {
       (void)secWipe.deleteAllBonds();
     }
 
-    // Fresh connection resets the per-connection onIdentity latch; count how
+    // Fresh connection resets the per-connection onIdentity latch. Count how
     // many times onIdentity fires for this pairing (must be exactly 1). The
     // event-order trace is reset here too so ORDER captures exactly this
     // pairing lifecycle (CONNECT -> MTU -> IDENTITY) for cross-stack parity.
@@ -1522,16 +1868,15 @@ void setup() {
     installClientCallbacks(client);
     status = client.connect(targetAddr);
     if (!status) {
-      Serial.printf("[CLIENT] Phase10 reconnect FAILED: %s\n", status.toString());
+      Serial.printf("[CLIENT] security reconnect FAILED: %s\n", status.toString());
     } else {
-      Serial.println("[CLIENT] Phase10 reconnected for pairing");
+      Serial.println("[CLIENT] security reconnected for pairing");
     }
     // Exercise the explicit security procedure rather than relying on the
     // encrypted characteristic to trigger pairing. Wait for the MTU exchange
     // first so the CONNECT -> MTU -> IDENTITY order assertion stays valid.
-    unsigned long phase10MtuWait = millis() + 5000;
-    while (!clientMtuChanged && millis() < phase10MtuWait) {
-      checkSerial();
+    unsigned long case10MtuWait = millis() + 5000;
+    while (!clientMtuChanged && millis() < case10MtuWait) {
       delay(20);
     }
     BLESecurity secStart = BLE.getSecurity();
@@ -1539,14 +1884,13 @@ void setup() {
     BTStatus secLive = secStart.startSecurity(secInfo);
     unsigned long encWait = millis() + 15000;
     while (!client.getConnInfo().isEncrypted() && millis() < encWait) {
-      checkSerial();
       delay(50);
     }
     bool secEncrypted = client.getConnInfo().isEncrypted();
     BTStatus secBogus = secStart.startSecurity(0xFFFF);
     svc = client.getService(serviceUUID);
     if (!svc) {
-      Serial.println("[CLIENT] Service not found after phase10 reconnect");
+      Serial.println("[CLIENT] Service not found after case10 reconnect");
     } else {
       BLERemoteCharacteristic secureChr = svc.getCharacteristic(secureCharUUID);
       if (!secureChr) {
@@ -1560,16 +1904,16 @@ void setup() {
     // Let any trailing identity callbacks settle, then report the dedupe count
     // and the recorded event order for cross-stack parity assertions.
     delay(500);
-    Serial.printf("[CLIENT] Phase10 startSecurity live=%d enc=%d bogus=%d\n", (int)(bool)secLive, (int)secEncrypted, (int)(secBogus == BTStatus::NotConnected));
-    Serial.printf("[CLIENT] Phase10 onIdentity count=%d\n", clientIdentityCount);
-    reportClientOrder("Phase10");
+    Serial.printf("[CLIENT] security startSecurity live=%d enc=%d bogus=%d\n", (int)(bool)secLive, (int)secEncrypted, (int)(secBogus == BTStatus::NotConnected));
+    Serial.printf("[CLIENT] security onIdentity count=%d\n", clientIdentityCount);
+    reportClientOrder("security");
 
     // Leg 2 (no-MITM regression for startSecurity): drop to mitm=false with
-    // MITM-capable IO on both peers (the server switched on PHASE10_MITM_GO
+    // MITM-capable IO on both peers (the server switched on SEC_MITM_GO
     // below), re-pair explicitly, and report the negotiated key. Just Works
-    // must yield an unauthenticated key; a startSecurity() that forces MITM
+    // must yield an unauthenticated key. A startSecurity() that forces MITM
     // pairs authenticated here and fails the pytest assertion.
-    waitForHostGo(phase10MitmClientGo, 30000);
+    (void)waitHostToken("SEC_MITM_CLIENT_GO", 30000, doneSeen);
     {
       BLESecurity secNoMitm = BLE.getSecurity();
       secNoMitm.setAuthenticationMode(true, false, true);
@@ -1591,13 +1935,11 @@ void setup() {
       if (rs) {
         unsigned long mtuWait2 = millis() + 5000;
         while (!clientMtuChanged && millis() < mtuWait2) {
-          checkSerial();
           delay(20);
         }
         (void)secNoMitm.startSecurity(client.getConnInfo());
         unsigned long encWait2 = millis() + 15000;
         while (!client.getConnInfo().isEncrypted() && millis() < encWait2) {
-          checkSerial();
           delay(50);
         }
         BLEConnInfo ci2 = client.getConnInfo();
@@ -1609,13 +1951,13 @@ void setup() {
       // auth==0 assertion cannot hold there yet. Everywhere else an
       // authenticated key here proves startSecurity() forced MITM.
       // TODO(s31-bt): drop the carve-out once the S31 BTA honors runtime
-      // authreq updates; the assert will then cover it too.
+      // authreq updates. The assert will then cover it too.
       bool mitmStrict = true;
 #if defined(CONFIG_IDF_TARGET_ESP32S31)
       mitmStrict = strcmp(BLE.getStackName(), "Bluedroid") != 0;
 #endif
-      Serial.printf("[CLIENT] Phase10 noMitm enc=%d auth=%d strict=%d\n", (int)noMitmEnc, (int)noMitmAuth, (int)mitmStrict);
-      // Restore the authenticated default and a live link for phase 11.
+      Serial.printf("[CLIENT] security noMitm enc=%d auth=%d strict=%d\n", (int)noMitmEnc, (int)noMitmAuth, (int)mitmStrict);
+      // Restore the authenticated default and a live link for ble5_phy_dle.
       secNoMitm.setAuthenticationMode(true, true, true);
       (void)secNoMitm.deleteAllBonds();
       client.disconnect();
@@ -1623,13 +1965,22 @@ void setup() {
       client = BLE.createClient();
       installClientCallbacks(client);
       if (!client.connect(targetAddr)) {
-        Serial.println("[CLIENT] Phase10 post-mitM reconnect FAILED");
+        Serial.println("[CLIENT] security post-mitM reconnect FAILED");
       }
     }
   }
 
-  // ===== Phase 11: BLE5 PHY + DLE =====
-  waitForPhase(11);
+  // ===== Case 11: BLE5 PHY + DLE =====
+  return finishCase(TEST_SELECTOR_PASS, doneSeen);
+}
+
+static TestSelectorStatus caseBle5PhyDle(const char *args) {
+  (void)args;
+  // Case 11: ble5_phy_dle
+  // Standalone, rebuild the gatt_setup_connect link that this case used to inherit.
+  if (!connectGattClient(false)) {
+    return finishCase(TEST_SELECTOR_FAIL);
+  }
   {
     bool phy_ok = false;
 #if BLE5_SUPPORTED
@@ -1652,8 +2003,17 @@ void setup() {
     }
   }
 
-  // ===== Phase 12: Reconnect (3 cycles) =====
-  waitForPhase(12);
+  // ===== Case 12: Reconnect (3 cycles) =====
+  return finishCase(TEST_SELECTOR_PASS);
+}
+
+static TestSelectorStatus caseReconnect(const char *args) {
+  (void)args;
+  // Case 12: reconnect
+  // Standalone, rebuild the gatt_setup_connect link that this case used to inherit.
+  if (!connectGattClient(false)) {
+    return finishCase(TEST_SELECTOR_FAIL);
+  }
   client.disconnect();
   Serial.println("[CLIENT] Disconnected for reconnect test");
   delay(2000);
@@ -1770,12 +2130,12 @@ void setup() {
     nimbleRefJob.client = BLEClient();
     delay(300);
     Serial.printf(
-      "[CLIENT] Phase12 nimbleRef race supported=1 clean=%d emptyOnConnect=%d resetWhileConnected=%d reconnect=%d connected=%d\n", (int)raceClean,
+      "[CLIENT] reconnect nimbleRef race supported=1 clean=%d emptyOnConnect=%d resetWhileConnected=%d reconnect=%d connected=%d\n", (int)raceClean,
       (int)emptyOnConnect, (int)resetWhileConnected, (int)(bool)nimbleRefJob.reconnect, (int)stillConnected
     );
   }
 #else
-  Serial.println("[CLIENT] Phase12 nimbleRef race supported=0 clean=1 emptyOnConnect=0 resetWhileConnected=0 reconnect=1 connected=1");
+  Serial.println("[CLIENT] reconnect nimbleRef race supported=0 clean=1 emptyOnConnect=0 resetWhileConnected=0 reconnect=1 connected=1");
 #endif
 
   // A failed native disconnect must signal disconnectSync.give(Fail) before
@@ -1826,14 +2186,23 @@ void setup() {
     failJob.client = BLEClient();
     delay(300);
     Serial.printf(
-      "[CLIENT] Phase12 disconnectFailSlot firstFail=%d busyDuring=%d retryOk=%d disconnected=%d\n",
+      "[CLIENT] reconnect disconnectFailSlot firstFail=%d busyDuring=%d retryOk=%d disconnected=%d\n",
       (int)(fsStarted && failJob.done.load() && failJob.result == BTStatus::Fail && stayedConnAfterFail), (int)(busyDuring == BTStatus::Busy),
       (int)(retryDisc == BTStatus::OK), (int)disconnectedAfterRetry
     );
   }
 
-  // ===== Phase 13: BLEStream =====
-  waitForPhase(13);
+  // ===== Case 13: BLEStream =====
+  return finishCase(TEST_SELECTOR_PASS);
+}
+
+static TestSelectorStatus caseBlestream(const char *args) {
+  (void)args;
+  bool doneSeen = false;
+  // Case 13: blestream
+  // Standalone, learn the server address that earlier cases used to discover.
+  // The server advertises its malformed NUS fixture by now.
+  (void)findGattServer();
   {
     uint16_t streamPreviousMtu = BLE.getMTU();
     (void)BLE.setMTU(100);
@@ -1841,10 +2210,7 @@ void setup() {
     bool bulkWriteComplete = false;
     bool failedBeginClean = false;
     Serial.println("[CLIENT] BLEStream malformed begin armed");
-    while (!phase13MalformedGo) {
-      checkSerial();
-      delay(10);
-    }
+    (void)waitHostToken("STREAM_MALFORMED_GO", 120000, doneSeen);
     {
       std::atomic<uint32_t> failedConnects{0};
       std::atomic<uint32_t> failedDisconnects{0};
@@ -1874,7 +2240,7 @@ void setup() {
     delay(500);
     failedBeginClean = failedBeginClean && heap_caps_check_integrity_all(true);
     Serial.printf("[CLIENT] BLEStream failed begin cleanup=%d\n", (int)failedBeginClean);
-    // Don't tear down BLE — BLEStream layers on the existing stack.
+    // Don't tear down BLE: BLEStream layers on the existing stack.
     // Give server time to reconfigure advertising with NUS service.
     delay(2000);
     BLEStream stream;
@@ -2025,7 +2391,7 @@ void setup() {
 
       // The server now owns its stream only through a shared_ptr and drops that
       // final public owner from onConnect. The link may disappear before
-      // beginClient finishes discovery; callback delivery and clean disconnect
+      // beginClient finishes discovery. Callback delivery and clean disconnect
       // are the invariant under test.
       //
       // Settle first: the server verifies its own re-begin between tearing down
@@ -2069,13 +2435,22 @@ void setup() {
     if (stream_ok) {
       Serial.println("[CLIENT] Status: blestream done");
     } else {
-      Serial.println("[CLIENT] BLEStream phase FAILED");
+      Serial.println("[CLIENT] BLEStream case FAILED");
     }
     (void)BLE.setMTU(streamPreviousMtu);
   }
 
-  // ===== Phase 14: L2CAP CoC =====
-  waitForPhase(14);
+  // ===== Case 14: L2CAP CoC =====
+  return finishCase(TEST_SELECTOR_PASS, doneSeen);
+}
+
+static TestSelectorStatus caseL2capCoc(const char *args) {
+  (void)args;
+  // Case 14: l2cap_coc
+  // Standalone, bring up the client stack and learn the server address first.
+  if (!findGattServer()) {
+    return finishCase(TEST_SELECTOR_FAIL);
+  }
   {
     bool l2cap_supported = false;
 #if BLE_L2CAP_SUPPORTED
@@ -2100,7 +2475,6 @@ void setup() {
         volatile bool dataReceived = false;
         String l2capRx;
         channel.onData([&](BLEL2CAPChannel ch, const uint8_t *data, size_t len) {
-          syncPhaseFromHost();
           l2capRx = String((const char *)data, len);
           dataReceived = true;
         });
@@ -2136,8 +2510,8 @@ void setup() {
     }
   }
 
-  // ===== Phase 15: Client-side introspection + fail-closed permissions =====
-  // Exercises API surface that previous phases didn't touch:
+  // ===== Case 15: Client-side introspection + fail-closed permissions =====
+  // Exercises API surface that previous cases didn't touch:
   //   * BLEClient::getServices() / BLERemoteService::getCharacteristics()
   //   * BLEClient::getRSSI()
   //   * BLERemoteCharacteristic::can{Read,Write,WriteNoResponse,Notify,Indicate}()
@@ -2145,9 +2519,18 @@ void setup() {
   // And verifies the new properties/permissions validation end-to-end: a char
   // declared as Read|Write with only Read permission must be advertised
   // without the Write property (fail-closed masking) and must reject writes.
-  waitForPhase(15);
+  return finishCase(TEST_SELECTOR_PASS);
+}
+
+static TestSelectorStatus caseIntrospectionAndPermissions(const char *args) {
+  (void)args;
+  // Case 15: introspection_and_permissions
+  // Standalone, bring up the client stack and learn the server address first.
+  if (!findGattServer()) {
+    return finishCase(TEST_SELECTOR_FAIL);
+  }
   {
-    // Reconnect with a fresh client — phase 14's client was disposed. Retry a
+    // Reconnect with a fresh client: l2cap_coc's client was disposed. Retry a
     // few times: right after the L2CAP teardown the peer may still be finishing
     // its disconnect / re-advertise cycle, so the first attempt can bounce.
     BLEClient ic = BLE.createClient();
@@ -2187,7 +2570,7 @@ void setup() {
         auto wn = isvc.getCharacteristic(writeNrCharUUID);
         auto fc = isvc.getCharacteristic(permFailClosedCharUUID);
 
-        // Property introspection — verifies both backends expose the right
+        // Property introspection: verifies both backends expose the right
         // property bits to the peer (after fail-closed masking).
         Serial.printf(
           "[CLIENT] RW: canRead=%d canWrite=%d canNotify=%d canIndicate=%d\n", (int)rw.canRead(), (int)rw.canWrite(), (int)rw.canNotify(), (int)rw.canIndicate()
@@ -2241,7 +2624,7 @@ void setup() {
         //   - readValue() returns "ro_desc_val",
         //   - writeValue() fails at the ATT layer.
         // Previously Bluedroid hardcoded READ|WRITE for every descriptor,
-        // silently ignoring the declared permissions — this write would
+        // silently ignoring the declared permissions: this write would
         // succeed. The new permToEsp()-based path must reject it.
         auto descChrRemote = isvc.getCharacteristic(descCharUUID);
         if (!descChrRemote) {
@@ -2270,14 +2653,23 @@ void setup() {
   }
 
   // ===========================================================================
-  // Phase 16: Connection info + MTU/conn-params callbacks
+  // Case 16: Connection info + MTU/conn-params callbacks
   // ===========================================================================
   // Reconnect with a fresh client, force an MTU renegotiation by calling
   // setMTU before connect, trigger a conn-params update request through
   // BLEClient::updateConnParams, then sample both the client-side callback
   // state (via the globals set from installClientCallbacks()) and the
   // full BLEConnInfo introspection surface.
-  waitForPhase(16);
+  return finishCase(TEST_SELECTOR_PASS);
+}
+
+static TestSelectorStatus caseConninfoAndParams(const char *args) {
+  (void)args;
+  // Case 16: conninfo_and_params
+  // Standalone, bring up the client stack and learn the server address first.
+  if (!findGattServer()) {
+    return finishCase(TEST_SELECTOR_FAIL);
+  }
   {
     clientMtuChanged = false;
     clientMtuLast = 0;
@@ -2292,9 +2684,9 @@ void setup() {
     pc.setMTU(247);  // non-default to force MTU exchange on connect
     BTStatus s = pc.connect(targetAddr);
     if (!s) {
-      Serial.printf("[CLIENT] Phase16 connect FAILED: %s\n", s.toString());
+      Serial.printf("[CLIENT] conninfo_and_params connect FAILED: %s\n", s.toString());
     } else {
-      Serial.println("[CLIENT] Phase16 connected");
+      Serial.println("[CLIENT] conninfo_and_params connected");
       BLEConnInfo c = pc.getConnInfo();
       uint16_t mtu = pc.getMTU();
       BTAddress peer = pc.getPeerAddress();
@@ -2344,9 +2736,9 @@ void setup() {
       BTStatus pastArm = pastScan.receivePeriodicSync(pc.getHandle());
       BTStatus pastBogus = pastScan.receivePeriodicSync(0xFFFF);
       BTStatus pastCancel = pastScan.stopPeriodicSyncReceive(pc.getHandle());
-      Serial.printf("[CLIENT] Phase16 past supported=1 arm=%d bogus=%d cancel=%d\n", (int)(bool)pastArm, (int)(bool)pastBogus, (int)(bool)pastCancel);
+      Serial.printf("[CLIENT] conninfo_and_params past supported=1 arm=%d bogus=%d cancel=%d\n", (int)(bool)pastArm, (int)(bool)pastBogus, (int)(bool)pastCancel);
 #else
-      Serial.println("[CLIENT] Phase16 past supported=0");
+      Serial.println("[CLIENT] conninfo_and_params past supported=0");
 #endif
 
       // Connection lookup: address -> handle(s) -> info, with a bogus address
@@ -2368,7 +2760,7 @@ void setup() {
       bool bogusOk = BLE.getConnHandle(bogusPeer) == 0xFFFF && BLE.getConnHandles(bogusPeer).empty() && BLE.getConnections(bogusPeer).empty()
                      && !(bool)BLE.getConnInfo(bogusPeer);
       Serial.printf(
-        "[CLIENT] Phase16 lookup byAddr=%d handles=%u info=%d volatile=%d conns=%u connsOk=%d bogus=%d\n", (int)(byAddr == pc.getHandle()),
+        "[CLIENT] conninfo_and_params lookup byAddr=%d handles=%u info=%d volatile=%d conns=%u connsOk=%d bogus=%d\n", (int)(byAddr == pc.getHandle()),
         (unsigned)byAddrHandles.size(), (int)lookupInfoOk, (int)lookupVolatileOk, (unsigned)byAddrConns.size(), (int)connsOk, (int)bogusOk
       );
 
@@ -2378,15 +2770,15 @@ void setup() {
       BLEScan infoScan = BLE.getScan();
       BTStatus pastInfoArm = infoScan.receivePeriodicSync(byAddrInfo);
       BTStatus pastInfoStop = infoScan.stopPeriodicSyncReceive(byAddrInfo);
-      Serial.printf("[CLIENT] Phase16 pastInfo arm=%d stop=%d\n", (int)(bool)pastInfoArm, (int)(bool)pastInfoStop);
+      Serial.printf("[CLIENT] conninfo_and_params pastInfo arm=%d stop=%d\n", (int)(bool)pastInfoArm, (int)(bool)pastInfoStop);
 #else
-      Serial.println("[CLIENT] Phase16 pastInfo supported=0");
+      Serial.println("[CLIENT] conninfo_and_params pastInfo supported=0");
 #endif
 
       pc.disconnect();
       delay(1000);
       bool staleGone = BLE.getConnHandle(lookupPeer) == 0xFFFF && BLE.getConnHandles(lookupPeer).empty();
-      Serial.printf("[CLIENT] Phase16 lookup staleGone=%d\n", (int)staleGone);
+      Serial.printf("[CLIENT] conninfo_and_params lookup staleGone=%d\n", (int)staleGone);
       BLE.setMTU(512);
       delay(1000);
 
@@ -2417,7 +2809,6 @@ void setup() {
 #if BLE_NIMBLE
       unsigned long pmDeadline = millis() + 3000;
       while (ms && mc.getMTU() != 247 && millis() < pmDeadline) {
-        checkSerial();
         delay(20);
       }
 #endif
@@ -2430,7 +2821,7 @@ void setup() {
         serviceOk = (bool)mc.getService(serviceUUID);
       }
       Serial.printf(
-        "[CLIENT] Phase16 peerMtuFirst mode=%s connect=%d service=%d mtu=%u seen=%d order=%d\n", pmMode, (int)(bool)ms, (int)serviceOk, (unsigned)mc.getMTU(),
+        "[CLIENT] conninfo_and_params peerMtuFirst mode=%s connect=%d service=%d mtu=%u seen=%d order=%d\n", pmMode, (int)(bool)ms, (int)serviceOk, (unsigned)mc.getMTU(),
         (int)clientMtuChanged, (int)clientMtuAfterConnect
       );
       if (ms) {
@@ -2440,11 +2831,11 @@ void setup() {
       BLE.setMTU(512);
       delay(500);
     }
-    Serial.println("[CLIENT] Phase16 done");
+    Serial.println("[CLIENT] conninfo_and_params done");
   }
 
   // ===========================================================================
-  // Phase 17: Address types — API surface + connection roundtrip per type
+  // Case 17: Address types: API surface + connection roundtrip per type
   // ===========================================================================
   // (a) Call BLE.setOwnAddressType with every BTAddress::Type enum value.
   // (b) For each type the server rebuilds advertising with, scan for the
@@ -2452,7 +2843,16 @@ void setup() {
   //     the peer's BTAddress::Type, and disconnect. This is the real
   //     end-to-end verification that BTAddress::Type propagates through
   //     both the adv PDU and the connection establishment path.
-  waitForPhase(17);
+  return finishCase(TEST_SELECTOR_PASS);
+}
+
+static TestSelectorStatus caseAddressTypes(const char *args) {
+  (void)args;
+  // Case 17: address_types
+  // Standalone, bring up the client stack and learn the server address first.
+  if (!findGattServer()) {
+    return finishCase(TEST_SELECTOR_FAIL);
+  }
   {
     BTAddress self = BLE.getAddress();
     Serial.printf("[CLIENT] OwnAddress addr=%s type=%u\n", self.toString().c_str(), (unsigned)self.type());
@@ -2499,7 +2899,7 @@ void setup() {
         }
         scn.clearResults();
       }
-      Serial.printf("[CLIENT] Phase17 scan type=%s hit=%d advType=%u\n", ts.name, (int)hit, (unsigned)hitType);
+      Serial.printf("[CLIENT] address_types scan type=%s hit=%d advType=%u\n", ts.name, (int)hit, (unsigned)hitType);
 
       if (!hit) {
         continue;
@@ -2508,20 +2908,20 @@ void setup() {
       BLEClient tc = BLE.createClient();
       installClientCallbacks(tc);
       BTStatus cs = tc.connect(hitAddr);
-      Serial.printf("[CLIENT] Phase17 connect type=%s ok=%d\n", ts.name, (int)(bool)cs);
+      Serial.printf("[CLIENT] address_types connect type=%s ok=%d\n", ts.name, (int)(bool)cs);
       if (cs) {
         BTAddress peer = tc.getPeerAddress();
-        Serial.printf("[CLIENT] Phase17 peer type=%s addr=%s connType=%u\n", ts.name, peer.toString().c_str(), (unsigned)peer.type());
+        Serial.printf("[CLIENT] address_types peer type=%s addr=%s connType=%u\n", ts.name, peer.toString().c_str(), (unsigned)peer.type());
         tc.disconnect();
         delay(800);
       }
     }
 
-    Serial.println("[CLIENT] Phase17 done");
+    Serial.println("[CLIENT] address_types done");
   }
 
   // ===========================================================================
-  // Phase 18: Authorization flow
+  // Case 18: Authorization flow
   // ===========================================================================
   // The AUTHZ char has ReadAuthorized|WriteAuthorized. Every access traps
   // through BLESecurity::onAuthorization on the server. The handler:
@@ -2529,9 +2929,14 @@ void setup() {
   //   - approves writes with payload "OK",
   //   - denies writes with any other payload.
   // We exercise all three branches and assert the expected statuses.
-  waitForPhase(18);
+  return finishCase(TEST_SELECTOR_PASS);
+}
+
+static TestSelectorStatus caseAuthorization(const char *args) {
+  (void)args;
+  // Case 18: authorization
   {
-    // Phase 17 cycled own-address type on the server, so targetAddr is no
+    // Case 17 cycled own-address type on the server, so targetAddr is no
     // longer guaranteed to match the current adv. Re-scan by name.
     {
       BLEScan scn = BLE.getScan();
@@ -2561,9 +2966,9 @@ void setup() {
     installClientCallbacks(ac);
     BTStatus s = ac.connect(targetAddr);
     if (!s) {
-      Serial.printf("[CLIENT] Phase18 connect FAILED: %s\n", s.toString());
+      Serial.printf("[CLIENT] authorization connect FAILED: %s\n", s.toString());
     } else {
-      Serial.println("[CLIENT] Phase18 connected");
+      Serial.println("[CLIENT] authorization connected");
       BLERemoteService as = ac.getService(serviceUUID);
       BLERemoteCharacteristic ach = as.getCharacteristic(authzCharUUID);
       if (!ach) {
@@ -2584,19 +2989,28 @@ void setup() {
       ac.disconnect();
       delay(500);
     }
-    Serial.println("[CLIENT] Phase18 done");
+    Serial.println("[CLIENT] authorization done");
   }
 
   // ===========================================================================
-  // Phase 19: Encrypted-permission enforcement (post-pair positive control)
+  // Case 19: Encrypted-permission enforcement (post-pair positive control)
   // ===========================================================================
-  // Link has been paired since phase 10; the bond persists in NVS across
+  // Link has been paired since security. The bond persists in NVS across
   // disconnects. The encrypted char should be readable + writable and
   // BLEConnInfo should report encrypted=1 bonded=1 (authenticated=1 when
-  // MITM was used by phase 10).
-  waitForPhase(19);
+  // MITM was used by security).
+  return finishCase(TEST_SELECTOR_PASS);
+}
+
+static TestSelectorStatus caseEncryptedPermEnforcement(const char *args) {
+  (void)args;
+  // Case 19: encrypted_perm_enforcement
+  // Standalone, create the bond that security used to leave behind.
+  if (!establishBondClient()) {
+    return finishCase(TEST_SELECTOR_FAIL);
+  }
   {
-    // Refresh the server's address in case earlier phases rotated it.
+    // Refresh the server's address in case earlier cases rotated it.
     {
       BLEScan scn = BLE.getScan();
       scn.resetCallbacks();
@@ -2625,9 +3039,9 @@ void setup() {
     installClientCallbacks(ec);
     BTStatus s = ec.connect(targetAddr);
     if (!s) {
-      Serial.printf("[CLIENT] Phase19 connect FAILED: %s\n", s.toString());
+      Serial.printf("[CLIENT] encrypted_perm_enforcement connect FAILED: %s\n", s.toString());
     } else {
-      Serial.println("[CLIENT] Phase19 connected");
+      Serial.println("[CLIENT] encrypted_perm_enforcement connected");
       BLERemoteService es = ec.getService(serviceUUID);
       BLERemoteCharacteristic ech = es.getCharacteristic(encryptedCharUUID);
       String rv = ech.readValue();
@@ -2636,25 +3050,31 @@ void setup() {
       Serial.printf("[CLIENT] Enc write ok=%d\n", (int)(bool)ws);
       delay(200);
       BLEConnInfo c = ec.getConnInfo();
-      Serial.printf("[CLIENT] Phase19 sec enc=%d auth=%d bond=%d\n", (int)c.isEncrypted(), (int)c.isAuthenticated(), (int)c.isBonded());
+      Serial.printf("[CLIENT] encrypted_perm_enforcement sec enc=%d auth=%d bond=%d\n", (int)c.isEncrypted(), (int)c.isAuthenticated(), (int)c.isBonded());
       ec.disconnect();
       delay(500);
     }
-    Serial.println("[CLIENT] Phase19 done");
+    Serial.println("[CLIENT] encrypted_perm_enforcement done");
   }
 
   // ===========================================================================
-  // Phase 20: Advertisement data builders + scan tuning
+  // Case 20: Advertisement data builders + scan tuning
   // ===========================================================================
   // The server rebuilds its advertisement with every BLEAdvertisementData
   // setter. Configure a passive scan with custom interval/window and duplicate
   // filtering, run startBlocking so we can iterate getResults(), and assert
   // that every parser getter returns the server's advertised value.
-  waitForPhase(20);
+  return finishCase(TEST_SELECTOR_PASS);
+}
+
+static TestSelectorStatus caseAdvDataAndScan(const char *args) {
+  (void)args;
+  bool doneSeen = false;
+  // Case 20: adv_data_and_scan
   {
     BLEScan scn = BLE.getScan();
-    // A lingering background scan from earlier phases will steal radio
-    // time and drop scan responses; make sure the radio is quiet before
+    // A lingering background scan from earlier cases will steal radio
+    // time and drop scan responses. Make sure the radio is quiet before
     // we start the measurement window.
     scn.stop();
     scn.resetCallbacks();
@@ -2678,7 +3098,7 @@ void setup() {
     // scan is still running instead of after a fixed wall-clock delay.
     auto requestRefresh = [&]() {
       if (!refreshRequested.exchange(true)) {
-        Serial.println("PHASE20_REFRESH_GO");
+        Serial.println("ADV_REFRESH_GO");
       }
     };
     scn.onResult([&](BLEAdvertisedDevice dev) {
@@ -2707,7 +3127,7 @@ void setup() {
       for (const auto &dev : results) {
         String n = dev.getName();
         Serial.printf(
-          "[CLIENT] Phase20 seen name=\"%s\" addr=%s payloadLen=%u\n", n.c_str(), dev.getAddress().toString().c_str(), (unsigned)dev.getPayloadLength()
+          "[CLIENT] adv_data_and_scan seen name=\"%s\" addr=%s payloadLen=%u\n", n.c_str(), dev.getAddress().toString().c_str(), (unsigned)dev.getPayloadLength()
         );
         if (n == wantName) {
           out = dev;
@@ -2721,18 +3141,18 @@ void setup() {
     BLEScan::Results results = scn.startBlocking(8000);
     // The refreshed payload was requested from the scan callback, so it was
     // radiated inside this window. Always release the server's next gate.
-    Serial.printf("[CLIENT] Phase20 results=%u isScanning=%d want=%s\n", (unsigned)results.size(), (int)scn.isScanning(), wantName.c_str());
+    Serial.printf("[CLIENT] adv_data_and_scan results=%u isScanning=%d want=%s\n", (unsigned)results.size(), (int)scn.isScanning(), wantName.c_str());
     const BLEScan &constScan = scn;
-    Serial.printf("[CLIENT] Phase20 cached results=%u\n", (unsigned)constScan.getResults().size());
+    Serial.printf("[CLIENT] adv_data_and_scan cached results=%u\n", (unsigned)constScan.getResults().size());
     sawAdv = findTarget(results, d);
     if (!sawRefreshedScanRsp.load()) {
       // The cache must replace a fresh scan response. If this window simply
       // never received one, let the server re-radiate the same payload once
       // before blaming the cache.
-      Serial.println("PHASE20_REFRESH_AGAIN");
+      Serial.println("ADV_REFRESH_AGAIN");
       scn.clearResults();
       results = scn.startBlocking(4000);
-      Serial.printf("[CLIENT] Phase20 refreshAgain results=%u\n", (unsigned)results.size());
+      Serial.printf("[CLIENT] adv_data_and_scan refreshAgain results=%u\n", (unsigned)results.size());
       if (!sawAdv) {
         BLEAdvertisedDevice again;
         if (findTarget(results, again)) {
@@ -2741,43 +3161,43 @@ void setup() {
         }
       }
     }
-    Serial.println("PHASE20_REFRESH_DONE");
-    Serial.printf("[CLIENT] Phase20 primaryRefresh initial=%d refreshed=%d\n", (int)sawInitialPrimary.load(), (int)sawRefreshedPrimary.load());
-    Serial.printf("[CLIENT] Phase20 scanRspRefresh initial=%d refreshed=%d\n", (int)sawInitialScanRsp.load(), (int)sawRefreshedScanRsp.load());
+    Serial.println("ADV_REFRESH_DONE");
+    Serial.printf("[CLIENT] adv_data_and_scan primaryRefresh initial=%d refreshed=%d\n", (int)sawInitialPrimary.load(), (int)sawRefreshedPrimary.load());
+    Serial.printf("[CLIENT] adv_data_and_scan scanRspRefresh initial=%d refreshed=%d\n", (int)sawInitialScanRsp.load(), (int)sawRefreshedScanRsp.load());
     // One retry if we only saw the primary ADV (no scan-response fields yet).
     if (sawAdv && !d.haveManufacturerData()) {
-      Serial.println("[CLIENT] Phase20 retry scan for scan response");
+      Serial.println("[CLIENT] adv_data_and_scan retry scan for scan response");
       scn.clearResults();
       results = scn.startBlocking(4000);
-      Serial.printf("[CLIENT] Phase20 retry results=%u\n", (unsigned)results.size());
+      Serial.printf("[CLIENT] adv_data_and_scan retry results=%u\n", (unsigned)results.size());
       BLEAdvertisedDevice retry;
       if (findTarget(results, retry) && retry.getPayloadLength() >= d.getPayloadLength()) {
         d = retry;
       }
     }
     if (sawAdv) {
-      Serial.printf("[CLIENT] Phase20 name=%s rssi=%d txPower=%d\n", d.getName().c_str(), (int)d.getRSSI(), (int)d.getTXPower());
+      Serial.printf("[CLIENT] adv_data_and_scan name=%s rssi=%d txPower=%d\n", d.getName().c_str(), (int)d.getRSSI(), (int)d.getTXPower());
       Serial.printf(
-        "[CLIENT] Phase20 haveName=%d haveRSSI=%d haveTxPow=%d haveAppearance=%d haveMfg=%d haveSvcData=%d haveSvcUUID=%d\n", (int)d.haveName(),
+        "[CLIENT] adv_data_and_scan haveName=%d haveRSSI=%d haveTxPow=%d haveAppearance=%d haveMfg=%d haveSvcData=%d haveSvcUUID=%d\n", (int)d.haveName(),
         (int)d.haveRSSI(), (int)d.haveTXPower(), (int)d.haveAppearance(), (int)d.haveManufacturerData(), (int)d.haveServiceData(), (int)d.haveServiceUUID()
       );
       Serial.printf(
-        "[CLIENT] Phase20 appearance=0x%04X addrType=%u connectable=%d legacy=%d\n", (unsigned)d.getAppearance(), (unsigned)d.getAddressType(),
+        "[CLIENT] adv_data_and_scan appearance=0x%04X addrType=%u connectable=%d legacy=%d\n", (unsigned)d.getAppearance(), (unsigned)d.getAddressType(),
         (int)d.isConnectable(), (int)d.isLegacyAdvertisement()
       );
-      Serial.printf("[CLIENT] Phase20 svcUUIDs=%u first=%s\n", (unsigned)d.getServiceUUIDCount(), d.getServiceUUID(0).toString().c_str());
+      Serial.printf("[CLIENT] adv_data_and_scan svcUUIDs=%u first=%s\n", (unsigned)d.getServiceUUIDCount(), d.getServiceUUID(0).toString().c_str());
       // Hex of the whole manufacturer field, company id included: an intact
       // 0x02E5 + "ESP" is "e502455350". Reported verbatim so a corrupted field
       // shows what replaced it instead of only a length mismatch.
       String mfgHex = d.getManufacturerDataString();
       Serial.printf(
-        "[CLIENT] Phase20 mfgCompany=0x%04X mfgLen=%u mfgHex=%s\n", (unsigned)d.getManufacturerCompanyId(), (unsigned)mfgHex.length(), mfgHex.c_str()
+        "[CLIENT] adv_data_and_scan mfgCompany=0x%04X mfgLen=%u mfgHex=%s\n", (unsigned)d.getManufacturerCompanyId(), (unsigned)mfgHex.length(), mfgHex.c_str()
       );
       size_t svcLen = 0;
       const uint8_t *svcRaw = d.getServiceData(0, &svcLen);
       BLEUUID svc16((uint16_t)0x180D);
       Serial.printf(
-        "[CLIENT] Phase20 svcDataLen=%u advertisesSvc=%d payloadLen=%u\n", (unsigned)svcLen, (int)d.isAdvertisingService(svc16), (unsigned)d.getPayloadLength()
+        "[CLIENT] adv_data_and_scan svcDataLen=%u advertisesSvc=%d payloadLen=%u\n", (unsigned)svcLen, (int)d.isAdvertisingService(svc16), (unsigned)d.getPayloadLength()
       );
       (void)svcRaw;
       // Slave Connection Interval Range AD (0x12): parsed directly by
@@ -2785,11 +3205,11 @@ void setup() {
       bool havePref = d.havePreferredParams();
       uint16_t prefMin = d.getMinPreferred();
       uint16_t prefMax = d.getMaxPreferred();
-      Serial.printf("[CLIENT] Phase20 prefInterval have=%d min=0x%04X max=0x%04X\n", (int)havePref, (unsigned)prefMin, (unsigned)prefMax);
+      Serial.printf("[CLIENT] adv_data_and_scan prefInterval have=%d min=0x%04X max=0x%04X\n", (int)havePref, (unsigned)prefMin, (unsigned)prefMax);
     }
     // Reported after every parsed field above, in the order the host expects.
-    Serial.printf("[CLIENT] Phase20 primaryRefresh initial=%d refreshed=%d\r\n", (int)sawInitialPrimary.load(), (int)sawRefreshedPrimary.load());
-    Serial.printf("[CLIENT] Phase20 scanRspRefresh initial=%d refreshed=%d\r\n", (int)sawInitialScanRsp.load(), (int)sawRefreshedScanRsp.load());
+    Serial.printf("[CLIENT] adv_data_and_scan primaryRefresh initial=%d refreshed=%d\r\n", (int)sawInitialPrimary.load(), (int)sawRefreshedPrimary.load());
+    Serial.printf("[CLIENT] adv_data_and_scan scanRspRefresh initial=%d refreshed=%d\r\n", (int)sawInitialScanRsp.load(), (int)sawRefreshedScanRsp.load());
     uint32_t reportsBeforeClear = targetReports.load(std::memory_order_relaxed);
     scn.clearDuplicateCache();
     BTStatus redispatchStart = scn.start(1200, true);
@@ -2798,20 +3218,17 @@ void setup() {
       delay(10);
     }
     bool duplicateRedispatched = redispatchStart && targetReports.load(std::memory_order_relaxed) > reportsBeforeClear;
-    Serial.printf("[CLIENT] Phase20 duplicateCacheClear redispatched=%d\n", (int)duplicateRedispatched);
-    Serial.printf("[CLIENT] Phase20 sawAdv=%d\n", (int)sawAdv);
+    Serial.printf("[CLIENT] adv_data_and_scan duplicateCacheClear redispatched=%d\n", (int)duplicateRedispatched);
+    Serial.printf("[CLIENT] adv_data_and_scan sawAdv=%d\n", (int)sawAdv);
 
     // Second scan: server switches to OSZ_<name>, whose scan response holds only
-    // malformed AD structures — truncated UUID lists and a zero-length terminator
+    // malformed AD structures: truncated UUID lists and a zero-length terminator
     // shadowing a well-formed manufacturer AD. None may reach the parsed fields.
     // Ask the server to switch first: starting the scan against the old payload
     // would time out and report -1 for a parser that is actually correct.
-    Serial.println("PHASE20_OSZ_GO");
-    do {
-      checkSerial();
-      delay(10);
-    } while (!phase20OszStart);
-    Serial.println("PHASE20_OSZ_READY");
+    Serial.println("ADV_OSZ_GO");
+    (void)waitHostToken("ADV_OSZ_START", 120000, doneSeen);
+    Serial.println("ADV_OSZ_READY");
     scn.stop();
     scn.clearResults();
     String oszWant = String("OSZ_") + targetName;
@@ -2830,29 +3247,34 @@ void setup() {
         // service UUID at all.
         parseMalformedUuids = (d.getServiceUUIDCount() == 0) ? 1 : 0;
         Serial.printf(
-          "[CLIENT] Phase20 malformedAd name=%s haveMfg=%d svcCount=%u payloadLen=%u\n", d.getName().c_str(), (int)d.haveManufacturerData(),
+          "[CLIENT] adv_data_and_scan malformedAd name=%s haveMfg=%d svcCount=%u payloadLen=%u\n", d.getName().c_str(), (int)d.haveManufacturerData(),
           (unsigned)d.getServiceUUIDCount(), (unsigned)d.getPayloadLength()
         );
         break;
       }
     }
-    Serial.printf("[CLIENT] Phase20 terminatorHidMfg=%d malformedUuidsRejected=%d\n", terminatorHidMfg, parseMalformedUuids);
+    Serial.printf("[CLIENT] adv_data_and_scan terminatorHidMfg=%d malformedUuidsRejected=%d\n", terminatorHidMfg, parseMalformedUuids);
 
     scn.clearResults();
     scn.resetCallbacks();
     scn.setActiveScan(true);
-    Serial.println("[CLIENT] Phase20 done");
+    Serial.println("[CLIENT] adv_data_and_scan done");
   }
 
   // ===========================================================================
-  // Phase 21: Beacon / Eddystone build + parse
+  // Case 21: Beacon / Eddystone build + parse
   // ===========================================================================
   // Server rotates iBeacon, URL, encrypted eTLM, then plaintext TLM payloads.
   // We rely on BLEAdvertisedDevice::getFrameType() to route
   // each hit to the matching parser. The payload accessors below (mfgData,
   // serviceData) return the same structures the classifier inspected so we
   // don't need to redo any AD parsing.
-  waitForPhase(21);
+  return finishCase(TEST_SELECTOR_PASS, doneSeen);
+}
+
+static TestSelectorStatus caseBeaconAndEddystone(const char *args) {
+  (void)args;
+  // Case 21: beacon_and_eddystone
   {
     bool sawIBeacon = false, sawEddyUrl = false, sawEddyTlm = false, rejectedEncryptedTlm = false;
     int eddy01Frame = -1;
@@ -2874,7 +3296,7 @@ void setup() {
             BLEBeacon b;
             if (d.getBeacon(b)) {
               Serial.printf(
-                "[CLIENT] Phase21 iBeacon major=0x%04X minor=0x%04X power=%d uuid=%s\n", (unsigned)b.getMajor(), (unsigned)b.getMinor(),
+                "[CLIENT] beacon_and_eddystone iBeacon major=0x%04X minor=0x%04X power=%d uuid=%s\n", (unsigned)b.getMajor(), (unsigned)b.getMinor(),
                 (int)b.getSignalPower(), b.getProximityUUID().toString().c_str()
               );
               sawIBeacon = true;
@@ -2888,7 +3310,7 @@ void setup() {
             }
             BLEEddystoneURL url;
             if (d.getEddystoneURL(url)) {
-              Serial.printf("[CLIENT] Phase21 EddyURL url=%s tx=%d\n", url.getURL().c_str(), (int)url.getTxPower());
+              Serial.printf("[CLIENT] beacon_and_eddystone EddyURL url=%s tx=%d\n", url.getURL().c_str(), (int)url.getTxPower());
               sawEddyUrl = true;
             }
             break;
@@ -2901,7 +3323,7 @@ void setup() {
             BLEEddystoneTLM tlm;
             if (d.getEddystoneTLM(tlm)) {
               Serial.printf(
-                "[CLIENT] Phase21 EddyTLM volt=%u temp=%d cnt=%lu up=%lu\n", (unsigned)tlm.getBatteryVoltage(), (int)tlm.getTemperature(),
+                "[CLIENT] beacon_and_eddystone EddyTLM volt=%u temp=%d cnt=%lu up=%lu\n", (unsigned)tlm.getBatteryVoltage(), (int)tlm.getTemperature(),
                 (unsigned long)tlm.getAdvertisingCount(), (unsigned long)tlm.getUptime()
               );
               sawEddyTlm = true;
@@ -2924,19 +3346,28 @@ void setup() {
       scn.clearResults();
     }
     Serial.printf(
-      "[CLIENT] Phase21 sawIBeacon=%d sawEddyURL=%d sawEddyTLM=%d rejectedEncryptedTLM=%d eddy01Frame=%d\n", (int)sawIBeacon, (int)sawEddyUrl, (int)sawEddyTlm,
+      "[CLIENT] beacon_and_eddystone sawIBeacon=%d sawEddyURL=%d sawEddyTLM=%d rejectedEncryptedTLM=%d eddy01Frame=%d\n", (int)sawIBeacon, (int)sawEddyUrl, (int)sawEddyTlm,
       (int)rejectedEncryptedTlm, eddy01Frame
     );
-    Serial.println("[CLIENT] Phase21 done");
+    Serial.println("[CLIENT] beacon_and_eddystone done");
   }
 
   // ===========================================================================
-  // Phase 22: Bond + whitelist management
+  // Case 22: Bond + whitelist management
   // ===========================================================================
   // Log bonds, round-trip the whitelist, then (optionally) exercise
-  // deleteBond — but keep the bond intact so later phases that rely on
+  // deleteBond: but keep the bond intact so later cases that rely on
   // encryption still work without triggering an interactive re-pair.
-  waitForPhase(22);
+  return finishCase(TEST_SELECTOR_PASS);
+}
+
+static TestSelectorStatus caseBondAndWhitelist(const char *args) {
+  (void)args;
+  // Case 22: bond_and_whitelist
+  // Standalone, create the bond that security used to leave behind.
+  if (!establishBondClient()) {
+    return finishCase(TEST_SELECTOR_FAIL);
+  }
   {
     BLESecurity s = BLE.getSecurity();
     s.setInitiatorKeys(BLESecurity::KeyDist::EncKey | BLESecurity::KeyDist::IdKey);
@@ -2951,7 +3382,7 @@ void setup() {
     BTStatus r = BLE.whiteListRemove(targetAddr);
     bool after = BLE.isOnWhiteList(targetAddr);
     Serial.printf("[CLIENT] Whitelist add=%d isOn=%d remove=%d after=%d\n", (int)(bool)a, (int)on, (int)(bool)r, (int)after);
-    // See server Phase 22 for the matching lines — the Python harness
+    // See server Case 22 for the matching lines: the Python harness
     // cross-checks local(A) == peer(B) and vice versa.
     String localIrkHex = BLE.getLocalIRKString();
     Serial.flush();
@@ -2969,16 +3400,22 @@ void setup() {
       Serial.flush();
       delay(50);
     }
-    Serial.println("[CLIENT] Phase22 done");
+    Serial.println("[CLIENT] bond_and_whitelist done");
   }
 
   // ===========================================================================
-  // Phase 23: Error paths + miscellaneous coverage
+  // Case 23: Error paths + miscellaneous coverage
   // ===========================================================================
   // Unknown service/char lookups, ops-after-disconnect, connectAsync/cancel,
   // typed readUInt* and readRawData paths, UUID algebra, operator bool,
   // implicit const char* -> BLEUUID at client/remote GATT API boundaries.
-  waitForPhase(23);
+  return finishCase(TEST_SELECTOR_PASS);
+}
+
+static TestSelectorStatus caseErrorPathsAndMisc(const char *args) {
+  (void)args;
+  bool doneSeen = false;
+  // Case 23: error_paths_and_misc
   {
     int strPass = 0;
     int strFail = 0;
@@ -2989,8 +3426,8 @@ void setup() {
         ++strFail;
       }
     };
-    // Earlier phases (17, 20, 21) have repeatedly torn down adv, rotated
-    // own-address type, and rebuilt payloads — any of which can stale the
+    // Earlier cases (17, 20, 21) have repeatedly torn down adv, rotated
+    // own-address type, and rebuilt payloads: any of which can stale the
     // cached targetAddr. Do a short re-scan by name before reconnecting so
     // we pick up the server's current advertised address.
     bool rescanFound = false;
@@ -3021,20 +3458,20 @@ void setup() {
         }
       }
     }
-    Serial.printf("[CLIENT] Phase23 rescan found=%d addr=%s\n", (int)rescanFound, targetAddr.toString().c_str());
+    Serial.printf("[CLIENT] error_paths_and_misc rescan found=%d addr=%s\n", (int)rescanFound, targetAddr.toString().c_str());
     BLEClient ec = BLE.createClient();
     installClientCallbacks(ec);
     BTStatus cs = ec.connect(targetAddr);
     if (!cs) {
-      Serial.printf("[CLIENT] Phase23 connect FAILED: %s\n", cs.toString());
+      Serial.printf("[CLIENT] error_paths_and_misc connect FAILED: %s\n", cs.toString());
     } else {
-      Serial.println("[CLIENT] Phase23 connected");
+      Serial.println("[CLIENT] error_paths_and_misc connected");
       BLERemoteService unk = ec.getService(unknownSvcUUID);
-      Serial.printf("[CLIENT] Phase23 getService unknown ok=%d\n", (int)(bool)unk);
+      Serial.printf("[CLIENT] error_paths_and_misc getService unknown ok=%d\n", (int)(bool)unk);
 
       BLERemoteService good = ec.getService(serviceUUID);
       BLERemoteCharacteristic unkC = good.getCharacteristic(unknownCharUUID);
-      Serial.printf("[CLIENT] Phase23 getChar unknown ok=%d\n", (int)(bool)unkC);
+      Serial.printf("[CLIENT] error_paths_and_misc getChar unknown ok=%d\n", (int)(bool)unkC);
 
       strCheck(BLEUUID("180D").bitSize() == 16);
       strCheck(BLEUUID("0000180D").bitSize() == 32);
@@ -3066,7 +3503,7 @@ void setup() {
         bool svcSetOk = (bool)setBySvc && (afterSvcSet == "via_svc_set");
         strCheck(clientSetOk);
         strCheck(svcSetOk);
-        Serial.printf("[CLIENT] Phase23 setValue clientOk=%d svcOk=%d\n", (int)clientSetOk, (int)svcSetOk);
+        Serial.printf("[CLIENT] error_paths_and_misc setValue clientOk=%d svcOk=%d\n", (int)clientSetOk, (int)svcSetOk);
         BLERemoteCharacteristic descStr = goodStr.getCharacteristic("a3c87501-8ed3-4bdf-8a39-a01bebede295");
         if (descStr) {
           BLERemoteDescriptor roStr = descStr.getDescriptor("b5f3e2c1-8a9e-4b7c-9f3d-2e8a5b7c3f91");
@@ -3077,30 +3514,30 @@ void setup() {
       }
 
       BLERemoteCharacteristic rwC = good.getCharacteristic(rwCharUUID);
-      // Typed reads — any value fits in a uint8, so we just check that
+      // Typed reads: any value fits in a uint8, so we just check that
       // the API returns something without crashing.
       uint8_t u8 = rwC.readUInt8();
       uint16_t u16 = rwC.readUInt16();
       uint32_t u32 = rwC.readUInt32();
       float f32 = rwC.readFloat();
-      Serial.printf("[CLIENT] Phase23 typed u8=%u u16=%u u32=%lu f32=%d\n", (unsigned)u8, (unsigned)u16, (unsigned long)u32, (int)f32);
+      Serial.printf("[CLIENT] error_paths_and_misc typed u8=%u u16=%u u32=%lu f32=%d\n", (unsigned)u8, (unsigned)u16, (unsigned long)u32, (int)f32);
 
       uint8_t buf[32] = {0};
       size_t rLen = rwC.readValue(buf, sizeof(buf));
-      Serial.printf("[CLIENT] Phase23 readBuf len=%u\n", (unsigned)rLen);
+      Serial.printf("[CLIENT] error_paths_and_misc readBuf len=%u\n", (unsigned)rLen);
       size_t rawLen = 0;
       const uint8_t *raw = rwC.readRawData(&rawLen);
-      Serial.printf("[CLIENT] Phase23 readRaw len=%u nonNull=%d\n", (unsigned)rawLen, (int)(raw != nullptr));
+      Serial.printf("[CLIENT] error_paths_and_misc readRaw len=%u nonNull=%d\n", (unsigned)rawLen, (int)(raw != nullptr));
 
       // UUID algebra
       BLEUUID ua(static_cast<uint16_t>(0x180D));
       BLEUUID ub(static_cast<uint16_t>(0x180D));
       BLEUUID uc(static_cast<uint16_t>(0x180E));
-      Serial.printf("[CLIENT] Phase23 UUID eq=%d ne=%d lt=%d\n", (int)(ua == ub), (int)(ua != uc), (int)(ua < uc));
+      Serial.printf("[CLIENT] error_paths_and_misc UUID eq=%d ne=%d lt=%d\n", (int)(ua == ub), (int)(ua != uc), (int)(ua < uc));
       BLEUUID u128 = ua.to128();
-      Serial.printf("[CLIENT] Phase23 UUID bitSize16=%u 128=%u toUint16=0x%04X\n", (unsigned)ua.bitSize(), (unsigned)u128.bitSize(), (unsigned)ua.toUint16());
+      Serial.printf("[CLIENT] error_paths_and_misc UUID bitSize16=%u 128=%u toUint16=0x%04X\n", (unsigned)ua.bitSize(), (unsigned)u128.bitSize(), (unsigned)ua.toUint16());
       BLEUUID ubad;
-      Serial.printf("[CLIENT] Phase23 UUID valid=%d defaultBool=%d\n", (int)ua.isValid(), (int)(bool)ubad);
+      Serial.printf("[CLIENT] error_paths_and_misc UUID valid=%d defaultBool=%d\n", (int)ua.isValid(), (int)(bool)ubad);
 
       // Race cached-value and parent getters against remote-tree teardown. The
       // retained children must keep their cache lock alive without retaining
@@ -3153,22 +3590,22 @@ void setup() {
       }
       bool remoteRaceClean =
         remoteRaceCreated && remoteRace.done.load(std::memory_order_acquire) && remoteRace.iterations.load() > 0 && heap_caps_check_integrity_all(true);
-      Serial.printf("[CLIENT] Phase23 remote cache race clean=%d iterations=%lu\n", (int)remoteRaceClean, (unsigned long)remoteRace.iterations.load());
+      Serial.printf("[CLIENT] error_paths_and_misc remote cache race clean=%d iterations=%lu\n", (int)remoteRaceClean, (unsigned long)remoteRace.iterations.load());
       strCheck(remoteRaceClean);
       if (remoteRace.done.load(std::memory_order_acquire)) {
         remoteRace.chr = BLERemoteCharacteristic();
         remoteRace.desc = BLERemoteDescriptor();
       }
-      Serial.printf("[CLIENT] Phase23 postDisc isConnected=%d\n", (int)ec.isConnected());
+      Serial.printf("[CLIENT] error_paths_and_misc postDisc isConnected=%d\n", (int)ec.isConnected());
       // Disconnect must recursively detach externally retained descendants
-      // immediately; dropping the retained service handles must not be what
+      // immediately. Dropping the retained service handles must not be what
       // finally clears child-to-parent navigation.
       strCheck(!rwC.getRemoteService());
       strCheck(detachedDesc && !detachedDesc.getRemoteCharacteristic());
       strCheck(!rwC.getRemoteService());
       strCheck(detachedDesc && !detachedDesc.getRemoteCharacteristic() && !detachedDesc.writeValue("x"));
       BTStatus rwAfter = rwC.writeValue(String("after"));
-      Serial.printf("[CLIENT] Phase23 writeAfterDisc ok=%d\n", (int)(bool)rwAfter);
+      Serial.printf("[CLIENT] error_paths_and_misc writeAfterDisc ok=%d\n", (int)(bool)rwAfter);
 
       // Exercise the lazy-discovery publication flags directly: aggregate and
       // targeted callers start together on a fresh cache while disconnect
@@ -3276,7 +3713,7 @@ void setup() {
       }
       bool discoveryRaceClean = serviceDiscoveryClean && descriptorDiscoveryClean && freshDiscoveryClean && heap_caps_check_integrity_all(true);
       Serial.printf(
-        "[CLIENT] Phase23 lazy discovery race clean=%d serviceResults=%u descriptorResults=%u\n", (int)discoveryRaceClean,
+        "[CLIENT] error_paths_and_misc lazy discovery race clean=%d serviceResults=%u descriptorResults=%u\n", (int)discoveryRaceClean,
         (unsigned)(serviceDiscoveryAggregate.resultCount.load() + serviceDiscoveryTarget.resultCount.load()),
         (unsigned)(descriptorDiscoveryAggregate.resultCount.load() + descriptorDiscoveryTarget.resultCount.load())
       );
@@ -3299,7 +3736,7 @@ void setup() {
       }
 
       // Reconnect the same client object before touching the retained old
-      // characteristic again. Native connection IDs are recyclable; the stale
+      // characteristic again. Native connection IDs are recyclable. The stale
       // generation must remain detached even if the backend assigns the new
       // link the same ID.
       BTStatus reconnect = ec.connect(targetAddr);
@@ -3309,7 +3746,7 @@ void setup() {
       String freshValue = freshRw ? freshRw.readValue() : String();
       bool generationIsolated = reconnect && freshRw && staleOnNewGeneration == BTStatus::InvalidState && freshValue.length() > 0;
       Serial.printf(
-        "[CLIENT] Phase23 reconnect generation isolated=%d stale=%s fresh=%d\n", (int)generationIsolated, staleOnNewGeneration.toString(),
+        "[CLIENT] error_paths_and_misc reconnect generation isolated=%d stale=%s fresh=%d\n", (int)generationIsolated, staleOnNewGeneration.toString(),
         (int)(freshValue.length() > 0)
       );
       strCheck(generationIsolated);
@@ -3321,14 +3758,14 @@ void setup() {
       // connectAsync + cancelConnect
       BLEClient ac = BLE.createClient();
       BTStatus as = ac.connectAsync(targetAddr);
-      Serial.printf("[CLIENT] Phase23 connectAsync ok=%d\n", (int)(bool)as);
+      Serial.printf("[CLIENT] error_paths_and_misc connectAsync ok=%d\n", (int)(bool)as);
       delay(100);
       BTStatus cancel = ac.cancelConnect();
-      Serial.printf("[CLIENT] Phase23 cancelConnect ok=%d\n", (int)(bool)cancel);
+      Serial.printf("[CLIENT] error_paths_and_misc cancelConnect ok=%d\n", (int)(bool)cancel);
       // The async connect often completes before the cancel lands (cancel then
       // reports failure). Settle and tear down any resulting link so it does not
-      // leak into later phases — a lingering connection here previously blocked
-      // phase 24's dedicated connect.
+      // leak into later cases: a lingering connection here previously blocked
+      // ble5_advanced's dedicated connect.
       delay(500);
       if (ac.isConnected()) {
         ac.disconnect();
@@ -3336,13 +3773,13 @@ void setup() {
       }
     }
     Serial.printf("[CLIENT] StrConv pass=%d fail=%d\n", strPass, strFail);
-    Serial.println("[CLIENT] Phase23 reAdvRace idle");
-    waitForHostGo(phase23ReAdvGo, 25000);
+    Serial.println("[CLIENT] error_paths_and_misc reAdvRace idle");
+    (void)waitHostToken("ERR_READV_GO", 25000, doneSeen);
     {
       BLEClient raceCl = BLE.createClient();
       BTStatus raceCs = raceCl.connect(targetAddr);
-      Serial.printf("[CLIENT] Phase23 reAdvRace connected=%d\n", (int)(bool)raceCs);
-      waitForHostGo(phase23ReAdvDisc, 15000);
+      Serial.printf("[CLIENT] error_paths_and_misc reAdvRace connected=%d\n", (int)(bool)raceCs);
+      (void)waitHostToken("ERR_READV_DISC", 15000, doneSeen);
       if (raceCl.isConnected()) {
         raceCl.disconnect();
         unsigned long discWait = millis() + 3000;
@@ -3350,25 +3787,30 @@ void setup() {
           delay(20);
         }
       }
-      Serial.println("[CLIENT] Phase23 reAdvRace disconnected");
+      Serial.println("[CLIENT] error_paths_and_misc reAdvRace disconnected");
     }
-    Serial.println("[CLIENT] Phase23 done");
+    Serial.println("[CLIENT] error_paths_and_misc done");
   }
 
   // ===========================================================================
-  // Phase 24: BLE5 advanced (coded PHY, default PHY)
+  // Case 24: BLE5 advanced (coded PHY, default PHY)
   // ===========================================================================
-  waitForPhase(24);
+  return finishCase(TEST_SELECTOR_PASS, doneSeen);
+}
+
+static TestSelectorStatus caseBle5Advanced(const char *args) {
+  (void)args;
+  // Case 24: ble5_advanced
   {
 #if BLE5_SUPPORTED
     BLEPhy tx = BLEPhy::PHY_1M, rx = BLEPhy::PHY_1M;
     BTStatus gd = BLE.getDefaultPhy(tx, rx);
-    Serial.printf("[CLIENT] Phase24 getDefaultPhy ok=%d tx=%u rx=%u\n", (int)(bool)gd, (unsigned)tx, (unsigned)rx);
+    Serial.printf("[CLIENT] ble5_advanced getDefaultPhy ok=%d tx=%u rx=%u\n", (int)(bool)gd, (unsigned)tx, (unsigned)rx);
     BTStatus sd = BLE.setDefaultPhy(BLEPhy::PHY_1M, BLEPhy::PHY_1M);
-    Serial.printf("[CLIENT] Phase24 setDefaultPhy ok=%d\n", (int)(bool)sd);
+    Serial.printf("[CLIENT] ble5_advanced setDefaultPhy ok=%d\n", (int)(bool)sd);
 
     // Exercise coded-PHY path on the scanner. It's OK if the hardware
-    // doesn't actually see anything; we only care about the API not
+    // doesn't actually see anything. We only care about the API not
     // faulting.
     BLEScan scn = BLE.getScan();
     scn.resetCallbacks();
@@ -3377,15 +3819,17 @@ void setup() {
     coded.interval = 0x40;
     coded.window = 0x40;
     BTStatus es = scn.startExtended(1500, &coded, nullptr);
-    Serial.printf("[CLIENT] Phase24 startExtendedCoded ok=%d\n", (int)(bool)es);
+    Serial.printf("[CLIENT] ble5_advanced startExtendedCoded ok=%d\n", (int)(bool)es);
     delay(2000);
     scn.stopExtended();
     delay(200);
 
     // Establish and hold a GATT connection so the SERVER can deterministically
     // exercise its per-connection setPhy/getPhy/setDataLen every run, instead of
-    // relying on a link left over from phase 23. Retry while the server settles
-    // back into advertising after that phase's async-connect churn.
+    // relying on a link left over from error_paths_and_misc. Retry while the server settles
+    // back into advertising after that case's async-connect churn.
+    // Standalone, targetAddr is not known yet, so scan for the server first.
+    (void)scanForServer();
     BLEClient pc = BLE.createClient();
     installClientCallbacks(pc);
     BTStatus cs = BTStatus::Fail;
@@ -3396,22 +3840,22 @@ void setup() {
       }
       delay(500);
     }
-    Serial.printf("[CLIENT] Phase24 phyConn ok=%d\n", (int)(bool)cs);
+    Serial.printf("[CLIENT] ble5_advanced phyConn ok=%d\n", (int)(bool)cs);
     // Hold the link long enough for the server's PHY/DLE ops to complete.
     delay(3000);
     if (pc.isConnected()) {
       pc.disconnect();
     }
     delay(300);
-    Serial.println("[CLIENT] Phase24 done");
+    Serial.println("[CLIENT] ble5_advanced done");
 #else
-    Serial.println("[CLIENT] Phase24 BLE5 not supported, skipping");
-    Serial.println("[CLIENT] Phase24 done");
+    Serial.println("[CLIENT] ble5_advanced BLE5 not supported, skipping");
+    Serial.println("[CLIENT] ble5_advanced done");
 #endif
   }
 
   // ===========================================================================
-  // Phase 25: HID-over-GATT spec compliance
+  // Case 25: HID-over-GATT spec compliance
   // ===========================================================================
   // Server rebuilds its stack with the HID service. We scan, connect, and
   // verify all HoGP/HIDS spec features:
@@ -3421,7 +3865,12 @@ void setup() {
   //   - Boot Keyboard Input (0x2A22): Read + Notify
   //   - Boot Keyboard Output (0x2A29): Read + Write + WriteNR
   //   - Report Map (0x2A4B): External Report Reference descriptor (0x2907)
-  waitForPhase(25);
+  return finishCase(TEST_SELECTOR_PASS);
+}
+
+static TestSelectorStatus caseHidSmoke(const char *args) {
+  (void)args;
+  // Case 25: hid_smoke
   {
     BLEScan scn = BLE.getScan();
     scn.resetCallbacks();
@@ -3446,14 +3895,14 @@ void setup() {
     }
 
     if (!found) {
-      Serial.println("[CLIENT] Phase25 HID server not found");
+      Serial.println("[CLIENT] hid_smoke HID server not found");
     } else {
-      Serial.println("[CLIENT] Phase25 HID found");
+      Serial.println("[CLIENT] hid_smoke HID found");
       BLEClient hc = BLE.createClient();
       installClientCallbacks(hc);
       BTStatus s = hc.connect(hidAddr, 10000);
       if (!s) {
-        Serial.printf("[CLIENT] Phase25 HID connect FAILED: %s\n", s.toString());
+        Serial.printf("[CLIENT] hid_smoke HID connect FAILED: %s\n", s.toString());
       } else {
         auto svcs = hc.getServices();
         BLEUUID hidSvcUUID((uint16_t)0x1812);
@@ -3468,12 +3917,12 @@ void setup() {
             haveBat = true;
           }
         }
-        Serial.printf("[CLIENT] Phase25 services=%u haveHid=%d haveBat=%d\n", (unsigned)svcs.size(), (int)haveHid, (int)haveBat);
+        Serial.printf("[CLIENT] hid_smoke services=%u haveHid=%d haveBat=%d\n", (unsigned)svcs.size(), (int)haveHid, (int)haveBat);
 
         BLERemoteService hidSvc = hc.getService(hidSvcUUID);
         if (hidSvc) {
           auto chars = hidSvc.getCharacteristics();
-          Serial.printf("[CLIENT] Phase25 hidChars=%u\n", (unsigned)chars.size());
+          Serial.printf("[CLIENT] hid_smoke hidChars=%u\n", (unsigned)chars.size());
 
           BLEUUID reportUUID((uint16_t)0x2A4D);
           BLEUUID bootInUUID((uint16_t)0x2A22);
@@ -3492,42 +3941,47 @@ void setup() {
             }
             if (u == bootInUUID) {
               bootInOk = ch.canRead() && ch.canNotify();
-              Serial.printf("[CLIENT] Phase25 bootIn canRead=%d canNotify=%d\n", (int)ch.canRead(), (int)ch.canNotify());
+              Serial.printf("[CLIENT] hid_smoke bootIn canRead=%d canNotify=%d\n", (int)ch.canRead(), (int)ch.canNotify());
             }
             if (u == bootOutUUID) {
               bootOutOk = ch.canRead() && ch.canWrite() && ch.canWriteNoResponse();
               Serial.printf(
-                "[CLIENT] Phase25 bootOut canRead=%d canWrite=%d canWriteNR=%d\n", (int)ch.canRead(), (int)ch.canWrite(), (int)ch.canWriteNoResponse()
+                "[CLIENT] hid_smoke bootOut canRead=%d canWrite=%d canWriteNR=%d\n", (int)ch.canRead(), (int)ch.canWrite(), (int)ch.canWriteNoResponse()
               );
             }
             if (u == reportMapUUID) {
               BLEUUID extRefUUID((uint16_t)0x2907);
               BLERemoteDescriptor extRef = ch.getDescriptor(extRefUUID);
               extRefFound = (bool)extRef;
-              Serial.printf("[CLIENT] Phase25 extRefDesc=%d\n", (int)extRefFound);
+              Serial.printf("[CLIENT] hid_smoke extRefDesc=%d\n", (int)extRefFound);
             }
           }
 
-          Serial.printf("[CLIENT] Phase25 reportCount=%d\n", reportCount);
-          Serial.printf("[CLIENT] Phase25 bootInOk=%d bootOutOk=%d\n", (int)bootInOk, (int)bootOutOk);
+          Serial.printf("[CLIENT] hid_smoke reportCount=%d\n", reportCount);
+          Serial.printf("[CLIENT] hid_smoke bootInOk=%d bootOutOk=%d\n", (int)bootInOk, (int)bootOutOk);
         }
         BLERemoteService dynRemoteSvc = hc.getService(tmpSvcUUID);
         String dynVal = dynRemoteSvc ? dynRemoteSvc.getValue(tmpCharUUID) : "";
-        Serial.printf("[CLIENT] Phase25 dynSvcRead=%s\n", dynVal.c_str());
+        Serial.printf("[CLIENT] hid_smoke dynSvcRead=%s\n", dynVal.c_str());
         hc.disconnect();
       }
     }
-    Serial.println("[CLIENT] Phase25 done");
+    Serial.println("[CLIENT] hid_smoke done");
   }
 
   // ===========================================================================
-  // Phase 26: Legacy advertising over the BLE5 extended engine
+  // Case 26: Legacy advertising over the BLE5 extended engine
   // ===========================================================================
   // The server advertises a connectable legacy ADV_IND (name LEG_<name>) via
   // the public legacy API, which on an ext-adv controller is routed over the
   // extended engine (legacy-over-ext when BLE5). Confirm it is discoverable AND surfaces
   // as a *legacy*, connectable advertisement (the core regression this fixed).
-  waitForPhase(26);
+  return finishCase(TEST_SELECTOR_PASS);
+}
+
+static TestSelectorStatus caseBle5LegacyOverExt(const char *args) {
+  (void)args;
+  // Case 26: ble5_legacy_over_ext
   {
 #if BLE5_SUPPORTED
     BLEScan scn = BLE.getScan();
@@ -3553,22 +4007,27 @@ void setup() {
       }
       scn.clearResults();
     }
-    Serial.printf("[CLIENT] Phase26 sawLegacy=%d legacy=%d connectable=%d\n", (int)sawLegacy, (int)legacyFlag, (int)connectableFlag);
+    Serial.printf("[CLIENT] ble5_legacy_over_ext sawLegacy=%d legacy=%d connectable=%d\n", (int)sawLegacy, (int)legacyFlag, (int)connectableFlag);
 #else
-    Serial.println("[CLIENT] Phase26 BLE5 not supported, skipping");
+    Serial.println("[CLIENT] ble5_legacy_over_ext BLE5 not supported, skipping");
 #endif
-    Serial.println("[CLIENT] Phase26 done");
+    Serial.println("[CLIENT] ble5_legacy_over_ext done");
   }
 
   // ===========================================================================
-  // Phase 27: Legacy + extended advertising concurrently
+  // Case 27: Legacy + extended advertising concurrently
   // ===========================================================================
   // The server broadcasts a connectable legacy set (LEG_<name>) on the reserved
   // instance AND a non-connectable extended set (EXT_<name>) on instance 0 at
   // the same time. A single scan must surface BOTH, with the legacy set flagged
-  // legacy=1 and the extended set legacy=0 — proving the reserved-instance
+  // legacy=1 and the extended set legacy=0: proving the reserved-instance
   // concurrency (legacy-over-ext when BLE5).
-  waitForPhase(27);
+  return finishCase(TEST_SELECTOR_PASS);
+}
+
+static TestSelectorStatus caseBle5LegacyPlusExt(const char *args) {
+  (void)args;
+  // Case 27: ble5_legacy_plus_ext
   {
 #if BLE5_SUPPORTED
     BLEScan scn = BLE.getScan();
@@ -3596,31 +4055,37 @@ void setup() {
       scn.clearResults();
     }
     Serial.printf(
-      "[CLIENT] Phase27 sawLegacy=%d sawExt=%d legacyIsLegacy=%d extIsLegacy=%d\n", (int)sawLegacy, (int)sawExt, (int)legacyIsLegacy, (int)extIsLegacy
+      "[CLIENT] ble5_legacy_plus_ext sawLegacy=%d sawExt=%d legacyIsLegacy=%d extIsLegacy=%d\n", (int)sawLegacy, (int)sawExt, (int)legacyIsLegacy, (int)extIsLegacy
     );
 #else
-    Serial.println("[CLIENT] Phase27 BLE5 not supported, skipping");
+    Serial.println("[CLIENT] ble5_legacy_plus_ext BLE5 not supported, skipping");
 #endif
-    Serial.println("[CLIENT] Phase27 done");
+    Serial.println("[CLIENT] ble5_legacy_plus_ext done");
   }
 
   // ===========================================================================
-  // Phase 28: L2CAP CoC bulk across the credit-stall boundary + reconnect
+  // Case 28: L2CAP CoC bulk across the credit-stall boundary + reconnect
   // ===========================================================================
   // The server rebuilt a fresh connectable stack with an L2CAP listener. Open a
   // channel, push a bulk buffer larger than the peer CoC MTU (write() splits it
   // into MTU-sized SDUs and waits for credits between chunks), verify the server
   // echoed the full byte count, then tear the channel down and open a fresh one
   // to prove the accept path recovers.
-  waitForPhase(28);
+  return finishCase(TEST_SELECTOR_PASS);
+}
+
+static TestSelectorStatus caseL2capBulkReconnect(const char *args) {
+  (void)args;
+  bool doneSeen = false;
+  // Case 28: l2cap_bulk_reconnect
   {
     bool l2cap_supported = false;
 #if BLE_L2CAP_SUPPORTED
     l2cap_supported = true;
-    // Server re-init in phase 28 may have rotated its address; rescan by name.
+    // Server re-init in l2cap_bulk_reconnect may have rotated its address. Rescan by name.
     delay(1500);
     bool found = scanForServer();
-    Serial.printf("[CLIENT] Phase28 rescan found=%d\n", (int)found);
+    Serial.printf("[CLIENT] l2cap_bulk_reconnect rescan found=%d\n", (int)found);
     if (found) {
       BLEClient bc = BLE.createClient();
       installClientCallbacks(bc);
@@ -3633,30 +4098,24 @@ void setup() {
         delay(500);
       }
       if (!cs) {
-        Serial.printf("[CLIENT] Phase28 connect FAILED: %s\n", cs.toString());
+        Serial.printf("[CLIENT] l2cap_bulk_reconnect connect FAILED: %s\n", cs.toString());
       } else {
         BLERemoteService stallSvc = bc.getService(serviceUUID);
         BLERemoteCharacteristic stallChr = stallSvc ? stallSvc.getCharacteristic(rwCharUUID) : BLERemoteCharacteristic();
         static const uint8_t stallCommand[] = "STALL_L2CAP";
         BTStatus stallWrite = stallChr ? stallChr.writeValue(stallCommand, sizeof(stallCommand) - 1, false) : BTStatus::NotFound;
-        Serial.printf("[CLIENT] Phase28 stall armed write=%d\n", (int)(bool)stallWrite);
-        while (!phase28StallGo) {
-          checkSerial();
-          delay(10);
-        }
+        Serial.printf("[CLIENT] l2cap_bulk_reconnect stall armed write=%d\n", (int)(bool)stallWrite);
+        (void)waitHostToken("L2CAP_STALL_GO", 120000, doneSeen);
         unsigned long timeoutStart = millis();
         BLEL2CAPChannel abandoned = BLE.connectL2CAP(bc.getHandle(), 0x0080, 256);
         unsigned long timeoutElapsed = millis() - timeoutStart;
         if (abandoned) {
           abandoned.disconnect();
         }
-        Serial.printf("[CLIENT] Phase28 timeout returned empty=%d elapsed=%lu\n", (int)!abandoned, timeoutElapsed);
-        while (!phase28CleanupGo) {
-          checkSerial();
-          delay(10);
-        }
+        Serial.printf("[CLIENT] l2cap_bulk_reconnect timeout returned empty=%d elapsed=%lu\n", (int)!abandoned, timeoutElapsed);
+        (void)waitHostToken("L2CAP_CLEANUP_GO", 120000, doneSeen);
         bool abandonedClean = stallWrite && !abandoned && timeoutElapsed >= 4500 && timeoutElapsed <= 6500 && heap_caps_check_integrity_all(true);
-        Serial.printf("[CLIENT] Phase28 abandoned clean=%d elapsed=%lu write=%d\n", (int)abandonedClean, timeoutElapsed, (int)(bool)stallWrite);
+        Serial.printf("[CLIENT] l2cap_bulk_reconnect abandoned clean=%d elapsed=%lu write=%d\n", (int)abandonedClean, timeoutElapsed, (int)(bool)stallWrite);
 
         BLEL2CAPChannel channel;
         for (int attempt = 0; attempt < 4 && !channel; attempt++) {
@@ -3666,24 +4125,23 @@ void setup() {
           }
         }
         if (!channel || !channel.isConnected()) {
-          Serial.println("[CLIENT] Phase28 L2CAP open FAILED");
+          Serial.println("[CLIENT] l2cap_bulk_reconnect L2CAP open FAILED");
         } else {
           volatile bool got = false;
           String rx;
           channel.onData([&](BLEL2CAPChannel ch, const uint8_t *data, size_t len) {
-            syncPhaseFromHost();
             rx = String((const char *)data, len);
             got = true;
           });
-          Serial.println("[CLIENT] Phase28 L2CAP channel connected");
-          // Bulk payload exceeds the peer CoC MTU (256); write() segments it
+          Serial.println("[CLIENT] l2cap_bulk_reconnect L2CAP channel connected");
+          // Bulk payload exceeds the peer CoC MTU (256). write() segments it
           // and waits for COC_TX_UNSTALLED between chunks.
           static uint8_t bulk[2000];
           for (size_t i = 0; i < sizeof(bulk); i++) {
             bulk[i] = (uint8_t)('A' + (i % 26));
           }
           BTStatus ws = channel.write(bulk, sizeof(bulk));
-          Serial.printf("[CLIENT] Phase28 bulk sent ok=%d bytes=%u\n", (int)(bool)ws, (unsigned)sizeof(bulk));
+          Serial.printf("[CLIENT] l2cap_bulk_reconnect bulk sent ok=%d bytes=%u\n", (int)(bool)ws, (unsigned)sizeof(bulk));
           unsigned long rstart = millis();
           while (!got && (millis() - rstart < 15000)) {
             delay(20);
@@ -3697,7 +4155,7 @@ void setup() {
               bulkAck = (ackTotal == sizeof(bulk));
             }
           }
-          Serial.printf("[CLIENT] Phase28 bulkAck ok=%d total=%lu\n", (int)bulkAck, ackTotal);
+          Serial.printf("[CLIENT] l2cap_bulk_reconnect bulkAck ok=%d total=%lu\n", (int)bulkAck, ackTotal);
 
           // Reconnect: drop this channel and first verify single-SDU credit
           // stall behavior (BLE_HS_ESTALLED on an already-accepted SDU must
@@ -3710,7 +4168,6 @@ void setup() {
             String stldRx;
             if (chStall && chStall.isConnected()) {
               chStall.onData([&](BLEL2CAPChannel, const uint8_t *data, size_t len) {
-                syncPhaseFromHost();
                 String msg((const char *)data, len);
                 if (msg.startsWith("P28STLD:")) {
                   stldRx = msg;
@@ -3718,11 +4175,7 @@ void setup() {
                 }
               });
               (void)chStall.write((const uint8_t *)"STLDHOLD", 8);
-              unsigned long stldWait = millis();
-              while (!phase28StldGo && millis() - stldWait < 15000) {
-                checkSerial();
-                delay(5);
-              }
+              (void)waitHostToken("L2CAP_STLD_GO", 15000, doneSeen);
               static uint8_t seq1[256];
               static uint8_t seq2[256];
               static uint8_t seq3[256];
@@ -3757,13 +4210,13 @@ void setup() {
                 sscanf(stldRx.c_str(), "P28STLD:%lu:%lu:%lu", &rxCount, &seenMask, &dupMask);
               }
               Serial.printf(
-                "[CLIENT] Phase28 stalledWrite st1=%d st2Ok=%d mtu=%u st3Timeout=%d st3RetryOk=%d rxCount=%lu seenMask=%lu dupMask=%lu\n",
+                "[CLIENT] l2cap_bulk_reconnect stalledWrite st1=%d st2Ok=%d mtu=%u st3Timeout=%d st3RetryOk=%d rxCount=%lu seenMask=%lu dupMask=%lu\n",
                 (int)(st1 == BTStatus::OK), (int)(st2First == BTStatus::OK), (unsigned)stalledMtu, (int)(st3First == BTStatus::Timeout),
                 (int)(st3Retry == BTStatus::OK), rxCount, seenMask, dupMask
               );
               chStall.disconnect();
             } else {
-              Serial.println("[CLIENT] Phase28 stalledWrite st1=0 st2Ok=0 mtu=0 st3Timeout=0 st3RetryOk=0 rxCount=0 seenMask=0 dupMask=99");
+              Serial.println("[CLIENT] l2cap_bulk_reconnect stalledWrite st1=0 st2Ok=0 mtu=0 st3Timeout=0 st3RetryOk=0 rxCount=0 seenMask=0 dupMask=99");
             }
           }
           got = false;
@@ -3774,7 +4227,6 @@ void setup() {
           BLEL2CAPChannel ch2 = BLE.connectL2CAP(bc.getHandle(), 0x0080, 256);
           if (ch2 && ch2.isConnected()) {
             ch2.onData([&](BLEL2CAPChannel ch, const uint8_t *data, size_t len) {
-              syncPhaseFromHost();
               rx = String((const char *)data, len);
               got = true;
             });
@@ -3786,16 +4238,16 @@ void setup() {
             rx.trim();
             reconnectOk = got && (rx == "P28PONG");
 
-            memcpy(phase28RacePayload, "RACE", 4);
-            for (size_t i = 4; i < sizeof(phase28RacePayload); i++) {
-              phase28RacePayload[i] = (uint8_t)('a' + (i % 26));
+            memcpy(case28RacePayload, "RACE", 4);
+            for (size_t i = 4; i < sizeof(case28RacePayload); i++) {
+              case28RacePayload[i] = (uint8_t)('a' + (i % 26));
             }
             static L2CAPRaceJob writeJob;
             static L2CAPRaceJob mtuJob;
             static L2CAPRaceJob disconnectJob;
             writeJob.channel = ch2;
-            writeJob.data = phase28RacePayload;
-            writeJob.len = sizeof(phase28RacePayload);
+            writeJob.data = case28RacePayload;
+            writeJob.len = sizeof(case28RacePayload);
             mtuJob.channel = ch2;
             disconnectJob.channel = ch2;
             writeJob.status = BTStatus::Fail;
@@ -3824,7 +4276,7 @@ void setup() {
             raceClean = tasksCreated && writeJob.done && mtuJob.done && disconnectJob.done && l2capRaceStatusClean(writeJob.status)
                         && (mtuJob.mtu == 0 || mtuJob.mtu == 256) && l2capRaceStatusClean(disconnectJob.status) && heap_caps_check_integrity_all(true);
             Serial.printf(
-              "[CLIENT] Phase28 race clean=%d write=%d mtu=%u disconnect=%d\n", (int)raceClean, (int)writeJob.status, (unsigned)mtuJob.mtu,
+              "[CLIENT] l2cap_bulk_reconnect race clean=%d write=%d mtu=%u disconnect=%d\n", (int)raceClean, (int)writeJob.status, (unsigned)mtuJob.mtu,
               (int)disconnectJob.status
             );
 
@@ -3843,17 +4295,17 @@ void setup() {
               churnShells.push_back(churn);
             }
             churnClean = churnClean && heap_caps_check_integrity_all(true);
-            Serial.printf("[CLIENT] Phase28 event churn clean=%d count=%u\n", (int)churnClean, (unsigned)churnShells.size());
+            Serial.printf("[CLIENT] l2cap_bulk_reconnect event churn clean=%d count=%u\n", (int)churnClean, (unsigned)churnShells.size());
 
             BLEL2CAPChannel shutdownChannel = BLE.connectL2CAP(bc.getHandle(), 0x0080, 256);
-            memcpy(phase28ShutdownPayload, "ENDR", 4);
-            for (size_t i = 4; i < sizeof(phase28ShutdownPayload); i++) {
-              phase28ShutdownPayload[i] = (uint8_t)('A' + (i % 26));
+            memcpy(l2capShutdownPayload, "ENDR", 4);
+            for (size_t i = 4; i < sizeof(l2capShutdownPayload); i++) {
+              l2capShutdownPayload[i] = (uint8_t)('A' + (i % 26));
             }
             static L2CAPRaceJob shutdownJob;
             shutdownJob.channel = shutdownChannel;
-            shutdownJob.data = phase28ShutdownPayload;
-            shutdownJob.len = sizeof(phase28ShutdownPayload);
+            shutdownJob.data = l2capShutdownPayload;
+            shutdownJob.len = sizeof(l2capShutdownPayload);
             shutdownJob.status = BTStatus::Fail;
             shutdownJob.started = false;
             shutdownJob.done = false;
@@ -3862,12 +4314,8 @@ void setup() {
             while (shutdownCreated && !shutdownJob.started && millis() - shutdownStart < 1000) {
               delay(1);
             }
-            unsigned long endGoWait = millis();
-            while (!phase28EndGo && millis() - endGoWait < 15000) {
-              checkSerial();
-              delay(10);
-            }
-            bool stalledAtEnd = shutdownCreated && phase28EndGo && shutdownJob.started && !shutdownJob.done;
+            bool l2capEndGo = waitHostToken("L2CAP_END_GO", 15000, doneSeen);
+            bool stalledAtEnd = shutdownCreated && l2capEndGo && shutdownJob.started && !shutdownJob.done;
             BLEL2CAPChannel retained = shutdownChannel;
             BLE.end(false);
             unsigned long waiterWait = millis();
@@ -3880,9 +4328,9 @@ void setup() {
             BTStatus endedDisconnect = retained.disconnect();
             bool endedClean = waiterReleased && endedWrite == BTStatus::NotConnected && endedMtu == 0 && endedDisconnect == BTStatus::NotConnected
                               && heap_caps_check_integrity_all(true);
-            Serial.printf("[CLIENT] Phase28 end in-flight=%d released=%d status=%d\n", (int)stalledAtEnd, (int)waiterReleased, (int)shutdownJob.status);
+            Serial.printf("[CLIENT] l2cap_bulk_reconnect end in-flight=%d released=%d status=%d\n", (int)stalledAtEnd, (int)waiterReleased, (int)shutdownJob.status);
 
-            BTStatus rebegin = BLE.begin(targetName + "_client_phase28");
+            BTStatus rebegin = BLE.begin(targetName + "_client_l2cap_bulk");
             BTStatus reboundWrite = retained.write((const uint8_t *)"x", 1);
             uint16_t reboundMtu = retained.getMTU();
             BTStatus reboundDisconnect = retained.disconnect();
@@ -3894,34 +4342,39 @@ void setup() {
             churnShells.clear();
             delay(50);
             finalDropClean = finalDropClean && heap_caps_check_integrity_all(true);
-            Serial.printf("[CLIENT] Phase28 final handle drop clean=%d\n", (int)finalDropClean);
+            Serial.printf("[CLIENT] l2cap_bulk_reconnect final handle drop clean=%d\n", (int)finalDropClean);
             lifecycleClean = churnClean && rebegin && reboundWrite == BTStatus::NotConnected && reboundMtu == 0 && reboundDisconnect == BTStatus::NotConnected
                              && finalDropClean && heap_caps_check_integrity_all(true);
             Serial.printf(
-              "[CLIENT] Phase28 retained clean=%d end=%d/%u/%d rebegin=%d after=%d/%u/%d\n", (int)(endedClean && lifecycleClean), (int)endedWrite,
+              "[CLIENT] l2cap_bulk_reconnect retained clean=%d end=%d/%u/%d rebegin=%d after=%d/%u/%d\n", (int)(endedClean && lifecycleClean), (int)endedWrite,
               (unsigned)endedMtu, (int)endedDisconnect, (int)(bool)rebegin, (int)reboundWrite, (unsigned)reboundMtu, (int)reboundDisconnect
             );
           }
-          Serial.printf("[CLIENT] Phase28 reconnect ok=%d\n", (int)reconnectOk);
-          Serial.printf("[CLIENT] Phase28 operation race ok=%d lifecycle=%d\n", (int)raceClean, (int)lifecycleClean);
+          Serial.printf("[CLIENT] l2cap_bulk_reconnect reconnect ok=%d\n", (int)reconnectOk);
+          Serial.printf("[CLIENT] l2cap_bulk_reconnect operation race ok=%d lifecycle=%d\n", (int)raceClean, (int)lifecycleClean);
         }
       }
     }
 #endif
     if (!l2cap_supported) {
-      Serial.println("[CLIENT] Phase28 L2CAP not supported, skipping");
+      Serial.println("[CLIENT] l2cap_bulk_reconnect L2CAP not supported, skipping");
     }
-    Serial.println("[CLIENT] Phase28 done");
+    Serial.println("[CLIENT] l2cap_bulk_reconnect done");
   }
 
   // ===========================================================================
-  // Phase 29: Connection-parameter update request denial (NimBLE-only)
+  // Case 29: Connection-parameter update request denial (NimBLE-only)
   // ===========================================================================
   // Arm the pre-accept hook to REJECT the peripheral's conn-param update, then
   // let the server request one. On NimBLE the hook fires and returns false, so
-  // the live interval must stay put; on Bluedroid the hook never fires (no
-  // pre-accept surface) and the phase self-skips.
-  waitForPhase(29);
+  // the live interval must stay put. On Bluedroid the hook never fires (no
+  // pre-accept surface) and the case self-skips.
+  return finishCase(TEST_SELECTOR_PASS, doneSeen);
+}
+
+static TestSelectorStatus caseConnParamsReject(const char *args) {
+  (void)args;
+  // Case 29: conn_params_reject
   {
     clientRejectConnParams = true;
     clientConnParamsReqFired = false;
@@ -3929,9 +4382,9 @@ void setup() {
     delay(1500);
     bool found = scanForServer();
 #if defined(CONFIG_NIMBLE_ENABLED)
-    Serial.printf("[CLIENT] Phase29 rescan found=%d nimble=1\n", (int)found);
+    Serial.printf("[CLIENT] conn_params_reject rescan found=%d nimble=1\n", (int)found);
 #else
-    Serial.printf("[CLIENT] Phase29 rescan found=%d nimble=0\n", (int)found);
+    Serial.printf("[CLIENT] conn_params_reject rescan found=%d nimble=0\n", (int)found);
 #endif
     if (found) {
       BLEClient pc = BLE.createClient();
@@ -3945,41 +4398,50 @@ void setup() {
         delay(500);
       }
       if (!s) {
-        Serial.printf("[CLIENT] Phase29 connect FAILED: %s\n", s.toString());
+        Serial.printf("[CLIENT] conn_params_reject connect FAILED: %s\n", s.toString());
       } else {
         delay(500);
         uint16_t beforeInterval = pc.getConnInfo().getInterval();
-        // The server issues the update request ~1 s in; wait for it to land and
+        // The server issues the update request ~1 s in. Wait for it to land and
         // for our rejection (or Bluedroid's silent accept) to settle.
         delay(5000);
         uint16_t afterInterval = pc.getConnInfo().getInterval();
         bool fired = clientConnParamsReqFired;
         bool held = (afterInterval == beforeInterval);
         Serial.printf(
-          "[CLIENT] Phase29 hookFired=%d beforeInterval=%u afterInterval=%u held=%d\n", (int)fired, (unsigned)beforeInterval, (unsigned)afterInterval, (int)held
+          "[CLIENT] conn_params_reject hookFired=%d beforeInterval=%u afterInterval=%u held=%d\n", (int)fired, (unsigned)beforeInterval, (unsigned)afterInterval, (int)held
         );
         pc.disconnect();
         delay(500);
       }
     }
     clientRejectConnParams = false;
-    Serial.println("[CLIENT] Phase29 done");
+    Serial.println("[CLIENT] conn_params_reject done");
   }
 
   // ===========================================================================
-  // Phase 30: deleteBond round-trip (delete -> verify gone -> re-pair)
+  // Case 30: deleteBond round-trip (delete -> verify gone -> re-pair)
   // ===========================================================================
   // The server rebuilt the full secured stack. Delete the client bond, confirm
   // the store shrank, then reconnect and read the authenticated characteristic
-  // to force a fresh pairing — proving deleteBond fully round-trips and a new
+  // to force a fresh pairing: proving deleteBond fully round-trips and a new
   // bond is re-established on both stacks.
-  waitForPhase(30);
+  return finishCase(TEST_SELECTOR_PASS);
+}
+
+static TestSelectorStatus caseDeletebondRoundtrip(const char *args) {
+  (void)args;
+  // Case 30: deletebond_roundtrip
+  // Standalone, create the bond that security used to leave behind.
+  if (!establishBondClient()) {
+    return finishCase(TEST_SELECTOR_FAIL);
+  }
   {
     BLESecurity sec = BLE.getSecurity();
     auto bondsBefore = sec.getBondedDevices();
-    Serial.printf("[CLIENT] Phase30 bondsBefore=%u\n", (unsigned)bondsBefore.size());
+    Serial.printf("[CLIENT] deletebond_roundtrip bondsBefore=%u\n", (unsigned)bondsBefore.size());
     // Delete while a finite scan is active. NimBLE preempts discovery to update
-    // its resolving list; the resumed scan must honor the original deadline
+    // its resolving list. The resumed scan must honor the original deadline
     // rather than starting another full-duration interval.
     BLEScan deadlineScan = BLE.getScan();
     deadlineScan.stop();
@@ -4004,7 +4466,7 @@ void setup() {
     }
     deadlineScan.resetCallbacks();
     Serial.printf(
-      "[CLIENT] Phase30 preemptScan start=%d complete=%d elapsed=%lu\n", (int)(bool)deadlineStartStatus, (int)deadlineScanComplete.load(), deadlineElapsed
+      "[CLIENT] deletebond_roundtrip preemptScan start=%d complete=%d elapsed=%lu\n", (int)(bool)deadlineStartStatus, (int)deadlineScanComplete.load(), deadlineElapsed
     );
 
     // Supersede one active native session with another. A late completion from
@@ -4026,7 +4488,7 @@ void setup() {
     deadlineScan.stop();
     deadlineScan.resetCallbacks();
     Serial.printf(
-      "[CLIENT] Phase30 sessionReplace first=%d replacement=%d completions=%lu elapsed=%lu stopped=%d\n", (int)(bool)supersededStart,
+      "[CLIENT] deletebond_roundtrip sessionReplace first=%d replacement=%d completions=%lu elapsed=%lu stopped=%d\n", (int)(bool)supersededStart,
       (int)(bool)replacementStartStatus, (unsigned long)replacementCompletions.load(), replacementElapsed, (int)replacementStopped
     );
 #if BLE_NIMBLE && BLE_VALIDATION_HOOKS
@@ -4041,9 +4503,9 @@ void setup() {
     }
     bool preemptStopClean = preemptOwnedStart && preemptOwnedStop && contextRetained && BLEHooks.scan.heldContexts.load(std::memory_order_relaxed) == 0
                             && heap_caps_check_integrity_all(true);
-    Serial.printf("[CLIENT] Phase30 preemptStop clean=%d retained=%d\n", (int)preemptStopClean, (int)contextRetained);
+    Serial.printf("[CLIENT] deletebond_roundtrip preemptStop clean=%d retained=%d\n", (int)preemptStopClean, (int)contextRetained);
 #else
-    Serial.println("[CLIENT] Phase30 preemptStop clean=1 retained=0");
+    Serial.println("[CLIENT] deletebond_roundtrip preemptStop clean=1 retained=0");
 #endif
     size_t scanHeapBefore = heap_caps_get_free_size(MALLOC_CAP_8BIT);
     bool scanChurnOk = true;
@@ -4063,7 +4525,7 @@ void setup() {
     size_t scanHeapAfter = heap_caps_get_free_size(MALLOC_CAP_8BIT);
     int32_t scanHeapDelta = static_cast<int32_t>(scanHeapBefore) - static_cast<int32_t>(scanHeapAfter);
     scanChurnOk = scanChurnOk && scanHeapDelta <= 64 && heap_caps_check_integrity_all(true);
-    Serial.printf("[CLIENT] Phase30 scanChurn clean=%d heapDelta=%ld\n", (int)scanChurnOk, (long)scanHeapDelta);
+    Serial.printf("[CLIENT] deletebond_roundtrip scanChurn clean=%d heapDelta=%ld\n", (int)scanChurnOk, (long)scanHeapDelta);
 #if defined(CONFIG_NIMBLE_ENABLED)
     std::atomic<bool> hostChurnEntered{false};
     std::atomic<bool> hostChurnDone{false};
@@ -4089,25 +4551,25 @@ void setup() {
     deadlineScan.stop();
     deadlineScan.resetCallbacks();
     bool hostChurnOk = hostChurnStart && hostChurnDone.load() && hostChurnClean.load();
-    Serial.printf("[CLIENT] Phase30 hostScanChurn clean=%d cycles=%d\n", (int)hostChurnOk, hostChurnDone.load() ? 48 : 0);
+    Serial.printf("[CLIENT] deletebond_roundtrip hostScanChurn clean=%d cycles=%d\n", (int)hostChurnOk, hostChurnDone.load() ? 48 : 0);
 #else
-    Serial.println("[CLIENT] Phase30 hostScanChurn clean=1 cycles=0");
+    Serial.println("[CLIENT] deletebond_roundtrip hostScanChurn clean=1 cycles=0");
 #endif
-    Serial.printf("[CLIENT] Phase30 deleteOk=%d\n", (int)(bool)delStatus);
+    Serial.printf("[CLIENT] deletebond_roundtrip deleteOk=%d\n", (int)(bool)delStatus);
     auto bondsAfterDelete = sec.getBondedDevices();
-    Serial.printf("[CLIENT] Phase30 bondsAfterDelete=%u\n", (unsigned)bondsAfterDelete.size());
+    Serial.printf("[CLIENT] deletebond_roundtrip bondsAfterDelete=%u\n", (unsigned)bondsAfterDelete.size());
 
     delay(1500);
     bool found = scanForServer();
-    Serial.printf("[CLIENT] Phase30 rescan found=%d\n", (int)found);
+    Serial.printf("[CLIENT] deletebond_roundtrip rescan found=%d\n", (int)found);
     if (!found) {
       // Diagnostic: dump whatever the radio actually heard so a silent
       // advertiser and a name mismatch are distinguishable in the log.
       BLEScan dumpScan = BLE.getScan();
       BLEScan::Results dump = dumpScan.startBlocking(4000);
-      Serial.printf("[CLIENT] Phase30 scanDump count=%u\n", (unsigned)dump.size());
+      Serial.printf("[CLIENT] deletebond_roundtrip scanDump count=%u\n", (unsigned)dump.size());
       for (const auto &d : dump) {
-        Serial.printf("[CLIENT] Phase30 scanDump addr=%s name=%s\n", d.getAddress().toString().c_str(), d.getName().c_str());
+        Serial.printf("[CLIENT] deletebond_roundtrip scanDump addr=%s name=%s\n", d.getAddress().toString().c_str(), d.getName().c_str());
       }
     }
     if (found) {
@@ -4122,44 +4584,49 @@ void setup() {
         delay(500);
       }
       if (!cs) {
-        Serial.printf("[CLIENT] Phase30 reconnect FAILED: %s\n", cs.toString());
+        Serial.printf("[CLIENT] deletebond_roundtrip reconnect FAILED: %s\n", cs.toString());
       } else {
         BLERemoteService svc30 = rc.getService(serviceUUID);
         if (!svc30) {
-          Serial.println("[CLIENT] Phase30 service not found");
+          Serial.println("[CLIENT] deletebond_roundtrip service not found");
         } else {
           BLERemoteCharacteristic sc = svc30.getCharacteristic(secureCharUUID);
           if (!sc) {
-            Serial.println("[CLIENT] Phase30 secure char not found");
+            Serial.println("[CLIENT] deletebond_roundtrip secure char not found");
           } else {
             // Reading a ReadAuthenticated characteristic forces a fresh pairing
             // now that the bond was deleted on both ends.
             String v = sc.readValue();
-            Serial.printf("[CLIENT] Phase30 secureRead=%s\n", v.c_str());
+            Serial.printf("[CLIENT] deletebond_roundtrip secureRead=%s\n", v.c_str());
           }
         }
         delay(1500);
         BLEConnInfo ci = rc.getConnInfo();
         auto bondsAfterRepair = sec.getBondedDevices();
         Serial.printf(
-          "[CLIENT] Phase30 reEnc=%d reBond=%d bondsAfterRepair=%u\n", (int)ci.isEncrypted(), (int)ci.isBonded(), (unsigned)bondsAfterRepair.size()
+          "[CLIENT] deletebond_roundtrip reEnc=%d reBond=%d bondsAfterRepair=%u\n", (int)ci.isEncrypted(), (int)ci.isBonded(), (unsigned)bondsAfterRepair.size()
         );
         rc.disconnect();
         delay(500);
       }
     }
-    Serial.println("[CLIENT] Phase30 done");
+    Serial.println("[CLIENT] deletebond_roundtrip done");
   }
 
   // ===========================================================================
-  // Phase 31: Numeric-Comparison reject
+  // Case 31: Numeric-Comparison reject
   // ===========================================================================
   // Arm a reject in the numeric-comparison confirm handler, then reconnect and
   // read the authenticated characteristic to force a fresh pairing. The reject
   // must abort pairing: the link stays unencrypted/unbonded, the secure read
   // fails, and no bond is stored. Runs on both stacks (NC is the default method
   // when both ends are DisplayYesNo).
-  waitForPhase(31);
+  return finishCase(TEST_SELECTOR_PASS);
+}
+
+static TestSelectorStatus caseNcReject(const char *args) {
+  (void)args;
+  // Case 31: nc_reject
   {
     clientRejectPairing = true;
     clientAuthCompleteFired = false;
@@ -4169,7 +4636,7 @@ void setup() {
     (void)sec.deleteAllBonds();
     delay(1500);
     bool found = scanForServer();
-    Serial.printf("[CLIENT] Phase31 rescan found=%d\n", (int)found);
+    Serial.printf("[CLIENT] nc_reject rescan found=%d\n", (int)found);
     if (found) {
       BLEClient rc = BLE.createClient();
       installClientCallbacks(rc);
@@ -4182,7 +4649,7 @@ void setup() {
         delay(500);
       }
       if (!cs) {
-        Serial.printf("[CLIENT] Phase31 connect FAILED: %s\n", cs.toString());
+        Serial.printf("[CLIENT] nc_reject connect FAILED: %s\n", cs.toString());
       } else {
         bool readOk = false;
         BLERemoteService svc = rc.getService(serviceUUID);
@@ -4190,7 +4657,7 @@ void setup() {
           BLERemoteCharacteristic sc = svc.getCharacteristic(secureCharUUID);
           if (sc) {
             // Reading the ReadAuthenticated characteristic starts pairing, which
-            // we reject; the read must therefore fail (empty result).
+            // we reject. The read must therefore fail (empty result).
             String v = sc.readValue();
             readOk = (v.length() > 0);
           }
@@ -4199,7 +4666,7 @@ void setup() {
         BLEConnInfo ci = rc.getConnInfo();
         auto bonds = sec.getBondedDevices();
         Serial.printf(
-          "[CLIENT] Phase31 ncReject readOk=%d enc=%d bond=%d bonds=%u authFired=%d authSuccess=%d identityCount=%d\n", (int)readOk, (int)ci.isEncrypted(),
+          "[CLIENT] nc_reject ncReject readOk=%d enc=%d bond=%d bonds=%u authFired=%d authSuccess=%d identityCount=%d\n", (int)readOk, (int)ci.isEncrypted(),
           (int)ci.isBonded(), (unsigned)bonds.size(), (int)clientAuthCompleteFired, (int)clientLastAuthSuccess, (int)clientIdentityCount
         );
         rc.disconnect();
@@ -4207,17 +4674,22 @@ void setup() {
       }
     }
     clientRejectPairing = false;
-    Serial.println("[CLIENT] Phase31 done");
+    Serial.println("[CLIENT] nc_reject done");
   }
 
   // ===========================================================================
-  // Phase 32: Passkey-entry pairing (central KeyboardOnly, peripheral DisplayOnly)
+  // Case 32: Passkey-entry pairing (central KeyboardOnly, peripheral DisplayOnly)
   // ===========================================================================
   // Switch the central to KeyboardOnly so the SMP method negotiates Passkey
   // Entry against the DisplayOnly peripheral. Supply the fixed passkey from the
-  // onPassKeyRequest handler; the authenticated read must succeed and the link
+  // onPassKeyRequest handler. The authenticated read must succeed and the link
   // must end up encrypted + bonded.
-  waitForPhase(32);
+  return finishCase(TEST_SELECTOR_PASS);
+}
+
+static TestSelectorStatus casePasskeyEntry(const char *args) {
+  (void)args;
+  // Case 32: passkey_entry
   {
     clientRejectPairing = false;
     clientAuthCompleteFired = false;
@@ -4227,7 +4699,7 @@ void setup() {
     sec.setIOCapability(BLEIOCapability::KeyboardOnly);
     delay(1500);
     bool found = scanForServer();
-    Serial.printf("[CLIENT] Phase32 rescan found=%d\n", (int)found);
+    Serial.printf("[CLIENT] passkey_entry rescan found=%d\n", (int)found);
     if (found) {
       BLEClient pc = BLE.createClient();
       installClientCallbacks(pc);
@@ -4240,25 +4712,25 @@ void setup() {
         delay(500);
       }
       if (!cs) {
-        Serial.printf("[CLIENT] Phase32 connect FAILED: %s\n", cs.toString());
+        Serial.printf("[CLIENT] passkey_entry connect FAILED: %s\n", cs.toString());
       } else {
         BLERemoteService svc = pc.getService(serviceUUID);
         if (!svc) {
-          Serial.println("[CLIENT] Phase32 service not found");
+          Serial.println("[CLIENT] passkey_entry service not found");
         } else {
           BLERemoteCharacteristic sc = svc.getCharacteristic(secureCharUUID);
           if (!sc) {
-            Serial.println("[CLIENT] Phase32 secure char not found");
+            Serial.println("[CLIENT] passkey_entry secure char not found");
           } else {
             String v = sc.readValue();
-            Serial.printf("[CLIENT] Phase32 secureRead=%s\n", v.c_str());
+            Serial.printf("[CLIENT] passkey_entry secureRead=%s\n", v.c_str());
           }
         }
         delay(2000);
         BLEConnInfo ci = pc.getConnInfo();
         auto bonds = sec.getBondedDevices();
         Serial.printf(
-          "[CLIENT] Phase32 passkeyEntry enc=%d bond=%d bonds=%u authFired=%d authSuccess=%d\n", (int)ci.isEncrypted(), (int)ci.isBonded(),
+          "[CLIENT] passkey_entry passkeyEntry enc=%d bond=%d bonds=%u authFired=%d authSuccess=%d\n", (int)ci.isEncrypted(), (int)ci.isBonded(),
           (unsigned)bonds.size(), (int)clientAuthCompleteFired, (int)clientLastAuthSuccess
         );
         pc.disconnect();
@@ -4267,17 +4739,22 @@ void setup() {
     }
     // Restore the numeric-comparison default for any later work.
     sec.setIOCapability(BLEIOCapability::DisplayYesNo);
-    Serial.println("[CLIENT] Phase32 done");
+    Serial.println("[CLIENT] passkey_entry done");
   }
 
   // ===========================================================================
-  // Phase 33: Indications right behind one the stack sent itself
+  // Case 33: Indications right behind one the stack sent itself
   // ===========================================================================
-  // Subscribe to the server's Phase 33 characteristic and stay connected while
+  // Subscribe to the server's Case 33 characteristic and stay connected while
   // it deletes a service (Bluedroid sends Service Changed) and indicates.
   // The Service Changed handling may drop this subscription, so only the
   // server's confirmation counts are asserted.
-  waitForPhase(33);
+  return finishCase(TEST_SELECTOR_PASS);
+}
+
+static TestSelectorStatus caseIndicationBusyRetry(const char *args) {
+  (void)args;
+  // Case 33: indication_busy_retry
   {
     (void)BLE.getSecurity().deleteAllBonds();
     // The server rebuilds its database before it advertises again.
@@ -4296,7 +4773,7 @@ void setup() {
         delay(500);
       }
       if (!cs) {
-        Serial.printf("[CLIENT] Phase33 connect FAILED: %s\n", cs.toString());
+        Serial.printf("[CLIENT] indication_busy_retry connect FAILED: %s\n", cs.toString());
       } else {
         std::atomic<int> svcChangedRx{0};
         std::atomic<bool> svcChangedPayload4{false};
@@ -4333,7 +4810,7 @@ void setup() {
                           : BTStatus::NotFound;
         subscribed = (bool)sub;
         if (!sub) {
-          Serial.printf("[CLIENT] Phase33 subscribe FAILED: %s\n", sub.toString());
+          Serial.printf("[CLIENT] indication_busy_retry subscribe FAILED: %s\n", sub.toString());
         }
         unsigned long waitStart = millis();
         while (svcChangedRx.load(std::memory_order_relaxed) == 0 && millis() - waitStart < 10000) {
@@ -4357,7 +4834,7 @@ void setup() {
                             : BTStatus::NotFound;
         subscribed = (bool)resub;
         Serial.printf(
-          "[CLIENT] Phase33 stack=%s staleRejected=%d rediscovered=%d resubscribed=%d payload4=%d fullRange=%d\n", BLE.getStackName(), (int)staleRejected,
+          "[CLIENT] indication_busy_retry stack=%s staleRejected=%d rediscovered=%d resubscribed=%d payload4=%d fullRange=%d\n", BLE.getStackName(), (int)staleRejected,
           (int)(bool)rediscovered, (int)(bool)resub, (int)svcChangedPayload4.load(), (int)svcChangedFullRange.load()
         );
         waitStart = millis();
@@ -4373,29 +4850,34 @@ void setup() {
         pc.disconnect();
         delay(500);
         Serial.printf(
-          "[CLIENT] Phase33 svcChangedRx=%d svcSubOk=%d busyPayloads=%s\n", svcChangedRx.load(std::memory_order_relaxed), (int)(bool)svcSubStatus,
+          "[CLIENT] indication_busy_retry svcChangedRx=%d svcSubOk=%d busyPayloads=%s\n", svcChangedRx.load(std::memory_order_relaxed), (int)(bool)svcSubStatus,
           received.c_str()
         );
       }
     }
-    Serial.printf("[CLIENT] Phase33 found=%d subscribed=%d\n", (int)found, (int)subscribed);
-    Serial.println("[CLIENT] Phase33 done");
+    Serial.printf("[CLIENT] indication_busy_retry found=%d subscribed=%d\n", (int)found, (int)subscribed);
+    Serial.println("[CLIENT] indication_busy_retry done");
   }
 
   // ===========================================================================
-  // Phase 34: Periodic advertising lifecycle — sync, terminate, sync-lost (BLE5)
+  // Case 34: Periodic advertising lifecycle: sync, terminate, sync-lost (BLE5)
   // ===========================================================================
-  // Re-sync to the server's periodic train (as in phase 2), then exercise the
+  // Re-sync to the server's periodic train (as in ble5_ext_periodic_adv), then exercise the
   // teardown transitions the happy path never reached: an explicit
   // terminatePeriodicSync and an onPeriodicLost after the server stops the
   // train. Restores a normal stack afterward so memory_release still measures a
   // meaningful free. Self-skips without BLE5.
-  waitForPhase(34);
+  return finishCase(TEST_SELECTOR_PASS);
+}
+
+static TestSelectorStatus casePeriodicAdvLifecycle(const char *args) {
+  (void)args;
+  // Case 34: periodic_adv_lifecycle
   {
     bool ble5_ok = false;
 #if BLE5_SUPPORTED && BLE_PERIODIC_ADV_SUPPORTED
     BLE.end(false);
-    delay(500);
+    waitBleEnded();
     BTStatus st = BLE.begin("BLE_CLT_P34");
     if (st) {
       volatile bool found = false;
@@ -4422,11 +4904,10 @@ void setup() {
       BTStatus bogusCancel = bogusCreate ? scan.cancelPeriodicSyncCreate() : BTStatus::Fail;
       delay(150);
       Serial.printf(
-        "[CLIENT] Phase34 precheck invalid=%d cancel=%d spurious=%lu\n", (int)invalidOk, (int)(bogusCreate && bogusCancel), (unsigned long)spuriousSyncs.load()
+        "[CLIENT] periodic_adv_lifecycle precheck invalid=%d cancel=%d spurious=%lu\n", (int)invalidOk, (int)(bogusCreate && bogusCancel), (unsigned long)spuriousSyncs.load()
       );
 
       scan.onResult([&](BLEAdvertisedDevice dev) {
-        syncPhaseFromHost();
         if (!found && dev.getName() == targetName) {
           found = true;
           targetAddr = dev.getAddress();
@@ -4434,17 +4915,14 @@ void setup() {
         }
       });
       scan.onPeriodicSync([&](uint16_t handle, uint8_t sid, const BTAddress &addr, BLEPhy phy, uint16_t interval) {
-        syncPhaseFromHost();
         syncAddrMatches = addr == targetAddr;
         synced = true;
         syncHandle = handle;
       });
       scan.onPeriodicReport([&](uint16_t h, int8_t rssi, int8_t txPower, const uint8_t *data, size_t len) {
-        syncPhaseFromHost();
         dataRx = true;
       });
       scan.onPeriodicLost([&](uint16_t h) {
-        syncPhaseFromHost();
         lost = true;
       });
       scan.startExtended(26000);
@@ -4452,7 +4930,7 @@ void setup() {
       for (int i = 0; i < 150 && !(synced && dataRx); i++) {
         delay(100);
       }
-      Serial.printf("[CLIENT] Phase34 synced=%d dataRx=%d addrMatch=%d\n", (int)synced, (int)dataRx, (int)syncAddrMatches);
+      Serial.printf("[CLIENT] periodic_adv_lifecycle synced=%d dataRx=%d addrMatch=%d\n", (int)synced, (int)dataRx, (int)syncAddrMatches);
       ble5_ok = synced && dataRx;
 
       // Observe supervision-timeout sync-lost once the server stops the train.
@@ -4460,31 +4938,37 @@ void setup() {
         delay(100);
       }
       // Explicit terminate transition (returns fail if the sync was already
-      // lost above; both outcomes are reported for the teardown-coverage gate).
+      // lost above. Both outcomes are reported for the teardown-coverage gate).
       BTStatus tt = BTStatus::Fail;
       if (synced) {
         tt = scan.terminatePeriodicSync(syncHandle);
       }
-      Serial.printf("[CLIENT] Phase34 lost=%d terminateOk=%d\n", (int)lost, (int)(bool)tt);
+      Serial.printf("[CLIENT] periodic_adv_lifecycle lost=%d terminateOk=%d\n", (int)lost, (int)(bool)tt);
       scan.stop();
 
       // Restore a normal stack so memory_release measures a meaningful free.
       BLE.end(false);
-      delay(500);
+      waitBleEnded();
       (void)BLE.begin("BLE_CLT");
     }
 #endif
     if (!ble5_ok) {
-      Serial.println("[CLIENT] Phase34 BLE5 not supported, skipping");
+      Serial.println("[CLIENT] periodic_adv_lifecycle BLE5 not supported, skipping");
     }
-    Serial.println("[CLIENT] Phase34 done");
+    Serial.println("[CLIENT] periodic_adv_lifecycle done");
   }
 
   // ===========================================================================
-  // Phase 35: CCCD bit routing, in-flight removeService, read-timeout recover,
+  // Case 35: CCCD bit routing, in-flight removeService, read-timeout recover,
   //           notify flood
   // ===========================================================================
-  waitForPhase(35);
+  return finishCase(TEST_SELECTOR_PASS);
+}
+
+static TestSelectorStatus casePendingSendEdges(const char *args) {
+  (void)args;
+  bool doneSeen = false;
+  // Case 35: pending_send_edges
   {
     delay(2000);
     bool found = scanForServer();
@@ -4496,14 +4980,14 @@ void setup() {
     std::atomic<int> callbackCommandAccepted{0};
     std::atomic<int> callbackCommandBusy{0};
     std::atomic<int> callbackCommandOther{0};
-    bool phase35Bluedroid = strcmp(BLE.getStackName(), "Bluedroid") == 0;
+    bool pendingBluedroid = strcmp(BLE.getStackName(), "Bluedroid") == 0;
     BLERemoteCharacteristic::NotifyCallback onPeer = [&peerNotify, &peerIndicate, &floodCount, &callbackCommandAttempted, &callbackCommandAccepted,
                                                       &callbackCommandBusy, &callbackCommandOther,
-                                                      phase35Bluedroid](BLERemoteCharacteristic chr, const uint8_t *, size_t, BLESubscription kind) {
+                                                      pendingBluedroid](BLERemoteCharacteristic chr, const uint8_t *, size_t, BLESubscription kind) {
       if (kind == BLESubscription::Notify) {
         bool expected = false;
         if (callbackCommandAttempted.compare_exchange_strong(expected, true)) {
-          const int attempts = phase35Bluedroid ? 10 : 9;
+          const int attempts = pendingBluedroid ? 10 : 9;
           for (int i = 0; i < attempts; i++) {
             BTStatus status = chr.writeValue("callback-command", false);
             if (status) {
@@ -4514,7 +4998,7 @@ void setup() {
               callbackCommandOther.fetch_add(1, std::memory_order_relaxed);
             }
           }
-          if (!phase35Bluedroid) {
+          if (!pendingBluedroid) {
             BLEHooks.remote.holdWriteResponseRetirement.store(false, std::memory_order_relaxed);
           }
         }
@@ -4546,7 +5030,7 @@ void setup() {
         BLERemoteService qsvc = c1.getService(queueSvcUUID);
         queue = qsvc ? qsvc.getCharacteristic(queueCharUUID) : BLERemoteCharacteristic();
         // Arm the passive indication channel first. The peer notification
-        // callback deliberately submits Write Commands from the stack task; it
+        // callback deliberately submits Write Commands from the stack task. It
         // must not race this unrelated blocking CCCD write.
         if (queue) {
           (void)queue.subscribe(BLESubscription::Indicate, [&queueIndicate](BLERemoteCharacteristic, const uint8_t *, size_t, BLESubscription) {
@@ -4555,10 +5039,10 @@ void setup() {
         }
         BLEHooks.remote.writeCommandOverlappedWaiter.store(false, std::memory_order_relaxed);
         BLEHooks.remote.holdWriteResponseRetirement.store(false, std::memory_order_relaxed);
-        BLEHooks.remote.writeCommandSubmitFailures.store(phase35Bluedroid ? 1 : 0, std::memory_order_relaxed);
-        BLEHooks.remote.writeCommandCompletionFailures.store(phase35Bluedroid ? 1 : 0, std::memory_order_relaxed);
-        BLEHooks.remote.writeResponseStatusPreserved.store(!phase35Bluedroid, std::memory_order_relaxed);
-        BLEHooks.remote.combinedWriteOwnerObserved.store(!phase35Bluedroid, std::memory_order_relaxed);
+        BLEHooks.remote.writeCommandSubmitFailures.store(pendingBluedroid ? 1 : 0, std::memory_order_relaxed);
+        BLEHooks.remote.writeCommandCompletionFailures.store(pendingBluedroid ? 1 : 0, std::memory_order_relaxed);
+        BLEHooks.remote.writeResponseStatusPreserved.store(!pendingBluedroid, std::memory_order_relaxed);
+        BLEHooks.remote.combinedWriteOwnerObserved.store(!pendingBluedroid, std::memory_order_relaxed);
         BLEHooks.remote.combinedWriteOwnerHeld.store(true, std::memory_order_relaxed);
         connected = peer && (bool)peer.subscribe(BLESubscription::Notify, onPeer);
         bool failOk = false;
@@ -4568,18 +5052,18 @@ void setup() {
           BLEHooks.remote.injectCccdWriteFail.store(true, std::memory_order_relaxed);
           failOk = peer.subscribe(BLESubscription::Notify, onPeer) != BTStatus::OK;
         }
-        Serial.printf("[CLIENT] Phase35 rollbackReady fail=%d\n", (int)failOk);
+        Serial.printf("[CLIENT] pending_send_edges rollbackReady fail=%d\n", (int)failOk);
 #else
         failOk = true;
-        Serial.printf("[CLIENT] Phase35 rollbackReady fail=1\n");
+        Serial.printf("[CLIENT] pending_send_edges rollbackReady fail=1\n");
 #endif
-        BLEHooks.remote.holdWriteResponseRetirement.store(phase35Bluedroid, std::memory_order_relaxed);
+        BLEHooks.remote.holdWriteResponseRetirement.store(pendingBluedroid, std::memory_order_relaxed);
         BTStatus resub = BTStatus::Fail;
         if (peer) {
           resub = peer.subscribe(BLESubscription::Notify, onPeer);
           connected = (bool)resub;
         }
-        Serial.printf("[CLIENT] Phase35 subscribeRollback fail=%d resub=%d\n", (int)failOk, (int)connected);
+        Serial.printf("[CLIENT] pending_send_edges subscribeRollback fail=%d resub=%d\n", (int)failOk, (int)connected);
         BLEHooks.remote.holdWriteResponseRetirement.store(false, std::memory_order_relaxed);
       }
     }
@@ -4587,7 +5071,7 @@ void setup() {
     while (peerNotify.load() == 0 && millis() - start < 15000) {
       delay(50);
     }
-    bool bluedroidCommands = phase35Bluedroid;
+    bool bluedroidCommands = pendingBluedroid;
     bool callbackOverlap = !bluedroidCommands || BLEHooks.remote.writeCommandOverlappedWaiter.load(std::memory_order_relaxed);
     bool callbackStateClean = BLEHooks.remote.writeResponseStatusPreserved.load(std::memory_order_relaxed)
                               && BLEHooks.remote.combinedWriteOwnerObserved.load(std::memory_order_relaxed)
@@ -4599,7 +5083,7 @@ void setup() {
           || (!bluedroidCommands && callbackCommandAccepted.load() == 9 && callbackCommandBusy.load() == 0
               && callbackCommandOther.load() == 0));
     Serial.printf(
-      "[CLIENT] Phase35 callback commands clean=%d overlap=%d state=%d accepted=%d busy=%d other=%d\n", (int)callbackCommandsClean, (int)callbackOverlap,
+      "[CLIENT] pending_send_edges callback commands clean=%d overlap=%d state=%d accepted=%d busy=%d other=%d\n", (int)callbackCommandsClean, (int)callbackOverlap,
       (int)callbackStateClean, callbackCommandAccepted.load(), callbackCommandBusy.load(), callbackCommandOther.load()
     );
     start = millis();
@@ -4617,13 +5101,13 @@ void setup() {
       delay(50);
     }
     Serial.printf(
-      "[CLIENT] Phase35 found=%d connected=%d notify=%d indicate=%d\n", (int)found, (int)connected, (int)peerNotify.load(), (int)peerIndicate.load()
+      "[CLIENT] pending_send_edges found=%d connected=%d notify=%d indicate=%d\n", (int)found, (int)connected, (int)peerNotify.load(), (int)peerIndicate.load()
     );
     if (peer) {
       (void)peer.subscribe(BLESubscription::Notify | BLESubscription::Indicate, onPeer);
     }
-    Serial.println("[CLIENT] Phase35 mixedCccd armed=1");
-    Serial.printf("[CLIENT] Phase35 flood=%d\n", (int)floodCount.load());
+    Serial.println("[CLIENT] pending_send_edges mixedCccd armed=1");
+    Serial.printf("[CLIENT] pending_send_edges flood=%d\n", (int)floodCount.load());
 
     // Wait for all queued indications before the harness arms the deterministic
     // read/remove barrier on the server.
@@ -4632,11 +5116,8 @@ void setup() {
       delay(20);
     }
     delay(200);
-    Serial.printf("[CLIENT] Phase35 queueRx=%d\n", (int)queueIndicate.load());
-    while (!phase35ReadRemoveGo) {
-      checkSerial();
-      delay(1);
-    }
+    Serial.printf("[CLIENT] pending_send_edges queueRx=%d\n", (int)queueIndicate.load());
+    (void)waitHostToken("PENDING_READ_REMOVE_GO", 120000, doneSeen);
 
     struct LocalReadRemoveRace {
       BLERemoteCharacteristic chr;
@@ -4658,14 +5139,14 @@ void setup() {
                                   },
                                   "gatt-read-rm", 4096, &readRemoveRace, 1, nullptr
                                 ) == pdPASS;
-    Serial.printf("[CLIENT] Phase35 localReadRemove armed=%d\n", (int)readRemoveCreated);
+    Serial.printf("[CLIENT] pending_send_edges localReadRemove armed=%d\n", (int)readRemoveCreated);
     unsigned long readRemoveDeadline = millis() + 3000;
     while (readRemoveCreated && !readRemoveRace.done.load(std::memory_order_acquire) && millis() < readRemoveDeadline) {
       delay(1);
     }
     bool readRemoveClean =
       readRemoveCreated && readRemoveRace.done.load(std::memory_order_acquire) && readRemoveRace.attempts.load() > 0 && heap_caps_check_integrity_all(true);
-    Serial.printf("[CLIENT] Phase35 localReadRemove clean=%d attempts=%lu\n", (int)readRemoveClean, (unsigned long)readRemoveRace.attempts.load());
+    Serial.printf("[CLIENT] pending_send_edges localReadRemove clean=%d attempts=%lu\n", (int)readRemoveClean, (unsigned long)readRemoveRace.attempts.load());
     if (readRemoveRace.done.load(std::memory_order_acquire)) {
       readRemoveRace.chr = BLERemoteCharacteristic();
     }
@@ -4725,16 +5206,13 @@ void setup() {
       }
     }
     Serial.printf(
-      "[CLIENT] Phase35 timeoutEmpty=%d overlapRejected=%d reread=%d commandLateIsolated=%d writeLateIsolated=%d\n", (int)timeoutEmpty,
+      "[CLIENT] pending_send_edges timeoutEmpty=%d overlapRejected=%d reread=%d commandLateIsolated=%d writeLateIsolated=%d\n", (int)timeoutEmpty,
       (int)timeoutOverlapRejected, (int)rereadOk, (int)writeCommandLateIsolated, (int)writeLateIsolated
     );
     BTStatus restoreNotify = peer ? peer.subscribe(BLESubscription::Notify, onPeer) : BTStatus::NotFound;
     BTStatus dropStatus = peer ? peer.writeValue("drop_pending", false) : BTStatus::NotFound;
-    Serial.printf("[CLIENT] Phase35 notifyTeardown trigger=%d\n", (int)(restoreNotify && dropStatus));
-    while (!phase35DisconnectGo) {
-      checkSerial();
-      delay(1);
-    }
+    Serial.printf("[CLIENT] pending_send_edges notifyTeardown trigger=%d\n", (int)(restoreNotify && dropStatus));
+    (void)waitHostToken("PENDING_DISCONNECT_GO", 120000, doneSeen);
     bool pendingOwnerArmed = true;
     bool disconnected = false;
     if (peer && strcmp(BLE.getStackName(), "Bluedroid") == 0) {
@@ -4748,7 +5226,7 @@ void setup() {
       peer = BLERemoteCharacteristic();
       queue = BLERemoteCharacteristic();
       c1 = BLEClient();
-      Serial.println("[CLIENT] Phase35 owner handles dropped=1");
+      Serial.println("[CLIENT] pending_send_edges owner handles dropped=1");
       unsigned long ownerDropDeadline = millis() + 10000;
       while (!pendingOwnerDisconnected.load(std::memory_order_acquire) && millis() < ownerDropDeadline) {
         delay(1);
@@ -4759,7 +5237,7 @@ void setup() {
       disconnected = dropLink && !c1.isConnected();
     }
     Serial.printf(
-      "[CLIENT] Phase35 notifyTeardown armed=%d pendingOwner=%d disconnected=%d\n", (int)(restoreNotify && dropStatus), (int)pendingOwnerArmed,
+      "[CLIENT] pending_send_edges notifyTeardown armed=%d pendingOwner=%d disconnected=%d\n", (int)(restoreNotify && dropStatus), (int)pendingOwnerArmed,
       (int)disconnected
     );
 
@@ -4835,7 +5313,7 @@ void setup() {
       terminalShutdownClean = fallbackClean && terminalWrite && workerEntered && hostTaskStarted && shutdownBlocked && terminalShutdownRace.hostEndDone.load()
                               && terminalRebegin && heap_caps_check_integrity_all(true);
     }
-    Serial.printf("[CLIENT] Phase35 terminalShutdown supported=%d clean=%d\n", (int)terminalShutdownSupported, (int)terminalShutdownClean);
+    Serial.printf("[CLIENT] pending_send_edges terminalShutdown supported=%d clean=%d\n", (int)terminalShutdownSupported, (int)terminalShutdownClean);
 
     BLEStream shutdownClient;
     BTStatus shutdownConnect = BTStatus::Fail;
@@ -4845,9 +5323,10 @@ void setup() {
         delay(250);
       }
     }
-    Serial.printf("[CLIENT] Phase35 BLEStream final release connected=%d\n", (int)(bool)shutdownConnect);
-    while (shutdownConnect && !phase35StreamReleaseGo) {
-      checkSerial();
+    Serial.printf("[CLIENT] pending_send_edges BLEStream final release connected=%d\n", (int)(bool)shutdownConnect);
+    bool pendingStreamReleaseGo = false;
+    while (shutdownConnect && !pendingStreamReleaseGo && !doneSeen) {
+      readHostLines("PENDING_STREAM_RELEASE_GO", &pendingStreamReleaseGo, doneSeen);
       delay(1);
     }
     static BLEStreamShutdownRaceJob streamShutdownRace;
@@ -4888,27 +5367,37 @@ void setup() {
     bool streamShutdownClean = shutdownConnect && streamTaskStarted && streamHostTaskStarted && finalReleaseReached && streamHostBlocked
                                && streamShutdownRace.streamEndDone.load() && streamShutdownRace.hostEndDone.load() && streamShutdownRebegin
                                && heap_caps_check_integrity_all(true);
-    Serial.printf("[CLIENT] Phase35 BLEStream final release clean=%d\n", (int)streamShutdownClean);
+    Serial.printf("[CLIENT] pending_send_edges BLEStream final release clean=%d\n", (int)streamShutdownClean);
     delay(300);
-    Serial.println("[CLIENT] Phase35 done");
+    Serial.println("[CLIENT] pending_send_edges done");
   }
 
-  // ===== Phase 36: Directed high-duty advertising + OOB reject =====
-  waitForPhase(36);
+  // ===== Case 36: Directed high-duty advertising + OOB reject =====
+  return finishCase(TEST_SELECTOR_PASS, doneSeen);
+}
+
+static TestSelectorStatus caseDirectedAdvAndOob(const char *args) {
+  (void)args;
+  bool doneSeen = false;
+  // Case 36: directed_adv_and_oob
   {
-    Serial.printf("[CLIENT] Phase36 addr=%s\n", BLE.getAddress().toString().c_str());
-    waitForHostGo(phase36ConnectGo, 15000);
+    // Standalone, learn the server address while it still advertises normally.
+    // The host only tells the server to start directed advertising after the
+    // addr line below, so directed advertising has not started yet.
+    (void)scanForServer();
+    Serial.printf("[CLIENT] directed_adv_and_oob addr=%s\n", BLE.getAddress().toString().c_str());
+    (void)waitHostToken("DIRECTED_CONNECT_GO", 15000, doneSeen);
     clientAuthCompleteFired = false;
     clientLastAuthSuccess = false;
     BLEClient dc = BLE.createClient();
     installClientCallbacks(dc);
     BTStatus dcs = dc.connect(targetAddr);
-    Serial.printf("[CLIENT] Phase36 directed connected=%d\n", (int)(bool)dcs);
+    Serial.printf("[CLIENT] directed_adv_and_oob directed connected=%d\n", (int)(bool)dcs);
     if (dcs) {
       dc.disconnect();
       delay(300);
     }
-    waitForHostGo(phase36OobGo, 20000);
+    (void)waitHostToken("DIRECTED_OOB_GO", 20000, doneSeen);
 #if BLE_VALIDATION_HOOKS
     BLEHooks.security.advertiseOob.store(true, std::memory_order_relaxed);
 #endif
@@ -4952,30 +5441,35 @@ void setup() {
         }
       }
       Serial.printf(
-        "[CLIENT] Phase36 %s found=%d connected=%d readOk=%d enc=%d bond=%d authFired=%d authSuccess=%d\n", tag, (int)found, (int)connected, (int)readOk,
+        "[CLIENT] directed_adv_and_oob %s found=%d connected=%d readOk=%d enc=%d bond=%d authFired=%d authSuccess=%d\n", tag, (int)found, (int)connected, (int)readOk,
         (int)enc, (int)bond, (int)clientAuthCompleteFired, (int)clientLastAuthSuccess
       );
     };
     oobAttempt("oobLegacy");
-    waitForHostGo(phase36OobScGo, 20000);
+    (void)waitHostToken("DIRECTED_OOB_SC_GO", 20000, doneSeen);
     sec.setAuthenticationMode(true, true, true);
     oobAttempt("oobSc");
 #if BLE_VALIDATION_HOOKS
     BLEHooks.security.advertiseOob.store(false, std::memory_order_relaxed);
 #endif
     sec.setAuthenticationMode(true, true, true);
-    Serial.println("[CLIENT] Phase36 done");
+    Serial.println("[CLIENT] directed_adv_and_oob done");
   }
 
-  // ===== Phase 37: concurrent full-MTU writers on one L2CAP CoC =====
-  waitForPhase(37);
+  // ===== Case 37: concurrent full-MTU writers on one L2CAP CoC =====
+  return finishCase(TEST_SELECTOR_PASS, doneSeen);
+}
+
+static TestSelectorStatus caseL2capFullMtu(const char *args) {
+  (void)args;
+  // Case 37: l2cap_full_mtu
   {
     bool l2cap_supported = false;
 #if BLE_L2CAP_SUPPORTED
     l2cap_supported = true;
     delay(1500);
     bool found = scanForServer();
-    Serial.printf("[CLIENT] Phase37 rescan found=%d\n", (int)found);
+    Serial.printf("[CLIENT] l2cap_full_mtu rescan found=%d\n", (int)found);
     if (found) {
       BLEClient fc = BLE.createClient();
       installClientCallbacks(fc);
@@ -4988,7 +5482,7 @@ void setup() {
         delay(500);
       }
       if (!cs) {
-        Serial.printf("[CLIENT] Phase37 connect FAILED: %s\n", cs.toString());
+        Serial.printf("[CLIENT] l2cap_full_mtu connect FAILED: %s\n", cs.toString());
       } else {
         BLEL2CAPChannel ch;
         volatile uint32_t echoOk[2] = {0, 0};
@@ -4999,11 +5493,10 @@ void setup() {
           }
         }
         if (!ch || !ch.isConnected()) {
-          Serial.println("[CLIENT] Phase37 L2CAP open FAILED");
+          Serial.println("[CLIENT] l2cap_full_mtu L2CAP open FAILED");
         } else {
-          Serial.println("[CLIENT] Phase37 L2CAP channel connected");
+          Serial.println("[CLIENT] l2cap_full_mtu L2CAP channel connected");
           ch.onData([&echoOk](BLEL2CAPChannel, const uint8_t *data, size_t len) {
-            syncPhaseFromHost();
             if (len != L2CAP_FULL_MTU || data[0] > 1) {
               return;
             }
@@ -5038,7 +5531,7 @@ void setup() {
           uint32_t writeOk = jobs[0].writeOk + jobs[1].writeOk;
           uint32_t echoes = echoOk[0] + echoOk[1];
           Serial.printf(
-            "[CLIENT] Phase37 result ch=1 sent=%lu writeOk=%lu echoOk=%lu heap=%d\n", (unsigned long)sent, (unsigned long)writeOk, (unsigned long)echoes,
+            "[CLIENT] l2cap_full_mtu result ch=1 sent=%lu writeOk=%lu echoOk=%lu heap=%d\n", (unsigned long)sent, (unsigned long)writeOk, (unsigned long)echoes,
             (int)heap_caps_check_integrity_all(true)
           );
           ch.disconnect();
@@ -5049,13 +5542,19 @@ void setup() {
     }
 #endif
     if (!l2cap_supported) {
-      Serial.println("[CLIENT] Phase37 L2CAP not supported, skipping");
+      Serial.println("[CLIENT] l2cap_full_mtu L2CAP not supported, skipping");
     }
-    Serial.println("[CLIENT] Phase37 done");
+    Serial.println("[CLIENT] l2cap_full_mtu done");
   }
 
-  // ===== Phase 38: Bonded CCCD persistence and restoration =====
-  waitForPhase(38);
+  // ===== Case 38: Bonded CCCD persistence and restoration =====
+  return finishCase(TEST_SELECTOR_PASS);
+}
+
+static TestSelectorStatus caseBondedCccdPersistence(const char *args) {
+  (void)args;
+  bool doneSeen = false;
+  // Case 38: bonded_cccd_persistence
   {
     std::atomic<bool> p38AuthDone{false};
     std::atomic<bool> p38AuthOk{false};
@@ -5063,18 +5562,33 @@ void setup() {
     sec.resetCallbacks();
     sec.setIOCapability(BLEIOCapability::NoInputNoOutput);
     sec.onAuthenticationComplete([&](const BLEConnInfo &, bool success) {
-      syncPhaseFromHost();
       p38AuthOk.store(success, std::memory_order_relaxed);
       p38AuthDone.store(true, std::memory_order_release);
     });
 
+    // Highest BOND_CCCD_STEP_<n> received so far. Steps are kept across waits, so a
+    // step that arrives before its wait starts is not lost.
+    int highestStep = 0;
+    // "BOND_CCCD_STEP_<n>" has a digit right after the prefix, which
+    // testSelectorPrefixMatches() does not accept, so match the prefix directly.
     auto waitStep = [&](int target, uint32_t timeoutMs = 30000) -> bool {
       unsigned long deadline = millis() + timeoutMs;
-      while (phase38Step.load(std::memory_order_acquire) < target && (int32_t)(deadline - millis()) > 0) {
-        checkSerial();
-        delay(10);
+      char line[TEST_SELECTOR_LINE_BUF_SIZE];
+      while (highestStep < target && !doneSeen && (int32_t)(deadline - millis()) > 0) {
+        if (testSelectorReadLine(line, sizeof(line))) {
+          if (strcmp(line, "CASE_DONE") == 0) {
+            doneSeen = true;
+          } else if (strncmp(line, "BOND_CCCD_STEP_", 15) == 0) {
+            int step = atoi(line + 15);
+            if (step > highestStep) {
+              highestStep = step;
+            }
+          }
+        } else {
+          delay(10);
+        }
       }
-      return phase38Step.load(std::memory_order_acquire) >= target;
+      return highestStep >= target;
     };
     auto connectRetry = [&](BLEClient &c) -> bool {
       for (int attempt = 0; attempt < 6; attempt++) {
@@ -5154,7 +5668,7 @@ void setup() {
         }
       }
       Serial.printf(
-        "[CLIENT] Phase38 unbonded found=%d enc1=%d bond1=%d preOk=%d preVal=%u postOk=%d postVal=%u\n", (int)found, (int)enc1, (int)bond1, (int)preOk,
+        "[CLIENT] bonded_cccd_persistence unbonded found=%d enc1=%d bond1=%d preOk=%d preVal=%u postOk=%d postVal=%u\n", (int)found, (int)enc1, (int)bond1, (int)preOk,
         (unsigned)preVal, (int)postOk, (unsigned)postVal
       );
     }
@@ -5177,7 +5691,7 @@ void setup() {
         c3.disconnect();
         delay(250);
       }
-      Serial.printf("[CLIENT] Phase38 paired bond=%d subN=%d subB=%d\n", (int)bond, (int)subN, (int)subB);
+      Serial.printf("[CLIENT] bonded_cccd_persistence paired bond=%d subN=%d subB=%d\n", (int)bond, (int)subN, (int)subB);
     }
 
     // Steps 5, 7, 9: Reconnect c4 WITHOUT calling subscribe(), verify pre-enc=0, post-enc=restored, then update & disconnect.
@@ -5195,7 +5709,7 @@ void setup() {
         preOkN = readCccd(nChr, preValN);
         preOkB = readCccd(bChr, preValB);
       }
-      Serial.printf("[CLIENT] Phase38 preEnc okN=%d valN=%u okB=%d valB=%u\n", (int)preOkN, (unsigned)preValN, (int)preOkB, (unsigned)preValB);
+      Serial.printf("[CLIENT] bonded_cccd_persistence preEnc okN=%d valN=%u okB=%d valB=%u\n", (int)preOkN, (unsigned)preValN, (int)preOkB, (unsigned)preValB);
 
       if (waitStep(7)) {
         (void)secureLink(c4);
@@ -5204,7 +5718,7 @@ void setup() {
         bool postOkN = readCccd(nChr, postValN);
         bool postOkB = readCccd(bChr, postValB);
         Serial.printf(
-          "[CLIENT] Phase38 postEnc enc=%d bond=%d okN=%d valN=%u okB=%d valB=%u\n", (int)ci.isEncrypted(), (int)ci.isBonded(), (int)postOkN,
+          "[CLIENT] bonded_cccd_persistence postEnc enc=%d bond=%d okN=%d valN=%u okB=%d valB=%u\n", (int)ci.isEncrypted(), (int)ci.isBonded(), (int)postOkN,
           (unsigned)postValN, (int)postOkB, (unsigned)postValB
         );
       }
@@ -5214,11 +5728,11 @@ void setup() {
         bool indOnlyB = bChr && (bool)bChr.subscribe(BLESubscription::Indicate);
         c4.disconnect();
         delay(250);
-        Serial.printf("[CLIENT] Phase38 updated unsubN=%d indOnlyB=%d\n", (int)unsubN, (int)indOnlyB);
+        Serial.printf("[CLIENT] bonded_cccd_persistence updated unsubN=%d indOnlyB=%d\n", (int)unsubN, (int)indOnlyB);
       }
     }
 
-    // Steps 11, 13: Reconnect after full server BLE.end(false)/BLE.begin() restart — NVS must restore 0x0000 and 0x0002.
+    // Steps 11, 13: Reconnect after full server BLE.end(false)/BLE.begin() restart: NVS must restore 0x0000 and 0x0002.
     if (waitStep(11)) {
       bool found = scanForServer();
       BLEClient c5 = BLE.createClient();
@@ -5236,7 +5750,7 @@ void setup() {
         okB = readCccd(bChr, valB);
       }
       Serial.printf(
-        "[CLIENT] Phase38 afterRestart enc=%d bond=%d okN=%d valN=%u okB=%d valB=%u\n", (int)enc, (int)bond, (int)okN, (unsigned)valN, (int)okB, (unsigned)valB
+        "[CLIENT] bonded_cccd_persistence afterRestart enc=%d bond=%d okN=%d valN=%u okB=%d valB=%u\n", (int)enc, (int)bond, (int)okN, (unsigned)valN, (int)okB, (unsigned)valB
       );
       if (waitStep(13)) {
         c5.disconnect();
@@ -5258,7 +5772,7 @@ void setup() {
           c5b.disconnect();
           delay(250);
         }
-        Serial.printf("[CLIENT] Phase38 disc5 enc2=%d bond2=%d okB2=%d valB2=%u\n", (int)enc2, (int)bond2, (int)okB2, (unsigned)valB2);
+        Serial.printf("[CLIENT] bonded_cccd_persistence disc5 enc2=%d bond2=%d okB2=%d valB2=%u\n", (int)enc2, (int)bond2, (int)okB2, (unsigned)valB2);
       }
     }
 
@@ -5279,7 +5793,7 @@ void setup() {
         c6.disconnect();
         delay(250);
       }
-      Serial.printf("[CLIENT] Phase38 afterDelBond bond=%d okB=%d valB=%u resubN=%d\n", (int)bond, (int)okB, (unsigned)valB, (int)resubN);
+      Serial.printf("[CLIENT] bonded_cccd_persistence afterDelBond bond=%d okB=%d valB=%u resubN=%d\n", (int)bond, (int)okB, (unsigned)valB, (int)resubN);
     }
 
     // Step 17: After server deleteAllBonds(), fresh re-pairing must NOT restore old CCCD.
@@ -5298,7 +5812,7 @@ void setup() {
         delay(250);
       }
       Serial.printf(
-        "[CLIENT] Phase38 afterDelAll bond=%d okN=%d valN=%u heap=%d\n", (int)bond, (int)okN, (unsigned)valN, (int)heap_caps_check_integrity_all(true)
+        "[CLIENT] bonded_cccd_persistence afterDelAll bond=%d okN=%d valN=%u heap=%d\n", (int)bond, (int)okN, (unsigned)valN, (int)heap_caps_check_integrity_all(true)
       );
     }
 
@@ -5328,7 +5842,7 @@ void setup() {
           delay(250);
         }
       }
-      Serial.printf("[CLIENT] Phase38 pruneListFail sub=%d bond=%d enc2=%d okN=%d valN=%u\n", (int)sub, (int)bond, (int)enc2, (int)okN, (unsigned)valN);
+      Serial.printf("[CLIENT] bonded_cccd_persistence pruneListFail sub=%d bond=%d enc2=%d okN=%d valN=%u\n", (int)sub, (int)bond, (int)enc2, (int)okN, (unsigned)valN);
     }
 
     // Step 22: Bond-count query failure (< 0) during pruneOrphanedBondedCccds()
@@ -5361,7 +5875,7 @@ void setup() {
           delay(250);
         }
       }
-      Serial.printf("[CLIENT] Phase38 pruneNumFail sub=%d bond=%d enc2=%d okN=%d valN=%u\n", (int)sub, (int)bond, (int)enc2, (int)okN, (unsigned)valN);
+      Serial.printf("[CLIENT] bonded_cccd_persistence pruneNumFail sub=%d bond=%d enc2=%d okN=%d valN=%u\n", (int)sub, (int)bond, (int)enc2, (int)okN, (unsigned)valN);
     }
 
     // Step 24: Verify persisted CCCD survived failed deleteAllBonds() (num < 0).
@@ -5380,7 +5894,7 @@ void setup() {
         c9c.disconnect();
         delay(250);
       }
-      Serial.printf("[CLIENT] Phase38 afterDelNumFail enc=%d okN=%d valN=%u\n", (int)enc, (int)okN, (unsigned)valN);
+      Serial.printf("[CLIENT] bonded_cccd_persistence afterDelNumFail enc=%d okN=%d valN=%u\n", (int)enc, (int)okN, (unsigned)valN);
     }
 
     // Step 26: Verify persisted CCCD survived retained deleteAllBonds() after BLE.end(false).
@@ -5397,7 +5911,7 @@ void setup() {
         delay(250);
       }
       Serial.printf(
-        "[CLIENT] Phase38 afterEndDel enc=%d okN=%d valN=%u heap=%d\n", (int)enc, (int)okN, (unsigned)valN, (int)heap_caps_check_integrity_all(true)
+        "[CLIENT] bonded_cccd_persistence afterEndDel enc=%d okN=%d valN=%u heap=%d\n", (int)enc, (int)okN, (unsigned)valN, (int)heap_caps_check_integrity_all(true)
       );
     }
 
@@ -5430,7 +5944,7 @@ void setup() {
           delay(250);
         }
       }
-      Serial.printf("[CLIENT] Phase38 rpaPidDisc enc=%d okN=%d valN=%u\n", (int)enc, (int)okN, (unsigned)valN);
+      Serial.printf("[CLIENT] bonded_cccd_persistence rpaPidDisc enc=%d okN=%d valN=%u\n", (int)enc, (int)okN, (unsigned)valN);
     }
 
     // Step 30: GAP KEY_EVT + AUTH_CMPL with no matching GATTS connection must
@@ -5462,7 +5976,7 @@ void setup() {
           delay(250);
         }
       }
-      Serial.printf("[CLIENT] Phase38 unmatchedAuth enc=%d okN=%d valN=%u\n", (int)enc, (int)okN, (unsigned)valN);
+      Serial.printf("[CLIENT] bonded_cccd_persistence unmatchedAuth enc=%d okN=%d valN=%u\n", (int)enc, (int)okN, (unsigned)valN);
     }
 
     // Step 32: Client-role KEY_EVT with no server connection must not poison
@@ -5492,16 +6006,25 @@ void setup() {
         }
       }
       Serial.printf(
-        "[CLIENT] Phase38 unmatchedKey enc=%d okN=%d valN=%u heap=%d\n", (int)enc, (int)okN, (unsigned)valN, (int)heap_caps_check_integrity_all(true)
+        "[CLIENT] bonded_cccd_persistence unmatchedKey enc=%d okN=%d valN=%u heap=%d\n", (int)enc, (int)okN, (unsigned)valN, (int)heap_caps_check_integrity_all(true)
       );
     }
 
     sec.resetCallbacks();
-    Serial.println("[CLIENT] Phase38 done");
+    Serial.println("[CLIENT] bonded_cccd_persistence done");
   }
 
-  // ===== Phase 39: Memory release + reinit guard =====
-  waitForPhase(39);
+  // ===== Case 39: Memory release + reinit guard =====
+  return finishCase(TEST_SELECTOR_PASS, doneSeen);
+}
+
+static TestSelectorStatus caseMemoryRelease(const char *args) {
+  (void)args;
+  // memory_release
+  // Standalone on a freshly booted board the stack is not up yet.
+  if (!BLE.isInitialized()) {
+    (void)BLE.begin("BLE_CLT");
+  }
 
   size_t heapBeforeRelease = heap_caps_get_free_size(MALLOC_CAP_8BIT);
   Serial.printf("[CLIENT] Heap before release: %u\n", (unsigned)heapBeforeRelease);
@@ -5510,12 +6033,12 @@ void setup() {
   // BLE.end(false) waiter is queued: abortEnd() must preserve endReleaseMemory
   // for the continuing teardown episode, and the waiter must retry and release.
   {
-    struct Phase39EndJob {
+    struct MemoryReleaseEndJob {
       bool releaseMemory = false;
       std::atomic<bool> done{false};
     };
-    static Phase39EndJob abortRunner;
-    static Phase39EndJob releaseWaiter;
+    static MemoryReleaseEndJob abortRunner;
+    static MemoryReleaseEndJob releaseWaiter;
     abortRunner.releaseMemory = true;
     abortRunner.done.store(false, std::memory_order_relaxed);
     releaseWaiter.releaseMemory = false;
@@ -5528,7 +6051,7 @@ void setup() {
     BLEHooks.lifecycle.preEndAbortFailures.store(1, std::memory_order_release);
 
     auto runEnd = [](void *arg) {
-      auto *job = static_cast<Phase39EndJob *>(arg);
+      auto *job = static_cast<MemoryReleaseEndJob *>(arg);
       BLE.end(job->releaseMemory);
       job->done.store(true, std::memory_order_release);
       vTaskDelete(nullptr);
@@ -5578,9 +6101,64 @@ void setup() {
     Serial.println("[CLIENT] Reinit was NOT blocked");
   }
 
-  Serial.println("[CLIENT] All phases complete");
+  Serial.println("[CLIENT] memory_release done");
+  // Memory is released for good, so onReset must not try to restart BLE.
+  memoryReleased = true;
+  return finishCase(TEST_SELECTOR_PASS);
+}
+
+static const TestSelectorCase kTestCases[] = {
+  {"basic_lifecycle", caseBasicLifecycle},
+  {"ble5_ext_periodic_adv", withBleBaseline<caseBle5ExtPeriodicAdv>},
+  {"gatt_setup_connect", withBleBaseline<caseGattSetupConnect>},
+  {"gatt_read_write", withBleBaseline<caseGattReadWrite>},
+  {"notifications_indications", withBleBaseline<caseNotificationsIndications>},
+  {"large_att_write", withBleBaseline<caseLargeAttWrite>},
+  {"descriptor_read_write", withBleBaseline<caseDescriptorReadWrite>},
+  {"write_no_response", withBleBaseline<caseWriteNoResponse>},
+  {"server_disconnect", withBleBaseline<caseServerDisconnect>},
+  {"security", withBleBaseline<caseSecurity>},
+  {"ble5_phy_dle", withBleBaseline<caseBle5PhyDle>},
+  {"reconnect", withBleBaseline<caseReconnect>},
+  {"blestream", withBleBaseline<caseBlestream>},
+  {"l2cap_coc", withBleBaseline<caseL2capCoc>},
+  {"introspection_and_permissions", withBleBaseline<caseIntrospectionAndPermissions>},
+  {"conninfo_and_params", withBleBaseline<caseConninfoAndParams>},
+  {"address_types", withBleBaseline<caseAddressTypes>},
+  {"authorization", withBleBaseline<caseAuthorization>},
+  {"encrypted_perm_enforcement", withBleBaseline<caseEncryptedPermEnforcement>},
+  {"adv_data_and_scan", withBleBaseline<caseAdvDataAndScan>},
+  {"beacon_and_eddystone", withBleBaseline<caseBeaconAndEddystone>},
+  {"bond_and_whitelist", withBleBaseline<caseBondAndWhitelist>},
+  {"error_paths_and_misc", withBleBaseline<caseErrorPathsAndMisc>},
+  {"ble5_advanced", withBleBaseline<caseBle5Advanced>},
+  {"hid_smoke", withBleBaseline<caseHidSmoke>},
+  {"ble5_legacy_over_ext", withBleBaseline<caseBle5LegacyOverExt>},
+  {"ble5_legacy_plus_ext", withBleBaseline<caseBle5LegacyPlusExt>},
+  {"l2cap_bulk_reconnect", withBleBaseline<caseL2capBulkReconnect>},
+  {"conn_params_reject", withBleBaseline<caseConnParamsReject>},
+  {"deletebond_roundtrip", withBleBaseline<caseDeletebondRoundtrip>},
+  {"nc_reject", withBleBaseline<caseNcReject>},
+  {"passkey_entry", withBleBaseline<casePasskeyEntry>},
+  {"indication_busy_retry", withBleBaseline<caseIndicationBusyRetry>},
+  {"periodic_adv_lifecycle", withBleBaseline<casePeriodicAdvLifecycle>},
+  {"pending_send_edges", withBleBaseline<casePendingSendEdges>},
+  {"directed_adv_and_oob", withBleBaseline<caseDirectedAdvAndOob>},
+  {"l2cap_full_mtu", withBleBaseline<caseL2capFullMtu>},
+  {"bonded_cccd_persistence", withBleBaseline<caseBondedCccdPersistence>},
+  {"memory_release", withBleBaseline<caseMemoryRelease>},
+};
+
+void setup() {
+  Serial.begin(115200);
+  while (!Serial) {
+    delay(100);
+  }
+  // The host answers with NAME <id>, then RESET, before it runs any case.
+  printBootReady();
 }
 
 void loop() {
-  delay(1000);
+  testSelectorPoll("CLIENT", kTestCases, sizeof(kTestCases) / sizeof(kTestCases[0]), onName, onReset);
+  delay(10);
 }

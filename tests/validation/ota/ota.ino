@@ -6,9 +6,12 @@
  *         ArduinoOTA (begin/end, hostname, espota upload IPv4/IPv6, with/without auth,
  *         onPrepare-before-onStart ordering, prepare skipped on AUTH failure).
  *
- * WiFi credentials and HTTP server URL are received via serial from pytest.
- * The pytest harness serves firmware binaries over HTTP and drives espota.py
- * when the DUT prints ARDUINO_OTA_BEGIN.
+ * The sketch uses the shared test_selector.h dispatcher. Each pytest test runs
+ * one named case from kTestCases[], and a case runs one or more Unity tests.
+ * Offline cases run without any network configuration. Online cases read six
+ * config lines after BEGIN: SSID=, PASS=, URL=, URL6=, HOST_IPV6= and
+ * HOST_IPV6_SOCK=. The pytest harness serves firmware binaries over HTTP and
+ * drives espota.py when the DUT prints ARDUINO_OTA_BEGIN.
  *
  * Note: signed_ota/ (separate test) covers RSA-PSS and ECDSA-DER
  * signature verification. This suite covers the unsigned path only.
@@ -24,6 +27,12 @@
 #include <ArduinoOTA.h>
 #include <unity.h>
 
+#define TEST_SELECTOR_LINE_BUF_SIZE 256
+#include "../common/test_selector.h"
+
+#define HOST_CMD_TIMEOUT_MS 30000
+#define CASE_DONE_TIMEOUT_MS 30000
+
 #define WIFI_TIMEOUT_MS        15000
 #define IPV6_WAIT_MS           10000
 #define ARDUINO_OTA_PORT       3232
@@ -36,6 +45,8 @@ static String server_url;
 static String host_ipv6_mode;
 static String server_host_v6;  // bare IPv6 host when mode is FULL
 static uint16_t server_port_v6 = 0;
+// False when URL6 was empty, so the IPv6 HTTP download is skipped instead of using a placeholder port.
+static bool server_url6_present = false;
 
 static bool hostSupportsMappedIPv6() {
   return host_ipv6_mode == "MAPPED" || host_ipv6_mode == "FULL";
@@ -90,7 +101,7 @@ static bool ensureIPv6Enabled() {
   if (!WiFi.enableIPv6()) {
     return false;
   }
-  // Link-local is created immediately; global needs RA — wait briefly.
+  // Link-local is created immediately; global needs RA, wait briefly.
   unsigned long start = millis();
   while (!WiFi.STA.hasGlobalIPv6() && (millis() - start) < IPV6_WAIT_MS) {
     delay(100);
@@ -174,7 +185,7 @@ static bool runArduinoOtaUpload(const char *auth, const IPAddress &listen_ip) {
   ArduinoOTA.begin();
 
   // Pytest watches for this line and runs tools/espota.py.
-  // IPv6 addresses may contain ':' — fields are space-separated.
+  // IPv6 addresses may contain ':', fields are space-separated.
   Serial.printf("ARDUINO_OTA_BEGIN %s %u %s\n", listen_ip.toString().c_str(), ARDUINO_OTA_PORT, (auth && auth[0]) ? auth : "NONE");
 
   unsigned long start = millis();
@@ -504,7 +515,7 @@ void test_httpupdate_invalid_url_ipv6(void) {
     TEST_IGNORE_MESSAGE("Failed to enable IPv6 on DUT");
   }
 
-  // RFC 3986 bracketed IPv6 URL (documentation address — must not succeed).
+  // RFC 3986 bracketed IPv6 URL (documentation address, must not succeed).
   NetworkClient client;
   httpUpdate.rebootOnUpdate(false);
   HTTPUpdateResult ret = httpUpdate.update(client, "http://[2001:db8::1]:9999/nonexistent.bin");
@@ -693,7 +704,7 @@ void test_httpupdate_setter_overrides_sidecar(void) {
   NetworkClient client;
   httpUpdate.rebootOnUpdate(false);
   // Fetch the correct digest via sidecar first, then reuse it as an explicit setter
-  // while pointing the URL at a wrong sidecar — setter must win.
+  // while pointing the URL at a wrong sidecar, setter must win.
   httpUpdate.setSHA256sumUrl(server_url + "/ota.ino.bin.sha256");
   TEST_ASSERT_EQUAL(HTTP_UPDATE_OK, httpUpdate.update(client, server_url + "/firmware-noheader.bin"));
   String correct = Update.sha256String();
@@ -973,7 +984,7 @@ void test_httpupdate_download_ipv6(void) {
 #if !CONFIG_LWIP_IPV6
   TEST_IGNORE_MESSAGE("IPv6 not enabled in this build");
 #else
-  if (!hostSupportsGlobalIPv6()) {
+  if (!hostSupportsGlobalIPv6() || !server_url6_present) {
     TEST_IGNORE_MESSAGE("Host has no global IPv6 HTTP server");
   }
   TEST_ASSERT_TRUE_MESSAGE(connectWiFi(), "WiFi connect failed");
@@ -992,161 +1003,310 @@ void test_httpupdate_download_ipv6(void) {
 #endif
 }
 
-// ==================== Setup ====================
 
-static String waitForLine() {
-  String s;
-  while (true) {
-    if (Serial.available()) {
-      s = Serial.readStringUntil('\n');
-      s.trim();
-      if (s.length() > 0) {
-        return s;
+// ==================== Selector cases ====================
+
+#define CONFIG_VALUE_SIZE TEST_SELECTOR_LINE_BUF_SIZE
+
+typedef void (*UnityTestFn)(void);
+
+struct UnityCase {
+  UnityTestFn fn;
+  const char *name;
+  int line;
+};
+
+static const UnityCase kUpdateBeginAbort[] = {{test_update_begin_abort, "test_update_begin_abort", __LINE__}};
+static const UnityCase kUpdateErrorNoBegin[] = {{test_update_error_no_begin, "test_update_error_no_begin", __LINE__}};
+static const UnityCase kUpdateMd5Check[] = {{test_update_md5_check, "test_update_md5_check", __LINE__}};
+static const UnityCase kUpdateSha256Format[] = {{test_update_sha256_format, "test_update_sha256_format", __LINE__}};
+static const UnityCase kUpdateSha256Roundtrip[] = {{test_update_sha256_roundtrip, "test_update_sha256_roundtrip", __LINE__}};
+static const UnityCase kUpdateSha512Format[] = {{test_update_sha512_format, "test_update_sha512_format", __LINE__}};
+static const UnityCase kUpdateSha512Roundtrip[] = {{test_update_sha512_roundtrip, "test_update_sha512_roundtrip", __LINE__}};
+
+static const UnityCase kArduinoOtaBeginEnd[] = {{test_arduino_ota_begin_end, "test_arduino_ota_begin_end", __LINE__}};
+static const UnityCase kArduinoOtaUploadNoAuth[] = {{test_arduino_ota_upload_no_auth, "test_arduino_ota_upload_no_auth", __LINE__}};
+static const UnityCase kArduinoOtaIpv4WithIpv6[] = {{test_arduino_ota_ipv4_with_ipv6_enabled, "test_arduino_ota_ipv4_with_ipv6_enabled", __LINE__}};
+static const UnityCase kArduinoOtaUploadIpv6[] = {{test_arduino_ota_upload_ipv6, "test_arduino_ota_upload_ipv6", __LINE__}};
+static const UnityCase kArduinoOtaIpv4AfterIpv6[] = {{test_arduino_ota_ipv4_after_ipv6, "test_arduino_ota_ipv4_after_ipv6", __LINE__}};
+static const UnityCase kArduinoOtaIpv4Mapped[] = {{test_arduino_ota_ipv4_mapped, "test_arduino_ota_ipv4_mapped", __LINE__}};
+static const UnityCase kArduinoOtaPrepareAuthFail[] = {{test_arduino_ota_prepare_not_called_on_auth_fail, "test_arduino_ota_prepare_not_called_on_auth_fail", __LINE__}};
+static const UnityCase kArduinoOtaIpv6WithAuth[] = {{test_arduino_ota_ipv6_with_auth, "test_arduino_ota_ipv6_with_auth", __LINE__}};
+static const UnityCase kArduinoOtaUploadWithAuth[] = {{test_arduino_ota_upload_with_auth, "test_arduino_ota_upload_with_auth", __LINE__}};
+
+static const UnityCase kHttpInvalidUrl[] = {{test_httpupdate_invalid_url, "test_httpupdate_invalid_url", __LINE__}};
+static const UnityCase kHttpInvalidUrlIpv6[] = {{test_httpupdate_invalid_url_ipv6, "test_httpupdate_invalid_url_ipv6", __LINE__}};
+static const UnityCase kHttpChecksumErrors[] = {
+  {test_httpupdate_invalid_checksums_abort, "test_httpupdate_invalid_checksums_abort", __LINE__},
+  {test_httpupdate_wrong_sha256_has_no_digest, "test_httpupdate_wrong_sha256_has_no_digest", __LINE__},
+  {test_httpupdate_wrong_sha512_has_no_digest, "test_httpupdate_wrong_sha512_has_no_digest", __LINE__},
+};
+static const UnityCase kHttpSidecarSha256Errors[] = {
+  {test_httpupdate_sidecar_missing, "test_httpupdate_sidecar_missing", __LINE__},
+  {test_httpupdate_sidecar_invalid, "test_httpupdate_sidecar_invalid", __LINE__},
+  {test_httpupdate_sidecar_wrong_sha256, "test_httpupdate_sidecar_wrong_sha256", __LINE__},
+};
+static const UnityCase kHttpSidecarSha512Errors[] = {
+  {test_httpupdate_sidecar_sha512_missing, "test_httpupdate_sidecar_sha512_missing", __LINE__},
+  {test_httpupdate_sidecar_sha512_invalid, "test_httpupdate_sidecar_sha512_invalid", __LINE__},
+  {test_httpupdate_sidecar_wrong_sha512, "test_httpupdate_sidecar_wrong_sha512", __LINE__},
+};
+static const UnityCase kHttpSidecarMd5Errors[] = {
+  {test_httpupdate_sidecar_md5_missing, "test_httpupdate_sidecar_md5_missing", __LINE__},
+  {test_httpupdate_sidecar_wrong_md5, "test_httpupdate_sidecar_wrong_md5", __LINE__},
+};
+static const UnityCase kHttpPrecedenceOverrides[] = {
+  {test_httpupdate_header_overrides_sidecar, "test_httpupdate_header_overrides_sidecar", __LINE__},
+  {test_httpupdate_header_overrides_sidecar_sha512, "test_httpupdate_header_overrides_sidecar_sha512", __LINE__},
+  {test_httpupdate_setter_overrides_sidecar, "test_httpupdate_setter_overrides_sidecar", __LINE__},
+  {test_httpupdate_setter_overrides_sidecar_sha512, "test_httpupdate_setter_overrides_sidecar_sha512", __LINE__},
+};
+static const UnityCase kHttpSidecarHappyPaths[] = {
+  {test_httpupdate_sidecar_sha256, "test_httpupdate_sidecar_sha256", __LINE__},
+  {test_httpupdate_sidecar_sha512, "test_httpupdate_sidecar_sha512", __LINE__},
+  {test_httpupdate_sidecar_md5, "test_httpupdate_sidecar_md5", __LINE__},
+  {test_httpupdate_both_sidecars, "test_httpupdate_both_sidecars", __LINE__},
+  {test_httpupdate_sidecar_uppercase, "test_httpupdate_sidecar_uppercase", __LINE__},
+};
+static const UnityCase kHttpSidecarTransportEdges[] = {
+  {test_httpupdate_sidecar_slow_fragmented, "test_httpupdate_sidecar_slow_fragmented", __LINE__},
+  {test_httpupdate_sidecar_unknown_length, "test_httpupdate_sidecar_unknown_length", __LINE__},
+  {test_httpupdate_sidecar_chunked, "test_httpupdate_sidecar_chunked", __LINE__},
+  {test_httpupdate_sidecar_large_body, "test_httpupdate_sidecar_large_body", __LINE__},
+  {test_httpupdate_sidecar_scan_boundary, "test_httpupdate_sidecar_scan_boundary", __LINE__},
+  {test_httpupdate_sidecar_body_timeout, "test_httpupdate_sidecar_body_timeout", __LINE__},
+};
+static const UnityCase kHttpSidecarOverloads[] = {
+  {test_httpupdate_sidecar_httpclient_overload, "test_httpupdate_sidecar_httpclient_overload", __LINE__},
+  {test_httpupdate_sidecar_httpclient_compatible_overload, "test_httpupdate_sidecar_httpclient_compatible_overload", __LINE__},
+  {test_httpupdate_sidecar_copy_is_independent, "test_httpupdate_sidecar_copy_is_independent", __LINE__},
+  {test_httpupdate_sidecar_does_not_receive_firmware_credentials, "test_httpupdate_sidecar_does_not_receive_firmware_credentials", __LINE__},
+};
+static const UnityCase kHttpSidecarRedirects[] = {
+  {test_httpupdate_sidecar_redirect, "test_httpupdate_sidecar_redirect", __LINE__},
+  {test_httpupdate_sidecar_redirect_limit, "test_httpupdate_sidecar_redirect_limit", __LINE__},
+  {test_httpupdate_sidecar_failure_does_not_mask_not_modified, "test_httpupdate_sidecar_failure_does_not_mask_not_modified", __LINE__},
+};
+static const UnityCase kHttpDownload[] = {{test_httpupdate_download, "test_httpupdate_download", __LINE__}};
+static const UnityCase kHttpDownloadIpv6[] = {{test_httpupdate_download_ipv6, "test_httpupdate_download_ipv6", __LINE__}};
+
+// Waits for the next "<prefix><value>" line. Returns false on timeout, on an
+// early CASE_DONE, or when the value is empty and empty values are not allowed.
+static bool waitConfig(const char *prefix, char *out, size_t outSize, bool allowEmpty) {
+  char line[TEST_SELECTOR_LINE_BUF_SIZE];
+  size_t plen = strlen(prefix);
+  uint32_t start = millis();
+  for (;;) {
+    if (testSelectorReadLine(line, sizeof(line))) {
+      if (strcmp(line, "CASE_DONE") == 0) {
+        Serial.printf("Config aborted by CASE_DONE while waiting for %s\n", prefix);
+        return false;
       }
+      if (strncmp(line, prefix, plen) == 0) {
+        const char *value = line + plen;
+        while (testSelectorIsSpace(*value)) {
+          value++;
+        }
+        testSelectorCopy(out, outSize, value);
+        if (!allowEmpty && out[0] == '\0') {
+          Serial.printf("Empty config value for %s\n", prefix);
+          return false;
+        }
+        return true;
+      }
+      Serial.printf("Unexpected config line while waiting for %s\n", prefix);
+      return false;
     }
-    delay(10);
+    if ((uint32_t)(millis() - start) >= HOST_CMD_TIMEOUT_MS) {
+      Serial.printf("Config timeout waiting for %s\n", prefix);
+      return false;
+    }
+    delay(1);
   }
 }
 
-static void readCredentials() {
-  Serial.println("OTA_READY");
-
-  while (Serial.available()) {
-    Serial.read();
+// Splits "http://[host]:port" into server_host_v6 and server_port_v6.
+// An empty or malformed URL clears both.
+static void parseUrl6(const char *url6) {
+  server_host_v6 = "";
+  server_port_v6 = 0;
+  server_url6_present = false;
+  const char *open = strchr(url6, '[');
+  const char *close = (open != nullptr) ? strchr(open, ']') : nullptr;
+  if (close == nullptr || close[1] != ':') {
+    return;
   }
+  server_host_v6 = String(open + 1).substring(0, close - open - 1);
+  server_port_v6 = (uint16_t)atoi(close + 2);
+  server_url6_present = server_host_v6.length() > 0 && server_port_v6 != 0;
+}
 
-  Serial.println("Send SSID:");
-  while (wifi_ssid.length() == 0) {
-    if (Serial.available()) {
-      wifi_ssid = Serial.readStringUntil('\n');
-      wifi_ssid.trim();
-    }
-    delay(10);
+// Reads the six online config lines in order and maps them to the globals the
+// Unity tests use. host_ipv6_mode is FULL when HOST_IPV6 is set, MAPPED when
+// only HOST_IPV6_SOCK=1 is set, otherwise NONE.
+static bool readOnlineConfig() {
+  char ssid[CONFIG_VALUE_SIZE];
+  char pass[CONFIG_VALUE_SIZE];
+  char url[CONFIG_VALUE_SIZE];
+  char url6[CONFIG_VALUE_SIZE];
+  char host6[CONFIG_VALUE_SIZE];
+  char sock[CONFIG_VALUE_SIZE];
+  if (!waitConfig("SSID=", ssid, sizeof(ssid), false) || !waitConfig("PASS=", pass, sizeof(pass), true) || !waitConfig("URL=", url, sizeof(url), true)
+      || !waitConfig("URL6=", url6, sizeof(url6), true) || !waitConfig("HOST_IPV6=", host6, sizeof(host6), true)
+      || !waitConfig("HOST_IPV6_SOCK=", sock, sizeof(sock), true)) {
+    return false;
   }
-
-  while (Serial.available()) {
-    Serial.read();
-  }
-
-  Serial.println("Send Password:");
-  unsigned long timeout = millis() + 10000;
-  bool received = false;
-  while (!received && millis() < timeout) {
-    if (Serial.available()) {
-      wifi_pass = Serial.readStringUntil('\n');
-      wifi_pass.trim();
-      received = true;
-    }
-    delay(10);
-  }
-
-  while (Serial.available()) {
-    Serial.read();
-  }
-
-  Serial.println("Send Server URL (or NONE):");
-  server_url = waitForLine();
+  wifi_ssid = ssid;
+  wifi_pass = pass;
+  server_url = url;
   if (server_url == "NONE") {
     server_url = "";
   }
-
-  while (Serial.available()) {
-    Serial.read();
-  }
-
-  Serial.println("Send IPv6 Mode (NONE|MAPPED|FULL):");
-  host_ipv6_mode = waitForLine();
-  host_ipv6_mode.toUpperCase();
-  if (host_ipv6_mode != "MAPPED" && host_ipv6_mode != "FULL") {
+  parseUrl6(url6);
+  if (host6[0] != '\0') {
+    host_ipv6_mode = "FULL";
+    // ArduinoOTA cases send an empty URL6 but still need hostSupportsGlobalIPv6().
+    // The placeholder port only satisfies that check and marks no IPv6 HTTP server.
+    if (!server_url6_present) {
+      server_host_v6 = host6;
+      server_port_v6 = 1;
+    }
+  } else if (strcmp(sock, "1") == 0) {
+    host_ipv6_mode = "MAPPED";
+  } else {
     host_ipv6_mode = "NONE";
   }
-
-  while (Serial.available()) {
-    Serial.read();
-  }
-
-  Serial.println("Send IPv6 Server Host (or NONE):");
-  server_host_v6 = waitForLine();
-  if (server_host_v6 == "NONE") {
-    server_host_v6 = "";
-  }
-
-  while (Serial.available()) {
-    Serial.read();
-  }
-
-  Serial.println("Send IPv6 Server Port (or 0):");
-  String port_line = waitForLine();
-  server_port_v6 = (uint16_t)port_line.toInt();
+  Serial.println("CONFIG_OK");
+  return true;
 }
+
+// Connects to wifi_ssid unless STA is already connected to the same SSID.
+static bool connectConfiguredWiFi() {
+  if (WiFi.STA.status() == WL_CONNECTED) {
+    if (WiFi.STA.SSID() == wifi_ssid) {
+      return true;
+    }
+    WiFi.STA.disconnect();
+  }
+  return connectWiFi();
+}
+
+// Runs one case group through Unity so setUp() and tearDown() run per Unity test.
+static TestSelectorStatus runUnityGroup(const UnityCase *tests, size_t count) {
+  UnityBegin(__FILE__);
+  Unity.TestFailures = 0;
+  Unity.TestIgnores = 0;
+  Unity.NumberOfTests = 0;
+  for (size_t i = 0; i < count; i++) {
+    UnityDefaultTestRun(tests[i].fn, tests[i].name, tests[i].line);
+  }
+  unsigned failures = (unsigned)Unity.TestFailures;
+  unsigned ignores = (unsigned)Unity.TestIgnores;
+  UnityEnd();
+
+  Serial.printf("UNITY_CASE_DONE failures=%u ignores=%u\n", failures, ignores);
+  bool done = testSelectorWaitDone(CASE_DONE_TIMEOUT_MS);
+  // A failure always wins over an ignore in the same group.
+  if (!done || failures > 0) {
+    return TEST_SELECTOR_FAIL;
+  }
+  if (ignores > 0) {
+    return TEST_SELECTOR_SKIP;
+  }
+  return TEST_SELECTOR_PASS;
+}
+
+static TestSelectorStatus failBeforeTests(const char *reason) {
+  if (reason != nullptr) {
+    Serial.println(reason);
+  }
+  testSelectorWaitDone(CASE_DONE_TIMEOUT_MS);
+  return TEST_SELECTOR_FAIL;
+}
+
+template <size_t N> static TestSelectorStatus runOfflineCase(const UnityCase (&tests)[N]) {
+  return runUnityGroup(tests, N);
+}
+
+template <size_t N> static TestSelectorStatus runOnlineCase(const UnityCase (&tests)[N]) {
+  if (!readOnlineConfig()) {
+    return failBeforeTests(nullptr);
+  }
+  if (!connectConfiguredWiFi()) {
+    return failBeforeTests("WiFi connection timeout");
+  }
+  Serial.println("WiFi connected");
+#if CONFIG_LWIP_IPV6
+  // Give SLAAC time to finish so the IPv6 tests do not race the router advertisement.
+  if (host_ipv6_mode == "FULL") {
+    ensureIPv6Enabled();
+  }
+#endif
+  return runUnityGroup(tests, N);
+}
+
+// ArduinoOTA has no API to clear a password, so a password set by an earlier
+// case stays until reboot. pytest-embedded resets the DUT before every test.
+static TestSelectorStatus onReset() {
+  if (Update.isRunning()) {
+    Update.abort();
+  }
+  tearDown();
+  httpUpdate.rebootOnUpdate(true);
+  ArduinoOTA.end();
+  wifi_ssid = "";
+  wifi_pass = "";
+  server_url = "";
+  host_ipv6_mode = "NONE";
+  server_host_v6 = "";
+  server_port_v6 = 0;
+  server_url6_present = false;
+  WiFi.disconnect(false);
+  WiFi.mode(WIFI_OFF);
+  return TEST_SELECTOR_PASS;
+}
+
+static const TestSelectorCase kTestCases[] = {
+  {"update_begin_abort", [](const char *) { return runOfflineCase(kUpdateBeginAbort); }},
+  {"update_error_no_begin", [](const char *) { return runOfflineCase(kUpdateErrorNoBegin); }},
+  {"update_md5_check", [](const char *) { return runOfflineCase(kUpdateMd5Check); }},
+  {"update_sha256_format", [](const char *) { return runOfflineCase(kUpdateSha256Format); }},
+  {"update_sha256_roundtrip", [](const char *) { return runOfflineCase(kUpdateSha256Roundtrip); }},
+  {"update_sha512_format", [](const char *) { return runOfflineCase(kUpdateSha512Format); }},
+  {"update_sha512_roundtrip", [](const char *) { return runOfflineCase(kUpdateSha512Roundtrip); }},
+  // begin_end calls connectWiFi(), so it needs the online config.
+  {"arduino_ota_begin_end", [](const char *) { return runOnlineCase(kArduinoOtaBeginEnd); }},
+  {"arduino_ota_upload_no_auth", [](const char *) { return runOnlineCase(kArduinoOtaUploadNoAuth); }},
+  {"arduino_ota_ipv4_with_ipv6_enabled", [](const char *) { return runOnlineCase(kArduinoOtaIpv4WithIpv6); }},
+  {"arduino_ota_upload_ipv6", [](const char *) { return runOnlineCase(kArduinoOtaUploadIpv6); }},
+  {"arduino_ota_ipv4_after_ipv6", [](const char *) { return runOnlineCase(kArduinoOtaIpv4AfterIpv6); }},
+  {"arduino_ota_ipv4_mapped", [](const char *) { return runOnlineCase(kArduinoOtaIpv4Mapped); }},
+  {"arduino_ota_prepare_not_called_on_auth_fail", [](const char *) { return runOnlineCase(kArduinoOtaPrepareAuthFail); }},
+  {"arduino_ota_ipv6_with_auth", [](const char *) { return runOnlineCase(kArduinoOtaIpv6WithAuth); }},
+  {"arduino_ota_upload_with_auth", [](const char *) { return runOnlineCase(kArduinoOtaUploadWithAuth); }},
+  {"httpupdate_invalid_url", [](const char *) { return runOnlineCase(kHttpInvalidUrl); }},
+  {"httpupdate_invalid_url_ipv6", [](const char *) { return runOnlineCase(kHttpInvalidUrlIpv6); }},
+  {"httpupdate_checksum_errors", [](const char *) { return runOnlineCase(kHttpChecksumErrors); }},
+  {"httpupdate_sidecar_sha256_errors", [](const char *) { return runOnlineCase(kHttpSidecarSha256Errors); }},
+  {"httpupdate_sidecar_sha512_errors", [](const char *) { return runOnlineCase(kHttpSidecarSha512Errors); }},
+  {"httpupdate_sidecar_md5_errors", [](const char *) { return runOnlineCase(kHttpSidecarMd5Errors); }},
+  {"httpupdate_precedence_overrides", [](const char *) { return runOnlineCase(kHttpPrecedenceOverrides); }},
+  {"httpupdate_sidecar_happy_paths", [](const char *) { return runOnlineCase(kHttpSidecarHappyPaths); }},
+  {"httpupdate_sidecar_transport_edges", [](const char *) { return runOnlineCase(kHttpSidecarTransportEdges); }},
+  {"httpupdate_sidecar_overloads_and_isolation", [](const char *) { return runOnlineCase(kHttpSidecarOverloads); }},
+  {"httpupdate_sidecar_redirects_and_status", [](const char *) { return runOnlineCase(kHttpSidecarRedirects); }},
+  {"httpupdate_download", [](const char *) { return runOnlineCase(kHttpDownload); }},
+  {"httpupdate_download_ipv6", [](const char *) { return runOnlineCase(kHttpDownloadIpv6); }},
+};
 
 void setup() {
   Serial.begin(115200);
   while (!Serial) {
-    delay(10);
+    delay(100);
   }
-
-  readCredentials();
-
-  UNITY_BEGIN();
-
-  RUN_TEST(test_update_begin_abort);
-  RUN_TEST(test_update_error_no_begin);
-  RUN_TEST(test_update_md5_check);
-  RUN_TEST(test_update_sha256_format);
-  RUN_TEST(test_update_sha256_roundtrip);
-  RUN_TEST(test_update_sha512_format);
-  RUN_TEST(test_update_sha512_roundtrip);
-  RUN_TEST(test_arduino_ota_begin_end);
-  RUN_TEST(test_httpupdate_invalid_url);
-  RUN_TEST(test_httpupdate_invalid_url_ipv6);
-  RUN_TEST(test_httpupdate_invalid_checksums_abort);
-  RUN_TEST(test_httpupdate_wrong_sha256_has_no_digest);
-  RUN_TEST(test_httpupdate_wrong_sha512_has_no_digest);
-  RUN_TEST(test_httpupdate_sidecar_missing);
-  RUN_TEST(test_httpupdate_sidecar_md5_missing);
-  RUN_TEST(test_httpupdate_sidecar_invalid);
-  RUN_TEST(test_httpupdate_sidecar_wrong_sha256);
-  RUN_TEST(test_httpupdate_sidecar_sha512_missing);
-  RUN_TEST(test_httpupdate_sidecar_sha512_invalid);
-  RUN_TEST(test_httpupdate_sidecar_wrong_sha512);
-  RUN_TEST(test_httpupdate_sidecar_wrong_md5);
-  // ArduinoOTA uploads before HTTPUpdate download so partition state stays predictable.
-  // Keep all no-auth cases before any setPassword() so leftover hashes cannot force AUTH.
-  RUN_TEST(test_arduino_ota_upload_no_auth);
-  RUN_TEST(test_arduino_ota_ipv4_with_ipv6_enabled);
-  RUN_TEST(test_arduino_ota_upload_ipv6);
-  RUN_TEST(test_arduino_ota_ipv4_after_ipv6);
-  RUN_TEST(test_arduino_ota_ipv4_mapped);
-  RUN_TEST(test_arduino_ota_prepare_not_called_on_auth_fail);
-  RUN_TEST(test_arduino_ota_ipv6_with_auth);
-  RUN_TEST(test_arduino_ota_upload_with_auth);
-  RUN_TEST(test_httpupdate_header_overrides_sidecar);
-  RUN_TEST(test_httpupdate_header_overrides_sidecar_sha512);
-  RUN_TEST(test_httpupdate_setter_overrides_sidecar);
-  RUN_TEST(test_httpupdate_setter_overrides_sidecar_sha512);
-  RUN_TEST(test_httpupdate_sidecar_sha256);
-  RUN_TEST(test_httpupdate_sidecar_sha512);
-  RUN_TEST(test_httpupdate_sidecar_slow_fragmented);
-  RUN_TEST(test_httpupdate_sidecar_unknown_length);
-  RUN_TEST(test_httpupdate_sidecar_chunked);
-  RUN_TEST(test_httpupdate_sidecar_large_body);
-  RUN_TEST(test_httpupdate_sidecar_scan_boundary);
-  RUN_TEST(test_httpupdate_sidecar_body_timeout);
-  RUN_TEST(test_httpupdate_sidecar_httpclient_overload);
-  RUN_TEST(test_httpupdate_sidecar_httpclient_compatible_overload);
-  RUN_TEST(test_httpupdate_sidecar_copy_is_independent);
-  RUN_TEST(test_httpupdate_sidecar_does_not_receive_firmware_credentials);
-  RUN_TEST(test_httpupdate_sidecar_md5);
-  RUN_TEST(test_httpupdate_both_sidecars);
-  RUN_TEST(test_httpupdate_sidecar_uppercase);
-  RUN_TEST(test_httpupdate_sidecar_redirect);
-  RUN_TEST(test_httpupdate_sidecar_redirect_limit);
-  RUN_TEST(test_httpupdate_sidecar_failure_does_not_mask_not_modified);
-  RUN_TEST(test_httpupdate_download);
-  RUN_TEST(test_httpupdate_download_ipv6);
-
-  UNITY_END();
+  testSelectorPrintReady("ota", CONFIG_IDF_TARGET, "none", "", "");
 }
 
-void loop() {}
+void loop() {
+  testSelectorPoll("DUT", kTestCases, sizeof(kTestCases) / sizeof(kTestCases[0]), nullptr, onReset);
+}

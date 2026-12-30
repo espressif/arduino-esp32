@@ -9,6 +9,10 @@
   static-file path traversal, regex routes, sendHeader CRLF/NUL injection,
   and cross-request argument state.
 
+  The host selects one case per test through the commands in
+  tests/validation/common/test_selector.h. The SoftAP SSID comes from the
+  NAME command and the password is "PW_" plus that name.
+
   Communicates with the Python test runner via serial protocol.
 */
 
@@ -20,6 +24,7 @@
 #include <Preferences.h>
 #include <uri/UriRegex.h>
 #include "esp_system.h"
+#include "../../common/test_selector.h"
 
 #define SERVER_PORT           80
 #define DERIVED_SERVER_PORT   8081
@@ -229,8 +234,19 @@ static const char *pendingStatsCase = nullptr;
 static const char test_body[] = "Hello from Stream!";
 static const uint8_t test_data[] = {0xDE, 0xAD, 0xBE, 0xEF};
 
-String ssid = "";
-String password = "";
+// SoftAP credentials. NAME <id> sets the SSID to <id> and the password to "PW_" + <id>.
+String ssid = "WS_DEFAULT";
+String password = "PW_WS_DEFAULT";
+
+static bool serverStackRunning = false;
+// Set when setup() restored the SoftAP after a crash or watchdog reset.
+static bool autoRecovered = false;
+static unsigned long recoveredAt = 0;
+
+static void clearPersistedCreds();
+static void stopServerStack();
+static void resetServerCaseState();
+static void pumpServerOnce();
 
 // Dummy upload/raw body sink. Mirrors the upstream FSBrowser upload-callback
 // pattern: the callback reads server.upload() on every invocation. Used by the
@@ -257,31 +273,6 @@ void handleRawBody() {
   } else if (raw.status == RAW_END) {
     Serial.printf("[SERVER] raw end total=%u\n", (unsigned)rawTotalSize);
   }
-}
-
-void readWiFiCredentials() {
-  Serial.println("[SERVER] Send SSID:");
-  while (ssid.length() == 0) {
-    if (Serial.available()) {
-      ssid = Serial.readStringUntil('\n');
-      ssid.trim();
-    }
-    delay(100);
-  }
-
-  Serial.println("[SERVER] Send Password:");
-  bool password_received = false;
-  while (!password_received) {
-    if (Serial.available()) {
-      password = Serial.readStringUntil('\n');
-      password.trim();
-      password_received = true;
-    }
-    delay(100);
-  }
-
-  Serial.printf("[SERVER] SSID: %s\n", ssid.c_str());
-  Serial.printf("[SERVER] Password: %s\n", password.c_str());
 }
 
 void setupFilesystem() {
@@ -595,13 +586,18 @@ void registerDerivedEndpoints() {
   });
 }
 
-// True when the device just came back from a non-power-on reset and previously
-// stored valid credentials in NVS. Power-on / external / brownout resets always
-// force the serial handshake so the test runner can hand over fresh credentials.
+// Crash and watchdog resets only. Host resets, power-on, external, brownout,
+// USB and software resets start a fresh test and must not restore the SoftAP.
+bool isCrashOrWdtReset(esp_reset_reason_t reason) {
+  return reason == ESP_RST_PANIC || reason == ESP_RST_INT_WDT || reason == ESP_RST_TASK_WDT || reason == ESP_RST_WDT;
+}
+
+// True only after a crash or watchdog reset that left the credentials of a
+// running case in NVS, so the client sees a new boot id instead of a dead AP.
 bool shouldAutoRecover() {
   esp_reset_reason_t reason = esp_reset_reason();
   Serial.printf("[SERVER] Reset reason: %d\n", (int)reason);
-  if (reason == ESP_RST_POWERON || reason == ESP_RST_EXT || reason == ESP_RST_BROWNOUT) {
+  if (!isCrashOrWdtReset(reason)) {
     return false;
   }
   prefs.begin("wstest", true);
@@ -609,6 +605,189 @@ bool shouldAutoRecover() {
   prefs.end();
   return have;
 }
+
+static void persistCreds() {
+  prefs.begin("wstest", false);
+  prefs.putString("ssid", ssid);
+  prefs.putString("pass", password);
+  prefs.end();
+}
+
+static void clearPersistedCreds() {
+  prefs.begin("wstest", false);
+  prefs.clear();
+  prefs.end();
+}
+
+// Closes per-case connections and clears counters left by the previous case.
+static void resetServerCaseState() {
+  heldKeepAliveClient.stop();
+  heldKeepAliveUntil = 0;
+  pendingStatsCase = nullptr;
+  sseCopy.stop();
+  sseCopyActive = false;
+  sseWriteCopy.stop();
+  sseWriteCopyActive = false;
+  sseLastPush = 0;
+  sseCopyLastPush = 0;
+  sseWriteCopyLastPush = 0;
+  sseEventId = 0;
+  sseCopyEventId = 0;
+  sseWriteCopyEventId = 0;
+  rawTotalSize = 0;
+  rawSawStart = false;
+}
+
+// Starts the SoftAP, DNS responder and all three HTTP servers. Filesystem and
+// routes are set up once so repeated cases without a reboot do not register
+// handlers or collected headers twice.
+static bool startServerStack() {
+  if (serverStackRunning) {
+    return true;
+  }
+  static bool routesRegistered = false;
+
+  if (!routesRegistered) {
+    setupFilesystem();
+  }
+
+  WiFi.AP.begin();
+  if (!WiFi.AP.create(ssid, password)) {
+    return false;
+  }
+
+  IPAddress ip = WiFi.AP.localIP();
+
+  if (!routesRegistered) {
+    dnsServer.start(DNS_DEFAULT_PORT, "*", ip);
+
+    const char *kCollectedHeaders[] = {"Proxy-Authorization", "Cookie", "X-Trace", "Content-Length"};
+    const size_t kCollectedCount = sizeof(kCollectedHeaders) / sizeof(kCollectedHeaders[0]);
+    server.collectHeaders(kCollectedHeaders, kCollectedCount);
+    secondaryServer.collectHeaders(kCollectedHeaders, kCollectedCount);
+
+    registerEndpoints();
+    registerHttpClientEndpoints(server, SERVER_PORT);
+    registerHttpClientEndpoints(secondaryServer, SECONDARY_SERVER_PORT);
+    registerDerivedEndpoints();
+    routesRegistered = true;
+  } else {
+    dnsServer.start(DNS_DEFAULT_PORT, "*", ip);
+  }
+
+  server.begin();
+  secondaryServer.begin();
+  derivedServer.begin();
+  serverStackRunning = true;
+
+  Serial.printf("[SERVER] AP ready ip=%s\n", ip.toString().c_str());
+  Serial.println("[SERVER] Server started");
+  return true;
+}
+
+static void stopServerStack() {
+  if (!serverStackRunning) {
+    return;
+  }
+  resetServerCaseState();
+  server.stop();
+  secondaryServer.stop();
+  derivedServer.stop();
+  dnsServer.stop();
+  WiFi.AP.end();
+  serverStackRunning = false;
+}
+
+// Serves one case until the host sends CASE_DONE. Shared by every case name.
+static TestSelectorStatus testServeCase(const char *args) {
+  (void)args;
+  autoRecovered = false;
+  resetServerCaseState();
+  // Keep the credentials so a crash during this case can restore the SoftAP.
+  persistCreds();
+
+  if (!startServerStack()) {
+    clearPersistedCreds();
+    Serial.println("[SERVER] Failed to start AP");
+    testSelectorWaitDone(30000);
+    return TEST_SELECTOR_FAIL;
+  }
+
+  bool done = false;
+  unsigned long start = millis();
+  while ((millis() - start) < 120000UL) {
+    pumpServerOnce();
+    if (testSelectorTryToken("CASE_DONE")) {
+      done = true;
+      break;
+    }
+    delay(1);
+  }
+  if (!done) {
+    Serial.println("[SERVER] Timed out waiting for CASE_DONE");
+  }
+
+  clearPersistedCreds();
+  stopServerStack();
+  return done ? TEST_SELECTOR_PASS : TEST_SELECTOR_FAIL;
+}
+
+void onName(const char *id) {
+  if (id != nullptr && id[0] != '\0') {
+    ssid = id;
+    password = String("PW_") + id;
+  }
+}
+
+TestSelectorStatus onReset() {
+  clearPersistedCreds();
+  autoRecovered = false;
+  stopServerStack();
+  resetServerCaseState();
+  return TEST_SELECTOR_PASS;
+}
+
+static const TestSelectorCase kTestCases[] = {
+  {"stream_text", testServeCase},
+  {"stream_binary", testServeCase},
+  {"stream_explicit_len", testServeCase},
+  {"stream_empty", testServeCase},
+  {"string", testServeCase},
+  {"derived_plain", testServeCase},
+  {"derived_sendp", testServeCase},
+  {"derived_chunked", testServeCase},
+  {"derived_streamfile", testServeCase},
+  {"derived_sendstream", testServeCase},
+  {"derived_sendcontent", testServeCase},
+  {"sse_hold", testServeCase},
+  {"sse_recovery", testServeCase},
+  {"sse_copy_push", testServeCase},
+  {"sse_copy_write", testServeCase},
+  {"sse_legacy", testServeCase},
+  {"httpclient_redirects", testServeCase},
+  {"httpclient_cookie_domain", testServeCase},
+  {"httpclient_cookie_parser", testServeCase},
+  {"auth_bypass", testServeCase},
+  {"digest_auth", testServeCase},
+  {"digest_auth_edges", testServeCase},
+  {"path_traversal", testServeCase},
+  {"header_injection", testServeCase},
+  {"static_root", testServeCase},
+  {"raw_body", testServeCase},
+  {"many_args", testServeCase},
+  {"post_content_length", testServeCase},
+  {"long_uri", testServeCase},
+  {"long_line", testServeCase},
+  {"regex_route", testServeCase},
+  {"slow_line", testServeCase},
+  {"slow_headers", testServeCase},
+  {"upload_null_deref", testServeCase},
+  {"arg_poison", testServeCase},
+  {"arg_flood", testServeCase},
+  {"regex_stack", testServeCase},
+  {"regex_backtrack", testServeCase},
+  {"multipart_eof", testServeCase},
+};
 
 void setup() {
   Serial.begin(115200);
@@ -621,51 +800,39 @@ void setup() {
 
   if (shouldAutoRecover()) {
     prefs.begin("wstest", true);
-    ssid = prefs.getString("ssid", "");
-    password = prefs.getString("pass", "");
+    ssid = prefs.getString("ssid", ssid);
+    password = prefs.getString("pass", password);
     prefs.end();
     Serial.println("[SERVER] Recovering AP after reset");
+    if (startServerStack()) {
+      autoRecovered = true;
+      recoveredAt = millis();
+    }
   } else {
-    Serial.println("[SERVER] Device ready for WiFi credentials");
-    readWiFiCredentials();
-    prefs.begin("wstest", false);
-    prefs.putString("ssid", ssid);
-    prefs.putString("pass", password);
-    prefs.end();
+    clearPersistedCreds();
   }
 
-  setupFilesystem();
-
-  // Start WiFi softAP
-  WiFi.AP.begin();
-  bool ok = WiFi.AP.create(ssid, password);
-  if (!ok) {
-    Serial.println("[SERVER] Failed to start AP");
-    return;
-  }
-
-  IPAddress ip = WiFi.AP.localIP();
-  Serial.printf("[SERVER] AP started IP=%s\n", ip.toString().c_str());
-
-  dnsServer.start(DNS_DEFAULT_PORT, "*", ip);
-
-  const char *kCollectedHeaders[] = {"Proxy-Authorization", "Cookie", "X-Trace", "Content-Length"};
-  const size_t kCollectedCount = sizeof(kCollectedHeaders) / sizeof(kCollectedHeaders[0]);
-  server.collectHeaders(kCollectedHeaders, kCollectedCount);
-  secondaryServer.collectHeaders(kCollectedHeaders, kCollectedCount);
-
-  registerEndpoints();
-  registerHttpClientEndpoints(server, SERVER_PORT);
-  registerHttpClientEndpoints(secondaryServer, SECONDARY_SERVER_PORT);
-  registerDerivedEndpoints();
-
-  server.begin();
-  secondaryServer.begin();
-  derivedServer.begin();
-  Serial.println("[SERVER] Server started");
+  testSelectorPrintReady("server", CONFIG_IDF_TARGET, "none", "", "");
 }
 
 void loop() {
+  if (autoRecovered) {
+    // Keep serving after a crash so the client can read the new boot id.
+    pumpServerOnce();
+    if (testSelectorTryToken("CASE_DONE") || (millis() - recoveredAt) >= 120000UL) {
+      clearPersistedCreds();
+      stopServerStack();
+      autoRecovered = false;
+    }
+  }
+  testSelectorPoll("SERVER", kTestCases, sizeof(kTestCases) / sizeof(kTestCases[0]), onName, onReset);
+  delay(1);
+}
+
+static void pumpServerOnce() {
+  if (!serverStackRunning) {
+    return;
+  }
   server.handleClient();
   secondaryServer.handleClient();
   derivedServer.handleClient();

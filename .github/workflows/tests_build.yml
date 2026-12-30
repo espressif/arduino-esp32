@@ -173,9 +173,9 @@ jobs:
           TEST_CHIP: ${{ inputs.chip }}
         run: |
           if [[ -n "$TEST_SKETCHES" ]]; then
-            bash .github/scripts/tests_build.sh -s "$TEST_SKETCHES" -type "$TEST_TYPE" -t "$TEST_CHIP"
+            bash .github/scripts/tests_build.sh -s "$TEST_SKETCHES" --type "$TEST_TYPE" -t "$TEST_CHIP"
           else
-            bash .github/scripts/tests_build.sh -c -type "$TEST_TYPE" -t "$TEST_CHIP"
+            bash .github/scripts/tests_build.sh --chunk --type "$TEST_TYPE" -t "$TEST_CHIP"
           fi
 
       - name: Mark build complete

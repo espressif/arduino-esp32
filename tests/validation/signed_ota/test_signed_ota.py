@@ -1,28 +1,43 @@
 """
 Hardware validation for signed OTA (tools/bin_signing.py + Update library).
 
-All keys are generated at test runtime — no pre-generated keys in the repo.
-Public keys are sent to the DUT over serial for each test case.
-Each key/hash/scenario combination is reported as a sub-result.
+All keys are generated at test runtime, no pre-generated keys are stored in the repo.
+Each of the 17 cases is an independent pytest test that runs one firmware case on
+the DUT through the selector_dut fixture in tests/conftest.py. The firmware case
+name is the test name without the "test_" prefix. tests/conftest.py sends
+"RUN <case>" before the test body, sends CASE_DONE after it, and checks
+"RESULT <case> PASS|FAIL".
+
+The module-scoped _signed_ota_server fixture generates the 5 key pairs, signs and
+prepares the 17 fw_caseN.bin files, and serves them over HTTP once for the whole
+module. The DUT is flashed once for the first test and reused by the later tests.
+
+Per-test protocol after BEGIN:
+  host: SSID=<ssid>, PASS=<password>, URL=<base url>/<fw_caseN.bin>
+  host: public key PEM lines, then KEY_END
+  DUT:  GOT_KEY len=<n>, then WiFi connected
+  DUT:  OTA update completed successfully! for a valid image, or
+        RSA/ECDSA signature verification failed for a rejected image
 
 Requires WiFi (--wifi-ssid) and LAN access between host and DUT.
-Optional: SIGNED_OTA_CASES=1,3,6,7,12,17 for a minimal critical subset.
 """
 
 from __future__ import annotations
 
 import logging
 import os
+import re
 import shutil
 import socket
 import subprocess
 import sys
 import threading
 import time
+from dataclasses import dataclass
 from http.server import SimpleHTTPRequestHandler
 from pathlib import Path
 from socketserver import ThreadingTCPServer
-from typing import Optional
+from typing import Iterator, Optional
 
 import pytest
 
@@ -59,26 +74,6 @@ CASE_DEFS = [
     (16, "rsa2048", "rsa2048", "sha256", "sha256", True, False, "corrupt_fw"),
     (17, "ecdsa256", "ecdsa256", "sha256", "sha256", False, False, "corrupt_sig"),
 ]
-
-CASE_LABELS = {
-    1: "rsa2048_sha256",
-    2: "rsa3072_sha256",
-    3: "rsa4096_sha256",
-    4: "rsa2048_sha384",
-    5: "rsa2048_sha512",
-    6: "ecdsa256_sha256",
-    7: "ecdsa384_sha256",
-    8: "ecdsa256_sha384",
-    9: "ecdsa256_sha512",
-    10: "ecdsa384_sha384",
-    11: "ecdsa384_sha512",
-    12: "wrong_rsa_key",
-    13: "wrong_ecdsa_key",
-    14: "hash_mismatch_rsa",
-    15: "hash_mismatch_ecdsa",
-    16: "corrupt_firmware",
-    17: "corrupt_signature",
-}
 
 
 # ---------------------------------------------------------------------------
@@ -194,6 +189,7 @@ def _http_handler_class(directory: Path):
 
 
 def _send_pem(dut, pem_path: Path) -> None:
+    """Send a public key PEM line by line, ending with KEY_END. Each PEM line fits the selector line buffer."""
     pem_text = pem_path.read_text().strip()
     for line in pem_text.splitlines():
         dut.write(f"{line}\n")
@@ -201,64 +197,32 @@ def _send_pem(dut, pem_path: Path) -> None:
     dut.write("KEY_END\n")
 
 
-def _run_case(dut, key_dir, case_def):
-    """Drive a single case over serial and assert the expected outcome."""
-    num, sign_key, verify_key, sign_hash, verify_hash, is_rsa, expect_pass, special = case_def
-    filename = f"fw_case{num}.bin"
-    pub_pem = key_dir / f"{verify_key}_pub.pem"
+@dataclass
+class SignedOtaEnv:
+    """Host HTTP server location and key directory shared by all signed_ota tests."""
 
-    dut.expect_exact("READY_FOR_CASE", timeout=30)
-    dut.write(f"{num}\n")
-
-    dut.expect_exact("SEND_KEY_TYPE", timeout=10)
-    dut.write(f"{'RSA' if is_rsa else 'ECDSA'}\n")
-
-    dut.expect_exact("SEND_HASH_TYPE", timeout=10)
-    dut.write(f"{verify_hash.upper()}\n")
-
-    dut.expect_exact("SEND_FILENAME", timeout=10)
-    dut.write(f"{filename}\n")
-
-    dut.expect_exact("SEND_KEY", timeout=10)
-    _send_pem(dut, pub_pem)
-    dut.expect("GOT_KEY", timeout=10)
-
-    match = dut.expect([f"CASE_END {num} PASS", f"CASE_END {num} FAIL"], timeout=300)
-    got_pass = b"PASS" in match.group()
-
-    if expect_pass:
-        assert got_pass, f"Case {num} expected PASS but got FAIL"
-    else:
-        assert not got_pass, f"Case {num} expected FAIL but got PASS"
+    base_url: str
+    key_dir: Path
 
 
-# ---------------------------------------------------------------------------
-# Test function — one pytest item, sub-results recorded via record_property
-# ---------------------------------------------------------------------------
-
-
-def test_signed_ota(dut, wifi_ssid, wifi_pass, tmp_path, request, record_property) -> None:
-    if not wifi_ssid:
-        pytest.fail("WiFi SSID is required. Pass --wifi-ssid.")
-
+@pytest.fixture(scope="module")
+def _signed_ota_server(request, tmp_path_factory) -> Iterator[SignedOtaEnv]:
+    """Generate keys and signed images once, and serve them over HTTP for the whole module."""
     bd = _build_dir_from_config(request.config)
     if bd is None:
         pytest.fail("Missing --build-dir (run via tests_run.sh).")
-
     if not BIN_SIGNING.is_file():
         pytest.fail(f"bin_signing.py not found at {BIN_SIGNING}")
 
-    cases = list(CASE_DEFS)
-
-    payload = _find_payload_bin(bd)
-    key_dir = tmp_path / "keys"
-    http_dir = tmp_path / "http"
+    work_dir = tmp_path_factory.mktemp("signed_ota")
+    key_dir = work_dir / "keys"
+    http_dir = work_dir / "http"
 
     LOGGER.info("Generating keys...")
     _generate_keys(key_dir)
 
     LOGGER.info("Preparing signed artifacts...")
-    _prepare_artifacts(payload, key_dir, http_dir, cases)
+    _prepare_artifacts(_find_payload_bin(bd), key_dir, http_dir, list(CASE_DEFS))
 
     host = _lan_ip()
     port = 8765
@@ -283,42 +247,319 @@ def test_signed_ota(dut, wifi_ssid, wifi_pass, tmp_path, request, record_propert
     LOGGER.info("HTTP server at %s serving %s", base_url, http_dir)
 
     try:
-        dut.expect_exact("Device ready for signed OTA test", timeout=120)
-        dut.expect_exact("Send SSID:", timeout=30)
-        dut.write(f"{wifi_ssid}\n")
-        dut.expect_exact("Send Password:", timeout=30)
-        dut.write(f"{wifi_pass or ''}\n")
-        dut.expect_exact(f"SSID: {wifi_ssid}", timeout=30)
-        dut.expect_exact(f"Password: {wifi_pass or ''}", timeout=30)
-        dut.expect("WiFi connected", timeout=90)
-        dut.expect_exact("Send HTTP server base URL", timeout=30)
-        dut.write(f"{base_url}\n")
-        dut.expect_exact(f"Server base: {base_url}", timeout=30)
-
-        passed = []
-        failed = []
-
-        for case_def in cases:
-            num = case_def[0]
-            label = CASE_LABELS.get(num, f"case{num}")
-            LOGGER.info("Running case %d (%s)", num, label)
-            try:
-                _run_case(dut, key_dir, case_def)
-                passed.append(label)
-                record_property(f"case_{label}", "PASS")
-                LOGGER.info("PASSED: case %d (%s)", num, label)
-            except Exception as e:
-                failed.append((label, str(e)))
-                record_property(f"case_{label}", f"FAIL: {e}")
-                LOGGER.error("FAILED: case %d (%s): %s", num, label, e)
-
-        summary = f"{len(passed)} passed, {len(failed)} failed out of {len(cases)}"
-        LOGGER.info("Summary: %s", summary)
-        record_property("summary", summary)
-
-        if failed:
-            lines = [f"  {lbl}: {err}" for lbl, err in failed]
-            pytest.fail(f"{len(failed)} case(s) failed:\n" + "\n".join(lines))
+        yield SignedOtaEnv(base_url=base_url, key_dir=key_dir)
     finally:
         server.shutdown()
         server.server_close()
+        thread.join(timeout=5)
+
+
+class _RedactedWifiCreds:
+    """Wi-Fi credentials whose repr and str never show the SSID or password.
+
+    pytest prints fixture values with repr() in failure tracebacks, also with
+    --showlocals, so tests receive this wrapper instead of the plain strings.
+    """
+
+    __slots__ = ("ssid", "password")
+
+    def __init__(self, ssid, password) -> None:
+        self.ssid = ssid
+        self.password = password
+
+    def __repr__(self) -> str:
+        return "<WifiCreds redacted>"
+
+    __str__ = __repr__
+
+
+@pytest.fixture
+def _signed_ota_wifi_creds(wifi_ssid, wifi_pass) -> _RedactedWifiCreds:
+    """Wrap the wifi_ssid and wifi_pass fixtures so tracebacks never print them."""
+    __tracebackhide__ = True
+    return _RedactedWifiCreds(wifi_ssid, wifi_pass)
+
+
+def _send_case_inputs(selector_dut, creds: _RedactedWifiCreds, url: str, pem_path: Path) -> None:
+    """Check the SSID, then send SSID, password, URL, and the verification public key.
+
+    Hidden from tracebacks so a failure while writing cannot expose the credentials.
+    """
+    __tracebackhide__ = True
+    if not creds.ssid:
+        pytest.fail("WiFi SSID is required. Pass --wifi-ssid.")
+    selector_dut.write(f"SSID={creds.ssid}\n")
+    selector_dut.write(f"PASS={creds.password or ''}\n")
+    selector_dut.write(f"URL={url}\n")
+    _send_pem(selector_dut, pem_path)
+
+
+def _run_signed_ota_case(
+    selector_dut,
+    signed_ota_env: SignedOtaEnv,
+    wifi_creds: _RedactedWifiCreds,
+    filename: str,
+    verify_key: str,
+    *,
+    is_rsa: bool,
+    expect_pass: bool,
+) -> None:
+    """Send the case inputs to the DUT and assert the expected OTA outcome.
+
+    A valid case must print "OTA update completed successfully!". A negative case
+    must print the signature verification failure of its algorithm, so a
+    transport, Wi-Fi, or setup error never counts as an expected rejection.
+    """
+    _send_case_inputs(
+        selector_dut,
+        wifi_creds,
+        f"{signed_ota_env.base_url}/{filename}",
+        signed_ota_env.key_dir / f"{verify_key}_pub.pem",
+    )
+
+    selector_dut.expect(r"GOT_KEY len=\d+", timeout=15)
+    wifi = selector_dut.expect(r"(WiFi connected|WiFi connection timeout)", timeout=120)
+    assert b"WiFi connected" in wifi.group(0), f"DUT did not connect to WiFi: {wifi.group(0)!r}"
+
+    if expect_pass:
+        outcome = (
+            r"(OTA update completed successfully!|HTTP begin failed|HTTP GET failed[^\r\n]*|Content too small"
+            r"|Incomplete download:[^\r\n]*|Update\.(?:begin|write|end) failed[^\r\n]*"
+            r"|Failed to install signature verification)"
+        )
+        m = selector_dut.expect(outcome, timeout=300)
+        assert b"OTA update completed successfully!" in m.group(0), f"OTA update did not succeed: {m.group(0)!r}"
+    else:
+        expected_msg = "RSA signature verification failed" if is_rsa else "ECDSA signature verification failed"
+        outcome = (
+            rf"({re.escape(expected_msg)}|OTA update completed successfully!|Unexpected OTA success[^\r\n]*"
+            r"|HTTP begin failed|HTTP GET failed[^\r\n]*|Content too small|Incomplete download:[^\r\n]*"
+            r"|Update\.(?:begin|write) failed[^\r\n]*|Failed to install signature verification"
+            # A signature rejection prints "Update.end failed: Signature Verification Failed"
+            # before the verification failure line, so only other end errors match here.
+            # The line end is required so a partial line cannot defeat the lookahead.
+            r"|Update\.end failed: (?!Signature Verification Failed)[^\r\n]+[\r\n])"
+        )
+        m = selector_dut.expect(outcome, timeout=300)
+        assert expected_msg.encode() in m.group(0), f"expected '{expected_msg}', got {m.group(0)!r}"
+
+
+# ---------------------------------------------------------------------------
+# Valid signatures (cases 1 to 11)
+# ---------------------------------------------------------------------------
+
+
+def test_rsa2048_sha256(selector_dut, _signed_ota_server, _signed_ota_wifi_creds) -> None:
+    _run_signed_ota_case(
+        selector_dut,
+        _signed_ota_server,
+        _signed_ota_wifi_creds,
+        "fw_case1.bin",
+        "rsa2048",
+        is_rsa=True,
+        expect_pass=True,
+    )
+
+
+def test_rsa3072_sha256(selector_dut, _signed_ota_server, _signed_ota_wifi_creds) -> None:
+    _run_signed_ota_case(
+        selector_dut,
+        _signed_ota_server,
+        _signed_ota_wifi_creds,
+        "fw_case2.bin",
+        "rsa3072",
+        is_rsa=True,
+        expect_pass=True,
+    )
+
+
+def test_rsa4096_sha256(selector_dut, _signed_ota_server, _signed_ota_wifi_creds) -> None:
+    _run_signed_ota_case(
+        selector_dut,
+        _signed_ota_server,
+        _signed_ota_wifi_creds,
+        "fw_case3.bin",
+        "rsa4096",
+        is_rsa=True,
+        expect_pass=True,
+    )
+
+
+def test_rsa2048_sha384(selector_dut, _signed_ota_server, _signed_ota_wifi_creds) -> None:
+    _run_signed_ota_case(
+        selector_dut,
+        _signed_ota_server,
+        _signed_ota_wifi_creds,
+        "fw_case4.bin",
+        "rsa2048",
+        is_rsa=True,
+        expect_pass=True,
+    )
+
+
+def test_rsa2048_sha512(selector_dut, _signed_ota_server, _signed_ota_wifi_creds) -> None:
+    _run_signed_ota_case(
+        selector_dut,
+        _signed_ota_server,
+        _signed_ota_wifi_creds,
+        "fw_case5.bin",
+        "rsa2048",
+        is_rsa=True,
+        expect_pass=True,
+    )
+
+
+def test_ecdsa256_sha256(selector_dut, _signed_ota_server, _signed_ota_wifi_creds) -> None:
+    _run_signed_ota_case(
+        selector_dut,
+        _signed_ota_server,
+        _signed_ota_wifi_creds,
+        "fw_case6.bin",
+        "ecdsa256",
+        is_rsa=False,
+        expect_pass=True,
+    )
+
+
+def test_ecdsa384_sha256(selector_dut, _signed_ota_server, _signed_ota_wifi_creds) -> None:
+    _run_signed_ota_case(
+        selector_dut,
+        _signed_ota_server,
+        _signed_ota_wifi_creds,
+        "fw_case7.bin",
+        "ecdsa384",
+        is_rsa=False,
+        expect_pass=True,
+    )
+
+
+def test_ecdsa256_sha384(selector_dut, _signed_ota_server, _signed_ota_wifi_creds) -> None:
+    _run_signed_ota_case(
+        selector_dut,
+        _signed_ota_server,
+        _signed_ota_wifi_creds,
+        "fw_case8.bin",
+        "ecdsa256",
+        is_rsa=False,
+        expect_pass=True,
+    )
+
+
+def test_ecdsa256_sha512(selector_dut, _signed_ota_server, _signed_ota_wifi_creds) -> None:
+    _run_signed_ota_case(
+        selector_dut,
+        _signed_ota_server,
+        _signed_ota_wifi_creds,
+        "fw_case9.bin",
+        "ecdsa256",
+        is_rsa=False,
+        expect_pass=True,
+    )
+
+
+def test_ecdsa384_sha384(selector_dut, _signed_ota_server, _signed_ota_wifi_creds) -> None:
+    _run_signed_ota_case(
+        selector_dut,
+        _signed_ota_server,
+        _signed_ota_wifi_creds,
+        "fw_case10.bin",
+        "ecdsa384",
+        is_rsa=False,
+        expect_pass=True,
+    )
+
+
+def test_ecdsa384_sha512(selector_dut, _signed_ota_server, _signed_ota_wifi_creds) -> None:
+    _run_signed_ota_case(
+        selector_dut,
+        _signed_ota_server,
+        _signed_ota_wifi_creds,
+        "fw_case11.bin",
+        "ecdsa384",
+        is_rsa=False,
+        expect_pass=True,
+    )
+
+
+# ---------------------------------------------------------------------------
+# Rejected signatures (cases 12 to 17). Each passes only when the DUT reports
+# the signature verification failure of its algorithm.
+# ---------------------------------------------------------------------------
+
+
+def test_wrong_rsa_key(selector_dut, _signed_ota_server, _signed_ota_wifi_creds) -> None:
+    """Signed with RSA-2048, verified with the RSA-3072 public key."""
+    _run_signed_ota_case(
+        selector_dut,
+        _signed_ota_server,
+        _signed_ota_wifi_creds,
+        "fw_case12.bin",
+        "rsa3072",
+        is_rsa=True,
+        expect_pass=False,
+    )
+
+
+def test_wrong_ecdsa_key(selector_dut, _signed_ota_server, _signed_ota_wifi_creds) -> None:
+    """Signed with ECDSA-P256, verified with the ECDSA-P384 public key."""
+    _run_signed_ota_case(
+        selector_dut,
+        _signed_ota_server,
+        _signed_ota_wifi_creds,
+        "fw_case13.bin",
+        "ecdsa384",
+        is_rsa=False,
+        expect_pass=False,
+    )
+
+
+def test_hash_mismatch_rsa(selector_dut, _signed_ota_server, _signed_ota_wifi_creds) -> None:
+    """RSA image signed with SHA-256, verified as SHA-384."""
+    _run_signed_ota_case(
+        selector_dut,
+        _signed_ota_server,
+        _signed_ota_wifi_creds,
+        "fw_case14.bin",
+        "rsa2048",
+        is_rsa=True,
+        expect_pass=False,
+    )
+
+
+def test_hash_mismatch_ecdsa(selector_dut, _signed_ota_server, _signed_ota_wifi_creds) -> None:
+    """ECDSA image signed with SHA-256, verified as SHA-384."""
+    _run_signed_ota_case(
+        selector_dut,
+        _signed_ota_server,
+        _signed_ota_wifi_creds,
+        "fw_case15.bin",
+        "ecdsa256",
+        is_rsa=False,
+        expect_pass=False,
+    )
+
+
+def test_corrupt_firmware(selector_dut, _signed_ota_server, _signed_ota_wifi_creds) -> None:
+    """RSA image with one byte flipped in the firmware body."""
+    _run_signed_ota_case(
+        selector_dut,
+        _signed_ota_server,
+        _signed_ota_wifi_creds,
+        "fw_case16.bin",
+        "rsa2048",
+        is_rsa=True,
+        expect_pass=False,
+    )
+
+
+def test_corrupt_signature(selector_dut, _signed_ota_server, _signed_ota_wifi_creds) -> None:
+    """ECDSA image with one byte flipped in the signature block."""
+    _run_signed_ota_case(
+        selector_dut,
+        _signed_ota_server,
+        _signed_ota_wifi_creds,
+        "fw_case17.bin",
+        "ecdsa256",
+        is_rsa=False,
+        expect_pass=False,
+    )

@@ -556,7 +556,7 @@ To build all tests (chunk build):
 
 .. code-block:: bash
 
-    ./.github/scripts/tests_build.sh -c -type validation -t esp32 -i 0 -m 1
+    ./.github/scripts/tests_build.sh --chunk --type validation -t esp32 --chunk-index 0 --chunk-max 1
 
 The build output will be stored in a nested layout:
 
@@ -609,7 +609,7 @@ To run all tests (chunk run):
 
 .. code-block:: bash
 
-    ./.github/scripts/tests_run.sh -c -type validation -t esp32 -i 0 -m 1
+    ./.github/scripts/tests_run.sh --chunk --type validation -t esp32 --chunk-index 0 --chunk-max 1
 
 .. note::
 

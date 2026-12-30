@@ -7,6 +7,7 @@ on:
       - .github/workflows/tests*.yml
       - .gitlab-ci.yml
       - .gitlab/**
+      - 'tests/conftest.py'
   push:
     branches: [master]
     paths:
@@ -14,6 +15,7 @@ on:
       - .github/workflows/tests*.yml
       - .gitlab-ci.yml
       - .gitlab/**
+      - 'tests/conftest.py'
   workflow_dispatch:
 
 permissions:
@@ -37,4 +39,6 @@ jobs:
           python -m pytest -q \
             .github/scripts/ci_testing/test_hardware_pipeline.py \
             .github/scripts/ci_testing/test_generate_missing_junits.py \
-            .github/scripts/ci_testing/test_runtime_metadata.py
+            .github/scripts/ci_testing/test_runtime_metadata.py \
+            .github/scripts/ci_testing/test_tests_scripts_flags.py \
+            .github/scripts/ci_testing/test_selector_conftest.py

@@ -348,6 +348,7 @@ def test_hardware_erase_and_monitor_share_a_port(tmp_path, config, port, erase_r
     test_dir = tmp_path / "tests/validation/hil_sample"
     test_dir.mkdir(parents=True)
     (test_dir / "hil_sample.ino").touch()
+    (test_dir / "test_hil_sample.py").touch()
     binaries_root = tmp_path / ("job/hw-test-binaries" if isolated_binaries else ".arduino/tests")
     build = binaries_root / "esp32c5/hil_sample/build.tmp"
     build.mkdir(parents=True)
@@ -760,6 +761,7 @@ def test_tests_run_skips_ineligible_fqbn_without_running_pytest(tmp_path):
     test_dir = tmp_path / "tests/validation/hil_sample"
     test_dir.mkdir(parents=True)
     (test_dir / "hil_sample.ino").touch()
+    (test_dir / "test_hil_sample.py").touch()
     (test_dir / "ci.yml").write_text(
         'requires: ["CONFIG_SPIRAM=y"]\nfqbn:\n  esp32c3:\n    - "PSRAM=disabled"\n    - "PSRAM=opi"\n'
     )

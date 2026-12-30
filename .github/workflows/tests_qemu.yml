@@ -124,7 +124,7 @@ jobs:
 
       - name: Run Tests
         if: ${{ steps.check-tests.outputs.enabled == 'true' }}
-        run: QEMU_PATH="${{ env.QEMU_INSTALL_PATH }}" bash .github/scripts/tests_run.sh -c -type ${{inputs.type}} -t ${{inputs.chip}} -i 0 -m 1 -Q
+        run: QEMU_PATH="${{ env.QEMU_INSTALL_PATH }}" bash .github/scripts/tests_run.sh --chunk --type ${{inputs.type}} -t ${{inputs.chip}} --chunk-index 0 --chunk-max 1 -Q
 
       - name: Upload ${{ inputs.chip }} ${{ inputs.type }} QEMU results as cache
         uses: actions/cache/save@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6.1.0

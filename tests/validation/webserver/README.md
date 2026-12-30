@@ -84,7 +84,7 @@ The checks above introduce bounds on request size and shape. These cases pin dow
 | `long_uri` | A ~900 byte query string is served normally, while an over-long request-target is answered with `414` instead of a dropped connection. |
 | `regex_route` | A `UriRegex` route still matches a normal-length path, including one with nested quantifiers. |
 
-The limits are compile-time configurable: `WEBSERVER_MAX_URI_LEN`, `WEBSERVER_MAX_QUERY_ARGS`, `WEBSERVER_MAX_LINE_LEN`, `WEBSERVER_MAX_POST_ARG_LEN`, `WEBSERVER_MAX_MULTIPART_SKIP_LINES`, `WEBSERVER_MAX_LINE_WAIT`, `WEBSERVER_MAX_HEADER_WAIT`, `WEBSERVER_DIGEST_NONCE_TTL`, `WEBSERVER_MAX_REGEX_URI_LEN` and `WEBSERVER_MAX_BACKREF_REGEX_URI_LEN`. Digest authentication itself can be removed from the build with `WEBSERVER_DIGEST_AUTH=0`; the default is `1`.
+The limits are compile-time configurable: `WEBSERVER_MAX_URI_LEN`, `WEBSERVER_MAX_QUERY_ARGS`, `WEBSERVER_MAX_LINE_LEN`, `WEBSERVER_MAX_POST_ARG_LEN`, `WEBSERVER_MAX_MULTIPART_SKIP_LINES`, `WEBSERVER_MAX_LINE_WAIT`, `WEBSERVER_MAX_HEADER_WAIT`, `WEBSERVER_DIGEST_NONCE_TTL`, `WEBSERVER_MAX_REGEX_URI_LEN` and `WEBSERVER_MAX_BACKREF_REGEX_URI_LEN`. Digest authentication itself can be removed from the build with `WEBSERVER_DIGEST_AUTH=0`. The default is `1`.
 
 ## Requirements
 
@@ -93,14 +93,41 @@ The limits are compile-time configurable: `WEBSERVER_MAX_URI_LEN`, `WEBSERVER_MA
 - **CI Runner**: `two_duts`
 - **SoC Config**: `CONFIG_SOC_WIFI_SUPPORTED=y`
 
-## Serial Protocol
+## Test Functions
 
-1. Both devices print `Device ready for Wi-Fi credentials`
-2. pytest generates unique SSID/password, sends to server first
-3. Server starts softAP and WebServer, prints its IP
-4. pytest sends SSID, password, and server IP to client
-5. Client connects to AP, then runs all HTTP test cases sequentially
-6. Client prints `PASS`/`FAIL` for each test and `All tests passed` at the end
+Each case below is one independent pytest test in `test_webserver.py`, named `test_<case>`, for example `test_stream_text` runs the `stream_text` case. Every test sets up the SoftAP link again and runs only its own case, so a crash in one case does not hide the result of the others.
+
+## Selector Lifecycle
+
+Both sketches use `tests/validation/common/test_selector.h`. Each test requests the `server` and `client` fixtures from `tests/conftest.py`, which drive this lifecycle:
+
+1. Both DUTs print `BOOT_READY`.
+2. The host sends `NAME WS_<suffix>` to both DUTs, where the suffix is `CI_JOB_ID` or a random 4-character string. Both DUTs derive the SoftAP SSID and password from this name, so parallel jobs on shared air space use different SoftAPs.
+3. The host sends `RESET` and both DUTs answer `OK RESET`.
+4. The host sends `RUN <case>` and both DUTs answer `BEGIN <case>`.
+5. The test body waits for `[SERVER] AP ready ip=<ip>`, sends `SERVER_IP=<ip>` to the client, and waits for `[CLIENT] Connected IP=<ip>`. A `[CLIENT] WiFi setup failed: <reason>` line fails the test.
+6. The test body waits for `[CLIENT] PASS <case>` or `[CLIENT] FAIL <case>`. For the `derived_*` cases it first reads `[CLIENT] RESULT <case> len=<n>`, and after a client PASS it reads `[SERVER] STATS <case> bytes=... writes=... reads=... closes=...` and checks that the byte count equals the client length and that writes, reads, and closes are all above zero.
+7. After the test body, the host always sends `CASE_DONE` to both DUTs. When the body passed, both DUTs must then print `RESULT <case> PASS`.
+
+A `[CLIENT] FAIL` line fails the test body right away, so the `RESULT` check is skipped. This matters when a case crashes the server, because the client then reports the crash through a changed server `bootId`.
+
+## Crash Auto-Recovery
+
+Some cases crash or hang the server on a vulnerable build. When the server comes back from a panic or watchdog reset during a case, it restores the SoftAP and finishes the case as failed. After any other reset, including the USB and software resets used between tests, it clears the saved test state and starts fresh with `BOOT_READY`. A selective run can therefore start with any case.
+
+## Flash Once
+
+Because the tests request `server` and `client`, both DUTs are flashed only for the first test of the run. Later tests reuse the flashed firmware and rely on the reset between tests. A test marked `@pytest.mark.always_flash` is flashed again.
+
+## Running a Subset
+
+Use `-k` to select tests, for example:
+
+```bash
+.github/scripts/tests_run.sh -s webserver -t esp32 --pytest-args -k "derived or auth_bypass"
+```
+
+With `--skip-autoflash`, the run uses the firmware already on both boards.
 
 ## Notes
 

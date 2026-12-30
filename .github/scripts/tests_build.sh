@@ -7,8 +7,8 @@ source "${SCRIPTS_DIR_CONFIG}/socs_config.sh"
 
 USAGE="
 USAGE:
-    ${0} -c -type <test_type> <chunk_build_opts>
-        Example: ${0} -c -type validation -t esp32 -i 0 -m 15
+    ${0} --chunk --type <test_type> <chunk_opts>
+        Example: ${0} --chunk --type validation -t esp32 --chunk-index 0 --chunk-max 15
     ${0} -s sketch_name <build_opts>
         Example: ${0} -s hello_world -t esp32
     ${0} -s sketch1,sketch2 -t target1,target2
@@ -18,7 +18,7 @@ USAGE:
         Mixed-target multi-DUT: device0 built for esp32s31, device1 for esp32c6.
         Binaries stay under ~/.arduino/tests/<soc>/... by default (same as comma builds).
         Pipe is only valid for multi-device tests.
-    ${0} -clean
+    ${0} --clean
         Remove build and test generated files
 
     Options:
@@ -33,6 +33,10 @@ USAGE:
         -d <level>      Build with DebugLevel=<level> (e.g. verbose). Merges on
                         top of target defaults and ci.yml fqbn_append.
         --arduino-cli   Use arduino-cli for compilation instead of arduino_cmake.py
+        --chunk         Build all sketches in the test folder (chunk mode)
+        --chunk-index <n>
+                        0-based index of the chunk to build (default: 0)
+        --chunk-max <n> Number of chunks to split the sketches into (default: 1)
 
     If no -t target is specified, builds for all BUILD_TEST_TARGETS
     If no -s sketch is specified, builds all sketches (chunk mode)
@@ -260,17 +264,44 @@ SCRIPTS_DIR="./.github/scripts"
 BUILD_CMD=""
 
 chunk_build=0
+chunk_index=0
+chunk_max=1
 
 # Parse only the options this script acts on; everything else is collected and
 # forwarded to sketch_utils.sh in order. That way flags this script knows
-# nothing about (-o, -d, -fa, -i, -m, -prefs=...) still reach the builder, and
+# nothing about (-o, -d, -fa, -prefs=...) still reach the builder, and
 # a flag placed before -s/-t can no longer abort parsing and silently build
 # everything.
 passthrough_args=()
 while [ -n "$1" ]; do
     case $1 in
-    -c )
+    --chunk )
         chunk_build=1
+        ;;
+    --chunk-index | --chunk-max )
+        chunk_opt=$1
+        shift
+        if [ -z "$1" ]; then
+            echo "ERROR: $chunk_opt requires a number"
+            exit 1
+        fi
+        case "$1" in
+            *[!0-9]*)
+                echo "ERROR: $chunk_opt requires a number, got '$1'"
+                exit 1
+                ;;
+        esac
+        if [ "$chunk_opt" == "--chunk-index" ]; then
+            chunk_index=$1
+        else
+            chunk_max=$1
+        fi
+        ;;
+    -c | -i | -m )
+        # Removed chunk flags. They would otherwise be passed on to the
+        # builder and silently ignored or misread.
+        echo "ERROR: $1 was removed, use --chunk, --chunk-index <n> and --chunk-max <n>"
+        exit 1
         ;;
     -s )
         shift
@@ -284,13 +315,23 @@ while [ -n "$1" ]; do
         echo "$USAGE"
         exit 0
         ;;
-    -type )
+    --type )
         shift
+        if [ $# -eq 0 ] || [ -z "$1" ]; then
+            echo "ERROR: --type requires a test type (e.g. validation)"
+            exit 1
+        fi
         test_type=$1
         ;;
-    -clean )
+    --clean )
         clean
         exit 0
+        ;;
+    -type | -clean )
+        # Removed single-dash long flags. Unknown options are forwarded to the
+        # builder, so fail here instead of building the wrong selection.
+        echo "ERROR: $1 was removed, use -${1}"
+        exit 1
         ;;
     --arduino-cli )
         use_arduino_cli=1
@@ -402,7 +443,8 @@ for current_target in "${targets_to_build[@]}"; do
         # Now build regular (non-multi-device) tests using chunk_build
         local_args=("${args[@]}")
         BUILD_CMD="${SKETCH_UTILS} chunk_build"
-        local_args+=("-p" "$test_folder" "-i" "0" "-m" "1" "-t" "$current_target")
+        # sketch_utils.sh chunk_build still takes the slice as -i and -m.
+        local_args+=("-p" "$test_folder" "-i" "$chunk_index" "-m" "$chunk_max" "-t" "$current_target")
         ${BUILD_CMD} "${local_args[@]}" "$@"
         regular_error=$?
 
