@@ -591,8 +591,8 @@ static void flushTXBuffer(const uint8_t *buffer, size_t size) {
     // now add the new data that fits into the ring buffer
     uint8_t *bptr = (uint8_t *)buffer;
     if (size >= ringbufferLength) {
-      size = ringbufferLength;
       bptr = (uint8_t *)buffer + (size - ringbufferLength);
+      size = ringbufferLength;
     }
     if (xRingbufferSend(tx_ring_buf, (void *)bptr, size, 0) != pdTRUE) {
       return;
