@@ -27,12 +27,12 @@
 #define CBUF_MUTEX_UNLOCK()
 #define CBUF_MUTEX_DELETE()
 #else
-#define CBUF_MUTEX_CREATE()            \
-  if (_lock == NULL) {                 \
-    _lock = xSemaphoreCreateMutex();   \
-    if (_lock == NULL) {               \
-      log_e("failed to create mutex"); \
-    }                                  \
+#define CBUF_MUTEX_CREATE()                   \
+  if (_lock == NULL) {                        \
+    _lock = xSemaphoreCreateRecursiveMutex(); \
+    if (_lock == NULL) {                      \
+      log_e("failed to create mutex");        \
+    }                                         \
   }
 #define CBUF_MUTEX_LOCK()                          \
   if (_lock != NULL) {                             \
@@ -76,6 +76,7 @@ size_t cbuf::resize(size_t newSize) {
   CBUF_MUTEX_LOCK();
   size_t _size = size();
   if (newSize == _size) {
+    CBUF_MUTEX_UNLOCK();
     return _size;
   }
 
