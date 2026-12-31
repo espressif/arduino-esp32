@@ -163,6 +163,23 @@ bool MatterThermostat::begin(ControlSequenceOfOperation_t _controlSequence, Ther
 
   setEndPointId(endpoint::get_id(endpoint));
 
+  // SystemMode and the setpoints are nonvolatile: after a restart, create() loads the stored
+  // values instead of the defaults above. Take over what the attribute store holds.
+  esp_matter_attr_val_t storedVal = esp_matter_invalid(NULL);
+  if (getAttributeVal(Thermostat::Id, Thermostat::Attributes::SystemMode::Id, &storedVal)) {
+    currentMode = (ThermostatMode_t)storedVal.val.u8;
+  }
+  // each setpoint attribute exists only with its feature
+  const uint32_t featureFlags = thermostat_config.thermostat.feature_flags;
+  if ((featureFlags & esp_matter::cluster::thermostat::feature::cooling::get_id())
+      && getAttributeVal(Thermostat::Id, Thermostat::Attributes::OccupiedCoolingSetpoint::Id, &storedVal)) {
+    coolingSetpointTemperature = storedVal.val.i16;
+  }
+  if ((featureFlags & esp_matter::cluster::thermostat::feature::heating::get_id())
+      && getAttributeVal(Thermostat::Id, Thermostat::Attributes::OccupiedHeatingSetpoint::Id, &storedVal)) {
+    heatingSetpointTemperature = storedVal.val.i16;
+  }
+
   log_i("Thermostat created with endpoint_id %u", getEndPointId());
 
   started = true;
