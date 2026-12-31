@@ -455,6 +455,7 @@ public:
    * @param message Attribute set message from the stack.
    */
   virtual void zbAttributeSet(const ezb_zcl_set_attr_value_message_t *message) {};
+
   /**
    * @brief Handle a ZCL attribute read response. Override in derived endpoints.
    * @param cluster_id Cluster of the attribute.
@@ -559,6 +560,20 @@ public:
    * @param message Enroll response.
    */
   virtual void zbIASZoneEnrollResponse(const ezb_zcl_ias_zone_enroll_rsp_message_t *message) {};
+  /**
+   * @brief Handle a new Thermostat heat or cool setpoint. Override in derived endpoints.
+   *
+   * Called for SetpointRaiseOrLower and for a weekly-schedule transition, before the stack writes the attribute.
+   *
+   * @param mode Which setpoint changed. See ezb_zcl_thermostat_setpoint_mode_t (heat, cool, or both).
+   * @param heat_centi Heating setpoint in 0.01°C (2100 is 21.00°C).
+   * @param cool_centi Cooling setpoint in 0.01°C (2100 is 21.00°C).
+   */
+  virtual void zbThermostatSetpoint(uint8_t mode, int16_t heat_centi, int16_t cool_centi) {
+    (void)mode;
+    (void)heat_centi;
+    (void)cool_centi;
+  };
   /**
    * @brief Handle a default response (implemented in the base class).
    * @param message Default response message.
