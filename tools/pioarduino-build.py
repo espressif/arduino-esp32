@@ -65,6 +65,30 @@ def get_partition_table_csv(variants_dir):
     return variant_partitions if isfile(env.subst(variant_partitions)) else join(fwpartitions_dir, "default.csv")
 
 
+def get_boot_app0_offset(partitions_csv):
+    """Return the flash offset for boot_app0.bin, or None if the partition table has no otadata partition"""
+    custom_offset = board_config.get("upload.arduino.boot_app0", "")
+    if custom_offset:
+        return custom_offset
+
+    # Use the same parser that generates partitions.bin, so that both always agree on the offsets
+    spec = importlib.util.spec_from_file_location("gen_esp32part", join(FRAMEWORK_DIR, "tools", "gen_esp32part.py"))
+    gen_esp32part = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gen_esp32part)
+    gen_esp32part.quiet = True
+    gen_esp32part.offset_part_table = 0x8000  # default of gen_esp32part.py
+
+    try:
+        with open(partitions_csv, "rb") as f:
+            table, _ = gen_esp32part.PartitionTable.from_file(f)
+    except (OSError, ValueError, gen_esp32part.InputError):
+        # Missing or invalid table. The build reports it when it generates partitions.bin
+        return "0xe000"
+
+    otadata = next(table.find_by_type("data", "ota"), None)
+    return hex(otadata.offset) if otadata else None
+
+
 def get_bootloader_image(variants_dir):
     bootloader_image_file = "bootloader.bin"
     if partitions_name.endswith("tinyuf2.csv"):
@@ -223,6 +247,9 @@ env.Prepend(LIBS=libs)
 # Process framework extra images
 #
 
+partitions_csv = get_partition_table_csv(variants_dir)
+boot_app0_offset = get_boot_app0_offset(env.subst(partitions_csv))
+
 env.Append(
     ELF2BINFLAGS=["--elf-sha256-offset", "0xb0"],
     LIBSOURCE_DIRS=[join(FRAMEWORK_DIR, "libraries")],
@@ -239,11 +266,9 @@ env.Append(
             board_config.get("upload.arduino.partitions_bin", "0x8000"),
             join(env.subst("$BUILD_DIR"), "partitions.bin"),
         ),
-        (
-            board_config.get("upload.arduino.boot_app0", "0xe000"),
-            join(FRAMEWORK_DIR, "tools", "partitions", "boot_app0.bin"),
-        ),
     ]
+    # boot_app0.bin initializes the otadata partition. Without one, it would overwrite unrelated data
+    + ([(boot_app0_offset, join(FRAMEWORK_DIR, "tools", "partitions", "boot_app0.bin"))] if boot_app0_offset else [])
     + [(offset, join(FRAMEWORK_DIR, img)) for offset, img in board_config.get("upload.arduino.flash_extra_images", [])],
 )
 
@@ -255,7 +280,7 @@ if partitions_name.endswith("tinyuf2.csv") or board_config.get("upload.arduino.t
 # Generate partition table
 #
 
-env.Replace(PARTITIONS_TABLE_CSV=get_partition_table_csv(variants_dir))
+env.Replace(PARTITIONS_TABLE_CSV=partitions_csv)
 
 partition_table = env.Command(
     join("$BUILD_DIR", "partitions.bin"),
