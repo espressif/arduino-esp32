@@ -18,35 +18,43 @@
                         "ram_percentage": 13
                         }]
                 },
-{"name": "libraries/ESP32/examples/AnalogOut/LEDCFade",
+{"name": "libraries/Console/examples/ConsoleSysInfo",
                 "sizes": [{
-                        "flash_bytes": 314431,
-                        "flash_percentage": 10,
-                        "ram_bytes": 23524,
+                        "flash_bytes": 341349,
+                        "flash_percentage": 11,
+                        "ram_bytes": 23448,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/FreeRTOS/Semaphore",
+{"name": "libraries/ESP32/examples/FreeRTOS/Queue",
                 "sizes": [{
-                        "flash_bytes": 301905,
+                        "flash_bytes": 302529,
                         "flash_percentage": 10,
                         "ram_bytes": 23304,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/ResetReason/ResetReason",
+{"name": "libraries/ESP32/examples/HFP_HCI_Audio",
                 "sizes": [{
-                        "flash_bytes": 312472,
+                        "flash_bytes": 1090573,
+                        "flash_percentage": 35,
+                        "ram_bytes": 42016,
+                        "ram_percentage": 13
+                        }]
+                },
+{"name": "libraries/ESP32/examples/RMT/RMT_LED_Blink",
+                "sizes": [{
+                        "flash_bytes": 317336,
                         "flash_percentage": 10,
-                        "ram_bytes": 23568,
+                        "ram_bytes": 23532,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/Serial_STD_Func_OnReceive",
+{"name": "libraries/ESP32/examples/Serial/Serial_All_CPU_Freqs",
                 "sizes": [{
-                        "flash_bytes": 303640,
+                        "flash_bytes": 302509,
                         "flash_percentage": 10,
-                        "ram_bytes": 23428,
+                        "ram_bytes": 23336,
                         "ram_percentage": 7
                         }]
                 },
@@ -90,9 +98,9 @@
                         "ram_percentage": 9
                         }]
                 },
-{"name": "libraries/Preferences/examples/StdString",
+{"name": "libraries/Preferences/examples/StartCounter",
                 "sizes": [{
-                        "flash_bytes": 311301,
+                        "flash_bytes": 309933,
                         "flash_percentage": 24,
                         "ram_bytes": 23328,
                         "ram_percentage": 7
@@ -130,20 +138,20 @@
                         "ram_percentage": 15
                         }]
                 },
-{"name": "libraries/WiFi/examples/WiFiBlueToothSwitch",
-                "sizes": [{
-                        "flash_bytes": 1110377,
-                        "flash_percentage": 35,
-                        "ram_bytes": 53068,
-                        "ram_percentage": 16
-                        }]
-                },
 {"name": "libraries/WiFi/examples/WiFiScanDualAntenna",
                 "sizes": [{
                         "flash_bytes": 962009,
                         "flash_percentage": 73,
                         "ram_bytes": 48752,
                         "ram_percentage": 15
+                        }]
+                },
+{"name": "libraries/Wire/examples/WireSlaveFunctionalCallback",
+                "sizes": [{
+                        "flash_bytes": 327985,
+                        "flash_percentage": 25,
+                        "ram_bytes": 24688,
+                        "ram_percentage": 8
                         }]
                 }
 ]
@@ -167,35 +175,43 @@
                         "ram_percentage": 6
                         }]
                 },
-{"name": "libraries/ESP32/examples/AnalogOut/LEDCFade",
+{"name": "libraries/Console/examples/ConsoleSysInfo",
                 "sizes": [{
-                        "flash_bytes": 302001,
+                        "flash_bytes": 329775,
                         "flash_percentage": 10,
-                        "ram_bytes": 14272,
+                        "ram_bytes": 14292,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESP32/examples/FreeRTOS/Semaphore",
+{"name": "libraries/ESP32/examples/FreeRTOS/Queue",
                 "sizes": [{
-                        "flash_bytes": 288727,
+                        "flash_bytes": 289465,
                         "flash_percentage": 9,
                         "ram_bytes": 14128,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESP32/examples/ResetReason/ResetReason",
+{"name": "libraries/ESP32/examples/HWCDC_Events",
                 "sizes": [{
-                        "flash_bytes": 296299,
-                        "flash_percentage": 9,
-                        "ram_bytes": 14480,
+                        "flash_bytes": 318255,
+                        "flash_percentage": 24,
+                        "ram_bytes": 14564,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/Serial_STD_Func_OnReceive",
+{"name": "libraries/ESP32/examples/RMT/RMT_LED_Blink",
                 "sizes": [{
-                        "flash_bytes": 290479,
-                        "flash_percentage": 9,
-                        "ram_bytes": 14120,
+                        "flash_bytes": 307529,
+                        "flash_percentage": 23,
+                        "ram_bytes": 14428,
+                        "ram_percentage": 4
+                        }]
+                },
+{"name": "libraries/ESP32/examples/Serial/Serial_All_CPU_Freqs",
+                "sizes": [{
+                        "flash_bytes": 289413,
+                        "flash_percentage": 22,
+                        "ram_bytes": 14152,
                         "ram_percentage": 4
                         }]
                 },
@@ -239,11 +255,11 @@
                         "ram_percentage": 6
                         }]
                 },
-{"name": "libraries/Preferences/examples/StdString",
+{"name": "libraries/Preferences/examples/StartCounter",
                 "sizes": [{
-                        "flash_bytes": 299393,
+                        "flash_bytes": 298269,
                         "flash_percentage": 23,
-                        "ram_bytes": 14152,
+                        "ram_bytes": 14144,
                         "ram_percentage": 4
                         }]
                 },
@@ -279,20 +295,20 @@
                         "ram_percentage": 11
                         }]
                 },
-{"name": "libraries/WiFi/examples/WiFiBlueToothSwitch",
-                "sizes": [{
-                        "flash_bytes": 1116321,
-                        "flash_percentage": 35,
-                        "ram_bytes": 38880,
-                        "ram_percentage": 12
-                        }]
-                },
 {"name": "libraries/WiFi/examples/WiFiScanDualAntenna",
                 "sizes": [{
                         "flash_bytes": 1002349,
                         "flash_percentage": 76,
                         "ram_bytes": 37592,
                         "ram_percentage": 11
+                        }]
+                },
+{"name": "libraries/Wire/examples/WireSlaveFunctionalCallback",
+                "sizes": [{
+                        "flash_bytes": 315777,
+                        "flash_percentage": 24,
+                        "ram_bytes": 14832,
+                        "ram_percentage": 5
                         }]
                 }
 ]
@@ -316,35 +332,43 @@
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/AnalogOut/LEDCFade",
+{"name": "libraries/Console/examples/ConsoleSysInfo",
                 "sizes": [{
-                        "flash_bytes": 319858,
-                        "flash_percentage": 10,
-                        "ram_bytes": 17976,
+                        "flash_bytes": 346568,
+                        "flash_percentage": 11,
+                        "ram_bytes": 17920,
                         "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/ESP32/examples/FreeRTOS/Semaphore",
+{"name": "libraries/ESP32/examples/FreeRTOS/Queue",
                 "sizes": [{
-                        "flash_bytes": 305850,
+                        "flash_bytes": 306588,
                         "flash_percentage": 10,
                         "ram_bytes": 17748,
                         "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/ESP32/examples/ResetReason/ResetReason",
+{"name": "libraries/ESP32/examples/HWCDC_Events",
                 "sizes": [{
-                        "flash_bytes": 316914,
-                        "flash_percentage": 10,
-                        "ram_bytes": 18144,
+                        "flash_bytes": 335180,
+                        "flash_percentage": 26,
+                        "ram_bytes": 18184,
                         "ram_percentage": 6
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/Serial_STD_Func_OnReceive",
+{"name": "libraries/ESP32/examples/RMT/RMT_LED_Blink",
                 "sizes": [{
-                        "flash_bytes": 307598,
-                        "flash_percentage": 10,
-                        "ram_bytes": 17740,
+                        "flash_bytes": 324412,
+                        "flash_percentage": 25,
+                        "ram_bytes": 18048,
+                        "ram_percentage": 6
+                        }]
+                },
+{"name": "libraries/ESP32/examples/Serial/Serial_All_CPU_Freqs",
+                "sizes": [{
+                        "flash_bytes": 306536,
+                        "flash_percentage": 23,
+                        "ram_bytes": 17772,
                         "ram_percentage": 5
                         }]
                 },
@@ -354,6 +378,14 @@
                         "flash_percentage": 83,
                         "ram_bytes": 51000,
                         "ram_percentage": 16
+                        }]
+                },
+{"name": "libraries/LPCore/examples/Periodic",
+                "sizes": [{
+                        "flash_bytes": 326122,
+                        "flash_percentage": 25,
+                        "ram_bytes": 18084,
+                        "ram_percentage": 6
                         }]
                 },
 {"name": "libraries/LittleFS/examples/LITTLEFS_time",
@@ -380,25 +412,17 @@
                         "ram_percentage": 35
                         }]
                 },
-{"name": "libraries/OpenThread/examples/CLI/SimpleThreadNetwork/ExtendedRouterNode",
+{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_Greenhouse/greenhouse_client",
                 "sizes": [{
-                        "flash_bytes": 1221175,
-                        "flash_percentage": 93,
-                        "ram_bytes": 64096,
+                        "flash_bytes": 1127175,
+                        "flash_percentage": 86,
+                        "ram_bytes": 64184,
                         "ram_percentage": 20
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_Secure/secure_server",
+{"name": "libraries/OpenThread/examples/Native/ThreadDNSSD/ThreadDNSSD_Advertise",
                 "sizes": [{
-                        "flash_bytes": 1111459,
-                        "flash_percentage": 85,
-                        "ram_bytes": 63568,
-                        "ram_percentage": 19
-                        }]
-                },
-{"name": "libraries/OpenThread/examples/Native/ThreadDNSSD/ThreadDNSSD_Remove",
-                "sizes": [{
-                        "flash_bytes": 1111105,
+                        "flash_bytes": 1109823,
                         "flash_percentage": 85,
                         "ram_bytes": 63560,
                         "ram_percentage": 19
@@ -412,9 +436,9 @@
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/Preferences/examples/StdString",
+{"name": "libraries/Preferences/examples/StartCounter",
                 "sizes": [{
-                        "flash_bytes": 316508,
+                        "flash_bytes": 315396,
                         "flash_percentage": 24,
                         "ram_bytes": 17764,
                         "ram_percentage": 5
@@ -452,14 +476,6 @@
                         "ram_percentage": 15
                         }]
                 },
-{"name": "libraries/WiFi/examples/WiFiBlueToothSwitch",
-                "sizes": [{
-                        "flash_bytes": 1340553,
-                        "flash_percentage": 43,
-                        "ram_bytes": 51796,
-                        "ram_percentage": 16
-                        }]
-                },
 {"name": "libraries/WiFi/examples/WiFiScanDualAntenna",
                 "sizes": [{
                         "flash_bytes": 1078249,
@@ -468,11 +484,19 @@
                         "ram_percentage": 15
                         }]
                 },
-{"name": "libraries/Zigbee/examples/Zigbee_Privilege_Command",
+{"name": "libraries/Wire/examples/WireSlaveFunctionalCallback",
                 "sizes": [{
-                        "flash_bytes": 724971,
-                        "flash_percentage": 55,
-                        "ram_bytes": 29932,
+                        "flash_bytes": 334534,
+                        "flash_percentage": 26,
+                        "ram_bytes": 19084,
+                        "ram_percentage": 6
+                        }]
+                },
+{"name": "libraries/Zigbee/examples/Zigbee_Electrical_DC_Sensor",
+                "sizes": [{
+                        "flash_bytes": 708827,
+                        "flash_percentage": 54,
+                        "ram_bytes": 30024,
                         "ram_percentage": 9
                         }]
                 }
@@ -497,35 +521,43 @@
                         "ram_percentage": 6
                         }]
                 },
-{"name": "libraries/ESP32/examples/AnalogOut/LEDCFade",
+{"name": "libraries/Console/examples/ConsoleSysInfo",
                 "sizes": [{
-                        "flash_bytes": 281950,
+                        "flash_bytes": 290692,
                         "flash_percentage": 9,
-                        "ram_bytes": 14748,
-                        "ram_percentage": 5
+                        "ram_bytes": 14696,
+                        "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESP32/examples/FreeRTOS/Semaphore",
+{"name": "libraries/ESP32/examples/FreeRTOS/Queue",
                 "sizes": [{
-                        "flash_bytes": 267970,
+                        "flash_bytes": 268710,
                         "flash_percentage": 9,
                         "ram_bytes": 14548,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESP32/examples/ResetReason/ResetReason",
+{"name": "libraries/ESP32/examples/HWCDC_Events",
                 "sizes": [{
-                        "flash_bytes": 277886,
-                        "flash_percentage": 9,
-                        "ram_bytes": 14896,
+                        "flash_bytes": 297202,
+                        "flash_percentage": 23,
+                        "ram_bytes": 14984,
                         "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/Serial_STD_Func_OnReceive",
+{"name": "libraries/ESP32/examples/RMT/RMT_LED_Blink",
                 "sizes": [{
-                        "flash_bytes": 269724,
-                        "flash_percentage": 9,
-                        "ram_bytes": 14548,
+                        "flash_bytes": 286502,
+                        "flash_percentage": 22,
+                        "ram_bytes": 14848,
+                        "ram_percentage": 5
+                        }]
+                },
+{"name": "libraries/ESP32/examples/Serial/Serial_All_CPU_Freqs",
+                "sizes": [{
+                        "flash_bytes": 268608,
+                        "flash_percentage": 20,
+                        "ram_bytes": 14572,
                         "ram_percentage": 4
                         }]
                 },
@@ -535,6 +567,14 @@
                         "flash_percentage": 80,
                         "ram_bytes": 43584,
                         "ram_percentage": 13
+                        }]
+                },
+{"name": "libraries/LPCore/examples/Periodic",
+                "sizes": [{
+                        "flash_bytes": 287096,
+                        "flash_percentage": 22,
+                        "ram_bytes": 14912,
+                        "ram_percentage": 5
                         }]
                 },
 {"name": "libraries/LittleFS/examples/LITTLEFS_time",
@@ -561,26 +601,18 @@
                         "ram_percentage": 43
                         }]
                 },
-{"name": "libraries/OpenThread/examples/CLI/SimpleThreadNetwork/ExtendedRouterNode",
+{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_Greenhouse/greenhouse_client",
                 "sizes": [{
-                        "flash_bytes": 1179165,
-                        "flash_percentage": 90,
-                        "ram_bytes": 59828,
+                        "flash_bytes": 1087903,
+                        "flash_percentage": 83,
+                        "ram_bytes": 59924,
                         "ram_percentage": 18
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_Secure/secure_server",
+{"name": "libraries/OpenThread/examples/Native/ThreadDNSSD/ThreadDNSSD_Advertise",
                 "sizes": [{
-                        "flash_bytes": 1069033,
-                        "flash_percentage": 82,
-                        "ram_bytes": 59300,
-                        "ram_percentage": 18
-                        }]
-                },
-{"name": "libraries/OpenThread/examples/Native/ThreadDNSSD/ThreadDNSSD_Remove",
-                "sizes": [{
-                        "flash_bytes": 1068677,
-                        "flash_percentage": 82,
+                        "flash_bytes": 1067395,
+                        "flash_percentage": 81,
                         "ram_bytes": 59292,
                         "ram_percentage": 18
                         }]
@@ -593,9 +625,9 @@
                         "ram_percentage": 6
                         }]
                 },
-{"name": "libraries/Preferences/examples/StdString",
+{"name": "libraries/Preferences/examples/StartCounter",
                 "sizes": [{
-                        "flash_bytes": 278626,
+                        "flash_bytes": 277512,
                         "flash_percentage": 21,
                         "ram_bytes": 14572,
                         "ram_percentage": 4
@@ -633,14 +665,6 @@
                         "ram_percentage": 13
                         }]
                 },
-{"name": "libraries/WiFi/examples/WiFiBlueToothSwitch",
-                "sizes": [{
-                        "flash_bytes": 1293049,
-                        "flash_percentage": 41,
-                        "ram_bytes": 44284,
-                        "ram_percentage": 14
-                        }]
-                },
 {"name": "libraries/WiFi/examples/WiFiScanDualAntenna",
                 "sizes": [{
                         "flash_bytes": 1036967,
@@ -649,11 +673,19 @@
                         "ram_percentage": 13
                         }]
                 },
-{"name": "libraries/Zigbee/examples/Zigbee_Privilege_Command",
+{"name": "libraries/Wire/examples/WireSlaveFunctionalCallback",
                 "sizes": [{
-                        "flash_bytes": 670811,
-                        "flash_percentage": 51,
-                        "ram_bytes": 25688,
+                        "flash_bytes": 296628,
+                        "flash_percentage": 23,
+                        "ram_bytes": 15892,
+                        "ram_percentage": 5
+                        }]
+                },
+{"name": "libraries/Zigbee/examples/Zigbee_Electrical_DC_Sensor",
+                "sizes": [{
+                        "flash_bytes": 655607,
+                        "flash_percentage": 50,
+                        "ram_bytes": 25820,
                         "ram_percentage": 8
                         }]
                 }
@@ -678,35 +710,43 @@
                         "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/ESP32/examples/AnalogOut/LEDCFade",
+{"name": "libraries/Console/examples/ConsoleSysInfo",
                 "sizes": [{
-                        "flash_bytes": 306478,
-                        "flash_percentage": 10,
-                        "ram_bytes": 14392,
+                        "flash_bytes": 332864,
+                        "flash_percentage": 11,
+                        "ram_bytes": 14356,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESP32/examples/FreeRTOS/Semaphore",
+{"name": "libraries/ESP32/examples/FreeRTOS/Queue",
                 "sizes": [{
-                        "flash_bytes": 292296,
+                        "flash_bytes": 293026,
                         "flash_percentage": 9,
                         "ram_bytes": 14192,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESP32/examples/ResetReason/ResetReason",
+{"name": "libraries/ESP32/examples/HWCDC_Events",
                 "sizes": [{
-                        "flash_bytes": 293192,
-                        "flash_percentage": 9,
-                        "ram_bytes": 14192,
+                        "flash_bytes": 322300,
+                        "flash_percentage": 25,
+                        "ram_bytes": 14644,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/Serial_STD_Func_OnReceive",
+{"name": "libraries/ESP32/examples/RMT/RMT_LED_Blink",
                 "sizes": [{
-                        "flash_bytes": 294040,
-                        "flash_percentage": 9,
-                        "ram_bytes": 14192,
+                        "flash_bytes": 310872,
+                        "flash_percentage": 24,
+                        "ram_bytes": 14500,
+                        "ram_percentage": 4
+                        }]
+                },
+{"name": "libraries/ESP32/examples/Serial/Serial_All_CPU_Freqs",
+                "sizes": [{
+                        "flash_bytes": 292972,
+                        "flash_percentage": 22,
+                        "ram_bytes": 14216,
                         "ram_percentage": 4
                         }]
                 },
@@ -726,25 +766,17 @@
                         "ram_percentage": 31
                         }]
                 },
-{"name": "libraries/OpenThread/examples/CLI/SimpleThreadNetwork/ExtendedRouterNode",
+{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_Greenhouse/greenhouse_client",
                 "sizes": [{
-                        "flash_bytes": 1183829,
-                        "flash_percentage": 90,
-                        "ram_bytes": 57836,
+                        "flash_bytes": 1089473,
+                        "flash_percentage": 83,
+                        "ram_bytes": 57916,
                         "ram_percentage": 18
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_Secure/secure_server",
+{"name": "libraries/OpenThread/examples/Native/ThreadDNSSD/ThreadDNSSD_Advertise",
                 "sizes": [{
-                        "flash_bytes": 1073685,
-                        "flash_percentage": 82,
-                        "ram_bytes": 57300,
-                        "ram_percentage": 17
-                        }]
-                },
-{"name": "libraries/OpenThread/examples/Native/ThreadDNSSD/ThreadDNSSD_Remove",
-                "sizes": [{
-                        "flash_bytes": 1073325,
+                        "flash_bytes": 1072045,
                         "flash_percentage": 82,
                         "ram_bytes": 57292,
                         "ram_percentage": 17
@@ -758,19 +790,27 @@
                         "ram_percentage": 6
                         }]
                 },
-{"name": "libraries/Preferences/examples/StdString",
+{"name": "libraries/Preferences/examples/StartCounter",
                 "sizes": [{
-                        "flash_bytes": 302944,
+                        "flash_bytes": 301828,
                         "flash_percentage": 23,
-                        "ram_bytes": 14208,
+                        "ram_bytes": 14216,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/Zigbee/examples/Zigbee_Privilege_Command",
+{"name": "libraries/Wire/examples/WireSlaveFunctionalCallback",
                 "sizes": [{
-                        "flash_bytes": 674423,
-                        "flash_percentage": 51,
-                        "ram_bytes": 23688,
+                        "flash_bytes": 320776,
+                        "flash_percentage": 24,
+                        "ram_bytes": 15600,
+                        "ram_percentage": 5
+                        }]
+                },
+{"name": "libraries/Zigbee/examples/Zigbee_Electrical_DC_Sensor",
+                "sizes": [{
+                        "flash_bytes": 658771,
+                        "flash_percentage": 50,
+                        "ram_bytes": 23748,
                         "ram_percentage": 7
                         }]
                 }
@@ -795,44 +835,52 @@
                         "ram_percentage": 8
                         }]
                 },
-{"name": "libraries/ESP32/examples/AnalogOut/LEDCFade",
+{"name": "libraries/Console/examples/ConsoleSysInfo",
                 "sizes": [{
-                        "flash_bytes": 367086,
-                        "flash_percentage": 12,
-                        "ram_bytes": 23504,
+                        "flash_bytes": 394492,
+                        "flash_percentage": 13,
+                        "ram_bytes": 23412,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/FreeRTOS/Semaphore",
+{"name": "libraries/ESP32/examples/FreeRTOS/Queue",
                 "sizes": [{
-                        "flash_bytes": 353126,
+                        "flash_bytes": 353768,
                         "flash_percentage": 11,
                         "ram_bytes": 23260,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/ResetReason/ResetReason",
+{"name": "libraries/ESP32/examples/HWCDC_Events",
                 "sizes": [{
-                        "flash_bytes": 366096,
-                        "flash_percentage": 12,
-                        "ram_bytes": 24132,
+                        "flash_bytes": 365254,
+                        "flash_percentage": 28,
+                        "ram_bytes": 23524,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/Serial_STD_Func_OnReceive",
+{"name": "libraries/ESP32/examples/RMT/RMT_LED_Blink",
                 "sizes": [{
-                        "flash_bytes": 354812,
-                        "flash_percentage": 11,
-                        "ram_bytes": 23260,
+                        "flash_bytes": 381762,
+                        "flash_percentage": 29,
+                        "ram_bytes": 24000,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/LPCore/examples/AnalogRead",
+{"name": "libraries/ESP32/examples/Serial/Serial_All_CPU_Freqs",
                 "sizes": [{
-                        "flash_bytes": 399286,
+                        "flash_bytes": 353714,
+                        "flash_percentage": 27,
+                        "ram_bytes": 23276,
+                        "ram_percentage": 7
+                        }]
+                },
+{"name": "libraries/LPCore/examples/Periodic",
+                "sizes": [{
+                        "flash_bytes": 389852,
                         "flash_percentage": 30,
-                        "ram_bytes": 24600,
-                        "ram_percentage": 8
+                        "ram_bytes": 24080,
+                        "ram_percentage": 7
                         }]
                 },
 {"name": "libraries/LittleFS/examples/LITTLEFS_time",
@@ -851,15 +899,23 @@
                         "ram_percentage": 9
                         }]
                 },
-{"name": "libraries/Preferences/examples/StdString",
+{"name": "libraries/Preferences/examples/StartCounter",
                 "sizes": [{
-                        "flash_bytes": 363690,
+                        "flash_bytes": 362556,
                         "flash_percentage": 28,
                         "ram_bytes": 23276,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/USB/examples/ConsumerControl",
+{"name": "libraries/SD_MMC/examples/SD2USBMSC",
+                "sizes": [{
+                        "flash_bytes": 540992,
+                        "flash_percentage": 41,
+                        "ram_bytes": 73836,
+                        "ram_percentage": 23
+                        }]
+                },
+{"name": "libraries/USB/examples/Keyboard/KeyboardSerial",
                 "sizes": [{
                         "flash_bytes": 322368,
                         "flash_percentage": 25,
@@ -867,20 +923,12 @@
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/USB/examples/Mouse/ButtonMouseControl",
+{"name": "libraries/USB/examples/USBHostMIDI_Thru",
                 "sizes": [{
-                        "flash_bytes": 322368,
-                        "flash_percentage": 25,
-                        "ram_bytes": 23036,
-                        "ram_percentage": 7
-                        }]
-                },
-{"name": "libraries/USB/examples/USBVendor",
-                "sizes": [{
-                        "flash_bytes": 322368,
-                        "flash_percentage": 25,
-                        "ram_bytes": 23036,
-                        "ram_percentage": 7
+                        "flash_bytes": 446694,
+                        "flash_percentage": 34,
+                        "ram_bytes": 74020,
+                        "ram_percentage": 23
                         }]
                 },
 {"name": "libraries/Update/examples/HTTPS_OTA_Update",
@@ -914,41 +962,49 @@
                         "ram_bytes": 29812,
                         "ram_percentage": 9
                         }]
+                },
+{"name": "libraries/Wire/examples/WireSlaveFunctionalCallback",
+                "sizes": [{
+                        "flash_bytes": 381152,
+                        "flash_percentage": 29,
+                        "ram_bytes": 25188,
+                        "ram_percentage": 8
+                        }]
                 }
 ]
 },
 { "board": "espressif:esp32:esp32s2",
                 "target": "esp32s2",
                 "sketches": [
-{"name": "libraries/ESP32/examples/AnalogOut/LEDCFade",
+{"name": "libraries/Console/examples/ConsoleSysInfo",
                 "sizes": [{
-                        "flash_bytes": 260935,
-                        "flash_percentage": 20,
-                        "ram_bytes": 17340,
+                        "flash_bytes": 287145,
+                        "flash_percentage": 22,
+                        "ram_bytes": 17344,
                         "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/ESP32/examples/FreeRTOS/Semaphore",
+{"name": "libraries/ESP32/examples/FreeRTOS/Queue",
                 "sizes": [{
-                        "flash_bytes": 249873,
+                        "flash_bytes": 250577,
                         "flash_percentage": 19,
                         "ram_bytes": 17184,
                         "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/ESP32/examples/ResetReason/ResetReason",
+{"name": "libraries/ESP32/examples/RMT/RMT_LED_Blink",
                 "sizes": [{
-                        "flash_bytes": 258696,
+                        "flash_bytes": 266414,
                         "flash_percentage": 20,
-                        "ram_bytes": 17452,
+                        "ram_bytes": 17484,
                         "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/Serial_STD_Func_OnReceive",
+{"name": "libraries/ESP32/examples/Serial/Serial_All_CPU_Freqs",
                 "sizes": [{
-                        "flash_bytes": 251645,
+                        "flash_bytes": 250553,
                         "flash_percentage": 19,
-                        "ram_bytes": 17200,
+                        "ram_bytes": 17216,
                         "ram_percentage": 5
                         }]
                 },
@@ -992,35 +1048,35 @@
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/Preferences/examples/StdString",
+{"name": "libraries/Preferences/examples/StartCounter",
                 "sizes": [{
-                        "flash_bytes": 258773,
+                        "flash_bytes": 257881,
                         "flash_percentage": 20,
-                        "ram_bytes": 17200,
+                        "ram_bytes": 17216,
                         "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/USB/examples/ConsumerControl",
+{"name": "libraries/ULP/examples/Interrupts",
                 "sizes": [{
-                        "flash_bytes": 307613,
-                        "flash_percentage": 23,
-                        "ram_bytes": 50220,
+                        "flash_bytes": 259368,
+                        "flash_percentage": 20,
+                        "ram_bytes": 17452,
+                        "ram_percentage": 5
+                        }]
+                },
+{"name": "libraries/USB/examples/Keyboard/KeyboardSerial",
+                "sizes": [{
+                        "flash_bytes": 330957,
+                        "flash_percentage": 25,
+                        "ram_bytes": 50528,
                         "ram_percentage": 15
                         }]
                 },
-{"name": "libraries/USB/examples/Mouse/ButtonMouseControl",
+{"name": "libraries/USB/examples/USBHostMIDI_Thru",
                 "sizes": [{
-                        "flash_bytes": 308057,
-                        "flash_percentage": 24,
-                        "ram_bytes": 50268,
-                        "ram_percentage": 15
-                        }]
-                },
-{"name": "libraries/USB/examples/USBVendor",
-                "sizes": [{
-                        "flash_bytes": 336905,
-                        "flash_percentage": 26,
-                        "ram_bytes": 50560,
+                        "flash_bytes": 332457,
+                        "flash_percentage": 25,
+                        "ram_bytes": 50736,
                         "ram_percentage": 15
                         }]
                 },
@@ -1063,6 +1119,14 @@
                         "ram_bytes": 43584,
                         "ram_percentage": 13
                         }]
+                },
+{"name": "libraries/Wire/examples/WireSlaveFunctionalCallback",
+                "sizes": [{
+                        "flash_bytes": 275365,
+                        "flash_percentage": 21,
+                        "ram_bytes": 18624,
+                        "ram_percentage": 6
+                        }]
                 }
 ]
 },
@@ -1085,35 +1149,43 @@
                         "ram_percentage": 9
                         }]
                 },
-{"name": "libraries/ESP32/examples/AnalogOut/LEDCFade",
+{"name": "libraries/Console/examples/ConsoleSysInfo",
                 "sizes": [{
-                        "flash_bytes": 297347,
-                        "flash_percentage": 9,
-                        "ram_bytes": 22656,
+                        "flash_bytes": 323933,
+                        "flash_percentage": 10,
+                        "ram_bytes": 22684,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/FreeRTOS/Semaphore",
+{"name": "libraries/ESP32/examples/FreeRTOS/Queue",
                 "sizes": [{
-                        "flash_bytes": 286061,
+                        "flash_bytes": 286685,
                         "flash_percentage": 9,
                         "ram_bytes": 22508,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/ResetReason/ResetReason",
+{"name": "libraries/ESP32/examples/HWCDC_Events",
                 "sizes": [{
-                        "flash_bytes": 296568,
-                        "flash_percentage": 9,
-                        "ram_bytes": 22812,
+                        "flash_bytes": 317741,
+                        "flash_percentage": 10,
+                        "ram_bytes": 22720,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/Serial_STD_Func_OnReceive",
+{"name": "libraries/ESP32/examples/RMT/RMT_LED_Blink",
                 "sizes": [{
-                        "flash_bytes": 287517,
+                        "flash_bytes": 312265,
+                        "flash_percentage": 10,
+                        "ram_bytes": 23036,
+                        "ram_percentage": 7
+                        }]
+                },
+{"name": "libraries/ESP32/examples/Serial/Serial_All_CPU_Freqs",
+                "sizes": [{
+                        "flash_bytes": 286673,
                         "flash_percentage": 9,
-                        "ram_bytes": 22508,
+                        "ram_bytes": 22540,
                         "ram_percentage": 7
                         }]
                 },
@@ -1157,35 +1229,43 @@
                         "ram_percentage": 9
                         }]
                 },
-{"name": "libraries/Preferences/examples/StdString",
+{"name": "libraries/Preferences/examples/StartCounter",
                 "sizes": [{
-                        "flash_bytes": 294877,
+                        "flash_bytes": 293981,
                         "flash_percentage": 22,
                         "ram_bytes": 22524,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/USB/examples/ConsumerControl",
+{"name": "libraries/SD_MMC/examples/SD2USBMSC",
                 "sizes": [{
-                        "flash_bytes": 370833,
-                        "flash_percentage": 28,
-                        "ram_bytes": 56028,
+                        "flash_bytes": 476185,
+                        "flash_percentage": 36,
+                        "ram_bytes": 56364,
                         "ram_percentage": 17
                         }]
                 },
-{"name": "libraries/USB/examples/Mouse/ButtonMouseControl",
+{"name": "libraries/ULP/examples/Interrupts",
                 "sizes": [{
-                        "flash_bytes": 371285,
-                        "flash_percentage": 28,
-                        "ram_bytes": 56060,
-                        "ram_percentage": 17
+                        "flash_bytes": 297268,
+                        "flash_percentage": 23,
+                        "ram_bytes": 22812,
+                        "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/USB/examples/USBVendor",
+{"name": "libraries/USB/examples/Keyboard/KeyboardSerial",
                 "sizes": [{
-                        "flash_bytes": 397497,
+                        "flash_bytes": 395145,
                         "flash_percentage": 30,
                         "ram_bytes": 56284,
+                        "ram_percentage": 17
+                        }]
+                },
+{"name": "libraries/USB/examples/USBHostMIDI_Thru",
+                "sizes": [{
+                        "flash_bytes": 396173,
+                        "flash_percentage": 30,
+                        "ram_bytes": 56524,
                         "ram_percentage": 17
                         }]
                 },
@@ -1221,20 +1301,20 @@
                         "ram_percentage": 14
                         }]
                 },
-{"name": "libraries/WiFi/examples/WiFiBlueToothSwitch",
-                "sizes": [{
-                        "flash_bytes": 1025640,
-                        "flash_percentage": 33,
-                        "ram_bytes": 47964,
-                        "ram_percentage": 15
-                        }]
-                },
 {"name": "libraries/WiFi/examples/WiFiScanDualAntenna",
                 "sizes": [{
                         "flash_bytes": 923920,
                         "flash_percentage": 70,
                         "ram_bytes": 46700,
                         "ram_percentage": 14
+                        }]
+                },
+{"name": "libraries/Wire/examples/WireSlaveFunctionalCallback",
+                "sizes": [{
+                        "flash_bytes": 312757,
+                        "flash_percentage": 24,
+                        "ram_bytes": 23948,
+                        "ram_percentage": 7
                         }]
                 }
 ]
@@ -1250,14 +1330,6 @@
                         "ram_percentage": 9
                         }]
                 },
-{"name": "libraries/BLE/examples/ISO_CisCentral",
-                "sizes": [{
-                        "flash_bytes": 961460,
-                        "flash_percentage": 31,
-                        "ram_bytes": 28844,
-                        "ram_percentage": 9
-                        }]
-                },
 {"name": "libraries/BLE/examples/Server",
                 "sizes": [{
                         "flash_bytes": 954114,
@@ -1266,43 +1338,51 @@
                         "ram_percentage": 9
                         }]
                 },
-{"name": "libraries/BLEAudio/examples/AuracastSink",
+{"name": "libraries/BLEAudio/examples/UnicastUSBReceiver",
                 "sizes": [{
-                        "flash_bytes": 1496996,
-                        "flash_percentage": 48,
-                        "ram_bytes": 43532,
-                        "ram_percentage": 13
+                        "flash_bytes": 1542872,
+                        "flash_percentage": 49,
+                        "ram_bytes": 93008,
+                        "ram_percentage": 28
                         }]
                 },
-{"name": "libraries/ESP32/examples/AnalogOut/LEDCFade",
+{"name": "libraries/Console/examples/ConsoleSysInfo",
                 "sizes": [{
-                        "flash_bytes": 327808,
-                        "flash_percentage": 10,
-                        "ram_bytes": 23724,
+                        "flash_bytes": 352944,
+                        "flash_percentage": 11,
+                        "ram_bytes": 23624,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/FreeRTOS/Semaphore",
+{"name": "libraries/ESP32/examples/FreeRTOS/Queue",
                 "sizes": [{
-                        "flash_bytes": 314164,
+                        "flash_bytes": 314874,
                         "flash_percentage": 10,
                         "ram_bytes": 23472,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/ResetReason/ResetReason",
+{"name": "libraries/ESP32/examples/HWCDC_Events",
                 "sizes": [{
-                        "flash_bytes": 328876,
-                        "flash_percentage": 10,
-                        "ram_bytes": 24348,
+                        "flash_bytes": 281526,
+                        "flash_percentage": 21,
+                        "ram_bytes": 23056,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/Serial_STD_Func_OnReceive",
+{"name": "libraries/ESP32/examples/RMT/RMT_LED_Blink",
                 "sizes": [{
-                        "flash_bytes": 315798,
-                        "flash_percentage": 10,
-                        "ram_bytes": 23480,
+                        "flash_bytes": 341340,
+                        "flash_percentage": 26,
+                        "ram_bytes": 24220,
+                        "ram_percentage": 7
+                        }]
+                },
+{"name": "libraries/ESP32/examples/Serial/Serial_All_CPU_Freqs",
+                "sizes": [{
+                        "flash_bytes": 314810,
+                        "flash_percentage": 24,
+                        "ram_bytes": 23496,
                         "ram_percentage": 7
                         }]
                 },
@@ -1312,6 +1392,14 @@
                         "flash_percentage": 77,
                         "ram_bytes": 53988,
                         "ram_percentage": 16
+                        }]
+                },
+{"name": "libraries/LPCore/examples/Periodic",
+                "sizes": [{
+                        "flash_bytes": 354386,
+                        "flash_percentage": 27,
+                        "ram_bytes": 24296,
+                        "ram_percentage": 7
                         }]
                 },
 {"name": "libraries/LittleFS/examples/LITTLEFS_time",
@@ -1338,25 +1426,17 @@
                         "ram_percentage": 46
                         }]
                 },
-{"name": "libraries/OpenThread/examples/CLI/SimpleThreadNetwork/ExtendedRouterNode",
+{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_Greenhouse/greenhouse_client",
                 "sizes": [{
-                        "flash_bytes": 1118496,
-                        "flash_percentage": 85,
-                        "ram_bytes": 68492,
+                        "flash_bytes": 1035044,
+                        "flash_percentage": 79,
+                        "ram_bytes": 68572,
                         "ram_percentage": 21
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_Secure/secure_server",
+{"name": "libraries/OpenThread/examples/Native/ThreadDNSSD/ThreadDNSSD_Advertise",
                 "sizes": [{
-                        "flash_bytes": 1020292,
-                        "flash_percentage": 78,
-                        "ram_bytes": 67956,
-                        "ram_percentage": 21
-                        }]
-                },
-{"name": "libraries/OpenThread/examples/Native/ThreadDNSSD/ThreadDNSSD_Remove",
-                "sizes": [{
-                        "flash_bytes": 1020088,
+                        "flash_bytes": 1018808,
                         "flash_percentage": 78,
                         "ram_bytes": 67948,
                         "ram_percentage": 21
@@ -1370,35 +1450,35 @@
                         "ram_percentage": 9
                         }]
                 },
-{"name": "libraries/Preferences/examples/StdString",
+{"name": "libraries/Preferences/examples/StartCounter",
                 "sizes": [{
-                        "flash_bytes": 323596,
+                        "flash_bytes": 322600,
                         "flash_percentage": 25,
                         "ram_bytes": 23488,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/USB/examples/ConsumerControl",
+{"name": "libraries/SD_MMC/examples/SD2USBMSC",
                 "sizes": [{
-                        "flash_bytes": 365560,
-                        "flash_percentage": 28,
-                        "ram_bytes": 72352,
+                        "flash_bytes": 510652,
+                        "flash_percentage": 39,
+                        "ram_bytes": 73484,
                         "ram_percentage": 22
                         }]
                 },
-{"name": "libraries/USB/examples/Mouse/ButtonMouseControl",
+{"name": "libraries/USB/examples/Keyboard/KeyboardSerial",
                 "sizes": [{
-                        "flash_bytes": 366010,
-                        "flash_percentage": 28,
-                        "ram_bytes": 72368,
+                        "flash_bytes": 395506,
+                        "flash_percentage": 30,
+                        "ram_bytes": 72784,
                         "ram_percentage": 22
                         }]
                 },
-{"name": "libraries/USB/examples/USBVendor",
+{"name": "libraries/USB/examples/USBHostMIDI_Thru",
                 "sizes": [{
-                        "flash_bytes": 399956,
-                        "flash_percentage": 31,
-                        "ram_bytes": 72768,
+                        "flash_bytes": 397394,
+                        "flash_percentage": 30,
+                        "ram_bytes": 73008,
                         "ram_percentage": 22
                         }]
                 },
@@ -1434,14 +1514,6 @@
                         "ram_percentage": 16
                         }]
                 },
-{"name": "libraries/WiFi/examples/WiFiBlueToothSwitch",
-                "sizes": [{
-                        "flash_bytes": 1414370,
-                        "flash_percentage": 45,
-                        "ram_bytes": 54540,
-                        "ram_percentage": 17
-                        }]
-                },
 {"name": "libraries/WiFi/examples/WiFiScanDualAntenna",
                 "sizes": [{
                         "flash_bytes": 994282,
@@ -1450,11 +1522,19 @@
                         "ram_percentage": 16
                         }]
                 },
-{"name": "libraries/Zigbee/examples/Zigbee_Privilege_Command",
+{"name": "libraries/Wire/examples/WireSlaveFunctionalCallback",
                 "sizes": [{
-                        "flash_bytes": 668844,
-                        "flash_percentage": 51,
-                        "ram_bytes": 34784,
+                        "flash_bytes": 342660,
+                        "flash_percentage": 26,
+                        "ram_bytes": 25400,
+                        "ram_percentage": 8
+                        }]
+                },
+{"name": "libraries/Zigbee/examples/Zigbee_Electrical_DC_Sensor",
+                "sizes": [{
+                        "flash_bytes": 645436,
+                        "flash_percentage": 49,
+                        "ram_bytes": 35452,
                         "ram_percentage": 11
                         }]
                 }

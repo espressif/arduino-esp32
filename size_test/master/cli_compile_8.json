@@ -10,59 +10,43 @@
                         "ram_percentage": 13
                         }]
                 },
-{"name": "libraries/BluetoothSerial/examples/PasskeyEntry",
-                "sizes": [{
-                        "flash_bytes": 1095049,
-                        "flash_percentage": 84,
-                        "ram_bytes": 42120,
-                        "ram_percentage": 13
-                        }]
-                },
-{"name": "libraries/Console/examples/ConsoleAdvanced",
-                "sizes": [{
-                        "flash_bytes": 343645,
-                        "flash_percentage": 26,
-                        "ram_bytes": 23488,
-                        "ram_percentage": 7
-                        }]
-                },
 {"name": "libraries/EEPROM/examples/eeprom_class",
                 "sizes": [{
-                        "flash_bytes": 312285,
-                        "flash_percentage": 24,
+                        "flash_bytes": 312301,
+                        "flash_percentage": 10,
                         "ram_bytes": 23400,
                         "ram_percentage": 7
                         }]
                 },
 {"name": "libraries/ESP32/examples/ArduinoStackSize",
                 "sizes": [{
-                        "flash_bytes": 301677,
-                        "flash_percentage": 23,
+                        "flash_bytes": 301709,
+                        "flash_percentage": 10,
                         "ram_bytes": 23304,
                         "ram_percentage": 7
                         }]
                 },
 {"name": "libraries/ESP32/examples/RMT/RMTCallback",
                 "sizes": [{
-                        "flash_bytes": 315704,
-                        "flash_percentage": 24,
+                        "flash_bytes": 315720,
+                        "flash_percentage": 10,
                         "ram_bytes": 24220,
                         "ram_percentage": 7
                         }]
                 },
 {"name": "libraries/ESP32/examples/Serial/OneWire_UART_Demo",
                 "sizes": [{
-                        "flash_bytes": 302993,
-                        "flash_percentage": 23,
+                        "flash_bytes": 303025,
+                        "flash_percentage": 10,
                         "ram_bytes": 23304,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/TWAI/TWAIreceive",
+{"name": "libraries/ESP32/examples/Touch/TouchInterrupt",
                 "sizes": [{
-                        "flash_bytes": 308365,
+                        "flash_bytes": 316477,
                         "flash_percentage": 24,
-                        "ram_bytes": 23320,
+                        "ram_bytes": 23600,
                         "ram_percentage": 7
                         }]
                 },
@@ -122,6 +106,14 @@
                         "ram_percentage": 15
                         }]
                 },
+{"name": "libraries/ULP/examples/TouchButton_ESP32",
+                "sizes": [{
+                        "flash_bytes": 322516,
+                        "flash_percentage": 25,
+                        "ram_bytes": 23568,
+                        "ram_percentage": 7
+                        }]
+                },
 {"name": "libraries/WebServer/examples/HttpBasicAuth",
                 "sizes": [{
                         "flash_bytes": 1074532,
@@ -138,9 +130,17 @@
                         "ram_percentage": 15
                         }]
                 },
+{"name": "libraries/WiFi/examples/WiFiSmartConfig",
+                "sizes": [{
+                        "flash_bytes": 997353,
+                        "flash_percentage": 76,
+                        "ram_bytes": 49064,
+                        "ram_percentage": 15
+                        }]
+                },
 {"name": "libraries/Zigbee/examples/Zigbee_On_Off_Switch",
                 "sizes": [{
-                        "flash_bytes": 670489,
+                        "flash_bytes": 670573,
                         "flash_percentage": 51,
                         "ram_bytes": 31800,
                         "ram_percentage": 10
@@ -165,14 +165,6 @@
                         "flash_percentage": 20,
                         "ram_bytes": 18272,
                         "ram_percentage": 6
-                        }]
-                },
-{"name": "libraries/Console/examples/ConsoleAdvanced",
-                "sizes": [{
-                        "flash_bytes": 347705,
-                        "flash_percentage": 11,
-                        "ram_bytes": 14504,
-                        "ram_percentage": 4
                         }]
                 },
 {"name": "libraries/EEPROM/examples/eeprom_class",
@@ -204,14 +196,6 @@
                         "flash_bytes": 290079,
                         "flash_percentage": 9,
                         "ram_bytes": 14120,
-                        "ram_percentage": 4
-                        }]
-                },
-{"name": "libraries/ESP32/examples/TWAI/TWAIreceive",
-                "sizes": [{
-                        "flash_bytes": 294375,
-                        "flash_percentage": 22,
-                        "ram_bytes": 14136,
                         "ram_percentage": 4
                         }]
                 },
@@ -295,9 +279,17 @@
                         "ram_percentage": 11
                         }]
                 },
+{"name": "libraries/WiFi/examples/WiFiSmartConfig",
+                "sizes": [{
+                        "flash_bytes": 1039737,
+                        "flash_percentage": 79,
+                        "ram_bytes": 37896,
+                        "ram_percentage": 12
+                        }]
+                },
 {"name": "libraries/Zigbee/examples/Zigbee_On_Off_Switch",
                 "sizes": [{
-                        "flash_bytes": 699191,
+                        "flash_bytes": 699299,
                         "flash_percentage": 53,
                         "ram_bytes": 22852,
                         "ram_percentage": 7
@@ -322,14 +314,6 @@
                         "flash_percentage": 25,
                         "ram_bytes": 22904,
                         "ram_percentage": 7
-                        }]
-                },
-{"name": "libraries/Console/examples/ConsoleAdvanced",
-                "sizes": [{
-                        "flash_bytes": 364304,
-                        "flash_percentage": 12,
-                        "ram_bytes": 18124,
-                        "ram_percentage": 6
                         }]
                 },
 {"name": "libraries/EEPROM/examples/eeprom_class",
@@ -420,28 +404,28 @@
                         "ram_percentage": 16
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_CRUD/notes_server",
+{"name": "libraries/OpenThread/examples/CLI/SimpleNode",
                 "sizes": [{
-                        "flash_bytes": 1120457,
-                        "flash_percentage": 85,
-                        "ram_bytes": 63576,
-                        "ram_percentage": 19
+                        "flash_bytes": 1217561,
+                        "flash_percentage": 93,
+                        "ram_bytes": 64096,
+                        "ram_percentage": 20
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/ThreadCommissioning/JoinerNode",
+{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_Secure/secure_client",
                 "sizes": [{
-                        "flash_bytes": 1116877,
+                        "flash_bytes": 1115849,
                         "flash_percentage": 85,
                         "ram_bytes": 63600,
                         "ram_percentage": 19
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/UDP/UDP_SensorNetwork/sensor_node",
+{"name": "libraries/OpenThread/examples/Native/ThreadDNSSD/ThreadDNSSD_Query_Callback",
                 "sizes": [{
-                        "flash_bytes": 1142061,
-                        "flash_percentage": 87,
-                        "ram_bytes": 64288,
-                        "ram_percentage": 20
+                        "flash_bytes": 1120249,
+                        "flash_percentage": 85,
+                        "ram_bytes": 63584,
+                        "ram_percentage": 19
                         }]
                 },
 {"name": "libraries/RainMaker/examples/RMakerSwitch",
@@ -468,19 +452,35 @@
                         "ram_percentage": 16
                         }]
                 },
-{"name": "libraries/Zigbee/examples/Zigbee_Electrical_DC_Sensor",
+{"name": "libraries/WiFi/examples/WiFiSmartConfig",
                 "sizes": [{
-                        "flash_bytes": 708727,
-                        "flash_percentage": 54,
-                        "ram_bytes": 30024,
+                        "flash_bytes": 1116125,
+                        "flash_percentage": 85,
+                        "ram_bytes": 51032,
+                        "ram_percentage": 16
+                        }]
+                },
+{"name": "libraries/Zigbee/examples/Zigbee_Binary_Input_Output",
+                "sizes": [{
+                        "flash_bytes": 697819,
+                        "flash_percentage": 53,
+                        "ram_bytes": 30696,
                         "ram_percentage": 9
                         }]
                 },
 {"name": "libraries/Zigbee/examples/Zigbee_On_Off_Switch",
                 "sizes": [{
-                        "flash_bytes": 735073,
+                        "flash_bytes": 735181,
                         "flash_percentage": 56,
                         "ram_bytes": 30084,
+                        "ram_percentage": 9
+                        }]
+                },
+{"name": "libraries/Zigbee/examples/Zigbee_Pressure_Flow_Sensor",
+                "sizes": [{
+                        "flash_bytes": 698925,
+                        "flash_percentage": 53,
+                        "ram_bytes": 29976,
                         "ram_percentage": 9
                         }]
                 }
@@ -503,14 +503,6 @@
                         "flash_percentage": 23,
                         "ram_bytes": 18596,
                         "ram_percentage": 6
-                        }]
-                },
-{"name": "libraries/Console/examples/ConsoleAdvanced",
-                "sizes": [{
-                        "flash_bytes": 308332,
-                        "flash_percentage": 10,
-                        "ram_bytes": 14908,
-                        "ram_percentage": 5
                         }]
                 },
 {"name": "libraries/EEPROM/examples/eeprom_class",
@@ -542,14 +534,6 @@
                         "flash_bytes": 269342,
                         "flash_percentage": 9,
                         "ram_bytes": 14548,
-                        "ram_percentage": 4
-                        }]
-                },
-{"name": "libraries/ESP32/examples/TWAI/TWAIreceive",
-                "sizes": [{
-                        "flash_bytes": 273682,
-                        "flash_percentage": 21,
-                        "ram_bytes": 14556,
                         "ram_percentage": 4
                         }]
                 },
@@ -609,27 +593,27 @@
                         "ram_percentage": 14
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_CRUD/notes_server",
+{"name": "libraries/OpenThread/examples/CLI/SimpleNode",
                 "sizes": [{
-                        "flash_bytes": 1078059,
-                        "flash_percentage": 82,
-                        "ram_bytes": 59308,
+                        "flash_bytes": 1175551,
+                        "flash_percentage": 90,
+                        "ram_bytes": 59828,
                         "ram_percentage": 18
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/ThreadCommissioning/JoinerNode",
+{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_Secure/secure_client",
                 "sizes": [{
-                        "flash_bytes": 1074535,
+                        "flash_bytes": 1073505,
                         "flash_percentage": 82,
-                        "ram_bytes": 59348,
+                        "ram_bytes": 59332,
                         "ram_percentage": 18
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/UDP/UDP_SensorNetwork/sensor_node",
+{"name": "libraries/OpenThread/examples/Native/ThreadDNSSD/ThreadDNSSD_Query_Callback",
                 "sizes": [{
-                        "flash_bytes": 1081855,
-                        "flash_percentage": 83,
-                        "ram_bytes": 60028,
+                        "flash_bytes": 1077883,
+                        "flash_percentage": 82,
+                        "ram_bytes": 59316,
                         "ram_percentage": 18
                         }]
                 },
@@ -657,19 +641,35 @@
                         "ram_percentage": 13
                         }]
                 },
-{"name": "libraries/Zigbee/examples/Zigbee_Electrical_DC_Sensor",
+{"name": "libraries/WiFi/examples/WiFiSmartConfig",
                 "sizes": [{
-                        "flash_bytes": 655507,
-                        "flash_percentage": 50,
-                        "ram_bytes": 25820,
+                        "flash_bytes": 1074593,
+                        "flash_percentage": 82,
+                        "ram_bytes": 43600,
+                        "ram_percentage": 13
+                        }]
+                },
+{"name": "libraries/Zigbee/examples/Zigbee_Binary_Input_Output",
+                "sizes": [{
+                        "flash_bytes": 644743,
+                        "flash_percentage": 49,
+                        "ram_bytes": 26492,
                         "ram_percentage": 8
                         }]
                 },
 {"name": "libraries/Zigbee/examples/Zigbee_On_Off_Switch",
                 "sizes": [{
-                        "flash_bytes": 681043,
+                        "flash_bytes": 681143,
                         "flash_percentage": 52,
                         "ram_bytes": 25872,
+                        "ram_percentage": 8
+                        }]
+                },
+{"name": "libraries/Zigbee/examples/Zigbee_Pressure_Flow_Sensor",
+                "sizes": [{
+                        "flash_bytes": 644743,
+                        "flash_percentage": 49,
+                        "ram_bytes": 25748,
                         "ram_percentage": 8
                         }]
                 }
@@ -692,14 +692,6 @@
                         "flash_percentage": 24,
                         "ram_bytes": 16908,
                         "ram_percentage": 5
-                        }]
-                },
-{"name": "libraries/Console/examples/ConsoleAdvanced",
-                "sizes": [{
-                        "flash_bytes": 351268,
-                        "flash_percentage": 11,
-                        "ram_bytes": 14568,
-                        "ram_percentage": 4
                         }]
                 },
 {"name": "libraries/EEPROM/examples/eeprom_class",
@@ -734,18 +726,10 @@
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESP32/examples/TWAI/TWAIreceive",
-                "sizes": [{
-                        "flash_bytes": 297922,
-                        "flash_percentage": 23,
-                        "ram_bytes": 14192,
-                        "ram_percentage": 4
-                        }]
-                },
 {"name": "libraries/Hash/examples/PBKDF2_HMAC",
                 "sizes": [{
-                        "flash_bytes": 309084,
-                        "flash_percentage": 24,
+                        "flash_bytes": 309108,
+                        "flash_percentage": 10,
                         "ram_bytes": 14192,
                         "ram_percentage": 4
                         }]
@@ -774,43 +758,51 @@
                         "ram_percentage": 31
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_CRUD/notes_server",
+{"name": "libraries/OpenThread/examples/CLI/SimpleNode",
                 "sizes": [{
-                        "flash_bytes": 1082687,
-                        "flash_percentage": 83,
-                        "ram_bytes": 57316,
-                        "ram_percentage": 17
-                        }]
-                },
-{"name": "libraries/OpenThread/examples/Native/ThreadCommissioning/JoinerNode",
-                "sizes": [{
-                        "flash_bytes": 1079257,
-                        "flash_percentage": 82,
-                        "ram_bytes": 57332,
-                        "ram_percentage": 17
-                        }]
-                },
-{"name": "libraries/OpenThread/examples/Native/UDP/UDP_SensorNetwork/sensor_node",
-                "sizes": [{
-                        "flash_bytes": 1104581,
-                        "flash_percentage": 84,
-                        "ram_bytes": 58028,
+                        "flash_bytes": 1180217,
+                        "flash_percentage": 90,
+                        "ram_bytes": 57836,
                         "ram_percentage": 18
                         }]
                 },
-{"name": "libraries/Zigbee/examples/Zigbee_Electrical_DC_Sensor",
+{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_Secure/secure_client",
                 "sizes": [{
-                        "flash_bytes": 658671,
-                        "flash_percentage": 50,
-                        "ram_bytes": 23748,
+                        "flash_bytes": 1078157,
+                        "flash_percentage": 82,
+                        "ram_bytes": 57340,
+                        "ram_percentage": 17
+                        }]
+                },
+{"name": "libraries/OpenThread/examples/Native/ThreadDNSSD/ThreadDNSSD_Query_Callback",
+                "sizes": [{
+                        "flash_bytes": 1082525,
+                        "flash_percentage": 83,
+                        "ram_bytes": 57324,
+                        "ram_percentage": 17
+                        }]
+                },
+{"name": "libraries/Zigbee/examples/Zigbee_Binary_Input_Output",
+                "sizes": [{
+                        "flash_bytes": 648281,
+                        "flash_percentage": 49,
+                        "ram_bytes": 24428,
                         "ram_percentage": 7
                         }]
                 },
 {"name": "libraries/Zigbee/examples/Zigbee_On_Off_Switch",
                 "sizes": [{
-                        "flash_bytes": 684453,
+                        "flash_bytes": 684561,
                         "flash_percentage": 52,
                         "ram_bytes": 23824,
+                        "ram_percentage": 7
+                        }]
+                },
+{"name": "libraries/Zigbee/examples/Zigbee_Pressure_Flow_Sensor",
+                "sizes": [{
+                        "flash_bytes": 648615,
+                        "flash_percentage": 49,
+                        "ram_bytes": 23740,
                         "ram_percentage": 7
                         }]
                 }
@@ -833,14 +825,6 @@
                         "flash_percentage": 26,
                         "ram_bytes": 27396,
                         "ram_percentage": 8
-                        }]
-                },
-{"name": "libraries/Console/examples/ConsoleAdvanced",
-                "sizes": [{
-                        "flash_bytes": 394314,
-                        "flash_percentage": 13,
-                        "ram_bytes": 23436,
-                        "ram_percentage": 7
                         }]
                 },
 {"name": "libraries/EEPROM/examples/eeprom_class",
@@ -875,20 +859,12 @@
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/TWAI/TWAIreceive",
+{"name": "libraries/ESP32/examples/Touch/TouchInterrupt",
                 "sizes": [{
-                        "flash_bytes": 359204,
-                        "flash_percentage": 27,
-                        "ram_bytes": 23276,
+                        "flash_bytes": 370524,
+                        "flash_percentage": 28,
+                        "ram_bytes": 23652,
                         "ram_percentage": 7
-                        }]
-                },
-{"name": "libraries/ESP_Video/examples/mipi_csi_camera",
-                "sizes": [{
-                        "flash_bytes": 1058388,
-                        "flash_percentage": 34,
-                        "ram_bytes": 24776,
-                        "ram_percentage": 8
                         }]
                 },
 {"name": "libraries/ESPmDNS/examples/mDNS-SD_Extended",
@@ -923,7 +899,15 @@
                         "ram_percentage": 10
                         }]
                 },
-{"name": "libraries/USB/examples/MIDI/MidiController",
+{"name": "libraries/USB/examples/AudioCard",
+                "sizes": [{
+                        "flash_bytes": 492170,
+                        "flash_percentage": 38,
+                        "ram_bytes": 75184,
+                        "ram_percentage": 23
+                        }]
+                },
+{"name": "libraries/USB/examples/Keyboard/KeyboardLogout",
                 "sizes": [{
                         "flash_bytes": 322368,
                         "flash_percentage": 25,
@@ -931,19 +915,11 @@
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/USB/examples/USBHostIDF",
+{"name": "libraries/USB/examples/USBHostKeyboard",
                 "sizes": [{
-                        "flash_bytes": 421064,
-                        "flash_percentage": 32,
-                        "ram_bytes": 23708,
-                        "ram_percentage": 7
-                        }]
-                },
-{"name": "libraries/USB/examples/USBHostMouse",
-                "sizes": [{
-                        "flash_bytes": 446250,
+                        "flash_bytes": 451058,
                         "flash_percentage": 34,
-                        "ram_bytes": 72868,
+                        "ram_bytes": 72932,
                         "ram_percentage": 22
                         }]
                 },
@@ -968,14 +944,6 @@
 { "board": "espressif:esp32:esp32s2",
                 "target": "esp32s2",
                 "sketches": [
-{"name": "libraries/Console/examples/ConsoleAdvanced",
-                "sizes": [{
-                        "flash_bytes": 304562,
-                        "flash_percentage": 23,
-                        "ram_bytes": 17612,
-                        "ram_percentage": 5
-                        }]
-                },
 {"name": "libraries/EEPROM/examples/eeprom_class",
                 "sizes": [{
                         "flash_bytes": 259701,
@@ -1008,11 +976,11 @@
                         "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/ESP32/examples/TWAI/TWAIreceive",
+{"name": "libraries/ESP32/examples/Touch/TouchInterrupt",
                 "sizes": [{
-                        "flash_bytes": 255605,
+                        "flash_bytes": 266245,
                         "flash_percentage": 20,
-                        "ram_bytes": 17200,
+                        "ram_bytes": 17648,
                         "ram_percentage": 5
                         }]
                 },
@@ -1080,27 +1048,35 @@
                         "ram_percentage": 15
                         }]
                 },
-{"name": "libraries/ULP/examples/I2C_BMP180",
+{"name": "libraries/ULP/examples/Periodic",
                 "sizes": [{
-                        "flash_bytes": 268312,
+                        "flash_bytes": 258564,
                         "flash_percentage": 20,
-                        "ram_bytes": 17516,
+                        "ram_bytes": 17452,
                         "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/USB/examples/MIDI/MidiController",
+{"name": "libraries/USB/examples/AudioCard",
                 "sizes": [{
-                        "flash_bytes": 345389,
-                        "flash_percentage": 26,
-                        "ram_bytes": 50720,
+                        "flash_bytes": 360001,
+                        "flash_percentage": 27,
+                        "ram_bytes": 51680,
+                        "ram_percentage": 16
+                        }]
+                },
+{"name": "libraries/USB/examples/Keyboard/KeyboardLogout",
+                "sizes": [{
+                        "flash_bytes": 308969,
+                        "flash_percentage": 24,
+                        "ram_bytes": 50252,
                         "ram_percentage": 15
                         }]
                 },
-{"name": "libraries/USB/examples/USBHostMouse",
+{"name": "libraries/USB/examples/USBHostKeyboard",
                 "sizes": [{
-                        "flash_bytes": 331605,
-                        "flash_percentage": 25,
-                        "ram_bytes": 49648,
+                        "flash_bytes": 335361,
+                        "flash_percentage": 26,
+                        "ram_bytes": 49664,
                         "ram_percentage": 15
                         }]
                 },
@@ -1120,9 +1096,17 @@
                         "ram_percentage": 13
                         }]
                 },
+{"name": "libraries/WiFi/examples/WiFiSmartConfig",
+                "sizes": [{
+                        "flash_bytes": 922308,
+                        "flash_percentage": 70,
+                        "ram_bytes": 43856,
+                        "ram_percentage": 13
+                        }]
+                },
 {"name": "libraries/Zigbee/examples/Zigbee_On_Off_Switch",
                 "sizes": [{
-                        "flash_bytes": 622665,
+                        "flash_bytes": 622753,
                         "flash_percentage": 48,
                         "ram_bytes": 26336,
                         "ram_percentage": 8
@@ -1147,14 +1131,6 @@
                         "flash_percentage": 18,
                         "ram_bytes": 27980,
                         "ram_percentage": 9
-                        }]
-                },
-{"name": "libraries/Console/examples/ConsoleAdvanced",
-                "sizes": [{
-                        "flash_bytes": 350837,
-                        "flash_percentage": 11,
-                        "ram_bytes": 23164,
-                        "ram_percentage": 7
                         }]
                 },
 {"name": "libraries/EEPROM/examples/eeprom_class",
@@ -1189,11 +1165,11 @@
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/TWAI/TWAIreceive",
+{"name": "libraries/ESP32/examples/Touch/TouchInterrupt",
                 "sizes": [{
-                        "flash_bytes": 291701,
-                        "flash_percentage": 22,
-                        "ram_bytes": 22524,
+                        "flash_bytes": 302877,
+                        "flash_percentage": 23,
+                        "ram_bytes": 22956,
                         "ram_percentage": 7
                         }]
                 },
@@ -1261,35 +1237,35 @@
                         "ram_percentage": 16
                         }]
                 },
-{"name": "libraries/ULP/examples/I2C_BMP180",
+{"name": "libraries/ULP/examples/Periodic",
                 "sizes": [{
-                        "flash_bytes": 306388,
+                        "flash_bytes": 296448,
                         "flash_percentage": 23,
-                        "ram_bytes": 22908,
+                        "ram_bytes": 22812,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/USB/examples/MIDI/MidiController",
+{"name": "libraries/USB/examples/AudioCard",
                 "sizes": [{
-                        "flash_bytes": 405369,
-                        "flash_percentage": 31,
-                        "ram_bytes": 56572,
+                        "flash_bytes": 430653,
+                        "flash_percentage": 33,
+                        "ram_bytes": 57420,
+                        "ram_percentage": 18
+                        }]
+                },
+{"name": "libraries/USB/examples/Keyboard/KeyboardLogout",
+                "sizes": [{
+                        "flash_bytes": 372209,
+                        "flash_percentage": 28,
+                        "ram_bytes": 56044,
                         "ram_percentage": 17
                         }]
                 },
-{"name": "libraries/USB/examples/USBHostIDF",
+{"name": "libraries/USB/examples/USBHostKeyboard",
                 "sizes": [{
-                        "flash_bytes": 345121,
-                        "flash_percentage": 26,
-                        "ram_bytes": 22972,
-                        "ram_percentage": 7
-                        }]
-                },
-{"name": "libraries/USB/examples/USBHostMouse",
-                "sizes": [{
-                        "flash_bytes": 395609,
+                        "flash_bytes": 399429,
                         "flash_percentage": 30,
-                        "ram_bytes": 55420,
+                        "ram_bytes": 55452,
                         "ram_percentage": 17
                         }]
                 },
@@ -1309,9 +1285,17 @@
                         "ram_percentage": 14
                         }]
                 },
+{"name": "libraries/WiFi/examples/WiFiSmartConfig",
+                "sizes": [{
+                        "flash_bytes": 956368,
+                        "flash_percentage": 73,
+                        "ram_bytes": 46988,
+                        "ram_percentage": 14
+                        }]
+                },
 {"name": "libraries/Zigbee/examples/Zigbee_On_Off_Switch",
                 "sizes": [{
-                        "flash_bytes": 655169,
+                        "flash_bytes": 655245,
                         "flash_percentage": 50,
                         "ram_bytes": 31628,
                         "ram_percentage": 10
@@ -1336,14 +1320,6 @@
                         "flash_percentage": 30,
                         "ram_bytes": 28716,
                         "ram_percentage": 9
-                        }]
-                },
-{"name": "libraries/Console/examples/ConsoleAdvanced",
-                "sizes": [{
-                        "flash_bytes": 379194,
-                        "flash_percentage": 12,
-                        "ram_bytes": 24268,
-                        "ram_percentage": 7
                         }]
                 },
 {"name": "libraries/EEPROM/examples/eeprom_class",
@@ -1375,6 +1351,14 @@
                         "flash_bytes": 315400,
                         "flash_percentage": 10,
                         "ram_bytes": 23472,
+                        "ram_percentage": 7
+                        }]
+                },
+{"name": "libraries/ESP32/examples/Touch/TouchInterrupt",
+                "sizes": [{
+                        "flash_bytes": 330812,
+                        "flash_percentage": 25,
+                        "ram_bytes": 23848,
                         "ram_percentage": 7
                         }]
                 },
@@ -1442,27 +1426,27 @@
                         "ram_percentage": 17
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_CRUD/notes_server",
+{"name": "libraries/OpenThread/examples/CLI/SimpleNode",
                 "sizes": [{
-                        "flash_bytes": 1028398,
-                        "flash_percentage": 78,
-                        "ram_bytes": 67964,
+                        "flash_bytes": 1115298,
+                        "flash_percentage": 85,
+                        "ram_bytes": 68484,
                         "ram_percentage": 21
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/ThreadCommissioning/JoinerNode",
+{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_Secure/secure_client",
                 "sizes": [{
-                        "flash_bytes": 1025102,
+                        "flash_bytes": 1024196,
                         "flash_percentage": 78,
-                        "ram_bytes": 68004,
+                        "ram_bytes": 67988,
                         "ram_percentage": 21
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/UDP/UDP_SensorNetwork/sensor_node",
+{"name": "libraries/OpenThread/examples/Native/ThreadDNSSD/ThreadDNSSD_Query_Callback",
                 "sizes": [{
-                        "flash_bytes": 1049494,
-                        "flash_percentage": 80,
-                        "ram_bytes": 68684,
+                        "flash_bytes": 1027714,
+                        "flash_percentage": 78,
+                        "ram_bytes": 67972,
                         "ram_percentage": 21
                         }]
                 },
@@ -1474,27 +1458,27 @@
                         "ram_percentage": 18
                         }]
                 },
-{"name": "libraries/USB/examples/MIDI/MidiController",
+{"name": "libraries/USB/examples/AudioCard",
                 "sizes": [{
-                        "flash_bytes": 396902,
-                        "flash_percentage": 30,
-                        "ram_bytes": 72768,
+                        "flash_bytes": 443428,
+                        "flash_percentage": 34,
+                        "ram_bytes": 74084,
+                        "ram_percentage": 23
+                        }]
+                },
+{"name": "libraries/USB/examples/Keyboard/KeyboardLogout",
+                "sizes": [{
+                        "flash_bytes": 367102,
+                        "flash_percentage": 28,
+                        "ram_bytes": 72384,
                         "ram_percentage": 22
                         }]
                 },
-{"name": "libraries/USB/examples/USBHostIDF",
+{"name": "libraries/USB/examples/USBHostKeyboard",
                 "sizes": [{
-                        "flash_bytes": 376684,
-                        "flash_percentage": 29,
-                        "ram_bytes": 23936,
-                        "ram_percentage": 7
-                        }]
-                },
-{"name": "libraries/USB/examples/USBHostMouse",
-                "sizes": [{
-                        "flash_bytes": 396962,
-                        "flash_percentage": 30,
-                        "ram_bytes": 71904,
+                        "flash_bytes": 401700,
+                        "flash_percentage": 31,
+                        "ram_bytes": 71936,
                         "ram_percentage": 22
                         }]
                 },
@@ -1514,20 +1498,36 @@
                         "ram_percentage": 16
                         }]
                 },
-{"name": "libraries/Zigbee/examples/Zigbee_Electrical_DC_Sensor",
+{"name": "libraries/WiFi/examples/WiFiSmartConfig",
                 "sizes": [{
-                        "flash_bytes": 645342,
-                        "flash_percentage": 49,
-                        "ram_bytes": 35452,
+                        "flash_bytes": 1032372,
+                        "flash_percentage": 79,
+                        "ram_bytes": 54028,
+                        "ram_percentage": 16
+                        }]
+                },
+{"name": "libraries/Zigbee/examples/Zigbee_Binary_Input_Output",
+                "sizes": [{
+                        "flash_bytes": 632948,
+                        "flash_percentage": 48,
+                        "ram_bytes": 34916,
                         "ram_percentage": 11
                         }]
                 },
 {"name": "libraries/Zigbee/examples/Zigbee_On_Off_Switch",
                 "sizes": [{
-                        "flash_bytes": 666558,
+                        "flash_bytes": 666660,
                         "flash_percentage": 51,
                         "ram_bytes": 34904,
                         "ram_percentage": 11
+                        }]
+                },
+{"name": "libraries/Zigbee/examples/Zigbee_Pressure_Flow_Sensor",
+                "sizes": [{
+                        "flash_bytes": 634860,
+                        "flash_percentage": 48,
+                        "ram_bytes": 34396,
+                        "ram_percentage": 10
                         }]
                 }
 ]

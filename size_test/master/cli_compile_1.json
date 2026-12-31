@@ -10,35 +10,35 @@
                         "ram_percentage": 13
                         }]
                 },
-{"name": "libraries/BluetoothSerial/examples/MasterConnect",
+{"name": "libraries/ESP32/examples/AnalogRead",
                 "sizes": [{
-                        "flash_bytes": 1093645,
-                        "flash_percentage": 83,
-                        "ram_bytes": 42120,
-                        "ram_percentage": 13
+                        "flash_bytes": 313193,
+                        "flash_percentage": 10,
+                        "ram_bytes": 23448,
+                        "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/AnalogReadContinuous",
+{"name": "libraries/ESP32/examples/MacAddress/GetMacAddress",
                 "sizes": [{
-                        "flash_bytes": 316261,
-                        "flash_percentage": 24,
+                        "flash_bytes": 306225,
+                        "flash_percentage": 10,
                         "ram_bytes": 23432,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/RMT/Legacy_RMT_Driver_Compatible",
+{"name": "libraries/ESP32/examples/Serial/OnReceiveError_BREAK_Demo",
                 "sizes": [{
-                        "flash_bytes": 273001,
-                        "flash_percentage": 21,
-                        "ram_bytes": 22908,
+                        "flash_bytes": 305361,
+                        "flash_percentage": 10,
+                        "ram_bytes": 23344,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/OnReceive_Demo",
+{"name": "libraries/ESP32/examples/Timer/WatchdogTimer",
                 "sizes": [{
-                        "flash_bytes": 303649,
-                        "flash_percentage": 23,
-                        "ram_bytes": 23328,
+                        "flash_bytes": 309869,
+                        "flash_percentage": 10,
+                        "ram_bytes": 23320,
                         "ram_percentage": 7
                         }]
                 },
@@ -106,6 +106,22 @@
                         "ram_percentage": 17
                         }]
                 },
+{"name": "libraries/WiFi/examples/WiFiBlueToothSwitch",
+                "sizes": [{
+                        "flash_bytes": 1110377,
+                        "flash_percentage": 35,
+                        "ram_bytes": 53068,
+                        "ram_percentage": 16
+                        }]
+                },
+{"name": "libraries/WiFi/examples/WiFiClientEnterprise",
+                "sizes": [{
+                        "flash_bytes": 1078757,
+                        "flash_percentage": 82,
+                        "ram_bytes": 50328,
+                        "ram_percentage": 15
+                        }]
+                },
 {"name": "libraries/WiFi/examples/WiFiClientStaticIP",
                 "sizes": [{
                         "flash_bytes": 975045,
@@ -114,25 +130,9 @@
                         "ram_percentage": 15
                         }]
                 },
-{"name": "libraries/WiFi/examples/WiFiSmartConfig",
-                "sizes": [{
-                        "flash_bytes": 997353,
-                        "flash_percentage": 76,
-                        "ram_bytes": 49064,
-                        "ram_percentage": 15
-                        }]
-                },
-{"name": "libraries/WiFiProv/examples/WiFiProv",
-                "sizes": [{
-                        "flash_bytes": 1792665,
-                        "flash_percentage": 57,
-                        "ram_bytes": 63928,
-                        "ram_percentage": 20
-                        }]
-                },
 {"name": "libraries/Zigbee/examples/Zigbee_Multistate_Input_Output",
                 "sizes": [{
-                        "flash_bytes": 665673,
+                        "flash_bytes": 665745,
                         "flash_percentage": 51,
                         "ram_bytes": 31744,
                         "ram_percentage": 10
@@ -159,35 +159,35 @@
                         "ram_percentage": 6
                         }]
                 },
-{"name": "libraries/ESP32/examples/AnalogReadContinuous",
+{"name": "libraries/ESP32/examples/AnalogRead",
                 "sizes": [{
-                        "flash_bytes": 308003,
+                        "flash_bytes": 303387,
                         "flash_percentage": 10,
                         "ram_bytes": 14336,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESP32/examples/HWCDC_Events",
+{"name": "libraries/ESP32/examples/MacAddress/GetMacAddress",
                 "sizes": [{
-                        "flash_bytes": 318255,
-                        "flash_percentage": 24,
-                        "ram_bytes": 14564,
+                        "flash_bytes": 292537,
+                        "flash_percentage": 9,
+                        "ram_bytes": 14216,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESP32/examples/RMT/Legacy_RMT_Driver_Compatible",
+{"name": "libraries/ESP32/examples/Serial/OnReceiveError_BREAK_Demo",
                 "sizes": [{
-                        "flash_bytes": 258837,
-                        "flash_percentage": 20,
-                        "ram_bytes": 13816,
+                        "flash_bytes": 292683,
+                        "flash_percentage": 9,
+                        "ram_bytes": 14160,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/OnReceive_Demo",
+{"name": "libraries/ESP32/examples/Timer/WatchdogTimer",
                 "sizes": [{
-                        "flash_bytes": 290713,
-                        "flash_percentage": 22,
-                        "ram_bytes": 14136,
+                        "flash_bytes": 296755,
+                        "flash_percentage": 9,
+                        "ram_bytes": 14152,
                         "ram_percentage": 4
                         }]
                 },
@@ -255,6 +255,22 @@
                         "ram_percentage": 13
                         }]
                 },
+{"name": "libraries/WiFi/examples/WiFiBlueToothSwitch",
+                "sizes": [{
+                        "flash_bytes": 1116321,
+                        "flash_percentage": 35,
+                        "ram_bytes": 38880,
+                        "ram_percentage": 12
+                        }]
+                },
+{"name": "libraries/WiFi/examples/WiFiClientEnterprise",
+                "sizes": [{
+                        "flash_bytes": 1131647,
+                        "flash_percentage": 86,
+                        "ram_bytes": 39152,
+                        "ram_percentage": 12
+                        }]
+                },
 {"name": "libraries/WiFi/examples/WiFiClientStaticIP",
                 "sizes": [{
                         "flash_bytes": 1017969,
@@ -263,25 +279,9 @@
                         "ram_percentage": 12
                         }]
                 },
-{"name": "libraries/WiFi/examples/WiFiSmartConfig",
-                "sizes": [{
-                        "flash_bytes": 1039737,
-                        "flash_percentage": 79,
-                        "ram_bytes": 37896,
-                        "ram_percentage": 12
-                        }]
-                },
-{"name": "libraries/WiFiProv/examples/WiFiProv",
-                "sizes": [{
-                        "flash_bytes": 1368177,
-                        "flash_percentage": 43,
-                        "ram_bytes": 39672,
-                        "ram_percentage": 12
-                        }]
-                },
 {"name": "libraries/Zigbee/examples/Zigbee_Multistate_Input_Output",
                 "sizes": [{
-                        "flash_bytes": 694321,
+                        "flash_bytes": 694421,
                         "flash_percentage": 53,
                         "ram_bytes": 23020,
                         "ram_percentage": 7
@@ -308,35 +308,35 @@
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/AnalogReadContinuous",
+{"name": "libraries/ESP32/examples/AnalogRead",
                 "sizes": [{
-                        "flash_bytes": 325652,
+                        "flash_bytes": 321900,
                         "flash_percentage": 10,
-                        "ram_bytes": 18172,
+                        "ram_bytes": 18180,
                         "ram_percentage": 6
                         }]
                 },
-{"name": "libraries/ESP32/examples/HWCDC_Events",
+{"name": "libraries/ESP32/examples/MacAddress/GetMacAddress",
                 "sizes": [{
-                        "flash_bytes": 335180,
-                        "flash_percentage": 26,
-                        "ram_bytes": 18184,
-                        "ram_percentage": 6
-                        }]
-                },
-{"name": "libraries/ESP32/examples/RMT/Legacy_RMT_Driver_Compatible",
-                "sizes": [{
-                        "flash_bytes": 273342,
-                        "flash_percentage": 21,
-                        "ram_bytes": 17324,
+                        "flash_bytes": 310394,
+                        "flash_percentage": 10,
+                        "ram_bytes": 17908,
                         "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/OnReceive_Demo",
+{"name": "libraries/ESP32/examples/Serial/OnReceiveError_BREAK_Demo",
                 "sizes": [{
-                        "flash_bytes": 307844,
-                        "flash_percentage": 23,
-                        "ram_bytes": 17748,
+                        "flash_bytes": 309886,
+                        "flash_percentage": 10,
+                        "ram_bytes": 17772,
+                        "ram_percentage": 5
+                        }]
+                },
+{"name": "libraries/ESP32/examples/Timer/WatchdogTimer",
+                "sizes": [{
+                        "flash_bytes": 313702,
+                        "flash_percentage": 10,
+                        "ram_bytes": 17772,
                         "ram_percentage": 5
                         }]
                 },
@@ -372,14 +372,6 @@
                         "ram_percentage": 16
                         }]
                 },
-{"name": "libraries/LPCore/examples/TimerInterrupt",
-                "sizes": [{
-                        "flash_bytes": 315974,
-                        "flash_percentage": 24,
-                        "ram_bytes": 17756,
-                        "ram_percentage": 5
-                        }]
-                },
 {"name": "libraries/Matter/examples/GettingStarted/MatterStatus",
                 "sizes": [{
                         "flash_bytes": 2249249,
@@ -396,28 +388,28 @@
                         "ram_percentage": 35
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_CRUD/notes_client",
+{"name": "libraries/OpenThread/examples/CLI/SimpleThreadNetwork/LeaderNode",
                 "sizes": [{
-                        "flash_bytes": 1123715,
-                        "flash_percentage": 86,
-                        "ram_bytes": 64160,
+                        "flash_bytes": 1217787,
+                        "flash_percentage": 93,
+                        "ram_bytes": 64096,
                         "ram_percentage": 20
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/ThreadCommissioning/CommissionerNode",
+{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_Sensor/sensor_client",
                 "sizes": [{
-                        "flash_bytes": 1114955,
+                        "flash_bytes": 1111421,
                         "flash_percentage": 85,
-                        "ram_bytes": 63744,
-                        "ram_percentage": 19
+                        "ram_bytes": 64152,
+                        "ram_percentage": 20
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/UDP/UDP_SensorNetwork/sensor_collector",
+{"name": "libraries/OpenThread/examples/Native/ThreadDNSSD/ThreadDNSSD_UDP_Light/light",
                 "sizes": [{
-                        "flash_bytes": 1136463,
+                        "flash_bytes": 1134201,
                         "flash_percentage": 87,
-                        "ram_bytes": 82672,
-                        "ram_percentage": 25
+                        "ram_bytes": 64412,
+                        "ram_percentage": 20
                         }]
                 },
 {"name": "libraries/RainMaker/examples/RMakerCustomAirCooler",
@@ -436,6 +428,22 @@
                         "ram_percentage": 18
                         }]
                 },
+{"name": "libraries/WiFi/examples/WiFiBlueToothSwitch",
+                "sizes": [{
+                        "flash_bytes": 1340553,
+                        "flash_percentage": 43,
+                        "ram_bytes": 51796,
+                        "ram_percentage": 16
+                        }]
+                },
+{"name": "libraries/WiFi/examples/WiFiClientEnterprise",
+                "sizes": [{
+                        "flash_bytes": 1206679,
+                        "flash_percentage": 92,
+                        "ram_bytes": 52272,
+                        "ram_percentage": 16
+                        }]
+                },
 {"name": "libraries/WiFi/examples/WiFiClientStaticIP",
                 "sizes": [{
                         "flash_bytes": 1093845,
@@ -444,35 +452,19 @@
                         "ram_percentage": 16
                         }]
                 },
-{"name": "libraries/WiFi/examples/WiFiSmartConfig",
+{"name": "libraries/Zigbee/examples/Zigbee_Multistate_Input_Output",
                 "sizes": [{
-                        "flash_bytes": 1116125,
-                        "flash_percentage": 85,
-                        "ram_bytes": 51032,
-                        "ram_percentage": 16
-                        }]
-                },
-{"name": "libraries/WiFiProv/examples/WiFiProv",
-                "sizes": [{
-                        "flash_bytes": 1581733,
-                        "flash_percentage": 50,
-                        "ram_bytes": 52508,
-                        "ram_percentage": 16
-                        }]
-                },
-{"name": "libraries/Zigbee/examples/Zigbee_Door_Lock",
-                "sizes": [{
-                        "flash_bytes": 727079,
-                        "flash_percentage": 55,
-                        "ram_bytes": 29972,
+                        "flash_bytes": 730129,
+                        "flash_percentage": 56,
+                        "ram_bytes": 30180,
                         "ram_percentage": 9
                         }]
                 },
-{"name": "libraries/Zigbee/examples/Zigbee_Multistate_Input_Output",
+{"name": "libraries/Zigbee/examples/Zigbee_Scan_Networks",
                 "sizes": [{
-                        "flash_bytes": 730021,
-                        "flash_percentage": 56,
-                        "ram_bytes": 30180,
+                        "flash_bytes": 672685,
+                        "flash_percentage": 51,
+                        "ram_bytes": 29384,
                         "ram_percentage": 9
                         }]
                 }
@@ -497,35 +489,35 @@
                         "ram_percentage": 6
                         }]
                 },
-{"name": "libraries/ESP32/examples/AnalogReadContinuous",
+{"name": "libraries/ESP32/examples/AnalogRead",
                 "sizes": [{
-                        "flash_bytes": 288242,
+                        "flash_bytes": 284496,
                         "flash_percentage": 9,
-                        "ram_bytes": 15004,
+                        "ram_bytes": 14996,
                         "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/ESP32/examples/HWCDC_Events",
+{"name": "libraries/ESP32/examples/MacAddress/GetMacAddress",
                 "sizes": [{
-                        "flash_bytes": 297202,
-                        "flash_percentage": 23,
-                        "ram_bytes": 14984,
-                        "ram_percentage": 5
-                        }]
-                },
-{"name": "libraries/ESP32/examples/RMT/Legacy_RMT_Driver_Compatible",
-                "sizes": [{
-                        "flash_bytes": 235360,
-                        "flash_percentage": 18,
-                        "ram_bytes": 14108,
+                        "flash_bytes": 272368,
+                        "flash_percentage": 9,
+                        "ram_bytes": 14700,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/OnReceive_Demo",
+{"name": "libraries/ESP32/examples/Serial/OnReceiveError_BREAK_Demo",
                 "sizes": [{
-                        "flash_bytes": 269966,
-                        "flash_percentage": 21,
-                        "ram_bytes": 14556,
+                        "flash_bytes": 271968,
+                        "flash_percentage": 9,
+                        "ram_bytes": 14580,
+                        "ram_percentage": 4
+                        }]
+                },
+{"name": "libraries/ESP32/examples/Timer/WatchdogTimer",
+                "sizes": [{
+                        "flash_bytes": 275750,
+                        "flash_percentage": 9,
+                        "ram_bytes": 14572,
                         "ram_percentage": 4
                         }]
                 },
@@ -561,14 +553,6 @@
                         "ram_percentage": 14
                         }]
                 },
-{"name": "libraries/LPCore/examples/TimerInterrupt",
-                "sizes": [{
-                        "flash_bytes": 278006,
-                        "flash_percentage": 21,
-                        "ram_bytes": 14556,
-                        "ram_percentage": 4
-                        }]
-                },
 {"name": "libraries/Matter/examples/GettingStarted/MatterStatus",
                 "sizes": [{
                         "flash_bytes": 2809652,
@@ -585,28 +569,28 @@
                         "ram_percentage": 43
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_CRUD/notes_client",
+{"name": "libraries/OpenThread/examples/CLI/SimpleThreadNetwork/LeaderNode",
                 "sizes": [{
-                        "flash_bytes": 1081357,
+                        "flash_bytes": 1175765,
+                        "flash_percentage": 90,
+                        "ram_bytes": 59828,
+                        "ram_percentage": 18
+                        }]
+                },
+{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_Sensor/sensor_client",
+                "sizes": [{
+                        "flash_bytes": 1068987,
+                        "flash_percentage": 82,
+                        "ram_bytes": 59884,
+                        "ram_percentage": 18
+                        }]
+                },
+{"name": "libraries/OpenThread/examples/Native/ThreadDNSSD/ThreadDNSSD_UDP_Light/light",
+                "sizes": [{
+                        "flash_bytes": 1091803,
                         "flash_percentage": 83,
-                        "ram_bytes": 59892,
+                        "ram_bytes": 60152,
                         "ram_percentage": 18
-                        }]
-                },
-{"name": "libraries/OpenThread/examples/Native/ThreadCommissioning/CommissionerNode",
-                "sizes": [{
-                        "flash_bytes": 1072509,
-                        "flash_percentage": 82,
-                        "ram_bytes": 59476,
-                        "ram_percentage": 18
-                        }]
-                },
-{"name": "libraries/OpenThread/examples/Native/UDP/UDP_SensorNetwork/sensor_collector",
-                "sizes": [{
-                        "flash_bytes": 1076193,
-                        "flash_percentage": 82,
-                        "ram_bytes": 78404,
-                        "ram_percentage": 24
                         }]
                 },
 {"name": "libraries/RainMaker/examples/RMakerCustomAirCooler",
@@ -625,6 +609,22 @@
                         "ram_percentage": 15
                         }]
                 },
+{"name": "libraries/WiFi/examples/WiFiBlueToothSwitch",
+                "sizes": [{
+                        "flash_bytes": 1293049,
+                        "flash_percentage": 41,
+                        "ram_bytes": 44284,
+                        "ram_percentage": 14
+                        }]
+                },
+{"name": "libraries/WiFi/examples/WiFiClientEnterprise",
+                "sizes": [{
+                        "flash_bytes": 1167731,
+                        "flash_percentage": 89,
+                        "ram_bytes": 44856,
+                        "ram_percentage": 14
+                        }]
+                },
 {"name": "libraries/WiFi/examples/WiFiClientStaticIP",
                 "sizes": [{
                         "flash_bytes": 1052949,
@@ -633,35 +633,19 @@
                         "ram_percentage": 14
                         }]
                 },
-{"name": "libraries/WiFi/examples/WiFiSmartConfig",
+{"name": "libraries/Zigbee/examples/Zigbee_Multistate_Input_Output",
                 "sizes": [{
-                        "flash_bytes": 1074593,
-                        "flash_percentage": 82,
-                        "ram_bytes": 43600,
-                        "ram_percentage": 13
-                        }]
-                },
-{"name": "libraries/WiFiProv/examples/WiFiProv",
-                "sizes": [{
-                        "flash_bytes": 1536781,
-                        "flash_percentage": 49,
-                        "ram_bytes": 44996,
-                        "ram_percentage": 14
-                        }]
-                },
-{"name": "libraries/Zigbee/examples/Zigbee_Door_Lock",
-                "sizes": [{
-                        "flash_bytes": 672933,
-                        "flash_percentage": 51,
-                        "ram_bytes": 25712,
+                        "flash_bytes": 675949,
+                        "flash_percentage": 52,
+                        "ram_bytes": 25944,
                         "ram_percentage": 8
                         }]
                 },
-{"name": "libraries/Zigbee/examples/Zigbee_Multistate_Input_Output",
+{"name": "libraries/Zigbee/examples/Zigbee_Scan_Networks",
                 "sizes": [{
-                        "flash_bytes": 675849,
-                        "flash_percentage": 52,
-                        "ram_bytes": 25944,
+                        "flash_bytes": 618541,
+                        "flash_percentage": 47,
+                        "ram_bytes": 25148,
                         "ram_percentage": 8
                         }]
                 }
@@ -686,42 +670,42 @@
                         "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/ESP32/examples/AnalogReadContinuous",
+{"name": "libraries/ESP32/examples/AnalogRead",
                 "sizes": [{
-                        "flash_bytes": 310884,
+                        "flash_bytes": 307098,
                         "flash_percentage": 10,
                         "ram_bytes": 14464,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESP32/examples/HWCDC_Events",
+{"name": "libraries/ESP32/examples/MacAddress/GetMacAddress",
                 "sizes": [{
-                        "flash_bytes": 322300,
-                        "flash_percentage": 25,
-                        "ram_bytes": 14644,
+                        "flash_bytes": 295520,
+                        "flash_percentage": 9,
+                        "ram_bytes": 14320,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESP32/examples/RMT/Legacy_RMT_Driver_Compatible",
+{"name": "libraries/ESP32/examples/Serial/OnReceiveError_BREAK_Demo",
                 "sizes": [{
-                        "flash_bytes": 261684,
-                        "flash_percentage": 20,
-                        "ram_bytes": 13872,
+                        "flash_bytes": 296268,
+                        "flash_percentage": 9,
+                        "ram_bytes": 14224,
                         "ram_percentage": 4
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/OnReceive_Demo",
+{"name": "libraries/ESP32/examples/Timer/WatchdogTimer",
                 "sizes": [{
-                        "flash_bytes": 294270,
-                        "flash_percentage": 22,
-                        "ram_bytes": 14200,
+                        "flash_bytes": 300820,
+                        "flash_percentage": 10,
+                        "ram_bytes": 14232,
                         "ram_percentage": 4
                         }]
                 },
 {"name": "libraries/Hash/examples/MD5",
                 "sizes": [{
-                        "flash_bytes": 294538,
-                        "flash_percentage": 22,
+                        "flash_bytes": 294562,
+                        "flash_percentage": 9,
                         "ram_bytes": 14192,
                         "ram_percentage": 4
                         }]
@@ -742,43 +726,43 @@
                         "ram_percentage": 31
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_CRUD/notes_client",
+{"name": "libraries/OpenThread/examples/CLI/SimpleThreadNetwork/LeaderNode",
                 "sizes": [{
-                        "flash_bytes": 1086009,
-                        "flash_percentage": 83,
-                        "ram_bytes": 57900,
+                        "flash_bytes": 1180429,
+                        "flash_percentage": 90,
+                        "ram_bytes": 57844,
                         "ram_percentage": 18
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/ThreadCommissioning/CommissionerNode",
+{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_Sensor/sensor_client",
                 "sizes": [{
-                        "flash_bytes": 1077897,
+                        "flash_bytes": 1073639,
                         "flash_percentage": 82,
-                        "ram_bytes": 57476,
+                        "ram_bytes": 57892,
                         "ram_percentage": 18
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/UDP/UDP_SensorNetwork/sensor_collector",
+{"name": "libraries/OpenThread/examples/Native/ThreadDNSSD/ThreadDNSSD_UDP_Light/light",
                 "sizes": [{
-                        "flash_bytes": 1098831,
+                        "flash_bytes": 1096427,
                         "flash_percentage": 84,
-                        "ram_bytes": 76412,
-                        "ram_percentage": 23
-                        }]
-                },
-{"name": "libraries/Zigbee/examples/Zigbee_Door_Lock",
-                "sizes": [{
-                        "flash_bytes": 676537,
-                        "flash_percentage": 52,
-                        "ram_bytes": 23712,
-                        "ram_percentage": 7
+                        "ram_bytes": 58144,
+                        "ram_percentage": 18
                         }]
                 },
 {"name": "libraries/Zigbee/examples/Zigbee_Multistate_Input_Output",
                 "sizes": [{
-                        "flash_bytes": 679465,
+                        "flash_bytes": 679573,
                         "flash_percentage": 52,
                         "ram_bytes": 23928,
+                        "ram_percentage": 7
+                        }]
+                },
+{"name": "libraries/Zigbee/examples/Zigbee_Scan_Networks",
+                "sizes": [{
+                        "flash_bytes": 621425,
+                        "flash_percentage": 47,
+                        "ram_bytes": 23116,
                         "ram_percentage": 7
                         }]
                 }
@@ -803,35 +787,35 @@
                         "ram_percentage": 8
                         }]
                 },
-{"name": "libraries/ESP32/examples/AnalogReadContinuous",
+{"name": "libraries/ESP32/examples/AnalogRead",
                 "sizes": [{
-                        "flash_bytes": 370370,
+                        "flash_bytes": 365548,
                         "flash_percentage": 12,
-                        "ram_bytes": 23644,
+                        "ram_bytes": 23652,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/HWCDC_Events",
+{"name": "libraries/ESP32/examples/MacAddress/GetMacAddress",
                 "sizes": [{
-                        "flash_bytes": 365254,
-                        "flash_percentage": 28,
-                        "ram_bytes": 23524,
+                        "flash_bytes": 356732,
+                        "flash_percentage": 11,
+                        "ram_bytes": 23324,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/RMT/Legacy_RMT_Driver_Compatible",
+{"name": "libraries/ESP32/examples/Serial/OnReceiveError_BREAK_Demo",
                 "sizes": [{
-                        "flash_bytes": 318696,
-                        "flash_percentage": 24,
-                        "ram_bytes": 22756,
+                        "flash_bytes": 357320,
+                        "flash_percentage": 11,
+                        "ram_bytes": 23292,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/OnReceive_Demo",
+{"name": "libraries/ESP32/examples/Timer/WatchdogTimer",
                 "sizes": [{
-                        "flash_bytes": 355048,
-                        "flash_percentage": 27,
-                        "ram_bytes": 23268,
+                        "flash_bytes": 359358,
+                        "flash_percentage": 11,
+                        "ram_bytes": 23276,
                         "ram_percentage": 7
                         }]
                 },
@@ -859,11 +843,11 @@
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/LPCore/examples/TimerInterrupt",
+{"name": "libraries/USB/examples/CompositeDevice",
                 "sizes": [{
-                        "flash_bytes": 377662,
-                        "flash_percentage": 29,
-                        "ram_bytes": 23268,
+                        "flash_bytes": 322368,
+                        "flash_percentage": 25,
+                        "ram_bytes": 23036,
                         "ram_percentage": 7
                         }]
                 },
@@ -904,27 +888,35 @@
 { "board": "espressif:esp32:esp32s2",
                 "target": "esp32s2",
                 "sketches": [
-{"name": "libraries/ESP32/examples/AnalogReadContinuous",
+{"name": "libraries/ESP32/examples/AnalogRead",
                 "sizes": [{
-                        "flash_bytes": 268717,
-                        "flash_percentage": 21,
+                        "flash_bytes": 264617,
+                        "flash_percentage": 20,
                         "ram_bytes": 17408,
                         "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/ESP32/examples/RMT/Legacy_RMT_Driver_Compatible",
+{"name": "libraries/ESP32/examples/MacAddress/GetMacAddress",
                 "sizes": [{
-                        "flash_bytes": 221617,
-                        "flash_percentage": 17,
-                        "ram_bytes": 16876,
+                        "flash_bytes": 253589,
+                        "flash_percentage": 19,
+                        "ram_bytes": 17280,
                         "ram_percentage": 5
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/OnReceive_Demo",
+{"name": "libraries/ESP32/examples/Serial/OnReceiveError_BREAK_Demo",
                 "sizes": [{
-                        "flash_bytes": 251713,
+                        "flash_bytes": 253365,
                         "flash_percentage": 19,
-                        "ram_bytes": 17200,
+                        "ram_bytes": 17216,
+                        "ram_percentage": 5
+                        }]
+                },
+{"name": "libraries/ESP32/examples/Timer/WatchdogTimer",
+                "sizes": [{
+                        "flash_bytes": 258721,
+                        "flash_percentage": 20,
+                        "ram_bytes": 17248,
                         "ram_percentage": 5
                         }]
                 },
@@ -984,6 +976,30 @@
                         "ram_percentage": 15
                         }]
                 },
+{"name": "libraries/ULP/examples/I2C_BMP180",
+                "sizes": [{
+                        "flash_bytes": 268312,
+                        "flash_percentage": 20,
+                        "ram_bytes": 17516,
+                        "ram_percentage": 5
+                        }]
+                },
+{"name": "libraries/ULP/examples/TouchButton_S2_S3",
+                "sizes": [{
+                        "flash_bytes": 267276,
+                        "flash_percentage": 20,
+                        "ram_bytes": 17484,
+                        "ram_percentage": 5
+                        }]
+                },
+{"name": "libraries/USB/examples/CompositeDevice",
+                "sizes": [{
+                        "flash_bytes": 369753,
+                        "flash_percentage": 28,
+                        "ram_bytes": 50992,
+                        "ram_percentage": 16
+                        }]
+                },
 {"name": "libraries/USB/examples/KeyboardAndMouseControl",
                 "sizes": [{
                         "flash_bytes": 335101,
@@ -1008,6 +1024,14 @@
                         "ram_percentage": 15
                         }]
                 },
+{"name": "libraries/WiFi/examples/WiFiClientEnterprise",
+                "sizes": [{
+                        "flash_bytes": 1005440,
+                        "flash_percentage": 77,
+                        "ram_bytes": 45104,
+                        "ram_percentage": 14
+                        }]
+                },
 {"name": "libraries/WiFi/examples/WiFiClientStaticIP",
                 "sizes": [{
                         "flash_bytes": 902444,
@@ -1016,25 +1040,9 @@
                         "ram_percentage": 14
                         }]
                 },
-{"name": "libraries/WiFi/examples/WiFiSmartConfig",
-                "sizes": [{
-                        "flash_bytes": 922308,
-                        "flash_percentage": 70,
-                        "ram_bytes": 43856,
-                        "ram_percentage": 13
-                        }]
-                },
-{"name": "libraries/WiFiProv/examples/WiFiProv",
-                "sizes": [{
-                        "flash_bytes": 998364,
-                        "flash_percentage": 32,
-                        "ram_bytes": 43616,
-                        "ram_percentage": 13
-                        }]
-                },
 {"name": "libraries/Zigbee/examples/Zigbee_Multistate_Input_Output",
                 "sizes": [{
-                        "flash_bytes": 617765,
+                        "flash_bytes": 617865,
                         "flash_percentage": 47,
                         "ram_bytes": 26192,
                         "ram_percentage": 8
@@ -1061,35 +1069,35 @@
                         "ram_percentage": 9
                         }]
                 },
-{"name": "libraries/ESP32/examples/AnalogReadContinuous",
+{"name": "libraries/ESP32/examples/AnalogRead",
                 "sizes": [{
-                        "flash_bytes": 306741,
+                        "flash_bytes": 301553,
                         "flash_percentage": 10,
-                        "ram_bytes": 22860,
+                        "ram_bytes": 22844,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/HWCDC_Events",
+{"name": "libraries/ESP32/examples/MacAddress/GetMacAddress",
                 "sizes": [{
-                        "flash_bytes": 317741,
-                        "flash_percentage": 10,
-                        "ram_bytes": 22720,
-                        "ram_percentage": 7
-                        }]
-                },
-{"name": "libraries/ESP32/examples/RMT/Legacy_RMT_Driver_Compatible",
-                "sizes": [{
-                        "flash_bytes": 259553,
-                        "flash_percentage": 8,
-                        "ram_bytes": 22236,
-                        "ram_percentage": 7
-                        }]
-                },
-{"name": "libraries/ESP32/examples/Serial/OnReceive_Demo",
-                "sizes": [{
-                        "flash_bytes": 287809,
+                        "flash_bytes": 289633,
                         "flash_percentage": 9,
-                        "ram_bytes": 22508,
+                        "ram_bytes": 22604,
+                        "ram_percentage": 7
+                        }]
+                },
+{"name": "libraries/ESP32/examples/Serial/OnReceiveError_BREAK_Demo",
+                "sizes": [{
+                        "flash_bytes": 289537,
+                        "flash_percentage": 9,
+                        "ram_bytes": 22540,
+                        "ram_percentage": 7
+                        }]
+                },
+{"name": "libraries/ESP32/examples/Timer/WatchdogTimer",
+                "sizes": [{
+                        "flash_bytes": 294685,
+                        "flash_percentage": 9,
+                        "ram_bytes": 22588,
                         "ram_percentage": 7
                         }]
                 },
@@ -1149,6 +1157,30 @@
                         "ram_percentage": 16
                         }]
                 },
+{"name": "libraries/ULP/examples/I2C_BMP180",
+                "sizes": [{
+                        "flash_bytes": 306388,
+                        "flash_percentage": 23,
+                        "ram_bytes": 22908,
+                        "ram_percentage": 7
+                        }]
+                },
+{"name": "libraries/ULP/examples/TouchButton_S2_S3",
+                "sizes": [{
+                        "flash_bytes": 305464,
+                        "flash_percentage": 23,
+                        "ram_bytes": 22876,
+                        "ram_percentage": 7
+                        }]
+                },
+{"name": "libraries/USB/examples/CompositeDevice",
+                "sizes": [{
+                        "flash_bytes": 429761,
+                        "flash_percentage": 33,
+                        "ram_bytes": 56716,
+                        "ram_percentage": 17
+                        }]
+                },
 {"name": "libraries/USB/examples/KeyboardAndMouseControl",
                 "sizes": [{
                         "flash_bytes": 396029,
@@ -1173,6 +1205,22 @@
                         "ram_percentage": 16
                         }]
                 },
+{"name": "libraries/WiFi/examples/WiFiBlueToothSwitch",
+                "sizes": [{
+                        "flash_bytes": 1025640,
+                        "flash_percentage": 33,
+                        "ram_bytes": 47964,
+                        "ram_percentage": 15
+                        }]
+                },
+{"name": "libraries/WiFi/examples/WiFiClientEnterprise",
+                "sizes": [{
+                        "flash_bytes": 1037348,
+                        "flash_percentage": 79,
+                        "ram_bytes": 48236,
+                        "ram_percentage": 15
+                        }]
+                },
 {"name": "libraries/WiFi/examples/WiFiClientStaticIP",
                 "sizes": [{
                         "flash_bytes": 936000,
@@ -1181,25 +1229,9 @@
                         "ram_percentage": 15
                         }]
                 },
-{"name": "libraries/WiFi/examples/WiFiSmartConfig",
-                "sizes": [{
-                        "flash_bytes": 956368,
-                        "flash_percentage": 73,
-                        "ram_bytes": 46988,
-                        "ram_percentage": 14
-                        }]
-                },
-{"name": "libraries/WiFiProv/examples/WiFiProv",
-                "sizes": [{
-                        "flash_bytes": 1249116,
-                        "flash_percentage": 40,
-                        "ram_bytes": 48736,
-                        "ram_percentage": 15
-                        }]
-                },
 {"name": "libraries/Zigbee/examples/Zigbee_Multistate_Input_Output",
                 "sizes": [{
-                        "flash_bytes": 650201,
+                        "flash_bytes": 650281,
                         "flash_percentage": 50,
                         "ram_bytes": 31468,
                         "ram_percentage": 10
@@ -1226,43 +1258,43 @@
                         "ram_percentage": 9
                         }]
                 },
-{"name": "libraries/BLE/examples/ISO_BigReceiver",
+{"name": "libraries/BLEAudio/examples/UnicastSpeaker",
                 "sizes": [{
-                        "flash_bytes": 948018,
-                        "flash_percentage": 30,
-                        "ram_bytes": 28812,
-                        "ram_percentage": 9
+                        "flash_bytes": 1496116,
+                        "flash_percentage": 48,
+                        "ram_bytes": 43860,
+                        "ram_percentage": 13
                         }]
                 },
-{"name": "libraries/ESP32/examples/AnalogReadContinuous",
+{"name": "libraries/ESP32/examples/AnalogRead",
                 "sizes": [{
-                        "flash_bytes": 333194,
-                        "flash_percentage": 11,
-                        "ram_bytes": 24848,
+                        "flash_bytes": 328372,
+                        "flash_percentage": 10,
+                        "ram_bytes": 24864,
                         "ram_percentage": 8
                         }]
                 },
-{"name": "libraries/ESP32/examples/HWCDC_Events",
+{"name": "libraries/ESP32/examples/MacAddress/GetMacAddress",
                 "sizes": [{
-                        "flash_bytes": 281526,
-                        "flash_percentage": 21,
-                        "ram_bytes": 23056,
+                        "flash_bytes": 318498,
+                        "flash_percentage": 10,
+                        "ram_bytes": 23624,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/RMT/Legacy_RMT_Driver_Compatible",
+{"name": "libraries/ESP32/examples/Serial/OnReceiveError_BREAK_Demo",
                 "sizes": [{
-                        "flash_bytes": 281526,
-                        "flash_percentage": 21,
-                        "ram_bytes": 23056,
+                        "flash_bytes": 318120,
+                        "flash_percentage": 10,
+                        "ram_bytes": 23512,
                         "ram_percentage": 7
                         }]
                 },
-{"name": "libraries/ESP32/examples/Serial/OnReceive_Demo",
+{"name": "libraries/ESP32/examples/Timer/WatchdogTimer",
                 "sizes": [{
-                        "flash_bytes": 316022,
-                        "flash_percentage": 24,
-                        "ram_bytes": 23488,
+                        "flash_bytes": 321654,
+                        "flash_percentage": 10,
+                        "ram_bytes": 23496,
                         "ram_percentage": 7
                         }]
                 },
@@ -1306,14 +1338,6 @@
                         "ram_percentage": 17
                         }]
                 },
-{"name": "libraries/LPCore/examples/TimerInterrupt",
-                "sizes": [{
-                        "flash_bytes": 340574,
-                        "flash_percentage": 26,
-                        "ram_bytes": 23480,
-                        "ram_percentage": 7
-                        }]
-                },
 {"name": "libraries/Matter/examples/GettingStarted/MatterStatus",
                 "sizes": [{
                         "flash_bytes": 2782118,
@@ -1330,28 +1354,28 @@
                         "ram_percentage": 46
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_CRUD/notes_client",
+{"name": "libraries/OpenThread/examples/CLI/SimpleThreadNetwork/LeaderNode",
                 "sizes": [{
-                        "flash_bytes": 1031268,
-                        "flash_percentage": 79,
-                        "ram_bytes": 68548,
+                        "flash_bytes": 1115536,
+                        "flash_percentage": 85,
+                        "ram_bytes": 68484,
                         "ram_percentage": 21
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/ThreadCommissioning/CommissionerNode",
+{"name": "libraries/OpenThread/examples/Native/CoAP/CoAP_Sensor/sensor_client",
                 "sizes": [{
-                        "flash_bytes": 1023618,
+                        "flash_bytes": 1020320,
                         "flash_percentage": 78,
-                        "ram_bytes": 68140,
+                        "ram_bytes": 68540,
                         "ram_percentage": 21
                         }]
                 },
-{"name": "libraries/OpenThread/examples/Native/UDP/UDP_SensorNetwork/sensor_collector",
+{"name": "libraries/OpenThread/examples/Native/ThreadDNSSD/ThreadDNSSD_UDP_Light/light",
                 "sizes": [{
-                        "flash_bytes": 1044628,
+                        "flash_bytes": 1051034,
                         "flash_percentage": 80,
-                        "ram_bytes": 87060,
-                        "ram_percentage": 27
+                        "ram_bytes": 69248,
+                        "ram_percentage": 21
                         }]
                 },
 {"name": "libraries/RainMaker/examples/RMakerCustomAirCooler",
@@ -1360,6 +1384,14 @@
                         "flash_percentage": 50,
                         "ram_bytes": 59820,
                         "ram_percentage": 18
+                        }]
+                },
+{"name": "libraries/USB/examples/CompositeDevice",
+                "sizes": [{
+                        "flash_bytes": 433406,
+                        "flash_percentage": 33,
+                        "ram_bytes": 73208,
+                        "ram_percentage": 22
                         }]
                 },
 {"name": "libraries/USB/examples/KeyboardAndMouseControl",
@@ -1386,6 +1418,22 @@
                         "ram_percentage": 19
                         }]
                 },
+{"name": "libraries/WiFi/examples/WiFiBlueToothSwitch",
+                "sizes": [{
+                        "flash_bytes": 1414370,
+                        "flash_percentage": 45,
+                        "ram_bytes": 54540,
+                        "ram_percentage": 17
+                        }]
+                },
+{"name": "libraries/WiFi/examples/WiFiClientEnterprise",
+                "sizes": [{
+                        "flash_bytes": 1110842,
+                        "flash_percentage": 85,
+                        "ram_bytes": 55284,
+                        "ram_percentage": 17
+                        }]
+                },
 {"name": "libraries/WiFi/examples/WiFiClientStaticIP",
                 "sizes": [{
                         "flash_bytes": 1008368,
@@ -1394,36 +1442,20 @@
                         "ram_percentage": 17
                         }]
                 },
-{"name": "libraries/WiFi/examples/WiFiSmartConfig",
-                "sizes": [{
-                        "flash_bytes": 1032372,
-                        "flash_percentage": 79,
-                        "ram_bytes": 54028,
-                        "ram_percentage": 16
-                        }]
-                },
-{"name": "libraries/WiFiProv/examples/WiFiProv",
-                "sizes": [{
-                        "flash_bytes": 1639966,
-                        "flash_percentage": 52,
-                        "ram_bytes": 55284,
-                        "ram_percentage": 17
-                        }]
-                },
-{"name": "libraries/Zigbee/examples/Zigbee_Door_Lock",
-                "sizes": [{
-                        "flash_bytes": 670984,
-                        "flash_percentage": 51,
-                        "ram_bytes": 34808,
-                        "ram_percentage": 11
-                        }]
-                },
 {"name": "libraries/Zigbee/examples/Zigbee_Multistate_Input_Output",
                 "sizes": [{
-                        "flash_bytes": 661850,
-                        "flash_percentage": 50,
+                        "flash_bytes": 661944,
+                        "flash_percentage": 51,
                         "ram_bytes": 34600,
                         "ram_percentage": 11
+                        }]
+                },
+{"name": "libraries/Zigbee/examples/Zigbee_Scan_Networks",
+                "sizes": [{
+                        "flash_bytes": 612050,
+                        "flash_percentage": 47,
+                        "ram_bytes": 33796,
+                        "ram_percentage": 10
                         }]
                 }
 ]
