@@ -116,5 +116,79 @@ void USBHIDRelativeMouse::buttons(uint8_t b) {
   }
 }
 
+// TinyUSB has no template for a relative mouse with 16-bit X and Y.
+// Same as TUD_HID_REPORT_DESC_MOUSE, except for the range and size of X and Y.
+// clang-format off
+static const uint8_t rel16_mouse_report_descriptor[] = {
+  HID_USAGE_PAGE(HID_USAGE_PAGE_DESKTOP),
+  HID_USAGE(HID_USAGE_DESKTOP_MOUSE),
+  HID_COLLECTION(HID_COLLECTION_APPLICATION),
+    HID_REPORT_ID(HID_REPORT_ID_MOUSE)
+    HID_USAGE(HID_USAGE_DESKTOP_POINTER),
+    HID_COLLECTION(HID_COLLECTION_PHYSICAL),
+      // Left, Right, Middle, Backward, Forward buttons
+      HID_USAGE_PAGE(HID_USAGE_PAGE_BUTTON),
+      HID_USAGE_MIN(1),
+      HID_USAGE_MAX(5),
+      HID_LOGICAL_MIN(0),
+      HID_LOGICAL_MAX(1),
+      HID_REPORT_COUNT(5),
+      HID_REPORT_SIZE(1),
+      HID_INPUT(HID_DATA | HID_VARIABLE | HID_ABSOLUTE),
+      // 3 bit padding
+      HID_REPORT_COUNT(1),
+      HID_REPORT_SIZE(3),
+      HID_INPUT(HID_CONSTANT),
+      // X, Y movement [-32767, 32767]
+      HID_USAGE_PAGE(HID_USAGE_PAGE_DESKTOP),
+      HID_USAGE(HID_USAGE_DESKTOP_X),
+      HID_USAGE(HID_USAGE_DESKTOP_Y),
+      HID_LOGICAL_MIN_N(0x8001, 2),
+      HID_LOGICAL_MAX_N(0x7FFF, 2),
+      HID_REPORT_COUNT(2),
+      HID_REPORT_SIZE(16),
+      HID_INPUT(HID_DATA | HID_VARIABLE | HID_RELATIVE),
+      // Vertical wheel scroll [-127, 127]
+      HID_USAGE(HID_USAGE_DESKTOP_WHEEL),
+      HID_LOGICAL_MIN(0x81),
+      HID_LOGICAL_MAX(0x7F),
+      HID_REPORT_COUNT(1),
+      HID_REPORT_SIZE(8),
+      HID_INPUT(HID_DATA | HID_VARIABLE | HID_RELATIVE),
+      // Horizontal wheel scroll [-127, 127]
+      HID_USAGE_PAGE(HID_USAGE_PAGE_CONSUMER),
+      HID_USAGE_N(HID_USAGE_CONSUMER_AC_PAN, 2),
+      HID_LOGICAL_MIN(0x81),
+      HID_LOGICAL_MAX(0x7F),
+      HID_REPORT_COUNT(1),
+      HID_REPORT_SIZE(8),
+      HID_INPUT(HID_DATA | HID_VARIABLE | HID_RELATIVE),
+    HID_COLLECTION_END,
+  HID_COLLECTION_END
+};
+// clang-format on
+
+// The report has the same layout as the one of the absolute mouse
+HIDMouseType_t HIDMouseRel16 = {HID_MOUSE_RELATIVE, rel16_mouse_report_descriptor, sizeof(rel16_mouse_report_descriptor), sizeof(hid_abs_mouse_report_t)};
+
+void USBHIDRelativeMouse16::move(int16_t x, int16_t y, int8_t wheel, int8_t pan) {
+  hid_abs_mouse_report_t report = {.buttons = _buttons, .x = x, .y = y, .wheel = wheel, .pan = pan};
+  sendReport(report);
+}
+
+void USBHIDRelativeMouse16::click(uint8_t b) {
+  _buttons = b;
+  move(0, 0);
+  _buttons = 0;
+  move(0, 0);
+}
+
+void USBHIDRelativeMouse16::buttons(uint8_t b) {
+  if (b != _buttons) {
+    _buttons = b;
+    move(0, 0);
+  }
+}
+
 #endif /* CONFIG_TINYUSB_HID_ENABLED */
 #endif /* SOC_USB_OTG_SUPPORTED */
