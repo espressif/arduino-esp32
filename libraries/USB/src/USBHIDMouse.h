@@ -47,6 +47,7 @@ struct HIDMouseType_t {
 };
 
 extern HIDMouseType_t HIDMouseRel;
+extern HIDMouseType_t HIDMouseRel16;
 extern HIDMouseType_t HIDMouseAbs;
 
 class USBHIDMouseBase : public USBHIDDevice {
@@ -75,6 +76,15 @@ class USBHIDRelativeMouse : public USBHIDMouseBase {
 public:
   USBHIDRelativeMouse(void) : USBHIDMouseBase(&HIDMouseRel) {}
   void move(int8_t x, int8_t y, int8_t wheel = 0, int8_t pan = 0);
+  void click(uint8_t b = MOUSE_LEFT) override;
+  void buttons(uint8_t b) override;
+};
+
+// Relative mouse with 16-bit X and Y deltas [-32767, 32767], for high DPI or fast movements
+class USBHIDRelativeMouse16 : public USBHIDMouseBase {
+public:
+  USBHIDRelativeMouse16(void) : USBHIDMouseBase(&HIDMouseRel16) {}
+  void move(int16_t x, int16_t y, int8_t wheel = 0, int8_t pan = 0);
   void click(uint8_t b = MOUSE_LEFT) override;
   void buttons(uint8_t b) override;
 };
