@@ -876,16 +876,20 @@ bool sdcard_mount(uint8_t pdrv, const char *path, uint8_t max_files, bool format
       free(work);
       if (res != FR_OK) {
         log_e("f_mkfs failed: %s", fferr2str[res]);
+        // Detach the FATFS object from FatFs before esp_vfs_fat_unregister_path() frees it
+        f_mount(NULL, drv, 0);
         esp_vfs_fat_unregister_path(path);
         return false;
       }
       res = f_mount(fs, drv, 1);
       if (res != FR_OK) {
         log_e("f_mount failed: %s", fferr2str[res]);
+        f_mount(NULL, drv, 0);
         esp_vfs_fat_unregister_path(path);
         return false;
       }
     } else {
+      f_mount(NULL, drv, 0);
       esp_vfs_fat_unregister_path(path);
       return false;
     }
